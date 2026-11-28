@@ -326,7 +326,11 @@ fun ViewScope.namePopover(id: Id, label: String, onSubmit: (String) -> Boolean) 
 
 /** The strips of [track] in [source], a line of its text to each, with its lyrics under each while [config] shows them. */
 context(config: MusicConfig)
-fun ViewScope.notationStrips(source: MusicSource, track: TrackSource) {
+fun ViewScope.notationStrips(
+    source: MusicSource,
+    track: TrackSource,
+    mod: Modifier? = null,
+) {
     val lines = track.layout.lines
     // the pickup and staff hang off the left of each strip, so a margin as wide as the wider keeps them in the pane
     val leadTicks = maxOf(source.pickup.ticks, NoteValue.Sixteenth.ticks).toDouble()
@@ -335,7 +339,7 @@ fun ViewScope.notationStrips(source: MusicSource, track: TrackSource) {
     val maxWidth = LinearDimension("calc(var(--unit) * ${paneTicks / Beats.TICKS_PER_BEAT * MAX_BEAT_UNITS})")
     // the first head and its sharp reach left of their onset by a fixed width, which no margin of ticks covers
     val headRoom = LinearDimension("calc(var(--unit) * $HEAD_ROOM_UNITS)")
-    column(modify(Css.MaxWidth.of(maxWidth), Css.Gap.of(2.px))) {
+    column(modify(mod, Css.MaxWidth.of(maxWidth), Css.Gap.of(2.px))) {
         lines.forEach { line ->
             val place = modify(
                 Css.MarginLeft.of((leadTicks / paneTicks * 100).pct),

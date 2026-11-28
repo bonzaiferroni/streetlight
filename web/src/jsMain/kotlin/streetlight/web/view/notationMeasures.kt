@@ -86,7 +86,10 @@ private fun ViewScope.vocalStrips(source: MusicSource, track: TrackSource, line:
                 div(source.measureMod(line, index)) {
                     track.eventsOf(index).filterIsInstance<VocalEvent>()
                         .filter { sectionId == null || it.sectionId == sectionId }
-                        .forEach { vocal -> vocal.text?.let { syllable(it, source.onsetOf(vocal, index)) } }
+                        .forEach { vocal ->
+                            val share = vocal.beats.ticks.toDouble() / source.measureBeatsOf(index).ticks
+                            vocal.text?.let { syllable(it, source.onsetOf(vocal, index), share) }
+                        }
                 }
             }
         }
@@ -135,9 +138,16 @@ private fun MusicSource.measureMod(line: MeasureLine, index: Int) = modify(
 /** Renders a bar [share] of the way across its staff. */
 private fun ViewScope.bar(share: Double) = div(modify(MeasureStyle.Bar, Css.Left.of((share * 100).pct)))
 
-/** Renders [text] [onset] across its measure, mid-strip, lined up with the left edge of a note's head there. */
-private fun ViewScope.syllable(text: String, onset: Double) {
-    val place = modify(Css.Left.of((onset * 100).pct), Css.Bottom.of(stepsHeight(VOCAL_LINE_STEPS / 2)))
+/**
+ * Renders [text] [onset] across its measure, mid-strip, lined up with the left edge of a note's head there, cut off past
+ * its [share] of the measure.
+ */
+private fun ViewScope.syllable(text: String, onset: Double, share: Double) {
+    val place = modify(
+        Css.Left.of((onset * 100).pct),
+        Css.Bottom.of(stepsHeight(VOCAL_LINE_STEPS / 2)),
+        Css.MaxWidth.of((share * 100).pct),
+    )
     textBlock(text, modify(MeasureStyle.Syllable, place))
 }
 

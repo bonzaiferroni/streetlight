@@ -164,12 +164,13 @@ $Accidental {
     color: var(--note-ink, rgb(var(--ink)));
 }
 
-/* its middle on the step it is placed at, however long the word, starting where a head on its onset would */
+/* its middle on the step it is placed at, starting where a head on its onset would, cut off where the next begins */
 $Syllable {
     position: absolute;
     translate: calc(var(--unit) * ${-HEAD_WIDTH_UNITS / 2}) 50%;
     line-height: 1;
     white-space: nowrap;
+    overflow-x: clip;
 }
 
 $Dot {
