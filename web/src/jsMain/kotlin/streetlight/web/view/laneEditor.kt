@@ -96,7 +96,7 @@ private fun ViewScope.lane(laneIndex: Int, lane: Lane) {
             lane.sections.forEach { section ->
                 sections += section to div(modify(LaneStyle.Section, LaneStyle.RepeatSection.takeIf { section.isRepeat })) {
                     textBlock(section.label, modify(LaneStyle.SectionLabel, TextSmall))
-                    notationMeasures(model.sourceState.now, lane.track, section.line, VoidBg) { note, noteElement ->
+                    notationMeasures(model.sourceState.now, lane.track, section.line, VoidBg, isGrabbable = true) { index, noteElement ->
                         // wireNoteDrag(laneIndex, section, note, noteElement)
                     }
                 }

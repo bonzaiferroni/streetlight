@@ -7,6 +7,11 @@ import streetlight.model.music.Key
 /** The events of measure [index] of this track. */
 fun TrackSource.eventsOf(index: Int) = events.subList(measures[index].eventStart, measures[index].eventEnd)
 
+/** The indices of the events of this track sounding at [tick], each from its tick until its beats run out. */
+fun TrackSource.soundingIndicesOf(tick: Int) = events.indices
+    .takeWhile { events[it].tick <= tick }
+    .filter { tick < events[it].tick + events[it].beats.ticks }
+
 /** How far [event] falls across measure [index], from 0 at its start to 1 at its end. */
 fun MusicSource.onsetOf(event: NotationEvent, index: Int) =
     (event.tick - measureTickOf(index)).toDouble() / measureBeatsOf(index).ticks

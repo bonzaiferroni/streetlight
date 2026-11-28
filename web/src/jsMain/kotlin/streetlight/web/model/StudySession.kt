@@ -2,6 +2,7 @@ package streetlight.web.model
 
 import kampfire.model.Messenger
 import kampfire.model.ModelScope
+import kampfire.model.Tap
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kampfire.model.toDataOr
@@ -12,7 +13,9 @@ import streetlight.model.music.MusicStudy
 import streetlight.model.music.soundingKeyOf
 import streetlight.model.music.trackOf
 import streetlight.model.music.ui.musicSourceOf
+import streetlight.model.music.ui.soundingIndicesOf
 import web.animations.awaitAnimationFrame
+import kotlin.math.floor
 
 class StudySession(
     scope: CoroutineScope,
@@ -27,9 +30,12 @@ class StudySession(
     private val sheet = initialStudy.sheet
     private val study = initialStudy.study
     private val state = storeOf(StudySessionState())
+    private val soundingStore = storeOf(emptyList<Int>())
     /** The music the study sings, its track alone. */
     val source = sheet.musicSourceOf(study.notationId, study.trackId)
     val clipIdsState = state.tapOf { it.clipIds }
+    /** The indices of the study track's events sounding as it plays, none while it is still. */
+    val soundingState: Tap<List<Int>> = soundingStore
     val clips: Map<ClipId, Clip>
         field = mutableMapOf<ClipId, Clip>()
     val waves: Map<ClipId, Wave>
@@ -46,6 +52,7 @@ class StudySession(
             val musicWaves = waveShelf.musicWavesOf(sheet)
             val plan = source.musicPlanOf(listOf(study.trackId), musicWaves) ?: return@cancelAndLaunch
             player.play(plan.copy(layers = plan.layers + leadLayers()))
+            followPlayback()
         }
     }
 
@@ -69,6 +76,7 @@ class StudySession(
         val wave = waves[clipId] ?: return
         scope.cancelAndLaunch("playback") {
             player.play(MusicPlan(emptyList(), listOf(0 to MusicWave(wave, clip.leadSeconds)), sheet.music.secondsPerTick))
+            followPlayback()
         }
     }
 
@@ -107,7 +115,14 @@ class StudySession(
         val latency = audio.latencySecondsState.now ?: 0.0
         // the last notes arrive a round trip after the study ends
         val end = downbeat + source.duration * music.secondsPerTick + latency + TAIL_SECONDS
-        while (audio.clockSeconds < end) awaitAnimationFrame()
+        try {
+            while (audio.clockSeconds < end) {
+                markSounding()
+                awaitAnimationFrame()
+            }
+        } finally {
+            soundingStore.set(emptyList())
+        }
 
         val captured = audio.recorder.stop() ?: return
         val clip = Clip(
@@ -131,6 +146,24 @@ class StudySession(
             )
         }
         state.update { it.copy(clipIds = it.clipIds + clip.clipId) }
+    }
+
+    /** Marks the events sounding each frame until playback ends. */
+    private suspend fun followPlayback() {
+        try {
+            while (player.isPlayingState.now) {
+                markSounding()
+                awaitAnimationFrame()
+            }
+        } finally {
+            soundingStore.set(emptyList())
+        }
+    }
+
+    /** Marks the events sounding at the player's place. */
+    private fun markSounding() {
+        val tick = floor(player.readSeconds() / secondsPerTick).toInt()
+        soundingStore.set(source.tracks.firstOrNull()?.soundingIndicesOf(tick).orEmpty())
     }
 
     /** The guide note and the drummer that lead in the study, with the click while it is on. */

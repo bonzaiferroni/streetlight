@@ -25,8 +25,8 @@ import web.html.HTMLElement
 
 /**
  * Renders the measures of [line] of [track] in [source] as strips with [mod]: a staff when the track has one, then a
- * strip for its vocals, which [config] hides with the lyrics unless the track is vocals alone. With [onNote], the notes
- * with a place in their track can be grabbed, and each note is handed over with its element.
+ * strip for its vocals, which [config] hides with the lyrics unless the track is vocals alone. Notes but drums can be
+ * grabbed when [isGrabbable], and each note and syllable is handed to [onNote] by its index in the track's events.
  */
 context(config: MusicConfig)
 fun ViewScope.notationMeasures(
@@ -34,12 +34,13 @@ fun ViewScope.notationMeasures(
     track: TrackSource,
     line: MeasureLine,
     mod: Modifier? = null,
-    onNote: ((NotationEvent, HTMLElement) -> Unit)? = null,
+    isGrabbable: Boolean = false,
+    onNote: ((Int, HTMLElement) -> Unit)? = null,
 ) {
-    if (track.trackType == TrackType.Lyrics) return vocalStrips(source, track, line, mod)
-    staffStrip(source, track, line, mod, onNote)
+    if (track.trackType == TrackType.Lyrics) return vocalStrips(source, track, line, mod, onNote)
+    staffStrip(source, track, line, mod, isGrabbable, onNote)
     if (track.events.none { it is VocalEvent }) return
-    div(null) { vocalStrips(source, track, line, mod) }
+    div(null) { vocalStrips(source, track, line, mod, onNote) }
         .flowModifier(config.isLyricsShownState.tapOf { !it }, DisplayNone, contentScope)
 }
 
@@ -56,17 +57,19 @@ private fun ViewScope.staffStrip(
     track: TrackSource,
     line: MeasureLine,
     mod: Modifier?,
-    onNote: ((NotationEvent, HTMLElement) -> Unit)?,
+    isGrabbable: Boolean,
+    onNote: ((Int, HTMLElement) -> Unit)?,
 ) {
     val window = track.layout.window
     div(modify(mod, MeasureStyle.Strip, Css.Height.of(stepsHeight(window.steps)))) {
         staff(source, track, line)
         for (index in line.measureStart until line.measureEnd) {
             div(source.measureMod(line, index)) {
-                track.eventsOf(index).forEach { event ->
-                    val grabbable = MeasureStyle.Grabbable.takeIf { onNote != null && event !is DrumEvent }
+                val eventStart = track.measures[index].eventStart
+                track.eventsOf(index).forEachIndexed { i, event ->
+                    val grabbable = MeasureStyle.Grabbable.takeIf { isGrabbable && event !is DrumEvent }
                     val element = note(event, source.onsetOf(event, index), window, source.key, grabbable)
-                    if (element != null) onNote?.invoke(event, element)
+                    if (element != null) onNote?.invoke(eventStart + i, element)
                 }
             }
         }
@@ -75,21 +78,28 @@ private fun ViewScope.staffStrip(
 
 /**
  * Renders the vocals of [line] as strips with [mod]: one for the song, or one for each section sung to a target, as its
- * verses would overlap.
+ * verses would overlap. Each syllable is handed to [onNote] as [notationMeasures] does.
  */
-private fun ViewScope.vocalStrips(source: MusicSource, track: TrackSource, line: MeasureLine, mod: Modifier?) {
+private fun ViewScope.vocalStrips(
+    source: MusicSource,
+    track: TrackSource,
+    line: MeasureLine,
+    mod: Modifier?,
+    onNote: ((Int, HTMLElement) -> Unit)?,
+) {
     val vocals = track.events.filterIsInstance<VocalEvent>()
     val sectionIds = if (source.targetId == null) listOf(null) else vocals.map { it.sectionId }.distinct()
     sectionIds.forEach { sectionId ->
         div(modify(mod, MeasureStyle.Strip, Css.Height.of(stepsHeight(VOCAL_LINE_STEPS)))) {
             for (index in line.measureStart until line.measureEnd) {
                 div(source.measureMod(line, index)) {
-                    track.eventsOf(index).filterIsInstance<VocalEvent>()
-                        .filter { sectionId == null || it.sectionId == sectionId }
-                        .forEach { vocal ->
-                            val share = vocal.beats.ticks.toDouble() / source.measureBeatsOf(index).ticks
-                            vocal.text?.let { syllable(it, source.onsetOf(vocal, index), share) }
-                        }
+                    val eventStart = track.measures[index].eventStart
+                    track.eventsOf(index).forEachIndexed { i, event ->
+                        if (event !is VocalEvent || sectionId != null && event.sectionId != sectionId) return@forEachIndexed
+                        val text = event.text ?: return@forEachIndexed
+                        val share = event.beats.ticks.toDouble() / source.measureBeatsOf(index).ticks
+                        onNote?.invoke(eventStart + i, syllable(text, source.onsetOf(event, index), share))
+                    }
                 }
             }
         }
@@ -142,13 +152,13 @@ private fun ViewScope.bar(share: Double) = div(modify(MeasureStyle.Bar, Css.Left
  * Renders [text] [onset] across its measure, mid-strip, lined up with the left edge of a note's head there, cut off past
  * its [share] of the measure.
  */
-private fun ViewScope.syllable(text: String, onset: Double, share: Double) {
+private fun ViewScope.syllable(text: String, onset: Double, share: Double): HTMLElement {
     val place = modify(
         Css.Left.of((onset * 100).pct),
         Css.Bottom.of(stepsHeight(VOCAL_LINE_STEPS / 2)),
         Css.MaxWidth.of((share * 100).pct),
     )
-    textBlock(text, modify(MeasureStyle.Syllable, place))
+    return textBlock(text, modify(MeasureStyle.Syllable, place))
 }
 
 /** The modifiers that draw a note of this value. */

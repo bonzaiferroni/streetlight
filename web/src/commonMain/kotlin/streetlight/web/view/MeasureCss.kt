@@ -25,6 +25,7 @@ object MeasureStyle {
     val Ledger = Strip.withBemElement("ledger")
     val Accidental = Strip.withBemElement("accidental")
     val Syllable = Strip.withBemElement("syllable")
+    val Sounding = Strip.withBemModifier("sounding")
     val Grabbable = Note.withBemModifier("grabbable")
     val ControlNote = Note.withBemModifier("control")
 }
@@ -171,6 +172,12 @@ $Syllable {
     line-height: 1;
     white-space: nowrap;
     overflow-x: clip;
+}
+
+/* a note or syllable as it plays, inked in the primary color */
+$Sounding {
+    --note-ink: rgb(var(--primary));
+    color: var(--note-ink);
 }
 
 $Dot {

@@ -44,7 +44,7 @@ fun ViewScope.studyFocus(study: MusicStudy) {
         icon = IconAction(SvgFile.Gear.large, "Settings", config = { setPopoverTarget(settingsId, true) }) { },
     ) {
         studyControls(session)
-        session.source.tracks.firstOrNull()?.let { notationLines(session.source, it, modify(AlignSelfCenter, Width100Pct)) }
+        session.source.tracks.firstOrNull()?.let { notationLines(session.source, it, modify(AlignSelfCenter, Width100Pct), session.soundingState) }
         studyFeedback(session)
         studyClips(session)
     }

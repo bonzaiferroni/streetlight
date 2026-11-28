@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import kampfire.model.Tap
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import koala.dom.ViewScope
@@ -53,6 +54,7 @@ import streetlight.web.dom.layout.menuActionsRow
 import streetlight.web.model.MusicHost
 import streetlight.web.model.readCapoText
 import kotlin.uuid.Uuid
+import web.html.HTMLElement
 
 /** Renders the song's arrangement beside its tracks, or the editor of the track or notation in focus alone. */
 context(config: MusicConfig, host: MusicHost, db: StudioDb, waveShelf: WaveShelf, player: MusicPlayer)
@@ -330,8 +332,12 @@ fun ViewScope.notationLines(
     source: MusicSource,
     track: TrackSource,
     mod: Modifier? = null,
+    soundingState: Tap<List<Int>>? = null,
 ) {
     val lines = track.layout.lines
+    // each note and syllable by its index in the track's events, to mark the ones sounding
+    val elements = mutableMapOf<Int, HTMLElement>()
+    val onNote = soundingState?.let { { index: Int, element: HTMLElement -> elements[index] = element } }
     // the pickup and staff hang off the left of each strip, so a margin as wide as the wider keeps them in the pane
     val leadTicks = maxOf(source.pickup.ticks, NoteValue.Sixteenth.ticks).toDouble()
     val paneTicks = (lines.maxOfOrNull { source.downbeatTicksOf(it) } ?: 0) + leadTicks
@@ -347,7 +353,17 @@ fun ViewScope.notationLines(
             )
             // each line on a band of its own, the band reaching the whole width however short the line
             div(modify(ZenBg, Css.PaddingLeft.of(headRoom))) {
-                notationMeasures(source, track, line, place)
+                notationMeasures(source, track, line, place, onNote = onNote)
+            }
+        }
+    }
+    soundingState?.let { state ->
+        launchEffect("sounding") {
+            var sounding = emptyList<Int>()
+            state.flow.collect { indices ->
+                sounding.forEach { elements[it]?.unmodify(MeasureStyle.Sounding) }
+                indices.forEach { elements[it]?.modify(MeasureStyle.Sounding) }
+                sounding = indices
             }
         }
     }
