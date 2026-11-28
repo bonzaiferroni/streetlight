@@ -61,11 +61,13 @@ fun <Item> ViewScope.itemsBlock(
     }
 
     // the items held now are in place from the start, so a view built inside a transition captures them
-    display(state.now)
+    val initialItems = state.now
+    display(initialItems)
 
     launchEffect {
-        // the items last sent to display, ahead of displayedItems while a transition waits to run
-        var requestedItems = state.now
+        // the items last sent to display, ahead of displayedItems while a transition waits to run, starting from those
+        // displayed, as the state may change before the effect starts
+        var requestedItems = initialItems
         state.flow.collect { items ->
             if (items == requestedItems) return@collect
             requestedItems = items

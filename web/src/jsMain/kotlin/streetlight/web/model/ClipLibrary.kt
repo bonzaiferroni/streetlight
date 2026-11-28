@@ -11,6 +11,8 @@ import kampfire.model.storeOf
 import kotlinx.coroutines.flow.first
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
+import streetlight.model.music.NotationId
+import streetlight.model.music.TrackId
 import streetlight.model.studio.StudioDb
 import web.blob.arrayBuffer
 import web.fs.FileSystemDirectoryHandle
@@ -45,6 +47,7 @@ class ClipLibrary(
 
     suspend fun readClip(clipId: ClipId) = db.clip.flowClip(clipId).first()
     suspend fun readClips() = db.clip.flowClips().first()
+    suspend fun readClipsOf(trackId: TrackId, notationId: NotationId?) = db.clip.readClipsOf(trackId, notationId)
 
     /** Encodes [pcm] and stores it as the audio of [clip], in place of any clip of its id, or gives the problem. */
     suspend fun saveClip(clip: Clip, pcm: Wave): Outcome<Unit> {

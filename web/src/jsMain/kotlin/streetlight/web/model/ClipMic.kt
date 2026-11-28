@@ -132,6 +132,8 @@ class ClipMic(
             soundingKey = plan.soundingKey,
             bars = plan.bars,
             leadSeconds = downbeat - captured.startClock + latency,
+            trackId = trackId,
+            notationId = notationId,
         )
         clipLibrary.saveClip(clip, captured.pcm).toDataOr(messenger) { return }
         db.trackClip.saveTrackClip(TrackClip(plan.music.musicId, trackId, notationId, clip.clipId))

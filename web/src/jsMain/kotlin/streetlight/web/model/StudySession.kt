@@ -22,6 +22,7 @@ class StudySession(
     initialStudy: MusicStudy,
     private val player: MusicPlayer,
     private val waveShelf: WaveShelf,
+    private val clipLibrary: ClipLibrary,
     private val config: MusicConfig,
     private val audio: StudioAudio,
     private val messenger: Messenger,
@@ -29,6 +30,7 @@ class StudySession(
     private val scope = ModelScope(scope, this::class)
     private val sheet = initialStudy.sheet
     private val study = initialStudy.study
+    private val label = initialStudy.label
     private val state = storeOf(StudySessionState())
     private val soundingStore = storeOf(emptyList<Int>())
     /** The music the study sings, its track alone. */
@@ -42,6 +44,15 @@ class StudySession(
         field = mutableMapOf<ClipId, Wave>()
     val feedbacks: Map<ClipId, List<NoteFeedback?>>
         field = mutableMapOf<ClipId, List<NoteFeedback?>>()
+
+    init {
+        // the takes saved in past sessions of this study, their audio read when first played
+        this.scope.launch {
+            val saved = clipLibrary.readClipsOf(study.trackId, study.notationId)
+            saved.forEach { clips[it.clipId] = it }
+            state.update { it.copy(clipIds = saved.map { clip -> clip.clipId } + it.clipIds) }
+        }
+    }
 
     val secondsPerTick get() = sheet.music.secondsPerTick
     val isCalibratedState = audio.isCalibratedState
@@ -73,18 +84,20 @@ class StudySession(
     /** Plays the clip [clipId] from the start of its lead. */
     fun playClip(clipId: ClipId) {
         val clip = clips[clipId] ?: return
-        val wave = waves[clipId] ?: return
         scope.cancelAndLaunch("playback") {
+            val wave = waves[clipId] ?: clipLibrary.readWave(clipId)?.also { waves[clipId] = it } ?: return@cancelAndLaunch
             player.play(MusicPlan(emptyList(), listOf(0 to MusicWave(wave, clip.leadSeconds)), sheet.music.secondsPerTick))
             followPlayback()
         }
     }
 
+    /** Drops the take [clipId], from the clip library too. */
     fun removeClip(clipId: ClipId) {
         clips.remove(clipId)
         waves.remove(clipId)
         feedbacks.remove(clipId)
         state.update { it.copy(clipIds = it.clipIds - clipId) }
+        scope.launch(messenger = messenger) { clipLibrary.removeClip(clipId) }
     }
 
     fun stop() {
@@ -127,13 +140,16 @@ class StudySession(
         val captured = audio.recorder.stop() ?: return
         val clip = Clip(
             clipId = ClipId.random(),
-            name = "Take ${state.now.clipIds.size + 1}",
+            name = "$label · Take ${state.now.clipIds.size + 1}",
             bpm = music.bpm,
             time = music.time,
             soundingKey = music.soundingKeyOf(track),
             bars = bars,
             leadSeconds = downbeat - captured.startClock + latency,
+            trackId = study.trackId,
+            notationId = study.notationId,
         )
+        clipLibrary.saveClip(clip, captured.pcm).toDataOr(messenger) { return }
         clips[clip.clipId] = clip
         waves[clip.clipId] = captured.pcm
         source.tracks.firstOrNull()?.let { trackSource ->

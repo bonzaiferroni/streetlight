@@ -9,6 +9,7 @@ import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
 import streetlight.model.music.MusicId
+import streetlight.model.music.MusicStudy
 import streetlight.model.studio.StudioDb
 
 /** The services of the Studio section, one of each, loaded into the app's Koin by [loadStudioModule]. */
@@ -37,6 +38,10 @@ fun AppContainer.getClipMic(scope: CoroutineScope, sheetState: Tap<MusicSheet>, 
         scope, sheetState, trackId, notationId,
         koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
     )
+
+/** The session of [study], with the settings of [config]. */
+fun AppContainer.getStudySession(scope: CoroutineScope, study: MusicStudy, config: MusicConfig) =
+    StudySession(scope, study, koin.get(), koin.get(), koin.get(), config, koin.get(), koin.get())
 
 fun AppContainer.getMusicStudio(scope: CoroutineScope, initialRoute: MusicStudioRoute) =
     MusicStudio(scope, initialRoute, koin.get(), koin.get())

@@ -1,6 +1,5 @@
 package streetlight.web.view
 
-import kampfire.model.Messenger
 import koala.SvgFile
 import koala.component.IconStyle
 import koala.dom.ViewScope
@@ -20,17 +19,16 @@ import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicPlayer
 import streetlight.web.model.NoteFeedback
 import streetlight.web.model.isScored
-import streetlight.web.model.StudioAudio
+import streetlight.web.model.getStudySession
 import streetlight.web.model.StudySession
-import streetlight.web.model.WaveShelf
 import streetlight.web.model.portal
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
-context(config: MusicConfig, player: MusicPlayer, waveShelf: WaveShelf)
+context(config: MusicConfig, player: MusicPlayer)
 fun ViewScope.studyFocus(study: MusicStudy) {
-    val session = StudySession(contentScope, study, player, waveShelf, config, app.get<StudioAudio>(), app.get<Messenger>())
+    val session = app.getStudySession(contentScope, study, config)
     // playback left running when the study closes would keep sounding
     onDispose { player.stop() }
     val settingsId = Id(Uuid.random().toString())
