@@ -138,6 +138,15 @@ class StudySession(
         }
 
         val captured = audio.recorder.stop() ?: return
+        val feedback = source.tracks.firstOrNull()?.let { trackSource ->
+            notationFeedbackOf(
+                track = trackSource,
+                capo = (music.capo ?: 0) + (track.capo ?: 0),
+                analyzer = analyzer,
+                offsetSeconds = captured.startClock - latency - downbeat,
+                secondsPerTick = music.secondsPerTick,
+            )
+        }
         val clip = Clip(
             clipId = ClipId.random(),
             name = "$label · Take ${state.now.clipIds.size + 1}",
@@ -148,19 +157,13 @@ class StudySession(
             leadSeconds = downbeat - captured.startClock + latency,
             trackId = study.trackId,
             notationId = study.notationId,
+            timing = feedback?.let { timingDriftOf(source.tracks.first(), it) },
+            pitch = feedback?.let { pitchDriftOf(it) },
         )
         clipLibrary.saveClip(clip, captured.pcm).toDataOr(messenger) { return }
         clips[clip.clipId] = clip
         waves[clip.clipId] = captured.pcm
-        source.tracks.firstOrNull()?.let { trackSource ->
-            feedbacks[clip.clipId] = notationFeedbackOf(
-                track = trackSource,
-                capo = (music.capo ?: 0) + (track.capo ?: 0),
-                analyzer = analyzer,
-                offsetSeconds = captured.startClock - latency - downbeat,
-                secondsPerTick = music.secondsPerTick,
-            )
-        }
+        feedback?.let { feedbacks[clip.clipId] = it }
         state.update { it.copy(clipIds = it.clipIds + clip.clipId) }
     }
 

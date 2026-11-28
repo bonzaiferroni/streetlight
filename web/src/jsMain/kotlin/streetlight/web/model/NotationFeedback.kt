@@ -17,6 +17,22 @@ data class NoteFeedback(
     val ticks: Int,
 )
 
+/**
+ * The ticks a note of [track] strayed from its place in [feedback], parallel to its events, on average. A missed note
+ * strays its whole length.
+ */
+fun timingDriftOf(track: TrackSource, feedback: List<NoteFeedback?>): Int {
+    val drifts = track.events.indices.filter { track.events[it].isScored }
+        .map { index -> feedback[index]?.let { abs(it.time) } ?: track.events[index].beats.ticks }
+    return if (drifts.isEmpty()) 0 else drifts.average().roundToInt()
+}
+
+/** The cents a note sung in [feedback] strayed from its pitch, on average. */
+fun pitchDriftOf(feedback: List<NoteFeedback?>): Int {
+    val sung = feedback.filterNotNull()
+    return if (sung.isEmpty()) 0 else sung.map { abs(it.pitch) }.average().roundToInt()
+}
+
 /** Whether this event is a note a take is scored against: a pitch, not a rest, a chord or a syllable. */
 val NotationEvent.isScored get() = this is NoteEvent && midi != null
 

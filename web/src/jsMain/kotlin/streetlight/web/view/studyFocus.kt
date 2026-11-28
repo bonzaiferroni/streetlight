@@ -91,6 +91,7 @@ private fun ViewScope.studyClips(session: StudySession) {
             val clip = session.clips[clipId] ?: return@itemsBlock
             actionRow(
                 label = clip.name,
+                subtitle = clip.timing?.let { timing -> "timing $timing · pitch ${clip.pitch}" },
                 icons = listOf(
                     IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clipId) },
                     IconAction(SvgFile.Trash.small, "Remove") { session.removeClip(clipId) },

@@ -112,8 +112,8 @@ fun AppendScope.actionRow(
 ) = actionRow(entity.label, entity.image?.thumb, entity.toRoute(), actions, popoverActions, icons = icons)
 
 /**
- * A row showing the thumb at [imageUrl] and [label], modified by [labelMod], linked to [route] when given, beside its
- * [actions], then its [icons].
+ * A row showing the thumb at [imageUrl] and [label], modified by [labelMod], with any [subtitle] below it in small,
+ * faint text, linked to [route] when given, beside its [actions], then its [icons].
  */
 fun AppendScope.actionRow(
     label: String,
@@ -123,11 +123,15 @@ fun AppendScope.actionRow(
     popoverActions: List<MenuAction>? = null,
     labelMod: Modifier? = null,
     icons: List<IconAction>? = null,
+    subtitle: String? = null,
 ) {
     row(modify(AlignItemsCenter, ZenBg, Padding(1))) {
         image(imageUrl, modify(Height(5), BorderRadius1, OverflowClip))
         navigationIfNotNull(route) {
-            heading5(label, labelMod)
+            if (subtitle == null) heading5(label, labelMod) else column {
+                heading5(label, labelMod)
+                textBlock(subtitle, modify(TextSmall, OpacityLow))
+            }
         }
         menuActionsRow(actions)
         iconActionsRow(icons, SmallIconHeight)
