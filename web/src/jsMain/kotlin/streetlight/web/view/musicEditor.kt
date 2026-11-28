@@ -326,7 +326,7 @@ fun ViewScope.namePopover(id: Id, label: String, onSubmit: (String) -> Boolean) 
 
 /** The strips of [track] in [source], a line of its text to each, with its lyrics under each while [config] shows them. */
 context(config: MusicConfig)
-fun ViewScope.notationStrips(
+fun ViewScope.notationLines(
     source: MusicSource,
     track: TrackSource,
     mod: Modifier? = null,

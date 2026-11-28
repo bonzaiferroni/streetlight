@@ -45,7 +45,7 @@ fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?)
             }
             notationPanes(track.notationLabel, model.notationTextEditor.textState, model.errorsState, config.notationViewState) {
                 flowBlock(model.musicSourceState) { source ->
-                    source?.tracks?.firstOrNull()?.let { notationStrips(source, it) }
+                    source?.tracks?.firstOrNull()?.let { notationLines(source, it) }
                 }
             }
         }
