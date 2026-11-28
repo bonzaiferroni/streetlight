@@ -21,6 +21,10 @@ import streetlight.web.model.NoteFeedback
 import streetlight.web.model.isScored
 import streetlight.web.model.getStudySession
 import streetlight.web.model.StudySession
+import streetlight.model.music.ClipId
+import koala.external.resizeFlow
+import kotlinx.html.js.canvas
+import web.html.HTMLCanvasElement
 import streetlight.web.model.portal
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -89,15 +93,28 @@ private fun ViewScope.studyClips(session: StudySession) {
     actionSection(label = "Clips") {
         itemsBlock(session.clipIdsState, gapRems = null) { clipId ->
             val clip = session.clips[clipId] ?: return@itemsBlock
-            actionRow(
-                label = clip.name,
-                subtitle = clip.timing?.let { timing -> "timing $timing · pitch ${clip.pitch}" },
-                icons = listOf(
-                    IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clipId) },
-                    IconAction(SvgFile.Trash.small, "Remove") { session.removeClip(clipId) },
-                ),
-            )
+            column(ZenBg) {
+                actionRow(
+                    label = clip.name,
+                    subtitle = clip.timing?.let { timing -> "timing $timing · pitch ${clip.pitch}" },
+                    icons = listOf(
+                        IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clipId) },
+                        IconAction(SvgFile.Trash.small, "Remove") { session.removeClip(clipId) },
+                    ),
+                    background = null,
+                )
+                clipWave(session, clipId)
+            }
         }
+    }
+}
+
+/** Renders the waveform of the take [clipId] across the width, once its audio is read. */
+private fun ViewScope.clipWave(session: StudySession, clipId: ClipId) {
+    val canvasElement = canvas { addModifiers(PrimaryFg, Height(24), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
+    launchEffect("clipWave") {
+        val wave = session.readWave(clipId) ?: return@launchEffect
+        canvasElement.resizeFlow().collect { canvasElement.drawWave(wave) }
     }
 }
 

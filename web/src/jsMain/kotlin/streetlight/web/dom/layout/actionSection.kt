@@ -113,7 +113,7 @@ fun AppendScope.actionRow(
 
 /**
  * A row showing the thumb at [imageUrl] and [label], modified by [labelMod], with any [subtitle] below it in small,
- * faint text, linked to [route] when given, beside its [actions], then its [icons].
+ * faint text, linked to [route] when given, beside its [actions], then its [icons], over [background].
  */
 fun AppendScope.actionRow(
     label: String,
@@ -124,11 +124,12 @@ fun AppendScope.actionRow(
     labelMod: Modifier? = null,
     icons: List<IconAction>? = null,
     subtitle: String? = null,
+    background: Modifier? = ZenBg,
 ) {
-    row(modify(AlignItemsCenter, ZenBg, Padding(1))) {
+    row(modify(AlignItemsCenter, background, Padding(1))) {
         image(imageUrl, modify(Height(5), BorderRadius1, OverflowClip))
         navigationIfNotNull(route) {
-            if (subtitle == null) heading5(label, labelMod) else column {
+            if (subtitle == null) heading5(label, labelMod) else column(Gap0) {
                 heading5(label, labelMod)
                 textBlock(subtitle, modify(TextSmall, OpacityLow))
             }

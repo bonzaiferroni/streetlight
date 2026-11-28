@@ -85,11 +85,14 @@ class StudySession(
     fun playClip(clipId: ClipId) {
         val clip = clips[clipId] ?: return
         scope.cancelAndLaunch("playback") {
-            val wave = waves[clipId] ?: clipLibrary.readWave(clipId)?.also { waves[clipId] = it } ?: return@cancelAndLaunch
+            val wave = readWave(clipId) ?: return@cancelAndLaunch
             player.play(MusicPlan(emptyList(), listOf(0 to MusicWave(wave, clip.leadSeconds)), sheet.music.secondsPerTick))
             followPlayback()
         }
     }
+
+    /** The audio of the take [clipId], read from the clip library the first time, or `null` when none is stored. */
+    suspend fun readWave(clipId: ClipId) = waves[clipId] ?: clipLibrary.readWave(clipId)?.also { waves[clipId] = it }
 
     /** Drops the take [clipId], from the clip library too. */
     fun removeClip(clipId: ClipId) {

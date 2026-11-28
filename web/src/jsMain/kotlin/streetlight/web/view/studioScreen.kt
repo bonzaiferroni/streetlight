@@ -30,7 +30,6 @@ import streetlight.web.model.getStudioEditor
 import streetlight.web.utility.setTitle
 import web.canvas.CanvasRenderingContext2D
 import web.canvas.ID
-import web.cssom.getComputedStyle
 import web.device.devicePixelRatio
 import web.dom.document
 import web.events.addEventListener
@@ -284,39 +283,14 @@ private fun HTMLElement.placeExtent(window: TimeWindow, startSeconds: Double, du
 /** Draws the part of [sample], beginning at [startSeconds], within [window] across this canvas in its text color. */
 private fun HTMLCanvasElement.drawWaveform(sample: Wave, startSeconds: Double, window: TimeWindow) {
     sizeToPixels()
-    val context = getContext(CanvasRenderingContext2D.ID) ?: return
-
     // find the columns the sample covers, and the frames beneath them
     val firstColumn = max(ceil(window.toRatio(startSeconds) * width).toInt(), 0)
     val lastColumn = min(floor(window.toRatio(startSeconds + sample.durationSeconds) * width).toInt(), width)
-    if (lastColumn <= firstColumn) return
     val secondsPerColumn = window.spanSeconds / width
     val offsetSeconds = window.startSeconds - startSeconds
     val startFrame = ((offsetSeconds + firstColumn * secondsPerColumn) * sample.sampleRate).toInt()
     val endFrame = ((offsetSeconds + lastColumn * secondsPerColumn) * sample.sampleRate).toInt()
-
-    val peaks = sample.readPeaks(startFrame, min(endFrame, sample.frameCount), lastColumn - firstColumn)
-    val middle = height / 2.0
-    context.fillStyle = readColor()
-    for (column in 0 until lastColumn - firstColumn) {
-        context.drawPeak(firstColumn + column, peaks[column * 2], peaks[column * 2 + 1], middle)
-    }
-}
-
-// size the drawing surface to the device's pixels, which also clears it
-private fun HTMLCanvasElement.sizeToPixels() {
-    val rect = getBoundingClientRect()
-    width = (rect.width * devicePixelRatio).roundToInt()
-    height = (rect.height * devicePixelRatio).roundToInt()
-}
-
-private fun HTMLCanvasElement.readColor() = getComputedStyle(this).getPropertyValue("color").toJsString()
-
-// a bar from the low to the high peak of one column
-private fun CanvasRenderingContext2D.drawPeak(column: Int, low: Float, high: Float, middle: Double) {
-    val top = middle - high * middle
-    val bottom = middle - low * middle
-    fillRect(column.toDouble(), top, 1.0, max(bottom - top, 1.0))
+    drawPeaks(sample, startFrame, endFrame, firstColumn, lastColumn)
 }
 
 /** This value rounded to tenths, as `-62.3`. */
