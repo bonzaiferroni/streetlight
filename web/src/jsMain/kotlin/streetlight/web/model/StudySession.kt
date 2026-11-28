@@ -36,6 +36,10 @@ class StudySession(
     /** The music the study sings, its track alone. */
     val source = sheet.musicSourceOf(study.notationId, study.trackId)
     val clipIdsState = state.tapOf { it.clipIds }
+    /** The pitch sung in the take recording, or the latest one, cleared as each take starts. */
+    val traceState = state.tapOf { it.trace }
+    /** The take whose feedback the trace is scored by, `null` while recording or before the first. */
+    val traceClipIdState = state.tapOf { it.traceClipId }
     /** The indices of the study track's events sounding as it plays, none while it is still. */
     val soundingState: Tap<List<Int>> = soundingStore
     val clips: Map<ClipId, Clip>
@@ -55,6 +59,10 @@ class StudySession(
     }
 
     val secondsPerTick get() = sheet.music.secondsPerTick
+    /** The seconds from the first downbeat back to the start of the pickup, negative. */
+    val startSeconds get() = source.measureTickOf(0) * secondsPerTick
+    /** The seconds from the first downbeat to the end. */
+    val endSeconds get() = source.duration * secondsPerTick
     val isCalibratedState = audio.isCalibratedState
     val isCalibratingState = audio.isCalibratingState
 
@@ -109,7 +117,14 @@ class StudySession(
         clips.remove(clipId)
         waves.remove(clipId)
         feedbacks.remove(clipId)
-        state.update { it.copy(clipIds = it.clipIds - clipId) }
+        state.update {
+            val isTraced = it.traceClipId == clipId
+            it.copy(
+                clipIds = it.clipIds - clipId,
+                trace = if (isTraced) emptyList() else it.trace,
+                traceClipId = if (isTraced) null else it.traceClipId,
+            )
+        }
         scope.launch(messenger = messenger) { clipLibrary.removeClip(clipId) }
     }
 
@@ -132,6 +147,7 @@ class StudySession(
         val track = sheet.trackOf(study.trackId)
         val bars = barsOf(music, track, study.notationId) ?: return
         val analyzer = MusicAnalyzer(audio.startContext().sampleRate.toInt())
+        state.update { it.copy(trace = emptyList(), traceClipId = null) }
         audio.recorder.start(analyzer)
         // play once the mic is open, so the lead-in is captured in full
         // td: remove once the analyzer is trusted; the study's own tones give a take that matches the notation
@@ -144,6 +160,8 @@ class StudySession(
         try {
             while (audio.clockSeconds < end) {
                 markSounding()
+                audio.recorder.liveStartClock?.let { startClock -> traceOf(analyzer, startClock - latency - downbeat) }
+                    ?.let { trace -> state.update { it.copy(trace = trace) } }
                 awaitAnimationFrame()
             }
         } finally {
@@ -152,6 +170,11 @@ class StudySession(
 
         val captured = audio.recorder.stop() ?: return
         val feedback = feedbackOf(analyzer, captured.startClock - latency - downbeat)
+        // kept from as far ahead of the pickup as scoring reads, so the stored take scores again the same
+        val untrimmedLead = downbeat - captured.startClock + latency
+        val sampleRate = captured.pcm.sampleRate
+        val trimFrames = ((untrimmedLead + startSeconds - BAND_SECONDS) * sampleRate).toInt().coerceAtLeast(0)
+        val wave = captured.pcm.trimmedFrom(trimFrames)
         val clip = Clip(
             clipId = ClipId.random(),
             name = "$label · Take ${state.now.clipIds.size + 1}",
@@ -159,24 +182,37 @@ class StudySession(
             time = music.time,
             soundingKey = music.soundingKeyOf(track),
             bars = bars,
-            leadSeconds = downbeat - captured.startClock + latency,
+            leadSeconds = untrimmedLead - trimFrames.toDouble() / sampleRate,
             trackId = study.trackId,
             notationId = study.notationId,
             timing = feedback?.let { timingDriftOf(source.tracks.first(), it) },
             pitch = feedback?.let { pitchDriftOf(it) },
         )
-        clipLibrary.saveClip(clip, captured.pcm).toDataOr(messenger) { return }
+        clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return }
         clips[clip.clipId] = clip
-        waves[clip.clipId] = captured.pcm
+        waves[clip.clipId] = wave
         feedback?.let { feedbacks[clip.clipId] = it }
-        state.update { it.copy(clipIds = it.clipIds + clip.clipId) }
+        state.update {
+            it.copy(
+                clipIds = it.clipIds + clip.clipId,
+                trace = traceOf(analyzer, captured.startClock - latency - downbeat) ?: it.trace,
+                traceClipId = clip.clipId,
+            )
+        }
     }
 
     /** The feedback on the study track from what [analyzer] read of a take, its frames [offsetSeconds] after the music. */
     private fun feedbackOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.tracks.firstOrNull()?.let {
-        val capo = (sheet.music.capo ?: 0) + (sheet.trackOf(study.trackId).capo ?: 0)
         notationFeedbackOf(it, capo, analyzer, offsetSeconds, secondsPerTick)
     }
+
+    /** The pitch [analyzer] has read of a take so far, its frames [offsetSeconds] after the music. */
+    private fun traceOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.tracks.firstOrNull()?.let {
+        pitchTraceOf(it, analyzer.frames, capo, offsetSeconds, secondsPerTick)
+    }
+
+    /** The semitones the study track is raised to sound. */
+    private val capo get() = (sheet.music.capo ?: 0) + (sheet.trackOf(study.trackId).capo ?: 0)
 
     /** Marks the events sounding each frame until playback ends. */
     private suspend fun followPlayback() {
@@ -206,6 +242,8 @@ class StudySession(
 
 data class StudySessionState(
     val clipIds: List<ClipId> = emptyList(),
+    val trace: List<SungPitch> = emptyList(),
+    val traceClipId: ClipId? = null,
 )
 
 private const val TAIL_SECONDS = 0.1

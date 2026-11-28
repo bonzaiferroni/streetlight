@@ -57,6 +57,36 @@ fun notationFeedbackOf(
     return track.events.map { if (it.isScored) sung[next++] else null }
 }
 
+/** A point of the pitch sung in a take: the [key] it sounded at [tick], in the notation's keys, as loud as [rms]. */
+data class SungPitch(
+    val tick: Double,
+    val key: Double,
+    val rms: Double,
+)
+
+/**
+ * The pitch [frames] read of a take sung to [track], each frame [offsetSeconds] after the music's time and raised
+ * [capo] semitones to sound, folded within half an octave of the note last expected. Unvoiced frames are left out.
+ */
+fun pitchTraceOf(
+    track: TrackSource,
+    frames: List<PitchFrame>,
+    capo: Int,
+    offsetSeconds: Double,
+    secondsPerTick: Double,
+): List<SungPitch> {
+    val keys = track.events.filter { it.isScored }.filterIsInstance<NoteEvent>()
+    if (keys.isEmpty()) return emptyList()
+    var cursor = 0
+    return frames.mapNotNull { frame ->
+        val semitone = frame.voicedSemitone ?: return@mapNotNull null
+        val tick = (frame.seconds + offsetSeconds) / secondsPerTick
+        while (cursor + 1 < keys.size && keys[cursor + 1].tick <= tick) cursor++
+        val key = keys[cursor].midi ?: return@mapNotNull null
+        SungPitch(tick, key + foldCents((semitone - capo - key) * 100) / 100, frame.rms)
+    }
+}
+
 /** The feedback on each of [expected], raised [capo] semitones to sound, `null` where it was missed. */
 private fun noteFeedbackOf(
     expected: List<NoteEvent>,
@@ -75,9 +105,7 @@ private fun noteFeedbackOf(
     val times = frames.map { it.seconds + offsetSeconds }
 
     // the semitone sung in each frame, and the note expected at its time, NaN and -1 for none
-    val sungSemitones = frames.map { frame ->
-        frame.hertz?.takeIf { frame.confidence >= MIN_CONFIDENCE && frame.rms >= MIN_RMS }?.let(::semitoneOf) ?: Double.NaN
-    }
+    val sungSemitones = frames.map { it.voicedSemitone ?: Double.NaN }
     var cursor = 0
     val expectedIndices = times.map { seconds ->
         val tick = seconds / secondsPerTick
@@ -117,7 +145,8 @@ private fun noteFeedbackOf(
 
 /**
  * The cheapest path through a [size] by [size] grid, kept within [band] of its diagonal, from its first cell to its
- * last, each step moving one along either side or both, by the cost [costOf] gives each cell.
+ * last, each step moving one along either side or both, by the cost [costOf] gives each cell and a toll on each step
+ * along one side alone.
  */
 private fun warpPathOf(size: Int, band: Int, costOf: (Int, Int) -> Double): List<Pair<Int, Int>> {
     val width = 2 * band + 1
@@ -127,7 +156,8 @@ private fun warpPathOf(size: Int, band: Int, costOf: (Int, Int) -> Double): List
 
     for (i in 0 until size) {
         for (j in maxOf(0, i - band)..minOf(size - 1, i + band)) {
-            val before = if (i == 0 && j == 0) 0.0 else minOf(totalOf(i - 1, j - 1), totalOf(i - 1, j), totalOf(i, j - 1))
+            val before = if (i == 0 && j == 0) 0.0 else
+                minOf(totalOf(i - 1, j - 1), totalOf(i - 1, j) + STEP_COST, totalOf(i, j - 1) + STEP_COST)
             totals[i * width + j - i + band] = costOf(i, j) + before
         }
     }
@@ -137,8 +167,8 @@ private fun warpPathOf(size: Int, band: Int, costOf: (Int, Int) -> Double): List
     var j = size - 1
     while (i > 0 || j > 0) {
         val diagonal = totalOf(i - 1, j - 1)
-        val up = totalOf(i - 1, j)
-        val left = totalOf(i, j - 1)
+        val up = totalOf(i - 1, j) + STEP_COST
+        val left = totalOf(i, j - 1) + STEP_COST
         when {
             diagonal <= up && diagonal <= left -> { i--; j-- }
             up <= left -> i--
@@ -156,14 +186,20 @@ private fun costOf(expected: Int?, sung: Double): Double = when {
     else -> minOf(abs(foldCents((sung - expected) * 100)) / 100, MAX_SEMITONES) / MAX_SEMITONES
 }
 
+/** The semitone of this frame, or `null` when it is too faint or unsteady to be sung. */
+private val PitchFrame.voicedSemitone
+    get() = hertz?.takeIf { confidence >= MIN_CONFIDENCE && rms >= MIN_RMS }?.let(::semitoneOf)
+
 /** The semitone of [hertz] on the MIDI scale. */
 private fun semitoneOf(hertz: Double) = 69 + 12 * log2(hertz / 440)
 
 /** [cents] folded within half an octave either way. */
 private fun foldCents(cents: Double) = ((cents + 600).mod(1200.0)) - 600
 
-// how far a phrase may stray from the beat and still meet its notes
-private const val BAND_SECONDS = 1.0
+/** How far a phrase may stray from the beat and still meet its notes, the most of a take read ahead of its first. */
+const val BAND_SECONDS = 1.0
+// what a step off the diagonal costs, so the path bends only where it meets the notes better
+private const val STEP_COST = 0.2
 private const val SNAP_SECONDS = 0.06
 private const val MIN_CONFIDENCE = 0.8
 private const val MIN_RMS = 0.01

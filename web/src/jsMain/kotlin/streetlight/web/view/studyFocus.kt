@@ -24,6 +24,8 @@ import streetlight.web.model.StudySession
 import streetlight.model.music.ClipId
 import koala.external.resizeFlow
 import kotlinx.html.js.canvas
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import web.html.HTMLCanvasElement
 import streetlight.web.model.portal
 import kotlin.math.abs
@@ -46,7 +48,8 @@ fun ViewScope.studyFocus(study: MusicStudy) {
         icon = IconAction(SvgFile.Gear.large, "Settings", config = { setPopoverTarget(settingsId, true) }) { },
     ) {
         studyControls(session)
-        session.source.tracks.firstOrNull()?.let { notationLines(session.source, it, modify(AlignSelfCenter, Width100Pct), session.soundingState) }
+        // session.source.tracks.firstOrNull()?.let { notationLines(session.source, it, modify(AlignSelfCenter, Width100Pct), session.soundingState) }
+        studyTrace(session)
         studyFeedback(session)
         studyClips(session)
     }
@@ -62,6 +65,17 @@ private fun ViewScope.studyControls(session: StudySession) = row(modify(AlignSel
         if (!isCalibrated) flowBlock(session.isCalibratingState) { isCalibrating ->
             button(if (isCalibrating) "Calibrating" else "Calibrate", { session.calibrate() })
         }
+    }
+}
+
+/** Renders the pitch of the take recording, or the latest one, against the study's notes, scored once it ends. */
+private fun ViewScope.studyTrace(session: StudySession) {
+    val track = session.source.tracks.firstOrNull() ?: return
+    val canvasElement = canvas { addModifiers(PrimaryFg, Height(64), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
+    launchEffect("studyTrace") {
+        combine(canvasElement.resizeFlow(), session.traceState.flow, session.traceClipIdState.flow) { _, trace, clipId ->
+            canvasElement.drawPitchRoll(session.source, track, clipId?.let { session.feedbacks[it] }, trace)
+        }.collect()
     }
 }
 
@@ -110,12 +124,19 @@ private fun ViewScope.studyClips(session: StudySession) {
     }
 }
 
-/** Renders the waveform of the take [clipId] across the width, once its audio is read. */
+/**
+ * Renders the waveform of the take [clipId] across the width, from the pickup to the end like its pitch, once its
+ * audio is read.
+ */
 private fun ViewScope.clipWave(session: StudySession, clipId: ClipId) {
+    val clip = session.clips[clipId] ?: return
     val canvasElement = canvas { addModifiers(PrimaryFg, Height(24), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
     launchEffect("clipWave") {
         val wave = session.readWave(clipId) ?: return@launchEffect
-        canvasElement.resizeFlow().collect { canvasElement.drawWave(wave) }
+        fun frameOf(seconds: Double) = ((clip.leadSeconds + seconds) * wave.sampleRate).toInt()
+        canvasElement.resizeFlow().collect {
+            canvasElement.drawWave(wave, frameOf(session.startSeconds), frameOf(session.endSeconds))
+        }
     }
 }
 

@@ -36,6 +36,9 @@ class AudioRecorder(
     /** The peaks of the capture in progress, or `null` when none is recording. */
     val livePeaks get() = capture?.peaks
 
+    /** The clock time the capture in progress began at, or `null` before its first block or when none is recording. */
+    val liveStartClock get() = capture?.startClock
+
     /** Starts a capture from the microphone, handing each block to [sink] too, unless one is already recording. */
     suspend fun start(sink: BlockSink? = null) {
         if (capture != null || isStarting) return
@@ -96,7 +99,8 @@ private class AudioCapture(
     private val blocks = mutableListOf<Array<FloatArray>>()
     val peaks = BlockPeaks(sampleRate)
     private val ended = CompletableDeferred<Unit>()
-    private var startClock = 0.0
+    var startClock: Double? = null
+        private set
 
     init {
         node.port.onmessage = EventHandler { event ->
@@ -123,7 +127,7 @@ private class AudioCapture(
             release()
         }
         val track = stream.getAudioTracks().first()
-        return CapturedPcm(Wave(sampleRate, joinBlocks()), startClock, track.label, readProcessing(track))
+        return CapturedPcm(Wave(sampleRate, joinBlocks()), startClock ?: 0.0, track.label, readProcessing(track))
     }
 
     /** Ends the capture without waiting for its last blocks, releasing the microphone. */

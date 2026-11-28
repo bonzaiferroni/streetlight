@@ -42,4 +42,10 @@ class Wave(
         }
         return peaks
     }
+
+    /** This audio from [startFrame] on, the whole of it when that falls before the start. */
+    fun trimmedFrom(startFrame: Int): Wave {
+        val start = startFrame.coerceIn(0, frameCount)
+        return Wave(sampleRate, channels.map { it.copyOfRange(start, it.size) })
+    }
 }

@@ -10,10 +10,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Draws the whole of [wave] across this canvas in its text color, sized to its pixels. */
-fun HTMLCanvasElement.drawWave(wave: Wave) {
+/**
+ * Draws [wave] from [startFrame] until [endFrame] across this canvas in its text color, sized to its pixels, the whole
+ * of it by default.
+ */
+fun HTMLCanvasElement.drawWave(wave: Wave, startFrame: Int = 0, endFrame: Int = wave.frameCount) {
     sizeToPixels()
-    drawPeaks(wave, 0, wave.frameCount, 0, width)
+    drawPeaks(wave, startFrame.coerceAtLeast(0), endFrame, 0, width)
 }
 
 /**
