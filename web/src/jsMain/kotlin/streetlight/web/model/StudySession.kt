@@ -94,6 +94,16 @@ class StudySession(
     /** The audio of the take [clipId], read from the clip library the first time, or `null` when none is stored. */
     suspend fun readWave(clipId: ClipId) = waves[clipId] ?: clipLibrary.readWave(clipId)?.also { waves[clipId] = it }
 
+    /** The feedback on the take [clipId], read again from its audio the first time, or `null` when none is stored. */
+    suspend fun readFeedback(clipId: ClipId): List<NoteFeedback?>? {
+        feedbacks[clipId]?.let { return it }
+        val clip = clips[clipId] ?: return null
+        val wave = readWave(clipId) ?: return null
+        val analyzer = MusicAnalyzer(wave.sampleRate)
+        analyzer.add(wave.channels.toTypedArray())
+        return feedbackOf(analyzer, -clip.leadSeconds)?.also { feedbacks[clipId] = it }
+    }
+
     /** Drops the take [clipId], from the clip library too. */
     fun removeClip(clipId: ClipId) {
         clips.remove(clipId)
@@ -141,15 +151,7 @@ class StudySession(
         }
 
         val captured = audio.recorder.stop() ?: return
-        val feedback = source.tracks.firstOrNull()?.let { trackSource ->
-            notationFeedbackOf(
-                track = trackSource,
-                capo = (music.capo ?: 0) + (track.capo ?: 0),
-                analyzer = analyzer,
-                offsetSeconds = captured.startClock - latency - downbeat,
-                secondsPerTick = music.secondsPerTick,
-            )
-        }
+        val feedback = feedbackOf(analyzer, captured.startClock - latency - downbeat)
         val clip = Clip(
             clipId = ClipId.random(),
             name = "$label · Take ${state.now.clipIds.size + 1}",
@@ -168,6 +170,12 @@ class StudySession(
         waves[clip.clipId] = captured.pcm
         feedback?.let { feedbacks[clip.clipId] = it }
         state.update { it.copy(clipIds = it.clipIds + clip.clipId) }
+    }
+
+    /** The feedback on the study track from what [analyzer] read of a take, its frames [offsetSeconds] after the music. */
+    private fun feedbackOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.tracks.firstOrNull()?.let {
+        val capo = (sheet.music.capo ?: 0) + (sheet.trackOf(study.trackId).capo ?: 0)
+        notationFeedbackOf(it, capo, analyzer, offsetSeconds, secondsPerTick)
     }
 
     /** Marks the events sounding each frame until playback ends. */

@@ -104,6 +104,7 @@ private fun ViewScope.studyClips(session: StudySession) {
                     background = null,
                 )
                 clipWave(session, clipId)
+                clipPitch(session, clipId)
             }
         }
     }
@@ -115,6 +116,16 @@ private fun ViewScope.clipWave(session: StudySession, clipId: ClipId) {
     launchEffect("clipWave") {
         val wave = session.readWave(clipId) ?: return@launchEffect
         canvasElement.resizeFlow().collect { canvasElement.drawWave(wave) }
+    }
+}
+
+/** Renders the pitch of the take [clipId] against the notes it was sung to, once its feedback is read. */
+private fun ViewScope.clipPitch(session: StudySession, clipId: ClipId) {
+    val track = session.source.tracks.firstOrNull() ?: return
+    val canvasElement = canvas { addModifiers(PrimaryFg, Height(48), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
+    launchEffect("clipPitch") {
+        val feedback = session.readFeedback(clipId) ?: return@launchEffect
+        canvasElement.resizeFlow().collect { canvasElement.drawPitchRoll(session.source, track, feedback) }
     }
 }
 
