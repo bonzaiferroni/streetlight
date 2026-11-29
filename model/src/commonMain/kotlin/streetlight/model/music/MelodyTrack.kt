@@ -33,11 +33,15 @@ data class Phrase(
     override val dynamic get() = Dynamic.MezzoForte
 }
 
-/** A note at [interval] held for [beats], or a rest when [interval] is `null`. */
+/**
+ * A note at [interval] held for [beats], or a rest when [interval] is `null`, played with [articulation] in place of its
+ * phrase's when it has one.
+ */
 @Serializable
 data class MelodyNote(
     val interval: Interval?,
     val beats: Beats,
+    val articulation: Articulation? = null,
 )
 
 /** A pitch counted in [semitones] from the tonic of the song's key in the octave from middle C. */

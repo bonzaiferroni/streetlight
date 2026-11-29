@@ -59,6 +59,7 @@ fun NotationEvent.snapTick(tick: Double, track: Track, time: TimeSignature, step
     val onset = nearest.coerceIn(gridLow, gridHigh)
     val moved = Beats(beats.ticks - (onset - this.tick))
     return when (this) {
+        // td: held keeps the old length; it wants the phrase's articulation, out of reach here
         is NoteEvent -> copy(tick = onset, beats = moved)
         is ChordEvent -> copy(tick = onset, beats = moved)
         else -> this

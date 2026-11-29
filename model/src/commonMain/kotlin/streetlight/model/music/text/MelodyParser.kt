@@ -1,5 +1,6 @@
 package streetlight.model.music.text
 
+import streetlight.model.music.Articulation
 import streetlight.model.music.Beats
 import streetlight.model.music.pickupCountOf
 import streetlight.model.music.Interval
@@ -18,6 +19,8 @@ import streetlight.model.music.TrackId
  * A note is a degree `1`–`7`, or `0` for a rest, a quarter note long in every meter. An accidental before the degree
  * raises or lowers it, and `'` or `,` after it moves it an octave up or down. Then `\` halves it, `\\` quarters it, and
  * `.` adds half its length, as `#4,\.`. `-` holds the note before for a quarter note, and `~` ties the next note to it.
+ * `(` after a note opens a slur and `)` after a later one closes it, as `1 ( 2 3 )`, each note of it but the last played
+ * [Articulation.Legato] into the next; a slur may cross bar lines but not the end of its phrase.
  * The notes before the first bar line of a phrase are its pickup. A token that cannot be read is reported and skipped.
  *
  * The track's `-lyrics:` property names the lyric track sung to it, as `-lyrics: Lyrics`.
@@ -57,37 +60,46 @@ class MelodyParser(
 
     private fun readNotation(notation: NotationText, time: TimeSignature, errors: MutableList<NotationError>): Phrase {
         val notes = mutableListOf<MelodyNote>()
-        val pickup = mutableListOf<MelodyNote>()
+        var downbeat = Beats(0)
         var isTied = false
+        var isSlurred = false
         val segments = notation.toSegments()
         segments.pickup?.let { segment ->
             fun error(message: String) = errors.add(NotationError(segment.line, message))
-            val read = readSegment(segment.text, QUARTER, pickup, isTied, ::error)
+            val read = readSegment(segment.text, QUARTER, notes, isTied, isSlurred, ::error)
             isTied = read.isTied
+            isSlurred = read.isSlurred
+            downbeat = Beats(read.ticks)
             pickupProblemOf(read.ticks, time)?.let(::error)
         }
         segments.measures.forEachIndexed { index, segment ->
             fun error(message: String) = errors.add(NotationError(segment.line, message))
-            val read = readSegment(segment.text, QUARTER, notes, isTied, ::error)
+            val read = readSegment(segment.text, QUARTER, notes, isTied, isSlurred, ::error)
             isTied = read.isTied
+            isSlurred = read.isSlurred
             measureProblemOf(read.ticks, index == segments.measures.lastIndex, time)?.let(::error)
         }
-        val downbeat = Beats(pickup.sumOf { it.beats.ticks })
-        return Phrase(notation.notationId, notation.name, pickup + notes, downbeat, measuresPerLineOf(notation.lines, MEASURES_PER_LINE))
+        if (isSlurred) errors.add(NotationError((segments.measures.lastOrNull() ?: segments.pickup)?.line ?: 0, "A slur left open"))
+        return Phrase(notation.notationId, notation.name, notes, downbeat, measuresPerLineOf(notation.lines, MEASURES_PER_LINE))
     }
 
-    /** The ticks a segment of jianpu filled, and whether it ends on a tie to the next note. */
-    private data class SegmentRead(val ticks: Int, val isTied: Boolean)
+    /** The ticks a segment of jianpu filled, and whether it ends on a tie to the next note or within a slur. */
+    private data class SegmentRead(val ticks: Int, val isTied: Boolean, val isSlurred: Boolean)
 
-    /** Reads the tokens of [text] onto the end of [notes], tying its first note to the last when [isTied]. */
+    /**
+     * Reads the tokens of [text] onto the end of [notes], tying its first note to the last when [isTied] and slurring it
+     * to the last when [isSlurred].
+     */
     private fun readSegment(
         text: String,
         beat: Beats,
         notes: MutableList<MelodyNote>,
         isTied: Boolean,
+        isSlurred: Boolean,
         error: (String) -> Unit,
     ): SegmentRead {
         var isTied = isTied
+        var isSlurred = isSlurred
         var ticks = 0
         for (token in tokensOf(text)) {
             when (token) {
@@ -100,8 +112,21 @@ class MelodyParser(
                     }
                 }
                 TIE -> if (notes.lastOrNull()?.interval == null) error("A tie with no note before it") else isTied = true
+                // each note of a slur is held into the next, and its last note into none
+                SLUR_OPEN -> when {
+                    notes.isEmpty() -> error("A slur with no note before it")
+                    isSlurred -> error("A slur opened within a slur")
+                    else -> {
+                        notes[notes.lastIndex] = notes.last().copy(articulation = Articulation.Legato)
+                        isSlurred = true
+                    }
+                }
+                SLUR_CLOSE -> if (!isSlurred) error("A slur closed with none open") else {
+                    notes[notes.lastIndex] = notes.last().copy(articulation = null)
+                    isSlurred = false
+                }
                 else -> {
-                    val note = readNote(token, beat)
+                    val note = readNote(token, beat)?.let { if (isSlurred) it.copy(articulation = Articulation.Legato) else it }
                     if (note == null) {
                         error("Unknown note $token")
                         continue
@@ -121,7 +146,7 @@ class MelodyParser(
                 }
             }
         }
-        return SegmentRead(ticks, isTied)
+        return SegmentRead(ticks, isTied, isSlurred)
     }
 
     private fun readNote(token: String, beat: Beats): MelodyNote? {
@@ -148,15 +173,32 @@ class MelodyParser(
     fun writeNotation(phrase: Phrase, time: TimeSignature) = linesOf(phrase, time).toLines().joinToString("\n")
 
     private fun linesOf(phrase: Phrase, time: TimeSignature): NotationLines {
-        val pickupCount = pickupCountOf(phrase.notes.map { it.beats.ticks }, phrase.downbeat)
+        val notes = phrase.notes
+        val pickupCount = pickupCountOf(notes.map { it.beats.ticks }, phrase.downbeat)
+        // the slur mark after note [index], where a run of legato notes opens or the note it is held into closes it
+        fun slurMarksOf(index: Int): List<String> {
+            val isSlurred = notes[index].articulation == Articulation.Legato
+            val wasSlurred = index > 0 && notes[index - 1].articulation == Articulation.Legato
+            return listOfNotNull(when {
+                isSlurred && !wasSlurred -> SLUR_OPEN
+                !isSlurred && wasSlurred -> SLUR_CLOSE
+                else -> null
+            })
+        }
+        var unwritten = 0
         return NotationLines(
             notationId = phrase.notationId,
             name = phrase.name,
-            pickup = phrase.notes.take(pickupCount).takeIf { it.isNotEmpty() }?.let { pickup ->
-                pickup.flatMap { writeNote(it.interval, it.beats.ticks, QUARTER.ticks, false) }.joinToString(" ")
+            pickup = notes.take(pickupCount).takeIf { it.isNotEmpty() }?.let { pickup ->
+                pickup.flatMapIndexed { index, note ->
+                    writeNote(note.interval, note.beats.ticks, QUARTER.ticks, false) + slurMarksOf(index)
+                }.joinToString(" ")
             },
-            measures = writeMeasures(phrase.notes.drop(pickupCount), time.measure, { it.beats.ticks }) { note, ticks, isContinuation ->
-                writeNote(note.interval, ticks, QUARTER.ticks, isContinuation)
+            measures = writeMeasures(notes.withIndex().drop(pickupCount), time.measure, { it.value.beats.ticks }) { (index, note), ticks, isContinuation ->
+                // a slur mark follows the last piece of its note
+                if (!isContinuation) unwritten = note.beats.ticks
+                unwritten -= ticks
+                writeNote(note.interval, ticks, QUARTER.ticks, isContinuation) + if (unwritten == 0) slurMarksOf(index) else emptyList()
             },
             measuresPerLine = phrase.measuresPerLine,
         )
@@ -216,6 +258,8 @@ private const val MIDDLE_C = 60
 private const val LYRICS = "lyrics"
 private const val HOLD = "-"
 private const val TIE = "~"
+private const val SLUR_OPEN = "("
+private const val SLUR_CLOSE = ")"
 private const val REST_DEGREE = "0"
 private const val OCTAVE_UP = '\''
 private const val OCTAVE_DOWN = ','

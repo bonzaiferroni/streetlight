@@ -126,7 +126,7 @@ private fun Track.eventsOf(span: NotationSpan, key: Key): List<NotationEvent> {
     }
     when (notation) {
         is Phrase -> notation.notes.forEachIndexed { index, note ->
-            val held = notation.articulation.heldOf(note.beats)
+            val held = (note.articulation ?: notation.articulation).heldOf(note.beats)
             addEvent(NoteEvent(note.interval?.toMidi(key), tick, note.beats, held, notationId, index, span.sectionId))
         }
         is Progression -> notation.notes.forEachIndexed { index, note ->

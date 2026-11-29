@@ -33,7 +33,7 @@ Each track type has a text notation, read and written by its `FooParser`, as `Ch
 |---|---|---|
 | `ChordTrack` | Chord symbols in the `NotationStyle` | A measure's tokens share it evenly; a pickup token is a pulse, the beat a tempo counts |
 | `LyricTrack` | Syllables and words, a syllable keeping its `-`, with `_` to hold and `0` to rest | As melody, sung with the melody's phrase of the same section |
-| `MelodyTrack` | Jianpu, with `\` after a note for each halving of its length | Each note carries its own, a plain note a quarter in every meter; a measure that does not add up is reported |
+| `MelodyTrack` | Jianpu, with `\` after a note for each halving of its length and `( )` after the first and last notes of a slur | Each note carries its own, a plain note a quarter in every meter; a measure that does not add up is reported |
 | `DrumTrack` | ASCII drum tab, a row per drum labeled before its first bar line | A measure's characters share it evenly; a hit rings until the next |
 
 A notation or arrangement plays the sections its `-sections:` names. Without one, a notation no arrangement holds plays the section of its own name, and an empty `-sections:` plays none. A section played by two of a track's notations is reported and kept by the first.
