@@ -89,7 +89,7 @@ fun pitchTraceOf(
 
 /**
  * The indices of the notes of [track] that [trace] has hit so far, without warping: sung within [HIT_CENTS] of their
- * key, in their ticks, for at least [HIT_SHARE] of their length, each point holding [frameTicks].
+ * key, while held, for at least [HIT_SHARE] of that, each point holding [frameTicks].
  */
 fun hitIndicesOf(track: TrackSource, trace: List<SungPitch>, frameTicks: Double): Set<Int> {
     val scored = track.events.indices.filter { track.events[it].isScored }
@@ -101,10 +101,10 @@ fun hitIndicesOf(track: TrackSource, trace: List<SungPitch>, frameTicks: Double)
         val index = scored[cursor]
         val note = track.events[index] as NoteEvent
         val midi = note.midi ?: continue
-        if (point.tick < note.tick || point.tick >= note.tick + note.beats.ticks) continue
+        if (point.tick < note.tick || point.tick >= note.tick + note.held.ticks) continue
         if (abs(point.key - midi) * 100 <= HIT_CENTS) counts[index] = (counts[index] ?: 0) + 1
     }
-    return counts.filter { (index, count) -> count * frameTicks >= track.events[index].beats.ticks * HIT_SHARE }.keys
+    return counts.filter { (index, count) -> count * frameTicks >= (track.events[index] as NoteEvent).held.ticks * HIT_SHARE }.keys
 }
 
 /** The feedback on each of [expected], raised [capo] semitones to sound, `null` where it was missed. */
@@ -129,7 +129,7 @@ private fun noteFeedbackOf(
     var cursor = 0
     val expectedIndices = times.map { seconds ->
         val tick = seconds / secondsPerTick
-        while (cursor < expected.size && expected[cursor].tick + expected[cursor].beats.ticks <= tick) cursor++
+        while (cursor < expected.size && expected[cursor].tick + expected[cursor].held.ticks <= tick) cursor++
         if (cursor < expected.size && expected[cursor].tick <= tick) cursor else -1
     }
 

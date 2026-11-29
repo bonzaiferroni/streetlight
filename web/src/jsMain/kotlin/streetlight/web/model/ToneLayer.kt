@@ -113,7 +113,7 @@ fun MusicSource.firstToneOf(trackId: TrackId): NoteTone? =
 
 /** The tone [event] sounds in [key] raised [capo] semitones, or `null` for a rest or a syllable. */
 private fun toneOf(event: NotationEvent, key: Key, capo: Int): Tone? = when (event) {
-    is NoteEvent -> event.midi?.let { NoteTone(event.tick, event.beats.ticks, listOf(it + capo), MELODY_VOLUME) }
+    is NoteEvent -> event.midi?.let { NoteTone(event.tick, event.held.ticks, listOf(it + capo), MELODY_VOLUME) }
     is ChordEvent -> event.chord?.let { chord ->
         NoteTone(event.tick, event.beats.ticks, chord.toMidi(key).map { it + capo }, CHORD_VOLUME)
     }

@@ -45,10 +45,10 @@ fun HTMLCanvasElement.drawPitchRoll(
     context.strokeStyle = ink
     context.lineWidth = strokeWidth
     for (index in scale.scored) {
-        val event = track.events[index]
+        val event = track.events[index] as NoteEvent
         val left = scale.xOf(event.tick.toDouble())
         val top = scale.topOf(index)
-        val length = event.beats.ticks * scale.tickWidth
+        val length = event.held.ticks * scale.tickWidth
         context.fillStyle = ink
         context.globalAlpha = expectedAlpha
         val sung = feedback?.get(index)
@@ -90,8 +90,8 @@ fun HTMLCanvasElement.drawLiveNotes(
     val ink = readInk()
     val green = "rgb(${getComputedStyle(this).getPropertyValue("--green").trim()})"
     fun drawFill(index: Int, color: String, alpha: Double) {
-        val event = track.events[index]
-        context.drawNote(scale.xOf(event.tick.toDouble()), scale.topOf(index), event.beats.ticks * scale.tickWidth, scale.keyHeight)
+        val event = track.events[index] as NoteEvent
+        context.drawNote(scale.xOf(event.tick.toDouble()), scale.topOf(index), event.held.ticks * scale.tickWidth, scale.keyHeight)
         context.fillStyle = color
         context.globalAlpha = alpha
         context.fill()

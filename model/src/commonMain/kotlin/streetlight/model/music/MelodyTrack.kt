@@ -29,7 +29,7 @@ data class Phrase(
 ) : Notation {
     override val length get() = Beats(notes.sumOf { it.beats.ticks } - downbeat.ticks)
     override val trackType get() = TrackType.Melody
-    override val articulation get() = Articulation.Legato
+    override val articulation get() = Articulation.Normal
     override val dynamic get() = Dynamic.MezzoForte
 }
 
