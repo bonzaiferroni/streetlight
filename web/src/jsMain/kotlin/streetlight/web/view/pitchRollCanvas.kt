@@ -26,7 +26,7 @@ import kotlin.math.max
  * Draws [feedback] on [track] of [source], parallel to its events, and the [trace] it was scored from, across this
  * canvas in its text color: pitch rising by key and ticks running from the pickup to the end. Each scored note is a
  * faint bar of ink on its key, hollow where it was missed, and a line over it where it was sung, as long as it was held and as
- * high as it was pitched, with a faint arc over each slur. Without [feedback], every note is a faint bar and the trace
+ * high as it was pitched, with a faint arc over each slur, over a mark on each measure and beat. Without [feedback], every note is a faint bar and the trace
  * stands out.
  */
 fun HTMLCanvasElement.drawPitchRoll(
@@ -47,6 +47,9 @@ fun HTMLCanvasElement.drawPitchRoll(
     // the notes expected in the ink, dimmer than a faint thing, as the ink is brighter than the color
     val ink = readInk()
     val expectedAlpha = readFaintAlpha() * EXPECTED_DIMMING
+    context.fillStyle = ink
+    context.globalAlpha = expectedAlpha
+    context.drawGrid(source, scale, height.toDouble())
     context.strokeStyle = ink
     context.lineWidth = strokeWidth
     for (index in scale.scored) {
@@ -262,6 +265,24 @@ fun HTMLCanvasElement.drawPitchCursor(
 }
 
 /**
+ * Fills a mark across the middle of a roll [height] pixels tall on [scale] at each downbeat of [source], a quarter of
+ * the height, and a shorter, thinner one at each other pulse, from the pickup to the end.
+ */
+private fun CanvasRenderingContext2D.drawGrid(source: MusicSource, scale: RollScale, height: Double) {
+    val measureTicks = source.time.measure.ticks
+    val pulseTicks = source.time.pulse.ticks
+    // the pulses counted back from the first downbeat through the pickup
+    var tick = source.measureTickOf(0).let { start -> -((-start) / pulseTicks) * pulseTicks }
+    while (tick <= source.duration) {
+        val isDownbeat = tick.mod(measureTicks) == 0
+        val markWidth = (if (isDownbeat) MEASURE_MARK_PIXELS else PULSE_MARK_PIXELS) * devicePixelRatio
+        val markHeight = height * if (isDownbeat) MEASURE_MARK_SHARE else MEASURE_MARK_SHARE / 2
+        fillRect(scale.xOf(tick.toDouble()) - markWidth / 2, (height - markHeight) / 2, markWidth, markHeight)
+        tick += pulseTicks
+    }
+}
+
+/**
  * Fills each slur of [track] as an arc above its bars on [scale], from the cap of the first to the cap of the last, each
  * end above its own bar and the middle above the highest it holds, thinning toward the ends.
  */
@@ -343,6 +364,9 @@ private const val SLUR_GAP_KEYS = 0.25
 private const val SLUR_RISE_KEYS = 0.6
 private const val SLUR_PIXELS = 2.0
 private const val NOW_LINE_PIXELS = 2.0
+private const val MEASURE_MARK_PIXELS = 4.0
+private const val PULSE_MARK_PIXELS = 2.0
+private const val MEASURE_MARK_SHARE = 0.25
 private const val HINT_RADIUS_PIXELS = 8.0
 private const val HINT_ALPHA = 0.5
 private const val CURSOR_MIN_ALPHA = 0.2

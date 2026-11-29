@@ -12,13 +12,10 @@ import streetlight.model.music.ClipId
 import streetlight.model.music.MusicStudy
 import streetlight.model.music.soundingKeyOf
 import streetlight.model.music.trackOf
-import streetlight.model.music.ui.NoteEvent
 import streetlight.model.music.ui.musicSourceOf
 import streetlight.model.music.ui.soundingIndicesOf
 import web.animations.awaitAnimationFrame
-import kotlin.math.abs
 import kotlin.math.floor
-import kotlin.math.roundToInt
 
 class StudySession(
     scope: CoroutineScope,
@@ -178,36 +175,10 @@ class StudySession(
         // the last notes arrive a round trip after the study ends
         val end = downbeat + source.duration * music.secondsPerTick + latency + TAIL_SECONDS
         try {
-            // td: diagnostic, how often the trace grows and how far its points step
-            var logSeconds = audio.clockSeconds
-            var updates = 0
-            var loggedSize = 0
-            var lastSize = 0
             while (audio.clockSeconds < end) {
                 markSounding()
                 audio.recorder.liveStartClock?.let { startClock -> traceOf(analyzer, startClock - latency - downbeat) }
                     ?.let { trace -> state.update { it.copy(trace = trace, hits = hitsOf(trace, analyzer)) } }
-                val trace = state.now.trace
-                if (trace.size != lastSize) updates++
-                // td: diagnostic, each new point far from its note, and whether it opens a run after a gap
-                val frameTicks = analyzer.hopSeconds / secondsPerTick
-                val scored = source.tracks.firstOrNull()?.events?.filterIsInstance<NoteEvent>()?.filter { it.midi != null }.orEmpty()
-                for (index in lastSize until trace.size) {
-                    val point = trace[index]
-                    val expected = scored.lastOrNull { it.tick <= point.tick }?.midi ?: continue
-                    if (abs(point.key - expected) < 4) continue
-                    val isFresh = index == 0 || point.tick - trace[index - 1].tick > frameTicks * 1.5
-                    console.log("td: far point ${(point.key * 100).roundToInt() / 100.0} for $expected at tick ${point.tick.roundToInt()}, fresh $isFresh, rms ${(point.rms * 1000).roundToInt()}e-3")
-                }
-                lastSize = trace.size
-                if (audio.clockSeconds - logSeconds >= 1.0) {
-                    val steps = trace.takeLast(50).zipWithNext { a, b -> abs(b.key - a.key) * 100 }
-                    val step = if (steps.isEmpty()) 0 else steps.average().roundToInt()
-                    console.log("td: trace +${trace.size - loggedSize} points in $updates updates, mean step $step cents")
-                    logSeconds = audio.clockSeconds
-                    updates = 0
-                    loggedSize = trace.size
-                }
                 awaitAnimationFrame()
             }
         } finally {
