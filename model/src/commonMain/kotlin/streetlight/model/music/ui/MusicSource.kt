@@ -1,8 +1,10 @@
 package streetlight.model.music.ui
 
+import streetlight.model.music.Articulation
 import streetlight.model.music.Beats
 import streetlight.model.music.Chord
 import streetlight.model.music.Drum
+import streetlight.model.music.Dynamic
 import streetlight.model.music.DrumHit
 import streetlight.model.music.Key
 import streetlight.model.music.NotationId
@@ -67,6 +69,8 @@ sealed interface NotationEvent {
 
 data class NoteEvent(
     val midi: Int?,
+    val articulation: Articulation,
+    val dynamic: Dynamic,
     override val tick: Int,
     override val beats: Beats,
     override val notationId: NotationId,

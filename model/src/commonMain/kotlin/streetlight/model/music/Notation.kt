@@ -6,8 +6,8 @@ import kotlin.jvm.JvmInline
 import kotlin.uuid.Uuid
 
 /**
- * The notes of a part of a track, [length] long from its first [downbeat], shown as [name] and written
- * [measuresPerLine] measures to a line.
+ * The notes of a part of a track, [length] long from its first [downbeat], shown as [name], written
+ * [measuresPerLine] measures to a line and played with [articulation] at [dynamic], each none when `null`.
  */
 @Serializable
 sealed interface Notation: Labeled {
@@ -17,8 +17,32 @@ sealed interface Notation: Labeled {
     val length: Beats
     val measuresPerLine: Int
     val trackType: TrackType
+    val articulation: Articulation? get() = null
+    val dynamic: Dynamic? get() = null
 
     override val label get() = name ?: trackType.label
+}
+
+/** The length a note sounds within its value. */
+@Serializable
+enum class Articulation {
+    /** The full value, into the next note. */
+    Legato,
+    /** A little short of the full value. */
+    Normal,
+    /** About half the value. */
+    Staccato,
+}
+
+/** The loudness a note is played at, softest first. */
+@Serializable
+enum class Dynamic {
+    Pianissimo,
+    Piano,
+    MezzoPiano,
+    MezzoForte,
+    Forte,
+    Fortissimo,
 }
 
 /** The identity of a notation or an arrangement of a track. */

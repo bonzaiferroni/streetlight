@@ -29,6 +29,8 @@ data class Phrase(
 ) : Notation {
     override val length get() = Beats(notes.sumOf { it.beats.ticks } - downbeat.ticks)
     override val trackType get() = TrackType.Melody
+    override val articulation get() = Articulation.Legato
+    override val dynamic get() = Dynamic.MezzoForte
 }
 
 /** A note at [interval] held for [beats], or a rest when [interval] is `null`. */

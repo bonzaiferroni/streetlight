@@ -90,7 +90,7 @@ private fun ViewScope.studyTrace(session: StudySession) {
     val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height(64))
     lateinit var nowElement: HTMLElement
     // the roll as wide as it is long at the window's scale, its left edge at the playhead's place, slid by its playhead
-    column(modify(PositionRelative, OverflowClip, Height(64), Width100Pct)) {
+    column(modify(PositionRelative, OverflowClip, Height(64), Width100Pct, ZenBg, BorderRadius1)) {
         // the playhead's place and an eighth after it, shown while recording, still as the roll slides over it
         nowElement = div(modify(
             PrimaryBg, OpacityLow, PositionAbsolute, Css.Top.of(0.px), Height(64), DisplayNone,
