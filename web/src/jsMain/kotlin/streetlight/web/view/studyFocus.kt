@@ -9,7 +9,9 @@ import koala.dom.layout.itemsBlock
 import koala.model.IconAction
 import koala.modifier.*
 import koala.page.Id
+import streetlight.model.music.Drift
 import streetlight.model.music.MusicStudy
+import streetlight.model.music.RECENT_COUNT
 import streetlight.model.music.Study
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.web.dom.layout.actionRow
@@ -17,8 +19,6 @@ import streetlight.web.dom.layout.actionSection
 import streetlight.web.dom.layout.topSection
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicPlayer
-import streetlight.web.model.NoteFeedback
-import streetlight.web.model.isScored
 import streetlight.web.model.getStudySession
 import streetlight.web.model.StudySession
 import streetlight.model.music.ClipId
@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.combine
 import web.html.HTMLCanvasElement
 import web.html.HTMLElement
 import streetlight.web.model.portal
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
@@ -142,29 +141,23 @@ private fun ViewScope.studyTrace(session: StudySession) {
     }
 }
 
-/** Renders a summary of the feedback on the live take. */
+/** Renders the drift of the live take, then of the study's recent takes. */
 private fun ViewScope.studyFeedback(session: StudySession) {
     flowBlock(session.liveClipIdState) { clipId ->
-        val feedback = clipId?.let { session.feedbacks[it] } ?: return@flowBlock
-        val scoredCount = session.source.tracks.firstOrNull()?.events?.count { it.isScored } ?: 0
-        textBlock(feedbackSummaryOf(feedback, scoredCount, session.secondsPerTick), modify(TextAlignCenter, TextSmall))
+        val text = clipId?.let { session.clips[it] }?.drift?.text ?: return@flowBlock
+        textBlock("Last take: $text", modify(TextAlignCenter, TextSmall))
+    }
+    flowBlock(session.recentDriftState) { drift ->
+        drift ?: return@flowBlock
+        textBlock("Last $RECENT_COUNT takes: ${drift.text}", modify(TextAlignCenter, TextSmall))
     }
 }
 
-/** How many notes of [feedback] were sung, how far their pitch strayed and where they sat against the beat. */
-private fun feedbackSummaryOf(feedback: List<NoteFeedback?>, scoredCount: Int, secondsPerTick: Double): String {
-    val sung = feedback.filterNotNull()
-    if (sung.isEmpty()) return "No notes heard in the last take."
-    val pitch = sung.map { abs(it.pitch) }.median()
-    val offsets = sung.map { it.time * secondsPerTick * 1000 }
-    val offset = offsets.median()
-    val spread = offsets.map { abs(it - offset) }.median()
-    val side = if (offset < 0) "ahead of" else "behind"
-    return "Sung ${sung.size} of $scoredCount notes · pitch off by ${pitch.roundToInt()} cents · " +
-        "${abs(offset).roundToInt()} ms $side the beat, ± ${spread.roundToInt()} ms"
-}
+/** This drift as the singer reads it. */
+private val Drift.text get() =
+    "pitch off ${hundredthsOf(pitch)} semitones · timing off ${hundredthsOf(timing)} beats · ${(missed * 100).roundToInt()}% missed"
 
-private fun List<Double>.median() = sorted()[size / 2]
+private fun hundredthsOf(value: Double) = (value * 100).roundToInt() / 100.0
 
 /** Renders the saved takes, then the live take as a faint row of its own. */
 private fun ViewScope.studyClips(session: StudySession) {
@@ -182,7 +175,7 @@ private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, mod: Modifi
     column(modify(ZenBg, mod)) {
         actionRow(
             label = clip.name,
-            subtitle = clip.timing?.let { timing -> "timing $timing · pitch ${clip.pitch}" },
+            subtitle = clip.drift?.text,
             icons = listOf(
                 IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clipId) },
                 IconAction(SvgFile.Trash.small, "Remove") { session.removeClip(clipId) },

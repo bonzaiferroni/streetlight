@@ -55,3 +55,5 @@ A melody track is sung with the lyric track its `lyrics` names, or the first lyr
 The domain model holds the composition alone. A performance of it, such as a `Clip` recorded of a track, is its own type, kept beside a song and never on a `Track`, so it stays out of song files.
 
 A `Clip` is a recording with its own identity, carrying only what decides where it fits: tempo, time, bars and the key it sounds in, capo already applied. A `TrackClip` binds one to a notation of a track, or to the whole track when it names no notation, one clip to each, so a clip whose properties line up can be placed elsewhere. A clip fits the music's own tempo and sounding key; one that needs another is bound to a copy of the music.
+
+A `Progress` keeps a `ProgressPoint` for each take sung to a study, under the study's track and notation. A take's `Drift` is 0 at best: the average of how far each note sung strayed, in semitones of pitch and pulses of timing, and the share of notes missed. A clip carries the drift of its take.

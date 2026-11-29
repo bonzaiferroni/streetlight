@@ -10,12 +10,17 @@ import kotlinx.coroutines.CoroutineScope
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
 import streetlight.model.music.MusicStudy
+import streetlight.model.music.Drift
+import streetlight.model.music.Progress
+import streetlight.model.music.ProgressPoint
 import streetlight.model.music.soundingKeyOf
 import streetlight.model.music.trackOf
 import streetlight.model.music.ui.musicSourceOf
 import streetlight.model.music.ui.soundingIndicesOf
+import streetlight.model.studio.ProgressDao
 import web.animations.awaitAnimationFrame
 import kotlin.math.floor
+import kotlin.time.Clock
 
 class StudySession(
     scope: CoroutineScope,
@@ -23,6 +28,7 @@ class StudySession(
     private val player: MusicPlayer,
     private val waveShelf: WaveShelf,
     private val clipLibrary: ClipLibrary,
+    private val progressDao: ProgressDao,
     private val config: MusicConfig,
     private val audio: StudioAudio,
     private val messenger: Messenger,
@@ -34,6 +40,7 @@ class StudySession(
     private val state = storeOf(StudySessionState())
     private val soundingStore = storeOf(emptyList<Int>())
     private val playheadStore = storeOf<Double?>(null)
+    private val progressStore = storeOf<Progress?>(null)
     /** The music the study sings, its track alone. */
     val source = sheet.musicSourceOf(study.notationId, study.trackId)
     /** The takes saved in the clip library, oldest first. */
@@ -50,6 +57,10 @@ class StudySession(
     val soundingState: Tap<List<Int>> = soundingStore
     /** The tick the player has reached, `null` while it is still. */
     val playheadState: Tap<Double?> = playheadStore
+    /** The study's scored takes, `null` until read. */
+    val progressState: Tap<Progress?> = progressStore
+    /** The drift of the study's recent takes on average, `null` before the first. */
+    val recentDriftState = progressStore.tapOf { it?.recentDrift }
     val clips: Map<ClipId, Clip>
         field = mutableMapOf<ClipId, Clip>()
     val waves: Map<ClipId, Wave>
@@ -63,6 +74,9 @@ class StudySession(
             val saved = clipLibrary.readClipsOf(study.trackId, study.notationId)
             saved.forEach { clips[it.clipId] = it }
             state.update { it.copy(clipIds = saved.map { clip -> clip.clipId } + it.clipIds) }
+        }
+        this.scope.launch {
+            progressStore.set(progressDao.readProgress(study.trackId, study.notationId) ?: Progress(study.trackId, study.notationId))
         }
     }
 
@@ -86,7 +100,8 @@ class StudySession(
 
     /**
      * Records a new take over the lead-in and the click, kept in [clips] and [waves] as the live take once it reaches
-     * the end, in place of the last. One stopped early is discarded.
+     * the end, in place of the last, and scored in [progressState] once the setup is calibrated. One stopped early is
+     * discarded.
      */
     fun record() {
         scope.cancelAndLaunch("playback", messenger) {
@@ -188,6 +203,7 @@ class StudySession(
 
         val captured = audio.recorder.stop() ?: return
         val feedback = feedbackOf(analyzer, captured.startClock - latency - downbeat)
+        val drift = feedback?.let { driftOf(source.tracks.first(), it, music.time.pulse) }
         // kept from as far ahead of the pickup as scoring reads, so the stored take scores again the same
         val untrimmedLead = downbeat - captured.startClock + latency
         val sampleRate = captured.pcm.sampleRate
@@ -203,13 +219,13 @@ class StudySession(
             leadSeconds = untrimmedLead - trimFrames.toDouble() / sampleRate,
             trackId = study.trackId,
             notationId = study.notationId,
-            timing = feedback?.let { timingDriftOf(source.tracks.first(), it) },
-            pitch = feedback?.let { pitchDriftOf(it) },
+            drift = drift,
         )
         state.now.liveClipId?.let { dropClip(it) }
         clips[clip.clipId] = clip
         waves[clip.clipId] = wave
         feedback?.let { feedbacks[clip.clipId] = it }
+        if (audio.isCalibratedState.now) drift?.let { addProgress(it) }
         state.update {
             it.copy(
                 liveClipId = clip.clipId,
@@ -217,6 +233,16 @@ class StudySession(
                 traceClipId = clip.clipId,
             )
         }
+    }
+
+    /** Adds a take of [drift] to the study's progress, and stores it. */
+    private suspend fun addProgress(drift: Drift) {
+        val progress = progressStore.now ?: progressDao.readProgress(study.trackId, study.notationId)
+            ?: Progress(study.trackId, study.notationId)
+        val point = ProgressPoint(Clock.System.now(), drift.pitch, drift.timing, drift.missed)
+        val next = progress.copy(metrics = progress.metrics + point)
+        progressStore.set(next)
+        progressDao.saveProgress(next)
     }
 
     /** The feedback on the study track from what [analyzer] read of a take, its frames [offsetSeconds] after the music. */

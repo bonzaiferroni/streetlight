@@ -8,8 +8,8 @@ import kotlin.uuid.Uuid
 /**
  * A recorded take [bars] measures long, played at [bpm] in [time] and sounding in [soundingKey], whose downbeat falls
  * [leadSeconds] into the recording, sung to the notation [notationId] of the track [trackId], or the whole track when
- * [notationId] is `null`, or to neither for a free take. A note of a take scored against its notation strayed [timing] ticks
- * and [pitch] cents on average. The [name] is for human eyes, and the [url] is its public home once shared.
+ * [notationId] is `null`, or to neither for a free take. A take scored against its notation strayed by
+ * [drift]. The [name] is for human eyes, and the [url] is its public home once shared.
  */
 @Serializable
 data class Clip(
@@ -23,8 +23,7 @@ data class Clip(
     val url: Url? = null,
     val trackId: TrackId? = null,
     val notationId: NotationId? = null,
-    val timing: Int? = null,
-    val pitch: Int? = null,
+    val drift: Drift? = null,
 )
 
 /**

@@ -1,5 +1,7 @@
 package streetlight.web.model
 
+import streetlight.model.music.Beats
+import streetlight.model.music.Drift
 import streetlight.model.music.ui.NotationEvent
 import streetlight.model.music.ui.NoteEvent
 import streetlight.model.music.ui.TrackSource
@@ -17,20 +19,15 @@ data class NoteFeedback(
     val ticks: Int,
 )
 
-/**
- * The ticks a note of [track] strayed from its place in [feedback], parallel to its events, on average. A missed note
- * strays its whole length.
- */
-fun timingDriftOf(track: TrackSource, feedback: List<NoteFeedback?>): Int {
-    val drifts = track.events.indices.filter { track.events[it].isScored }
-        .map { index -> feedback[index]?.let { abs(it.time) } ?: track.events[index].beats.ticks }
-    return if (drifts.isEmpty()) 0 else drifts.average().roundToInt()
-}
-
-/** The cents a note sung in [feedback] strayed from its pitch, on average. */
-fun pitchDriftOf(feedback: List<NoteFeedback?>): Int {
-    val sung = feedback.filterNotNull()
-    return if (sung.isEmpty()) 0 else sung.map { abs(it.pitch) }.average().roundToInt()
+/** The drift of a take sung to [track] counting [pulse], from its [feedback], parallel to its events. */
+fun driftOf(track: TrackSource, feedback: List<NoteFeedback?>, pulse: Beats): Drift {
+    val notes = track.events.indices.filter { track.events[it].isScored }.map { feedback[it] }
+    val sung = notes.filterNotNull()
+    return Drift(
+        pitch = if (sung.isEmpty()) 0.0 else sung.map { abs(it.pitch) / 100 }.average(),
+        timing = if (sung.isEmpty()) 0.0 else sung.map { abs(it.time).toDouble() / pulse.ticks }.average(),
+        missed = if (notes.isEmpty()) 0.0 else (notes.size - sung.size).toDouble() / notes.size,
+    )
 }
 
 /** Whether this event is a note a take is scored against: a pitch, not a rest, a chord or a syllable. */
