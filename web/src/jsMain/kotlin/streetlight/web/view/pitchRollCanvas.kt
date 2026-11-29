@@ -1,6 +1,8 @@
 package streetlight.web.view
 
 import streetlight.model.music.Beats
+import streetlight.model.music.text.ChordParser
+import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
 import streetlight.model.music.ui.VocalEvent
@@ -112,10 +114,11 @@ fun HTMLCanvasElement.drawLiveNotes(
 }
 
 /**
- * Draws the syllable of each note of [track] of [source] at its start, in ink and in the canvas's font, the first
- * section's where several share a note, on a clear canvas laid over the roll [drawPitchRoll] draws with [feedback].
+ * Draws the label of each note of [track] of [source] at its start, in ink and in the canvas's font, on a clear canvas
+ * laid over the roll [drawPitchRoll] draws with [feedback]: a chord's name as played, or a note's syllable, the first
+ * section's where several share a note.
  */
-fun HTMLCanvasElement.drawSyllables(source: MusicSource, track: TrackSource, feedback: List<NoteFeedback?>?) {
+fun HTMLCanvasElement.drawLabels(source: MusicSource, track: TrackSource, feedback: List<NoteFeedback?>?) {
     sizeToPixels()
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     val scale = RollScale(source, track, feedback, width, height)
@@ -123,9 +126,10 @@ fun HTMLCanvasElement.drawSyllables(source: MusicSource, track: TrackSource, fee
     setFont(context)
     context.fillStyle = readInk()
     val syllables = syllablesOf(track)
+    val chords = ChordParser(source.key)
     for (index in scale.scored) {
         val event = track.events[index]
-        val text = syllables[event.tick] ?: continue
+        val text = (event as? ChordEvent)?.chord?.let { chords.writeChord(it) } ?: syllables[event.tick] ?: continue
         context.drawSyllable(text, scale.xOf(event.tick.toDouble()), scale.topOf(index), event.beats.ticks * scale.tickWidth, scale.keyHeight)
     }
 }

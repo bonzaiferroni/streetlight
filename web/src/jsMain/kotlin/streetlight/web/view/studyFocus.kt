@@ -119,7 +119,7 @@ private fun ViewScope.studyTrace(session: StudySession) {
     }
     launchEffect("studyTraceWords") {
         combine(wordsElement.resizeFlow(), session.traceClipIdState.flow) { _, clipId ->
-            wordsElement.drawSyllables(source, track, clipId?.let { session.feedbacks[it] })
+            wordsElement.drawLabels(source, track, clipId?.let { session.feedbacks[it] })
         }.collect()
     }
     launchEffect("studyTraceNow") {
