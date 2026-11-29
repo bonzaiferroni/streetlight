@@ -28,11 +28,21 @@ sealed interface Notation: Labeled {
 enum class Articulation {
     /** The full value, into the next note. */
     Legato,
-    /** A little short of the full value. */
+    /** The full value less a short release. */
     Normal,
-    /** About half the value. */
-    Staccato,
+    /** Short and detached, half the value at most. */
+    Staccato;
+
+    /** The time a note written [beats] long is held. */
+    fun heldOf(beats: Beats) = when (this) {
+        Legato -> beats
+        Normal -> beats - minOf(RELEASE, Beats(beats.ticks / 2))
+        Staccato -> minOf(STACCATO_HELD, Beats(beats.ticks / 2))
+    }
 }
+
+private val RELEASE = Beats.of(1, 8)
+private val STACCATO_HELD = Beats.of(1, 2)
 
 /** The loudness a note is played at, softest first. */
 @Serializable
