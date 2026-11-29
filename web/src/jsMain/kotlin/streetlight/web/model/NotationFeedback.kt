@@ -3,7 +3,6 @@ package streetlight.web.model
 import streetlight.model.music.Beats
 import streetlight.model.music.Drift
 import streetlight.model.music.ui.NotationEvent
-import streetlight.model.music.ui.NoteEvent
 import streetlight.model.music.ui.TrackSource
 import kotlin.math.abs
 import kotlin.math.log2
@@ -30,8 +29,8 @@ fun driftOf(track: TrackSource, feedback: List<NoteFeedback?>, pulse: Beats): Dr
     )
 }
 
-/** Whether this event is a note a take is scored against: a pitch, not a rest, a chord or a syllable. */
-val NotationEvent.isScored get() = this is NoteEvent && midi != null
+/** Whether a take is scored against this event: a note or a chord on its root, not a rest, a drum or a syllable. */
+val NotationEvent.isScored get() = sungMidi != null
 
 /**
  * The feedback on each event of [track], the track of a study a take was sung to, from what [analyzer] read of the
@@ -48,7 +47,7 @@ fun notationFeedbackOf(
     offsetSeconds: Double,
     secondsPerTick: Double,
 ): List<NoteFeedback?> {
-    val scored = track.events.filter { it.isScored }.filterIsInstance<NoteEvent>()
+    val scored = track.events.filter { it.isScored }
     val sung = noteFeedbackOf(scored, capo, analyzer, offsetSeconds, secondsPerTick)
     var next = 0
     return track.events.map { if (it.isScored) sung[next++] else null }
@@ -72,14 +71,14 @@ fun pitchTraceOf(
     offsetSeconds: Double,
     secondsPerTick: Double,
 ): List<SungPitch> {
-    val keys = track.events.filter { it.isScored }.filterIsInstance<NoteEvent>()
+    val keys = track.events.filter { it.isScored }
     if (keys.isEmpty()) return emptyList()
     var cursor = 0
     return frames.mapNotNull { frame ->
         val semitone = frame.voicedSemitone ?: return@mapNotNull null
         val tick = (frame.seconds + offsetSeconds) / secondsPerTick
         while (cursor + 1 < keys.size && keys[cursor + 1].tick <= tick) cursor++
-        val key = keys[cursor].midi ?: return@mapNotNull null
+        val key = keys[cursor].sungMidi ?: return@mapNotNull null
         SungPitch(tick, key + foldCents((semitone - capo - key) * 100) / 100, frame.rms)
     }
 }
@@ -99,17 +98,17 @@ fun hitIndicesOf(track: TrackSource, trace: List<SungPitch>, frameTicks: Double)
     for (point in trace) {
         while (cursor + 1 < scored.size && track.events[scored[cursor + 1]].tick <= point.tick) cursor++
         val index = scored[cursor]
-        val note = track.events[index] as NoteEvent
-        val midi = note.midi ?: continue
+        val note = track.events[index]
+        val midi = note.sungMidi ?: continue
         if (point.tick < note.tick || point.tick >= note.tick + note.held.ticks) continue
         if (point.isOnPitchOf(midi)) counts[index] = (counts[index] ?: 0) + 1
     }
-    return counts.filter { (index, count) -> count * frameTicks >= (track.events[index] as NoteEvent).held.ticks * HIT_SHARE }.keys
+    return counts.filter { (index, count) -> count * frameTicks >= track.events[index].held.ticks * HIT_SHARE }.keys
 }
 
 /** The feedback on each of [expected], raised [capo] semitones to sound, `null` where it was missed. */
 private fun noteFeedbackOf(
-    expected: List<NoteEvent>,
+    expected: List<NotationEvent>,
     capo: Int,
     analyzer: MusicAnalyzer,
     offsetSeconds: Double,
@@ -134,7 +133,7 @@ private fun noteFeedbackOf(
     }
 
     val path = warpPathOf(frames.size, (BAND_SECONDS / hop).toInt()) { i, j ->
-        costOf(expectedIndices[i].takeIf { it >= 0 }?.let { expected[it].midi?.plus(capo) }, sungSemitones[j])
+        costOf(expectedIndices[i].takeIf { it >= 0 }?.let { expected[it].sungMidi?.plus(capo) }, sungSemitones[j])
     }
     val sungFrames = expected.indices.associateWith { mutableListOf<Int>() }
     path.forEach { (i, j) -> expectedIndices[i].takeIf { it >= 0 }?.let { sungFrames.getValue(it).add(j) } }
@@ -146,7 +145,7 @@ private fun noteFeedbackOf(
         val voiced = sungFrames.getValue(index).distinct().filter { !sungSemitones[it].isNaN() }.sorted()
         val frameCount = noteFrameCounts[index] ?: 0
         if (voiced.isEmpty() || voiced.size < frameCount * MIN_VOICED_SHARE) return@map null
-        val midi = (note.midi ?: return@map null) + capo
+        val midi = (note.sungMidi ?: return@map null) + capo
 
         val voicedStart = times[voiced.first()]
         val start = onsets.minByOrNull { abs(it - voicedStart) }?.takeIf { abs(it - voicedStart) <= SNAP_SECONDS }

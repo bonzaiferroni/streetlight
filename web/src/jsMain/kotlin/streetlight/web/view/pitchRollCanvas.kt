@@ -2,7 +2,6 @@ package streetlight.web.view
 
 import streetlight.model.music.Beats
 import streetlight.model.music.ui.MusicSource
-import streetlight.model.music.ui.NoteEvent
 import streetlight.model.music.ui.TrackSource
 import streetlight.model.music.ui.VocalEvent
 import streetlight.model.music.ui.slursOf
@@ -53,7 +52,7 @@ fun HTMLCanvasElement.drawPitchRoll(
     context.strokeStyle = ink
     context.lineWidth = strokeWidth
     for (index in scale.scored) {
-        val event = track.events[index] as NoteEvent
+        val event = track.events[index]
         val left = scale.xOf(event.tick.toDouble())
         val top = scale.topOf(index)
         val length = event.held.ticks * scale.tickWidth
@@ -101,7 +100,7 @@ fun HTMLCanvasElement.drawLiveNotes(
     val ink = readInk()
     val green = "rgb(${getComputedStyle(this).getPropertyValue("--green").trim()})"
     fun drawFill(index: Int, color: String, alpha: Double) {
-        val event = track.events[index] as NoteEvent
+        val event = track.events[index]
         context.drawNote(scale.xOf(event.tick.toDouble()), scale.topOf(index), event.held.ticks * scale.tickWidth, scale.keyHeight)
         context.fillStyle = color
         context.globalAlpha = alpha
@@ -183,7 +182,7 @@ private class RollScale(
     private val startTick = source.measureTickOf(0)
     val tickWidth = width.toDouble() / (source.duration - startTick)
 
-    fun keyOf(index: Int) = (track.events[index] as NoteEvent).midi?.toDouble() ?: 0.0
+    fun keyOf(index: Int) = track.events[index].sungMidi?.toDouble() ?: 0.0
     fun sungKeyOf(index: Int) = feedback?.get(index)?.let { keyOf(index) + it.pitch / 100 }
     fun xOf(tick: Double) = (tick - startTick) * tickWidth
     fun yOf(key: Double) = (highKey - key) * keyHeight
@@ -252,9 +251,9 @@ fun HTMLCanvasElement.drawPitchCursor(
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     val scale = RollScale(source, track, feedback, width, height)
     if (scale.isEmpty) return
-    val held = scale.scored.map { track.events[it] as NoteEvent }
+    val held = scale.scored.map { track.events[it] }
         .firstOrNull { playhead >= it.tick && playhead < it.tick + it.held.ticks }
-    val isOnPitch = held?.midi?.let { sung.isOnPitchOf(it) } == true
+    val isOnPitch = held?.sungMidi?.let { sung.isOnPitchOf(it) } == true
     val loudness = ((sung.rms - QUIET_RMS) / (LOUD_RMS - QUIET_RMS)).coerceIn(0.0, 1.0)
     context.fillStyle = if (isOnPitch) "rgb(${getComputedStyle(this).getPropertyValue("--green").trim()})" else readColor()
     context.globalAlpha = CURSOR_MIN_ALPHA + (1 - CURSOR_MIN_ALPHA) * loudness
@@ -290,10 +289,10 @@ private fun CanvasRenderingContext2D.drawSlurs(track: TrackSource, scale: RollSc
     val gap = scale.keyHeight * SLUR_GAP_KEYS
     val thickness = SLUR_PIXELS * devicePixelRatio
     for (slur in scale.slurs) {
-        val held = (slur.start..slur.end).filter { (track.events[it] as? NoteEvent)?.midi != null }
+        val held = (slur.start..slur.end).filter { track.events[it].isScored }
         if (held.isEmpty()) continue
-        val first = track.events[held.first()] as NoteEvent
-        val last = track.events[held.last()] as NoteEvent
+        val first = track.events[held.first()]
+        val last = track.events[held.last()]
         val capInset = scale.keyHeight / 2
         val startX = scale.xOf(first.tick.toDouble()) + minOf(capInset, first.held.ticks * scale.tickWidth / 2)
         val endX = scale.xOf((last.tick + last.held.ticks).toDouble()) - minOf(capInset, last.held.ticks * scale.tickWidth / 2)

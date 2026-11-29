@@ -22,4 +22,4 @@ A track's spans list each time it plays a notation or an arrangement, each arran
 
 ## Drawing
 
-A view draws a `MeasureLine` of a track and derives what it draws from the events: a note's onset across its measure, its heads and ledgers from the track's `StaffWindow`, and its value from its beats. A note's `held` is the time it sounds under its notation's articulation, read by playback and pitch rolls and never by notation. Notation draws a note's own `articulation` instead, as the slurs `slursOf` finds. A drum draws as its heads alone, and a rest draws nothing.
+A view draws a `MeasureLine` of a track and derives what it draws from the events: a note's onset across its measure, its heads and ledgers from the track's `StaffWindow`, and its value from its beats. An event's `held` is the time it sounds, a note's under its notation's articulation, read by playback and pitch rolls and never by notation. An event's `sungMidi` is the key a voice sings to follow it: a note's pitch, or a chord's root. Notation draws a note's own `articulation` instead, as the slurs `slursOf` finds. A drum draws as its heads alone, and a rest draws nothing.

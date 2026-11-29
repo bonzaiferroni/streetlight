@@ -13,6 +13,7 @@ import streetlight.model.music.SectionId
 import streetlight.model.music.Stanza
 import streetlight.model.music.Track
 import streetlight.model.music.TrackId
+import streetlight.model.music.toMidi
 import streetlight.model.music.trackOf
 import streetlight.model.music.trackOrNullOf
 
@@ -130,7 +131,7 @@ private fun Track.eventsOf(span: NotationSpan, key: Key): List<NotationEvent> {
             addEvent(NoteEvent(note.interval?.toMidi(key), tick, note.beats, held, note.articulation, notationId, index, span.sectionId))
         }
         is Progression -> notation.notes.forEachIndexed { index, note ->
-            addEvent(ChordEvent(note.chord, tick, note.beats, notationId, index, span.sectionId))
+            addEvent(ChordEvent(note.chord, note.chord?.toMidi(key).orEmpty(), tick, note.beats, notationId, index, span.sectionId))
         }
         is Stanza -> notation.notes.forEachIndexed { index, note ->
             addEvent(VocalEvent(note.text, tick, note.beats, notationId, index, span.sectionId))
