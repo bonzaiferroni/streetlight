@@ -22,15 +22,13 @@ import kotlin.math.max
  * Draws [feedback] on [track] of [source], parallel to its events, and the [trace] it was scored from, across this
  * canvas in its text color: pitch rising by key and ticks running from the pickup to the end. Each scored note is a
  * faint bar of ink on its key, hollow where it was missed, and a line over it where it was sung, as long as it was held and as
- * high as it was pitched. Without [feedback], every note is a faint bar and the trace stands out. With [isVocalShown],
- * each bar carries its syllable at its start, in the canvas's font, the first section's where several share it.
+ * high as it was pitched. Without [feedback], every note is a faint bar and the trace stands out.
  */
 fun HTMLCanvasElement.drawPitchRoll(
     source: MusicSource,
     track: TrackSource,
     feedback: List<NoteFeedback?>?,
     trace: List<SungPitch> = emptyList(),
-    isVocalShown: Boolean = false,
 ) {
     sizeToPixels()
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
@@ -46,8 +44,6 @@ fun HTMLCanvasElement.drawPitchRoll(
     val expectedAlpha = readFaintAlpha() * EXPECTED_DIMMING
     context.strokeStyle = ink
     context.lineWidth = strokeWidth
-    val syllables = if (isVocalShown) syllablesOf(track) else emptyMap()
-    setFont(context)
     for (index in scale.scored) {
         val event = track.events[index]
         val left = scale.xOf(event.tick.toDouble())
@@ -64,8 +60,6 @@ fun HTMLCanvasElement.drawPitchRoll(
             context.drawNote(left, top, length, keyHeight)
             context.fill()
         }
-        context.globalAlpha = 1.0
-        syllables[event.tick]?.let { context.drawSyllable(it, left, top, length, keyHeight) }
         if (sung == null) continue
         context.globalAlpha = 1.0
         context.fillStyle = color
@@ -79,8 +73,8 @@ fun HTMLCanvasElement.drawPitchRoll(
 }
 
 /**
- * Draws the notes of [track] of [source] as a take goes, on a clear canvas laid over the roll [drawPitchRoll] draws with
- * [feedback]: those at [hits] in green, and those [sounding] brighter, each with its syllable.
+ * Draws the notes of [track] of [source] as a take goes, on a clear canvas laid under the roll [drawPitchRoll] draws
+ * with [feedback]: those at [hits] in green, and those [sounding] brighter.
  */
 fun HTMLCanvasElement.drawLiveNotes(
     source: MusicSource,
@@ -93,26 +87,37 @@ fun HTMLCanvasElement.drawLiveNotes(
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     val scale = RollScale(source, track, feedback, width, height)
     if (scale.isEmpty) return
-    setFont(context)
-    val syllables = syllablesOf(track)
     val ink = readInk()
     val green = "rgb(${getComputedStyle(this).getPropertyValue("--green").trim()})"
     fun drawFill(index: Int, color: String, alpha: Double) {
         val event = track.events[index]
-        val left = scale.xOf(event.tick.toDouble())
-        val top = scale.topOf(index)
-        val length = event.beats.ticks * scale.tickWidth
-        context.drawNote(left, top, length, scale.keyHeight)
+        context.drawNote(scale.xOf(event.tick.toDouble()), scale.topOf(index), event.beats.ticks * scale.tickWidth, scale.keyHeight)
         context.fillStyle = color
         context.globalAlpha = alpha
         context.fill()
-        // over the fill, the syllable the roll drew beneath it
-        context.fillStyle = ink
-        context.globalAlpha = 1.0
-        syllables[event.tick]?.let { context.drawSyllable(it, left, top, length, scale.keyHeight) }
     }
     hits.forEach { drawFill(it, green, HIT_ALPHA) }
     sounding.filter { track.events[it].isScored }.forEach { drawFill(it, ink, SOUNDING_ALPHA) }
+    context.globalAlpha = 1.0
+}
+
+/**
+ * Draws the syllable of each note of [track] of [source] at its start, in ink and in the canvas's font, the first
+ * section's where several share a note, on a clear canvas laid over the roll [drawPitchRoll] draws with [feedback].
+ */
+fun HTMLCanvasElement.drawSyllables(source: MusicSource, track: TrackSource, feedback: List<NoteFeedback?>?) {
+    sizeToPixels()
+    val context = getContext(CanvasRenderingContext2D.ID) ?: return
+    val scale = RollScale(source, track, feedback, width, height)
+    if (scale.isEmpty) return
+    setFont(context)
+    context.fillStyle = readInk()
+    val syllables = syllablesOf(track)
+    for (index in scale.scored) {
+        val event = track.events[index]
+        val text = syllables[event.tick] ?: continue
+        context.drawSyllable(text, scale.xOf(event.tick.toDouble()), scale.topOf(index), event.beats.ticks * scale.tickWidth, scale.keyHeight)
+    }
 }
 
 /**

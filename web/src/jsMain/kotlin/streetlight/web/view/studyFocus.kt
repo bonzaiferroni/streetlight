@@ -86,6 +86,8 @@ private fun ViewScope.studyTrace(session: StudySession) {
     lateinit var rollElement: HTMLElement
     lateinit var canvasElement: HTMLCanvasElement
     lateinit var soundingElement: HTMLCanvasElement
+    lateinit var wordsElement: HTMLCanvasElement
+    val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height(64))
     lateinit var nowElement: HTMLElement
     // the roll as wide as it is long at the window's scale, its left edge at the playhead's place, slid by its playhead
     column(modify(PositionRelative, OverflowClip, Height(64), Width100Pct)) {
@@ -98,11 +100,10 @@ private fun ViewScope.studyTrace(session: StudySession) {
             PrimaryFg, TextSmall, PositionAbsolute, Css.Left.of((TRACE_NOW_SHARE * 100).pct), Height(64),
             Css.Width.of((rollTicks / windowTicks * 100).pct),
         )) {
-            canvasElement = canvas { addModifiers(Width100Pct, Height(64)) }.unsafeCast<HTMLCanvasElement>()
-            // the notes sounding, laid over the roll
-            soundingElement = canvas {
-                addModifiers(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height(64))
-            }.unsafeCast<HTMLCanvasElement>()
+            // the notes hit and sounding under the roll, and the words over it
+            soundingElement = canvas { addModifiers(Width100Pct, Height(64)) }.unsafeCast<HTMLCanvasElement>()
+            canvasElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
+            wordsElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
         }
     }
     launchEffect("studyTrace") {
@@ -113,7 +114,7 @@ private fun ViewScope.studyTrace(session: StudySession) {
             if (feedback == null && trace.size > drawnCount && drawnCount > 0) {
                 canvasElement.drawPitchTrace(source, track, null, trace, drawnCount)
             } else {
-                canvasElement.drawPitchRoll(source, track, feedback, trace, isVocalShown = true)
+                canvasElement.drawPitchRoll(source, track, feedback, trace)
             }
             drawnCount = trace.size
         }.collect()
@@ -126,6 +127,11 @@ private fun ViewScope.studyTrace(session: StudySession) {
             session.traceClipIdState.flow,
         ) { _, sounding, hits, clipId ->
             soundingElement.drawLiveNotes(source, track, clipId?.let { session.feedbacks[it] }, sounding, hits)
+        }.collect()
+    }
+    launchEffect("studyTraceWords") {
+        combine(wordsElement.resizeFlow(), session.traceClipIdState.flow) { _, clipId ->
+            wordsElement.drawSyllables(source, track, clipId?.let { session.feedbacks[it] })
         }.collect()
     }
     launchEffect("studyTraceNow") {
