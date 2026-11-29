@@ -87,6 +87,9 @@ fun pitchTraceOf(
     }
 }
 
+/** Whether this pitch was sung within [HIT_CENTS] of the key [midi]. */
+fun SungPitch.isOnPitchOf(midi: Int) = abs(key - midi) * 100 <= HIT_CENTS
+
 /**
  * The indices of the notes of [track] that [trace] has hit so far, without warping: sung within [HIT_CENTS] of their
  * key, while held, for at least [HIT_SHARE] of that, each point holding [frameTicks].
@@ -102,7 +105,7 @@ fun hitIndicesOf(track: TrackSource, trace: List<SungPitch>, frameTicks: Double)
         val note = track.events[index] as NoteEvent
         val midi = note.midi ?: continue
         if (point.tick < note.tick || point.tick >= note.tick + note.held.ticks) continue
-        if (abs(point.key - midi) * 100 <= HIT_CENTS) counts[index] = (counts[index] ?: 0) + 1
+        if (point.isOnPitchOf(midi)) counts[index] = (counts[index] ?: 0) + 1
     }
     return counts.filter { (index, count) -> count * frameTicks >= (track.events[index] as NoteEvent).held.ticks * HIT_SHARE }.keys
 }

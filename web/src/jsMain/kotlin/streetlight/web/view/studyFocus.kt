@@ -24,7 +24,6 @@ import streetlight.web.model.StudySession
 import streetlight.model.music.ClipId
 import koala.external.resizeFlow
 import kotlinx.html.js.canvas
-import streetlight.model.music.ui.NoteValue
 import kotlinx.css.pct
 import kotlinx.css.px
 import kotlinx.coroutines.flow.collect
@@ -73,29 +72,25 @@ private fun ViewScope.studyControls(session: StudySession) = row(modify(AlignSel
 }
 
 /**
- * Renders the pitch of the take recording, or the latest one, against the study's notes, scored once it ends, through
- * a window with the playhead [TRACE_NOW_SHARE] of the way in and [TRACE_AHEAD_MEASURES] ahead of it.
+ * Renders the study's notes, with the pitch of the latest take scored against them once it ends, through a window with
+ * the playhead [TRACE_NOW_SHARE] of the way in and [TRACE_AHEAD_MEASURES] ahead of it.
  */
 private fun ViewScope.studyTrace(session: StudySession) {
     val source = session.source
     val track = source.tracks.firstOrNull() ?: return
     val startTick = source.measureTickOf(0)
     val rollTicks = (source.duration - startTick).toDouble()
-    val pulseTicks = source.time.pulse.ticks.toDouble()
     val windowTicks = TRACE_AHEAD_MEASURES / (1 - TRACE_NOW_SHARE) * source.time.measure.ticks
     lateinit var rollElement: HTMLElement
     lateinit var canvasElement: HTMLCanvasElement
     lateinit var soundingElement: HTMLCanvasElement
     lateinit var wordsElement: HTMLCanvasElement
     val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height(64))
-    lateinit var nowElement: HTMLElement
+    lateinit var nowElement: HTMLCanvasElement
     // the roll as wide as it is long at the window's scale, its left edge at the playhead's place, slid by its playhead
     column(modify(PositionRelative, OverflowClip, Height(64), Width100Pct, ZenBg, BorderRadius1)) {
-        // the playhead's place and an eighth after it, shown while recording, still as the roll slides over it
-        nowElement = div(modify(
-            PrimaryBg, OpacityLow, PositionAbsolute, Css.Top.of(0.px), Height(64), DisplayNone,
-            Css.Left.of((TRACE_NOW_SHARE * 100).pct), Css.Width.of((NoteValue.Eighth.ticks / windowTicks * 100).pct),
-        ))
+        // the playhead's place, still as the roll slides over it
+        nowElement = canvas { addModifiers(PrimaryFg, layerMod) }.unsafeCast<HTMLCanvasElement>()
         rollElement = div(modify(
             PrimaryFg, TextSmall, PositionAbsolute, Css.Left.of((TRACE_NOW_SHARE * 100).pct), Height(64),
             Css.Width.of((rollTicks / windowTicks * 100).pct),
@@ -107,16 +102,10 @@ private fun ViewScope.studyTrace(session: StudySession) {
         }
     }
     launchEffect("studyTrace") {
-        var drawnCount = 0
-        combine(canvasElement.resizeFlow(), session.traceState.flow, session.traceClipIdState.flow) { _, trace, clipId ->
+        combine(canvasElement.resizeFlow(), session.traceClipIdState.flow) { _, clipId ->
+            // the trace kept off the live view, drawn once a take is scored
             val feedback = clipId?.let { session.feedbacks[it] }
-            // a trace that only grew needs its new points, anything else the whole roll
-            if (feedback == null && trace.size > drawnCount && drawnCount > 0) {
-                canvasElement.drawPitchTrace(source, track, null, trace, drawnCount)
-            } else {
-                canvasElement.drawPitchRoll(source, track, feedback, trace)
-            }
-            drawnCount = trace.size
+            canvasElement.drawPitchRoll(source, track, feedback, if (feedback == null) emptyList() else session.traceState.now)
         }.collect()
     }
     launchEffect("studyTraceSounding") {
@@ -135,30 +124,28 @@ private fun ViewScope.studyTrace(session: StudySession) {
         }.collect()
     }
     launchEffect("studyTraceNow") {
-        session.isRecordingState.flow.collect { isRecording ->
-            if (isRecording) nowElement.unmodify(DisplayNone) else nowElement.modify(DisplayNone)
-        }
+        combine(
+            nowElement.resizeFlow(),
+            session.playheadState.flow,
+            session.isRecordingState.flow,
+            session.traceClipIdState.flow,
+        ) { _, playhead, isRecording, clipId ->
+            nowElement.drawNow(source, track, clipId?.let { session.feedbacks[it] }, TRACE_NOW_SHARE, playhead, isRecording)
+        }.collect()
     }
     launchEffect("studyTracePlayhead") {
         session.playheadState.flow.collect { playhead ->
             // while still, the window opens on the pickup
             val now = playhead ?: (startTick + windowTicks * TRACE_NOW_SHARE)
             rollElement.style.setProperty("translate", "${-(now - startTick) / rollTicks * 100}% 0")
-            // a flash on each pulse that fades toward faint before the next
-            if (playhead == null) {
-                nowElement.style.removeProperty("opacity")
-            } else {
-                val fade = 1 - playhead.mod(pulseTicks) / pulseTicks
-                nowElement.style.setProperty("opacity", "calc(var(--opacity-low) + (1 - var(--opacity-low)) * ${fade * fade})")
-            }
         }
     }
 }
 
-/** Renders a summary of the feedback on the latest take. */
+/** Renders a summary of the feedback on the live take. */
 private fun ViewScope.studyFeedback(session: StudySession) {
-    flowBlock(session.clipIdsState) { clipIds ->
-        val feedback = clipIds.lastOrNull()?.let { session.feedbacks[it] } ?: return@flowBlock
+    flowBlock(session.liveClipIdState) { clipId ->
+        val feedback = clipId?.let { session.feedbacks[it] } ?: return@flowBlock
         val scoredCount = session.source.tracks.firstOrNull()?.events?.count { it.isScored } ?: 0
         textBlock(feedbackSummaryOf(feedback, scoredCount, session.secondsPerTick), modify(TextAlignCenter, TextSmall))
     }
@@ -179,24 +166,31 @@ private fun feedbackSummaryOf(feedback: List<NoteFeedback?>, scoredCount: Int, s
 
 private fun List<Double>.median() = sorted()[size / 2]
 
+/** Renders the saved takes, then the live take as a faint row of its own. */
 private fun ViewScope.studyClips(session: StudySession) {
     actionSection(label = "Clips") {
-        itemsBlock(session.clipIdsState, gapRems = null) { clipId ->
-            val clip = session.clips[clipId] ?: return@itemsBlock
-            column(ZenBg) {
-                actionRow(
-                    label = clip.name,
-                    subtitle = clip.timing?.let { timing -> "timing $timing · pitch ${clip.pitch}" },
-                    icons = listOf(
-                        IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clipId) },
-                        IconAction(SvgFile.Trash.small, "Remove") { session.removeClip(clipId) },
-                    ),
-                    background = null,
-                )
-                clipWave(session, clipId)
-                clipPitch(session, clipId)
-            }
+        itemsBlock(session.clipIdsState, gapRems = null) { clipId -> clipRow(session, clipId) }
+        flowBlock(session.liveClipIdState) { clipId ->
+            clipId?.let { clipRow(session, it, OpacityLow) }
         }
+    }
+}
+
+/** Renders the take [clipId] with [mod]: its name and actions, its waveform and its pitch. */
+private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, mod: Modifier? = null) {
+    val clip = session.clips[clipId] ?: return
+    column(modify(ZenBg, mod)) {
+        actionRow(
+            label = clip.name,
+            subtitle = clip.timing?.let { timing -> "timing $timing · pitch ${clip.pitch}" },
+            icons = listOf(
+                IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clipId) },
+                IconAction(SvgFile.Trash.small, "Remove") { session.removeClip(clipId) },
+            ),
+            background = null,
+        )
+        clipWave(session, clipId)
+        clipPitch(session, clipId)
     }
 }
 

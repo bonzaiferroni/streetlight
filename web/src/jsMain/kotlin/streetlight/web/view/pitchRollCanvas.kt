@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import streetlight.model.music.Beats
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.NoteEvent
 import streetlight.model.music.ui.TrackSource
@@ -7,6 +8,7 @@ import streetlight.model.music.ui.VocalEvent
 import streetlight.model.music.ui.slursOf
 import streetlight.web.model.NoteFeedback
 import streetlight.web.model.SungPitch
+import streetlight.web.model.isOnPitchOf
 import streetlight.web.model.isScored
 import web.canvas.CanvasRenderingContext2D
 import web.canvas.CanvasTextAlign
@@ -17,6 +19,7 @@ import web.canvas.middle
 import web.cssom.getComputedStyle
 import web.device.devicePixelRatio
 import web.html.HTMLCanvasElement
+import kotlin.math.PI
 import kotlin.math.max
 
 /**
@@ -147,7 +150,9 @@ fun HTMLCanvasElement.drawPitchTrace(
         // growing with loudness, from the faintest the trace keeps to a full voice
         val share = ((point.rms - QUIET_RMS) / (LOUD_RMS - QUIET_RMS)).coerceIn(0.0, 1.0)
         val size = (MIN_DOT_PIXELS + share * (MAX_DOT_PIXELS - MIN_DOT_PIXELS)) * devicePixelRatio
-        context.fillRect(scale.xOf(point.tick) - size / 2, scale.yOf(point.key) - size / 2, size, size)
+        context.beginPath()
+        context.arc(scale.xOf(point.tick), scale.yOf(point.key), size / 2, 0.0, 2 * PI)
+        context.fill()
     }
     context.globalAlpha = 1.0
 }
@@ -182,6 +187,78 @@ private class RollScale(
 
     /** The top of the bar of the note at [index], on its key. */
     fun topOf(index: Int) = yOf(keyOf(index)) - keyHeight / 2
+}
+
+/**
+ * Draws the now line [share] of the way across this canvas in its text color while [isRecording], faint but for a flash
+ * on each pulse of [source] at [playhead], and a hint on it for each scored note of [track] due within a measure, on
+ * its key in the roll [drawPitchRoll] draws with [feedback], growing until it sounds.
+ */
+fun HTMLCanvasElement.drawNow(
+    source: MusicSource,
+    track: TrackSource,
+    feedback: List<NoteFeedback?>?,
+    share: Double,
+    playhead: Double?,
+    isRecording: Boolean,
+) {
+    sizeToPixels()
+    val context = getContext(CanvasRenderingContext2D.ID) ?: return
+    val x = share * width
+    context.fillStyle = readColor()
+    if (isRecording) {
+        // a flash on each pulse that fades toward faint before the next
+        val pulseTicks = source.time.pulse.ticks.toDouble()
+        val flash = playhead?.let { 1 - it.mod(pulseTicks) / pulseTicks } ?: 0.0
+        val faint = readFaintAlpha()
+        val lineWidth = NOW_LINE_PIXELS * devicePixelRatio
+        context.globalAlpha = faint + (1 - faint) * flash * flash
+        context.fillRect(x - lineWidth / 2, 0.0, lineWidth, height.toDouble())
+    }
+    if (playhead != null) {
+        val scale = RollScale(source, track, feedback, width, height)
+        val lead = source.time.measure.ticks.toDouble()
+        val radius = HINT_RADIUS_PIXELS * devicePixelRatio
+        context.globalAlpha = HINT_ALPHA
+        for (index in scale.scored) {
+            val due = track.events[index].tick - playhead
+            if (due <= 0 || due > lead) continue
+            context.beginPath()
+            context.arc(x, scale.yOf(scale.keyOf(index)), radius * (1 - due / lead), 0.0, 2 * PI)
+            context.fill()
+        }
+    }
+    context.globalAlpha = 1.0
+}
+
+/**
+ * Draws the pitch [sung] at [playhead] [share] of the way across this canvas, on its key in the roll [drawPitchRoll]
+ * draws of [track] of [source] with [feedback]: a circle in the text color, green while on the pitch of the note held
+ * then, fainter for a quieter voice. Draws nothing without [sung] or once it has fallen behind the playhead.
+ */
+fun HTMLCanvasElement.drawPitchCursor(
+    source: MusicSource,
+    track: TrackSource,
+    feedback: List<NoteFeedback?>?,
+    share: Double,
+    playhead: Double?,
+    sung: SungPitch?,
+) {
+    sizeToPixels()
+    if (playhead == null || sung == null || playhead - sung.tick > CURSOR_STALE_TICKS) return
+    val context = getContext(CanvasRenderingContext2D.ID) ?: return
+    val scale = RollScale(source, track, feedback, width, height)
+    if (scale.isEmpty) return
+    val held = scale.scored.map { track.events[it] as NoteEvent }
+        .firstOrNull { playhead >= it.tick && playhead < it.tick + it.held.ticks }
+    val isOnPitch = held?.midi?.let { sung.isOnPitchOf(it) } == true
+    val loudness = ((sung.rms - QUIET_RMS) / (LOUD_RMS - QUIET_RMS)).coerceIn(0.0, 1.0)
+    context.fillStyle = if (isOnPitch) "rgb(${getComputedStyle(this).getPropertyValue("--green").trim()})" else readColor()
+    context.globalAlpha = CURSOR_MIN_ALPHA + (1 - CURSOR_MIN_ALPHA) * loudness
+    context.beginPath()
+    context.arc(share * width, scale.yOf(sung.key), HINT_RADIUS_PIXELS * devicePixelRatio, 0.0, 2 * PI)
+    context.fill()
+    context.globalAlpha = 1.0
 }
 
 /**
@@ -265,6 +342,12 @@ private const val SOUNDING_ALPHA = 0.4
 private const val SLUR_GAP_KEYS = 0.25
 private const val SLUR_RISE_KEYS = 0.6
 private const val SLUR_PIXELS = 2.0
+private const val NOW_LINE_PIXELS = 2.0
+private const val HINT_RADIUS_PIXELS = 8.0
+private const val HINT_ALPHA = 0.5
+private const val CURSOR_MIN_ALPHA = 0.2
+// an eighth, past which the voice has gone quiet
+private const val CURSOR_STALE_TICKS = Beats.TICKS_PER_BEAT / 2
 private const val HIT_ALPHA = 0.5
 private const val QUIET_RMS = 0.01
 private const val LOUD_RMS = 0.1
