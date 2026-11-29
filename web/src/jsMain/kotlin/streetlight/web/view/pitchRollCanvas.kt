@@ -4,6 +4,7 @@ import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.NoteEvent
 import streetlight.model.music.ui.TrackSource
 import streetlight.model.music.ui.VocalEvent
+import streetlight.model.music.ui.slursOf
 import streetlight.web.model.NoteFeedback
 import streetlight.web.model.SungPitch
 import streetlight.web.model.isScored
@@ -22,7 +23,8 @@ import kotlin.math.max
  * Draws [feedback] on [track] of [source], parallel to its events, and the [trace] it was scored from, across this
  * canvas in its text color: pitch rising by key and ticks running from the pickup to the end. Each scored note is a
  * faint bar of ink on its key, hollow where it was missed, and a line over it where it was sung, as long as it was held and as
- * high as it was pitched. Without [feedback], every note is a faint bar and the trace stands out.
+ * high as it was pitched, with a faint arc over each slur. Without [feedback], every note is a faint bar and the trace
+ * stands out.
  */
 fun HTMLCanvasElement.drawPitchRoll(
     source: MusicSource,
@@ -68,6 +70,9 @@ fun HTMLCanvasElement.drawPitchRoll(
         context.drawNote(sungLeft, scale.yOf(sungKey) - lineHeight / 2, sung.ticks * scale.tickWidth, lineHeight)
         context.fill()
     }
+    context.fillStyle = ink
+    context.globalAlpha = expectedAlpha
+    context.drawSlurs(track, scale)
     context.globalAlpha = 1.0
     drawPitchTrace(source, track, feedback, trace)
 }
@@ -162,8 +167,10 @@ private class RollScale(
     private val keys = scored.flatMap { listOfNotNull(keyOf(it), sungKeyOf(it)) }
     val isEmpty get() = keys.isEmpty()
 
-    // a key to spare above and below, so the outermost notes keep their whole height
-    private val highKey = (keys.maxOrNull() ?: 0.0) + 1
+    val slurs = track.slursOf()
+
+    // a key to spare above and below, so the outermost notes keep their whole height, and one more above for slurs
+    private val highKey = (keys.maxOrNull() ?: 0.0) + if (slurs.isEmpty()) 1 else 2
     val keyHeight = height / (highKey - (keys.minOrNull() ?: 0.0) + 1)
     private val startTick = source.measureTickOf(0)
     val tickWidth = width.toDouble() / (source.duration - startTick)
@@ -175,6 +182,35 @@ private class RollScale(
 
     /** The top of the bar of the note at [index], on its key. */
     fun topOf(index: Int) = yOf(keyOf(index)) - keyHeight / 2
+}
+
+/**
+ * Fills each slur of [track] as an arc above its bars on [scale], from the cap of the first to the cap of the last, each
+ * end above its own bar and the middle above the highest it holds, thinning toward the ends.
+ */
+private fun CanvasRenderingContext2D.drawSlurs(track: TrackSource, scale: RollScale) {
+    val gap = scale.keyHeight * SLUR_GAP_KEYS
+    val thickness = SLUR_PIXELS * devicePixelRatio
+    for (slur in scale.slurs) {
+        val held = (slur.start..slur.end).filter { (track.events[it] as? NoteEvent)?.midi != null }
+        if (held.isEmpty()) continue
+        val first = track.events[held.first()] as NoteEvent
+        val last = track.events[held.last()] as NoteEvent
+        val capInset = scale.keyHeight / 2
+        val startX = scale.xOf(first.tick.toDouble()) + minOf(capInset, first.held.ticks * scale.tickWidth / 2)
+        val endX = scale.xOf((last.tick + last.held.ticks).toDouble()) - minOf(capInset, last.held.ticks * scale.tickWidth / 2)
+        val startY = scale.topOf(held.first()) - gap
+        val endY = scale.topOf(held.last()) - gap
+        val peak = held.minOf { scale.topOf(it) } - gap - scale.keyHeight * SLUR_RISE_KEYS
+        // a quadratic curve passes through the middle of its ends and twice its control, over four
+        val controlY = 2 * peak - (startY + endY) / 2
+        val midX = (startX + endX) / 2
+        beginPath()
+        moveTo(startX, startY)
+        quadraticCurveTo(midX, controlY, endX, endY)
+        quadraticCurveTo(midX, controlY + 2 * thickness, startX, startY)
+        fill()
+    }
 }
 
 /** The syllable sung at each tick of [track], the first section's where several share it. */
@@ -226,6 +262,9 @@ private fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width: 
 private const val SYLLABLE_GAP_PIXELS = 4.0
 private const val EXPECTED_DIMMING = 0.6
 private const val SOUNDING_ALPHA = 0.4
+private const val SLUR_GAP_KEYS = 0.25
+private const val SLUR_RISE_KEYS = 0.6
+private const val SLUR_PIXELS = 2.0
 private const val HIT_ALPHA = 0.5
 private const val QUIET_RMS = 0.01
 private const val LOUD_RMS = 0.1
