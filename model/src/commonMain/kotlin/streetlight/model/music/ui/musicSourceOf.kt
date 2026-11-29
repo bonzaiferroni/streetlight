@@ -9,6 +9,7 @@ import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
+import streetlight.model.music.SectionId
 import streetlight.model.music.Stanza
 import streetlight.model.music.Track
 import streetlight.model.music.TrackId
@@ -32,15 +33,19 @@ fun MusicSheet.musicSourceOf(
         val lyricSpans: List<NotationSpan>
         if (targetNotationId == null) {
             notationSpans = songSpansOf(track)
-            lyricSpans = lyrics?.let { songSpansOf(it) }.orEmpty()
+            lyricSpans = lyrics?.let { lyricTrack ->
+                songSpansOf(track) { sectionId, spans -> lyricTrack.lyricSpansOf(sectionId, spans, measureTicks) }
+            }.orEmpty()
         } else {
             notationSpans = track.notationSpansOf(targetNotationId, measureTicks) ?: return@mapNotNull null
-            // the lyrics of each section the notation plays, each from its first downbeat
-            val sectionIds = music.arrangement.filter { track.sections[it] == targetNotationId }.distinct()
+            // the lyrics each section sings to the notation where it first plays there, each from its first downbeat
             lyricSpans = lyrics?.let { lyricTrack ->
-                sectionIds.flatMap { sectionId ->
-                    val lyricId = lyricTrack.sections[sectionId] ?: return@flatMap emptyList()
-                    lyricTrack.notationSpansOf(lyricId, measureTicks).orEmpty().map { it.copy(sectionId = sectionId) }
+                music.arrangement.distinct().flatMap { sectionId ->
+                    val sectionSpans = track.sections[sectionId]?.let { track.notationSpansOf(it, measureTicks) }.orEmpty()
+                    val target = sectionSpans.firstOrNull { it.notationId == targetNotationId } ?: return@flatMap emptyList()
+                    lyricTrack.lyricSpansOf(sectionId, sectionSpans, measureTicks)
+                        .filter { it.start in target.start until target.start + target.ticks }
+                        .map { it.copy(start = it.start - target.start) }
                 }
             }.orEmpty()
         }
@@ -77,15 +82,32 @@ fun MusicSheet.musicSourceOf(notationId: NotationId): MusicSource? {
     return musicSourceOf(notationId, track.trackId)
 }
 
-/** Each notation and arrangement [track] plays through the song, placed from its first downbeat. */
-private fun MusicSheet.songSpansOf(track: Track): List<NotationSpan> {
+/**
+ * Each notation and arrangement [track] plays through the song, placed from its first downbeat, or what [spansOf] makes
+ * of the spans of each section, from 0.
+ */
+private fun MusicSheet.songSpansOf(
+    track: Track,
+    spansOf: (SectionId, List<NotationSpan>) -> List<NotationSpan> = { _, spans -> spans },
+): List<NotationSpan> {
     var sectionStart = 0
     return music.arrangement.flatMap { sectionId ->
         val start = sectionStart
         sectionStart += music.lengthOf(sectionId)?.ticks ?: 0
         val notationId = track.sections[sectionId] ?: return@flatMap emptyList()
-        track.notationSpansOf(notationId, music.time.measure.ticks).orEmpty().map { it.copy(start = start + it.start, sectionId = sectionId) }
+        val spans = track.notationSpansOf(notationId, music.time.measure.ticks).orEmpty()
+        spansOf(sectionId, spans).map { it.copy(start = start + it.start, sectionId = sectionId) }
     }
+}
+
+/**
+ * The lyrics this track sings in section [sectionId] to [spans], a melody's spans there: each notation the melody plays
+ * paired in order with one this track plays there, in measures [measureTicks] long, and placed where its partner starts.
+ */
+private fun LyricTrack.lyricSpansOf(sectionId: SectionId, spans: List<NotationSpan>, measureTicks: Int): List<NotationSpan> {
+    val lyricId = sections[sectionId] ?: return emptyList()
+    val stanzas = notationSpansOf(lyricId, measureTicks).orEmpty().filter { !it.isArrangement }
+    return spans.filter { !it.isArrangement }.zip(stanzas) { span, stanza -> stanza.copy(start = span.start, sectionId = sectionId) }
 }
 
 /** The notation [span] plays in this track, or `null` for an arrangement. */

@@ -33,6 +33,7 @@ class StudySession(
     private val label = initialStudy.label
     private val state = storeOf(StudySessionState())
     private val soundingStore = storeOf(emptyList<Int>())
+    private val playheadStore = storeOf<Double?>(null)
     /** The music the study sings, its track alone. */
     val source = sheet.musicSourceOf(study.notationId, study.trackId)
     val clipIdsState = state.tapOf { it.clipIds }
@@ -40,8 +41,12 @@ class StudySession(
     val traceState = state.tapOf { it.trace }
     /** The take whose feedback the trace is scored by, `null` while recording or before the first. */
     val traceClipIdState = state.tapOf { it.traceClipId }
+    /** The indices of the study track's notes the take recording, or the latest one, hit as it was sung. */
+    val hitsState = state.tapOf { it.hits }
     /** The indices of the study track's events sounding as it plays, none while it is still. */
     val soundingState: Tap<List<Int>> = soundingStore
+    /** The tick the player has reached, `null` while it is still. */
+    val playheadState: Tap<Double?> = playheadStore
     val clips: Map<ClipId, Clip>
         field = mutableMapOf<ClipId, Clip>()
     val waves: Map<ClipId, Wave>
@@ -65,6 +70,7 @@ class StudySession(
     val endSeconds get() = source.duration * secondsPerTick
     val isCalibratedState = audio.isCalibratedState
     val isCalibratingState = audio.isCalibratingState
+    val isRecordingState = audio.recorder.isRecordingState
 
     fun play() {
         scope.cancelAndLaunch("playback") {
@@ -123,6 +129,7 @@ class StudySession(
                 clipIds = it.clipIds - clipId,
                 trace = if (isTraced) emptyList() else it.trace,
                 traceClipId = if (isTraced) null else it.traceClipId,
+                hits = if (isTraced) emptySet() else it.hits,
             )
         }
         scope.launch(messenger = messenger) { clipLibrary.removeClip(clipId) }
@@ -147,7 +154,7 @@ class StudySession(
         val track = sheet.trackOf(study.trackId)
         val bars = barsOf(music, track, study.notationId) ?: return
         val analyzer = MusicAnalyzer(audio.startContext().sampleRate.toInt())
-        state.update { it.copy(trace = emptyList(), traceClipId = null) }
+        state.update { it.copy(trace = emptyList(), traceClipId = null, hits = emptySet()) }
         audio.recorder.start(analyzer)
         // play once the mic is open, so the lead-in is captured in full
         // td: remove once the analyzer is trusted; the study's own tones give a take that matches the notation
@@ -161,11 +168,12 @@ class StudySession(
             while (audio.clockSeconds < end) {
                 markSounding()
                 audio.recorder.liveStartClock?.let { startClock -> traceOf(analyzer, startClock - latency - downbeat) }
-                    ?.let { trace -> state.update { it.copy(trace = trace) } }
+                    ?.let { trace -> state.update { it.copy(trace = trace, hits = hitsOf(trace, analyzer)) } }
                 awaitAnimationFrame()
             }
         } finally {
             soundingStore.set(emptyList())
+            playheadStore.set(null)
         }
 
         val captured = audio.recorder.stop() ?: return
@@ -211,6 +219,10 @@ class StudySession(
         pitchTraceOf(it, analyzer.frames, capo, offsetSeconds, secondsPerTick)
     }
 
+    /** The notes of the study track [trace] has hit, each of its points a frame of [analyzer]. */
+    private fun hitsOf(trace: List<SungPitch>, analyzer: MusicAnalyzer) = source.tracks.firstOrNull()
+        ?.let { hitIndicesOf(it, trace, analyzer.hopSeconds / secondsPerTick) }.orEmpty()
+
     /** The semitones the study track is raised to sound. */
     private val capo get() = (sheet.music.capo ?: 0) + (sheet.trackOf(study.trackId).capo ?: 0)
 
@@ -223,13 +235,15 @@ class StudySession(
             }
         } finally {
             soundingStore.set(emptyList())
+            playheadStore.set(null)
         }
     }
 
-    /** Marks the events sounding at the player's place. */
+    /** Marks the player's place, and the events sounding there. */
     private fun markSounding() {
-        val tick = floor(player.readSeconds() / secondsPerTick).toInt()
-        soundingStore.set(source.tracks.firstOrNull()?.soundingIndicesOf(tick).orEmpty())
+        val playhead = player.readSeconds() / secondsPerTick
+        playheadStore.set(playhead)
+        soundingStore.set(source.tracks.firstOrNull()?.soundingIndicesOf(floor(playhead).toInt()).orEmpty())
     }
 
     /** The guide note and the drummer that lead in the study, with the click while it is on. */
@@ -244,6 +258,7 @@ data class StudySessionState(
     val clipIds: List<ClipId> = emptyList(),
     val trace: List<SungPitch> = emptyList(),
     val traceClipId: ClipId? = null,
+    val hits: Set<Int> = emptySet(),
 )
 
 private const val TAIL_SECONDS = 0.1

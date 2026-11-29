@@ -26,3 +26,12 @@ Verse:
 Song: Verse
 -repeats: 2
 -wait: 2
+
+## Lyrics (Lyrics)
+
+Verse:
+| Row,. row,. | row your\ boat. | gent- ly\ down the\ | stream _ _ |
+| Mer-\ ri-\ ly\ mer-\ ri-\ ly\ | mer-\ ri-\ ly\ mer-\ ri-\ ly\ | life is\ but a\ | dream _ _ |
+
+Song: Verse
+-repeats: 2

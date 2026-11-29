@@ -87,6 +87,26 @@ fun pitchTraceOf(
     }
 }
 
+/**
+ * The indices of the notes of [track] that [trace] has hit so far, without warping: sung within [HIT_CENTS] of their
+ * key, in their ticks, for at least [HIT_SHARE] of their length, each point holding [frameTicks].
+ */
+fun hitIndicesOf(track: TrackSource, trace: List<SungPitch>, frameTicks: Double): Set<Int> {
+    val scored = track.events.indices.filter { track.events[it].isScored }
+    if (scored.isEmpty()) return emptySet()
+    val counts = mutableMapOf<Int, Int>()
+    var cursor = 0
+    for (point in trace) {
+        while (cursor + 1 < scored.size && track.events[scored[cursor + 1]].tick <= point.tick) cursor++
+        val index = scored[cursor]
+        val note = track.events[index] as NoteEvent
+        val midi = note.midi ?: continue
+        if (point.tick < note.tick || point.tick >= note.tick + note.beats.ticks) continue
+        if (abs(point.key - midi) * 100 <= HIT_CENTS) counts[index] = (counts[index] ?: 0) + 1
+    }
+    return counts.filter { (index, count) -> count * frameTicks >= track.events[index].beats.ticks * HIT_SHARE }.keys
+}
+
 /** The feedback on each of [expected], raised [capo] semitones to sound, `null` where it was missed. */
 private fun noteFeedbackOf(
     expected: List<NoteEvent>,
@@ -204,6 +224,9 @@ private const val SNAP_SECONDS = 0.06
 private const val MIN_CONFIDENCE = 0.8
 private const val MIN_RMS = 0.01
 private const val MIN_VOICED_SHARE = 0.3
+private const val HIT_CENTS = 50
+// a note turns green early in its length, so the feedback keeps up with the singing
+private const val HIT_SHARE = 0.1
 private const val TRIM_SHARE = 0.15
 private const val REST_COST = 0.5
 private const val SILENCE_COST = 1.0
