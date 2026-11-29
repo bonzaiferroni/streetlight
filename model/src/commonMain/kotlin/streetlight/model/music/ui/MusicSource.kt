@@ -1,5 +1,6 @@
 package streetlight.model.music.ui
 
+import streetlight.model.music.Articulation
 import streetlight.model.music.Beats
 import streetlight.model.music.Chord
 import streetlight.model.music.Drum
@@ -65,12 +66,16 @@ sealed interface NotationEvent {
     val sectionId: SectionId?
 }
 
-/** A note at [midi], or a rest when it is `null`, written [beats] long and sounding for [held] of them. */
+/**
+ * A note at [midi], or a rest when it is `null`, written [beats] long and sounding for [held] of them, marked with its own
+ * [articulation] when it has one.
+ */
 data class NoteEvent(
     val midi: Int?,
     override val tick: Int,
     override val beats: Beats,
     val held: Beats,
+    val articulation: Articulation?,
     override val notationId: NotationId,
     override val index: Int,
     override val sectionId: SectionId?,

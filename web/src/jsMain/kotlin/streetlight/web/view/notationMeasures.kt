@@ -20,6 +20,8 @@ import streetlight.model.music.ui.TrackSource
 import streetlight.model.music.ui.VocalEvent
 import streetlight.model.music.ui.eventsOf
 import streetlight.model.music.ui.onsetOf
+import streetlight.model.music.ui.slursOf
+import streetlight.model.music.ui.staffStepOf
 import streetlight.web.model.MusicConfig
 import web.html.HTMLElement
 
@@ -73,6 +75,47 @@ private fun ViewScope.staffStrip(
                 }
             }
         }
+        slurs(source, track, line)
+    }
+}
+
+/**
+ * Renders the slurs of [track] that cross [line] as arcs above their notes, from the onset of the first to that of the
+ * last, each end above its note and the peak above every note it holds. A slur that crosses a line break is cut into a
+ * piece open at the line's edge, that end above the nearest note on the line.
+ */
+private fun ViewScope.slurs(source: MusicSource, track: TrackSource, line: MeasureLine) {
+    val window = track.layout.window
+    val lineStart = source.measureTickOf(maxOf(line.measureStart, 1))
+    val lineTicks = source.downbeatTicksOf(line).toDouble()
+    val firstTick = source.measureTickOf(line.measureStart)
+    val endTick = source.measureTickOf(line.measureEnd)
+    for (slur in track.slursOf()) {
+        val startTick = track.events[slur.start].tick
+        val lastTick = track.events[slur.end].tick
+        if (lastTick < firstTick || startTick >= endTick) continue
+        val left = if (startTick >= firstTick) (startTick - lineStart) / lineTicks else 0.0
+        val right = if (lastTick < endTick) (lastTick - lineStart) / lineTicks else 1.0
+        // the units above the strip's bottom clearing each head the slur holds on this line
+        val clearances = (slur.start..slur.end).map { track.events[it] }
+            .filter { it.tick in firstTick until endTick }
+            .mapNotNull { (it as? NoteEvent)?.midi }
+            .map { STAFF_STEP_UNITS * window.stepOf(staffStepOf(it, source.key)) + SLUR_GAP_UNITS }
+        if (clearances.isEmpty()) continue
+        val start = clearances.first()
+        val end = clearances.last()
+        val peak = clearances.max() + SLUR_RISE_UNITS
+        val bottom = minOf(start, end)
+        fun units(count: Double) = "calc(var(--unit) * $count)"
+        div(modify(
+            MeasureStyle.Slur,
+            Css.Left.of((left * 100).pct),
+            Css.Width.of(((right - left) * 100).pct),
+            Css.Bottom.of(LinearDimension(units(bottom))),
+            Css.Height.of(LinearDimension(units(peak - bottom))),
+            // each top corner reaching down to its own end
+            Css.BorderRadius.of(LinearDimension("50% 50% 0 0 / ${units(peak - start)} ${units(peak - end)} 0 0")),
+        ))
     }
 }
 
@@ -173,6 +216,12 @@ val NoteValue.shapeMod
 
 /** The height of [steps] staff steps, two to a staff space. */
 fun stepsHeight(steps: Int) = LinearDimension("calc(var(--unit) * ${STAFF_STEP_UNITS * steps})")
+
+/** The units between the middle of a slur's highest head and the slur. */
+private const val SLUR_GAP_UNITS = 1.5
+
+/** The units a slur's peak rises above the highest of its ends and notes. */
+private const val SLUR_RISE_UNITS = 2.0
 
 /** The staff steps a line of vocals takes. */
 private const val VOCAL_LINE_STEPS = 4

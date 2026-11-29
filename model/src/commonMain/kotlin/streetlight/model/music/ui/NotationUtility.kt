@@ -1,5 +1,6 @@
 package streetlight.model.music.ui
 
+import streetlight.model.music.Articulation
 import streetlight.model.music.Drum
 import streetlight.model.music.Key
 
@@ -52,4 +53,26 @@ fun NotationSpan.measureLineOf(measureTicks: Int): MeasureLine {
     val first = start / measureTicks + 1
     val end = first + (ticks + measureTicks - 1) / measureTicks
     return MeasureLine(if (first == 1) 0 else first, end)
+}
+
+/** A slur over the notes of a track from the event at [start] to the one at [end], by index in its events. */
+data class Slur(
+    val start: Int,
+    val end: Int,
+)
+
+/** The slurs of this track, each from a note marked [Articulation.Legato] to the first unmarked note after it. */
+fun TrackSource.slursOf(): List<Slur> {
+    val slurs = mutableListOf<Slur>()
+    var start: Int? = null
+    events.forEachIndexed { index, event ->
+        if (event !is NoteEvent) return@forEachIndexed
+        val isSlurred = event.articulation == Articulation.Legato
+        if (isSlurred && start == null) start = index
+        if (!isSlurred) {
+            start?.let { slurs.add(Slur(it, index)) }
+            start = null
+        }
+    }
+    return slurs
 }

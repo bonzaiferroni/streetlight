@@ -25,6 +25,7 @@ object MeasureStyle {
     val Ledger = Strip.withBemElement("ledger")
     val Accidental = Strip.withBemElement("accidental")
     val Syllable = Strip.withBemElement("syllable")
+    val Slur = Strip.withBemElement("slur")
     val Sounding = Strip.withBemModifier("sounding")
     val Grabbable = Note.withBemModifier("grabbable")
     val ControlNote = Note.withBemModifier("control")
@@ -178,6 +179,12 @@ $Syllable {
 $Sounding {
     --note-ink: rgb(var(--primary));
     color: var(--note-ink);
+}
+
+/* the top of an ellipse, its border alone, thinning to nothing at the ends; its corners reach down to each end */
+$Slur {
+    position: absolute;
+    border-top: 2px solid rgb(var(--ink));
 }
 
 $Dot {
