@@ -2,6 +2,7 @@ package streetlight.web.model
 
 import streetlight.model.music.Beats
 import streetlight.model.music.Drift
+import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.NotationEvent
 import streetlight.model.music.ui.TrackSource
 import kotlin.math.abs
@@ -10,11 +11,12 @@ import kotlin.math.roundToInt
 
 /**
  * A note as it was sung: its onset [time] ticks from where the notation places it, held [ticks], at [pitch] cents from
- * its sounding pitch, folded within half an octave so a part sung an octave away scores on its notes.
+ * its sounding pitch, folded within half an octave so a part sung an octave away scores on its notes, `null` for a
+ * chord, whose pitch is not read.
  */
 data class NoteFeedback(
     val time: Int,
-    val pitch: Double,
+    val pitch: Double?,
     val ticks: Int,
 )
 
@@ -22,8 +24,9 @@ data class NoteFeedback(
 fun driftOf(track: TrackSource, feedback: List<NoteFeedback?>, pulse: Beats): Drift {
     val notes = track.events.indices.filter { track.events[it].isScored }.map { feedback[it] }
     val sung = notes.filterNotNull()
+    val pitches = sung.mapNotNull { it.pitch }
     return Drift(
-        pitch = if (sung.isEmpty()) 0.0 else sung.map { abs(it.pitch) / 100 }.average(),
+        pitch = if (pitches.isEmpty()) null else pitches.map { abs(it) / 100 }.average(),
         timing = if (sung.isEmpty()) 0.0 else sung.map { abs(it.time).toDouble() / pulse.ticks }.average(),
         missed = if (notes.isEmpty()) 0.0 else (notes.size - sung.size).toDouble() / notes.size,
     )
@@ -31,6 +34,27 @@ fun driftOf(track: TrackSource, feedback: List<NoteFeedback?>, pulse: Beats): Dr
 
 /** Whether a take is scored against this event: a note or a chord on its root, not a rest, a drum or a syllable. */
 val NotationEvent.isScored get() = sungMidi != null
+
+/** The pitch classes of this event's chord raised [capo] semitones to sound, or `null` when it is no chord. */
+private fun NotationEvent.chordClassesOf(capo: Int) =
+    (this as? ChordEvent)?.midis?.takeIf { it.isNotEmpty() }?.map { (it + capo).mod(12) }?.distinct()
+
+/** The rms below which a frame of [analyzer] plays no chord, as a share of how loud the take plays out. */
+private fun quietRmsOf(analyzer: MusicAnalyzer) = analyzer.loudRms * QUIET_SHARE
+
+/** The share of the energy of [chroma], of unit length, on the pitch classes [classes], from 0 to 1. */
+private fun matchOf(chroma: DoubleArray, classes: List<Int>) = classes.sumOf { chroma[it] * chroma[it] }
+
+/**
+ * Whether [chroma], of a frame as loud as [rms], plays the chord of [classes], root first: no quieter than [quietRms],
+ * its energy on them and its root present, whatever its voicing.
+ */
+private fun isPlayingOf(chroma: DoubleArray, rms: Double, quietRms: Double, classes: List<Int>): Boolean {
+    if (rms < quietRms || matchOf(chroma, classes) < MIN_MATCH) return false
+    val root = chroma[classes.first()]
+    val strongest = chroma.max()
+    return root * root >= strongest * strongest * ROOT_SHARE
+}
 
 /**
  * The feedback on each event of [track], the track of a study a take was sung to, from what [analyzer] read of the
@@ -61,12 +85,13 @@ data class SungPitch(
 )
 
 /**
- * The pitch [frames] read of a take sung to [track], each frame [offsetSeconds] after the music's time and raised
- * [capo] semitones to sound, folded within half an octave of the note last expected. Unvoiced frames are left out.
+ * The pitch [analyzer] read of a take sung to [track], each frame [offsetSeconds] after the music's time and raised
+ * [capo] semitones to sound, folded within half an octave of the note last expected, or on its root when it is a chord
+ * the frame plays. Unvoiced frames are left out.
  */
 fun pitchTraceOf(
     track: TrackSource,
-    frames: List<PitchFrame>,
+    analyzer: MusicAnalyzer,
     capo: Int,
     offsetSeconds: Double,
     secondsPerTick: Double,
@@ -74,11 +99,17 @@ fun pitchTraceOf(
     val keys = track.events.filter { it.isScored }
     if (keys.isEmpty()) return emptyList()
     var cursor = 0
-    return frames.mapNotNull { frame ->
-        val semitone = frame.voicedSemitone ?: return@mapNotNull null
+    val chordClasses = keys.map { it.chordClassesOf(capo) }
+    val quietRms = quietRmsOf(analyzer)
+    return analyzer.frames.mapIndexedNotNull { frameIndex, frame ->
         val tick = (frame.seconds + offsetSeconds) / secondsPerTick
         while (cursor + 1 < keys.size && keys[cursor + 1].tick <= tick) cursor++
-        val key = keys[cursor].sungMidi ?: return@mapNotNull null
+        val key = keys[cursor].sungMidi ?: return@mapIndexedNotNull null
+        chordClasses[cursor]?.let { classes ->
+            val isPlaying = isPlayingOf(analyzer.chromaOf(frameIndex), frame.rms, quietRms, classes)
+            return@mapIndexedNotNull if (isPlaying) SungPitch(tick, key.toDouble(), frame.rms) else null
+        }
+        val semitone = frame.voicedSemitone ?: return@mapIndexedNotNull null
         SungPitch(tick, key + foldCents((semitone - capo - key) * 100) / 100, frame.rms)
     }
 }
@@ -119,12 +150,17 @@ private fun noteFeedbackOf(
     val hop = analyzer.hopSeconds
     val firstSeconds = expected.first().tick * secondsPerTick - BAND_SECONDS
     val lastSeconds = expected.maxOf { it.tick + it.beats.ticks } * secondsPerTick + BAND_SECONDS
-    val frames = analyzer.frames.filter { it.seconds + offsetSeconds in firstSeconds..lastSeconds }
-    if (frames.isEmpty()) return missed
+    val frameIndices = analyzer.frames.indices
+        .filter { analyzer.frames[it].seconds + offsetSeconds in firstSeconds..lastSeconds }
+    if (frameIndices.isEmpty()) return missed
+    val frames = frameIndices.map { analyzer.frames[it] }
     val times = frames.map { it.seconds + offsetSeconds }
 
     // the semitone sung in each frame, and the note expected at its time, NaN and -1 for none
     val sungSemitones = frames.map { it.voicedSemitone ?: Double.NaN }
+    val chordClasses = expected.map { it.chordClassesOf(capo) }
+    val chromas = if (chordClasses.any { it != null }) frameIndices.map { analyzer.chromaOf(it) } else emptyList()
+    val quietRms = quietRmsOf(analyzer)
     var cursor = 0
     val expectedIndices = times.map { seconds ->
         val tick = seconds / secondsPerTick
@@ -133,7 +169,10 @@ private fun noteFeedbackOf(
     }
 
     val path = warpPathOf(frames.size, (BAND_SECONDS / hop).toInt()) { i, j ->
-        costOf(expectedIndices[i].takeIf { it >= 0 }?.let { expected[it].sungMidi?.plus(capo) }, sungSemitones[j])
+        val index = expectedIndices[i]
+        val classes = chordClasses.getOrNull(index)
+        if (classes != null) if (frames[j].rms < quietRms) SILENCE_COST else 1 - matchOf(chromas[j], classes)
+        else costOf(expected.getOrNull(index)?.sungMidi?.plus(capo), sungSemitones[j])
     }
     val sungFrames = expected.indices.associateWith { mutableListOf<Int>() }
     path.forEach { (i, j) -> expectedIndices[i].takeIf { it >= 0 }?.let { sungFrames.getValue(it).add(j) } }
@@ -142,9 +181,13 @@ private fun noteFeedbackOf(
 
     return expected.indices.map { index ->
         val note = expected[index]
-        val voiced = sungFrames.getValue(index).distinct().filter { !sungSemitones[it].isNaN() }.sorted()
+        val classes = chordClasses[index]
+        val aligned = sungFrames.getValue(index).distinct()
+        val voiced = aligned.filter {
+            if (classes != null) isPlayingOf(chromas[it], frames[it].rms, quietRms, classes) else !sungSemitones[it].isNaN()
+        }.sorted()
         val frameCount = noteFrameCounts[index] ?: 0
-        if (voiced.isEmpty() || voiced.size < frameCount * MIN_VOICED_SHARE) return@map null
+        if (voiced.isEmpty() || voiced.size < frameCount * HIT_SHARE) return@map null
         val midi = (note.sungMidi ?: return@map null) + capo
 
         val voicedStart = times[voiced.first()]
@@ -152,8 +195,9 @@ private fun noteFeedbackOf(
             ?: voicedStart
         val end = times[voiced.last()] + hop
         val trim = (voiced.size * TRIM_SHARE).toInt()
-        val pitches = voiced.map { sungSemitones[it] }.sorted().let { it.subList(trim, it.size - trim) }
-        val cents = foldCents((pitches[pitches.size / 2] - midi) * 100)
+        val cents = if (classes != null) null else voiced.map { sungSemitones[it] }.sorted()
+            .let { it.subList(trim, it.size - trim) }
+            .let { pitches -> foldCents((pitches[pitches.size / 2] - midi) * 100) }
         NoteFeedback(
             time = ((start - note.tick * secondsPerTick) / secondsPerTick).roundToInt(),
             pitch = cents,
@@ -222,9 +266,14 @@ private const val STEP_COST = 0.2
 private const val SNAP_SECONDS = 0.06
 private const val MIN_CONFIDENCE = 0.8
 private const val MIN_RMS = 0.01
-private const val MIN_VOICED_SHARE = 0.3
+// the share of a frame's energy on a chord's tones to play it
+private const val MIN_MATCH = 0.4
+// a chord's frame quieter than this share of the take playing out is silence, at any volume
+private const val QUIET_SHARE = 0.2
+// the least energy of a played chord's root, as a share of its strongest pitch class
+private const val ROOT_SHARE = 0.25
 private const val HIT_CENTS = 50
-// a note turns green early in its length, so the feedback keeps up with the singing
+// the share of a note heard to count it, live and at the wrap; early in its length, so the feedback keeps up
 private const val HIT_SHARE = 0.1
 private const val TRIM_SHARE = 0.15
 private const val REST_COST = 0.5

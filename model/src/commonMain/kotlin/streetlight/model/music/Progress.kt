@@ -16,7 +16,7 @@ data class Progress(
     /** The drift of the last [RECENT_COUNT] takes on average, or `null` before the first. */
     val recentDrift get() = metrics.takeLast(RECENT_COUNT).takeIf { it.isNotEmpty() }?.let { points ->
         Drift(
-            pitch = points.map { it.pitch }.average(),
+            pitch = points.mapNotNull { it.pitch }.takeIf { it.isNotEmpty() }?.average(),
             timing = points.map { it.timing }.average(),
             missed = points.map { it.missed }.average(),
         )
@@ -27,18 +27,18 @@ data class Progress(
 @Serializable
 data class ProgressPoint(
     val time: Instant,
-    val pitch: Double,
+    val pitch: Double?,
     val timing: Double,
     val missed: Double,
 )
 
 /**
  * How far a take strayed from its notes, 0 at best: the semitones off [pitch] and the pulses off [timing] of the notes
- * sung, on average, and the share of notes [missed].
+ * sung, on average, and the share of notes [missed]. A study of chords alone has no [pitch].
  */
 @Serializable
 data class Drift(
-    val pitch: Double,
+    val pitch: Double?,
     val timing: Double,
     val missed: Double,
 )

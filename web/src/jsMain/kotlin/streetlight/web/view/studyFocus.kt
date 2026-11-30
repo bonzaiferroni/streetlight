@@ -154,8 +154,11 @@ private fun ViewScope.studyFeedback(session: StudySession) {
 }
 
 /** This drift as the singer reads it. */
-private val Drift.text get() =
-    "pitch off ${hundredthsOf(pitch)} semitones · timing off ${hundredthsOf(timing)} beats · ${(missed * 100).roundToInt()}% missed"
+private val Drift.text get() = listOfNotNull(
+    pitch?.let { "pitch off ${hundredthsOf(it)} semitones" },
+    "timing off ${hundredthsOf(timing)} beats",
+    "${(missed * 100).roundToInt()}% missed",
+).joinToString(" · ")
 
 private fun hundredthsOf(value: Double) = (value * 100).roundToInt() / 100.0
 

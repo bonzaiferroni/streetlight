@@ -1,7 +1,10 @@
 package streetlight.web.model
 
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.log2
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -16,8 +19,9 @@ data class PitchFrame(
 )
 
 /**
- * Reads the pitch and the attacks of a single voice from the blocks of a capture at [sampleRate] as they arrive: a
- * [PitchFrame] for each hop into [frames] by YIN, and the seconds of each attack into [onsets] by spectral flux.
+ * Reads the pitch, the chroma and the attacks of a single voice or instrument from the blocks of a capture at
+ * [sampleRate] as they arrive: a [PitchFrame] for each hop into [frames], its pitch by YIN, its chroma for [chromaOf],
+ * and the seconds of each attack into [onsets] by spectral flux.
  */
 class MusicAnalyzer(
     private val sampleRate: Int,
@@ -30,6 +34,21 @@ class MusicAnalyzer(
     /** The seconds between the starts of two frames. */
     val hopSeconds get() = HOP_SIZE.toDouble() / sampleRate
 
+    /**
+     * The rms the loudest [LOUD_SHARE] of the frames so far reach, the take's own measure of playing out, read again
+     * once [LOUD_REFRESH_FRAMES] more frames arrive.
+     */
+    val loudRms: Double get() {
+        if (loudCount == 0 || frames.size - loudCount >= LOUD_REFRESH_FRAMES) {
+            val sorted = frames.map { it.rms }.sorted()
+            loudRmsRead = sorted.getOrNull((sorted.size * (1 - LOUD_SHARE)).toInt()) ?: 0.0
+            loudCount = frames.size
+        }
+        return loudRmsRead
+    }
+    private var loudRmsRead = 0.0
+    private var loudCount = 0
+
     private val buffer = FloatArray(FRAME_SIZE)
     private var filled = 0
     private var frameIndex = 0
@@ -37,6 +56,14 @@ class MusicAnalyzer(
     private val minLag = sampleRate / MAX_HERTZ
     private val maxLag = minOf(sampleRate / MIN_HERTZ, FRAME_SIZE - WINDOW_SIZE)
 
+    // the semitone of each bin of the spectrum on the MIDI scale, NaN outside the range chroma reads
+    private val semitoneOfBin = DoubleArray(FFT_SIZE / 2) { bin ->
+        val hertz = bin.toDouble() * sampleRate / FFT_SIZE
+        if (hertz < MIN_CHROMA_HERTZ || hertz > MAX_CHROMA_HERTZ) Double.NaN else 69 + 12 * log2(hertz / 440)
+    }
+
+    // the running sum of each frame's chroma, one ahead of the frames, so an average over any span is two reads
+    private val chromaSums = mutableListOf(DoubleArray(PITCH_CLASSES))
     private var lastSpectrum: DoubleArray? = null
     private val fluxes = mutableListOf<Double>()
 
@@ -57,9 +84,24 @@ class MusicAnalyzer(
         val real = DoubleArray(FFT_SIZE) { if (it < FRAME_SIZE) buffer[it].toDouble() else 0.0 }
         val imaginary = DoubleArray(FFT_SIZE)
         transformFourier(real, imaginary)
+        val spectrum = DoubleArray(FFT_SIZE / 2) { sqrt(real[it] * real[it] + imaginary[it] * imaginary[it]) }
         frames.add(pitchFrameOf(seconds, real, imaginary))
-        readOnset(seconds, real, imaginary)
+        val chroma = chromaOf(spectrum)
+        val sums = chromaSums.last()
+        chromaSums.add(DoubleArray(PITCH_CLASSES) { sums[it] + chroma[it] })
+        readOnset(seconds, spectrum)
         frameIndex++
+    }
+
+    /**
+     * The energy of frame [index] in each pitch class from C, averaged over [CHROMA_SECONDS] around it so the attack of
+     * a strum washes out, of unit length.
+     */
+    fun chromaOf(index: Int): DoubleArray {
+        val half = (CHROMA_SECONDS / 2 / hopSeconds).roundToInt()
+        val from = maxOf(0, index - half)
+        val to = minOf(frames.size, index + half + 1)
+        return unitOf(DoubleArray(PITCH_CLASSES) { chromaSums[to][it] - chromaSums[from][it] })
     }
 
     /** The YIN reading of the frame, from its spectrum [real] and [imaginary]. */
@@ -100,9 +142,25 @@ class MusicAnalyzer(
         return PitchFrame(seconds, sampleRate / period, 1 - normalized[lag], rms)
     }
 
-    /** Notes an attack where the rise of the spectrum peaks above the flux of the frames before it. */
-    private fun readOnset(seconds: Double, real: DoubleArray, imaginary: DoubleArray) {
-        val spectrum = DoubleArray(FFT_SIZE / 2) { sqrt(real[it] * real[it] + imaginary[it] * imaginary[it]) }
+    /**
+     * The energy of the magnitude [spectrum] in each pitch class, of unit length, each bin shared between the two
+     * semitones it falls between by how near it sits to each.
+     */
+    private fun chromaOf(spectrum: DoubleArray): DoubleArray {
+        val chroma = DoubleArray(PITCH_CLASSES)
+        for (bin in spectrum.indices) {
+            val semitone = semitoneOfBin[bin]
+            if (semitone.isNaN()) continue
+            val below = floor(semitone)
+            val share = semitone - below
+            chroma[below.toInt().mod(PITCH_CLASSES)] += spectrum[bin] * (1 - share)
+            chroma[(below.toInt() + 1).mod(PITCH_CLASSES)] += spectrum[bin] * share
+        }
+        return unitOf(chroma)
+    }
+
+    /** Notes an attack where the rise of the magnitude [spectrum] peaks above the flux of the frames before it. */
+    private fun readOnset(seconds: Double, spectrum: DoubleArray) {
         val flux = lastSpectrum?.let { last -> spectrum.indices.sumOf { max(spectrum[it] - last[it], 0.0) } } ?: 0.0
         lastSpectrum = spectrum
         fluxes.add(flux)
@@ -117,6 +175,13 @@ class MusicAnalyzer(
             onsets.add(seconds - hopSeconds)
         }
     }
+}
+
+/** [values] scaled to unit length, in place, unless all are 0. */
+private fun unitOf(values: DoubleArray): DoubleArray {
+    val length = sqrt(values.sumOf { it * it })
+    if (length > 0) for (index in values.indices) values[index] /= length
+    return values
 }
 
 /** The shift from [lag] to the true dip of [values], found by fitting a parabola through its neighbours. */
@@ -139,5 +204,15 @@ private const val MIN_HERTZ = 60
 private const val MAX_HERTZ = 1100
 
 private const val YIN_THRESHOLD = 0.15
+// below, a bin grows wider than a semitone, shared between two; above, little but overtones and noise
+private const val MIN_CHROMA_HERTZ = 150.0
+private const val MAX_CHROMA_HERTZ = 4000.0
+private const val PITCH_CLASSES = 12
+// the share of a take's frames that count as playing out
+private const val LOUD_SHARE = 0.1
+// about a second of frames
+private const val LOUD_REFRESH_FRAMES = 100
+// longer than a strum's attack, shorter than a chord
+private const val CHROMA_SECONDS = 0.15
 private const val ONSET_HISTORY = 10
 private const val ONSET_RATIO = 1.5

@@ -187,7 +187,7 @@ private class RollScale(
     val tickWidth = width.toDouble() / (source.duration - startTick)
 
     fun keyOf(index: Int) = track.events[index].sungMidi?.toDouble() ?: 0.0
-    fun sungKeyOf(index: Int) = feedback?.get(index)?.let { keyOf(index) + it.pitch / 100 }
+    fun sungKeyOf(index: Int) = feedback?.get(index)?.let { keyOf(index) + (it.pitch ?: 0.0) / 100 }
     fun xOf(tick: Double) = (tick - startTick) * tickWidth
     fun yOf(key: Double) = (highKey - key) * keyHeight
 

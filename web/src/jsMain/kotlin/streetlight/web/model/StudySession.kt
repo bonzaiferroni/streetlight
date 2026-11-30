@@ -252,7 +252,7 @@ class StudySession(
 
     /** The pitch [analyzer] has read of a take so far, its frames [offsetSeconds] after the music. */
     private fun traceOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.tracks.firstOrNull()?.let {
-        pitchTraceOf(it, analyzer.frames, capo, offsetSeconds, secondsPerTick)
+        pitchTraceOf(it, analyzer, capo, offsetSeconds, secondsPerTick)
     }
 
     /** The notes of the study track [trace] has hit, each of its points a frame of [analyzer]. */
