@@ -80,7 +80,7 @@ fun DIV.configureTransTabsHeader(
     tabs: List<TabHeader>,
     initialIndex: Int,
 ) {
-    row(modify(TabsStyle.Header, Outline)) {
+    row(modify(TabsStyle.Header, OutlineHigh)) {
         tabs.forEachIndexed { index, tab ->
             p {
                 addModifiers(TabsStyle.Button)

@@ -24,6 +24,7 @@ val LayoutCss get() = """
     --unit-8:  calc(var(--unit) * 8);
     --unit-16: calc(var(--unit) * 16);
     --unit-32: calc(var(--unit) * 32);
+    --unit-64: calc(var(--unit) * 64);
 }
 
 $FlexColumn, $FlexRow {

@@ -28,6 +28,7 @@ val ThemeCss get() = with(Koala) { """
     --outline-high-fg: rgba(var(--ink), .5);
     --outline-low: 2px solid var(--outline-low-fg);
     --outline-mid: 2px solid var(--outline-mid-fg);
+    --outline-high: 2px solid var(--outline-high-fg);
     
     --gray: $gray;
     --gray-fg: rgb(var(--gray));
