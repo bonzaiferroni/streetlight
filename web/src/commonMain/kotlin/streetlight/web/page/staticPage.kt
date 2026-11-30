@@ -22,7 +22,7 @@ fun HTML.staticPage(
         div(AppBody.Viewport) {
             div(AppBody.PanelGrid) {
                 box(AppBody.LeftPanel) {
-                    siteMenuSidebar()
+                    // siteMenuSidebar()
                 }
                 box(AppBody.ContentPanel) {
                     div(id = KoalaBody.ShellMount, block = block)

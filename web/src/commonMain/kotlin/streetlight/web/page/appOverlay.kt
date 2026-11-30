@@ -26,8 +26,8 @@ fun FlowContent.appOverlay() {
 /** Restores the revealed side panels at page load. */
 val AppOverlayScript get() = with(AppOverlay) {
     jsScriptOf {
-        invoke(initRootModifier, RevealLeftPanel)
-        invoke(initRootModifier, RevealRightPanel)
+        // invoke(initRootModifier, RevealLeftPanel)
+        // invoke(initRootModifier, RevealRightPanel)
     }
 }
 

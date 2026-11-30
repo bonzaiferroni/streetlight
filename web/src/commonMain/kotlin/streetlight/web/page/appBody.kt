@@ -30,7 +30,7 @@ fun HTML.appBody(
         div(AppBody.Viewport) {
             div(AppBody.PanelGrid) {
                 box(AppBody.LeftPanel) {
-                    siteMenuSidebar()
+                    // siteMenuSidebar()
                 }
                 box(AppBody.ContentPanel) {
                     div(KoalaBody.PortalMount)
@@ -39,7 +39,7 @@ fun HTML.appBody(
                     }
                 }
                 div(AppBody.RightPanel) {
-                    div(StarHelm.StarPanelHelm)
+                    // div(StarHelm.StarPanelHelm)
                 }
             }
         }

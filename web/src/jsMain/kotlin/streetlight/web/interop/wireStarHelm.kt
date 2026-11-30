@@ -38,8 +38,8 @@ import streetlight.web.model.getUserCreator
 fun ViewScope.wireStarHelm() {
     val barElement = document.body.querySelector(StarHelm.StarBarHelm) ?: error("star helm content not found")
     wireStarHelm(barElement)
-    val panelElement = document.body.querySelector(StarHelm.StarPanelHelm) ?: error("star bar element not found")
-    wireStarHelm(panelElement)
+    // val panelElement = document.body.querySelector(StarHelm.StarPanelHelm) ?: error("star bar element not found")
+    // wireStarHelm(panelElement)
 }
 
 fun ViewScope.wireStarHelm(element: HTMLElement) {
@@ -80,16 +80,16 @@ private fun ViewScope.starPanel() {
         routeItem(StarConfigRoute(), "Account", SvgFile.User.large)
         routeItem(InboxRoute, "Inbox", SvgFile.Mail.large)
 
-        button({
-            toggleRootModifierWithTransition(AppOverlay.RevealRightPanel.identifier)
-        }) {
-            closePopoverOnClick(StarHelm.PopoverId)
+        // button({
+        //     toggleRootModifierWithTransition(AppOverlay.RevealRightPanel.identifier)
+        // }) {
+        //     closePopoverOnClick(StarHelm.PopoverId)
 
-            row(RowMod) {
-                textBlock("Pin menu")
-                icon(SvgFile.PanelRight.large, HelmBar.IconMod)
-            }
-        }
+        //     row(RowMod) {
+        //         textBlock("Pin menu")
+        //         icon(SvgFile.PanelRight.large, HelmBar.IconMod)
+        //     }
+        // }
 
         button(session::signOut) {
             closePopoverOnClick(StarHelm.PopoverId)
@@ -128,62 +128,62 @@ private fun ViewScope.someonePanel() {
             signInForm()
         }
 
-//        tabs(Id("someone-tabs")) {
-//            tab("Sign in") {
-//                gateForm()
-//            }
-//            tab("Alternative") {
-//                // calendar route goes here
-//                navigation(SiteConfigRoute) { // filler content
-//                    onClick = StarHelmKey.ClosePopover
+        //   tabs(Id("someone-tabs")) {
+        //       tab("Sign in") {
+        //           gateForm()
+        //       }
+        //       tab("Alternative") {
+        //           // calendar route goes here
+        //           navigation(SiteConfigRoute) { // filler content
+        //               onClick = StarHelmKey.ClosePopover
 //
-//                    row(RowMod + Width32) {
-//                        textBlock("Using Streetlight while signed-out", modify(TextAlignRight))
-//                        icon(SvgFile.Info.small, HelmBarKey.IconMod)
-//                    }
-//                }
+        //               row(RowMod + Width32) {
+        //                   textBlock("Using Streetlight while signed-out", modify(TextAlignRight))
+        //                   icon(SvgFile.Info.small, HelmBarKey.IconMod)
+        //               }
+        //           }
 //
-//                navigation(SiteConfigRoute) { // filler content
-//                    onClick = StarHelmKey.ClosePopover
+        //           navigation(SiteConfigRoute) { // filler content
+        //               onClick = StarHelmKey.ClosePopover
 //
-//                    row(RowMod) {
-//                        textBlock("Settings")
-//                        icon(SvgFile.Settings, HelmBarKey.IconMod)
-//                    }
-//                }
-//            }
-//        }
+        //               row(RowMod) {
+        //                   textBlock("Settings")
+        //                   icon(SvgFile.Settings, HelmBarKey.IconMod)
+        //               }
+        //           }
+        //       }
+        //   }
     }
 }
 
 // fun AppScope.gateForm() {
-//     val gate = app.get<StarSession>()
-//     val cred = app.get<CredentialStore>()
+        // val gate = app.get<StarSession>()
+        // val cred = app.get<CredentialStore>()
 //
-//     column {
-//         textField(
-//             label = "username/email",
-//             onValue = cred::setUsername,
-//             placeholder = "username/email",
-//             flow = cred.usernameFlow
-//         ) {
-//             autoComplete = "username"
-//         }
-//         textField(
-//             label = "password",
-//             onValue = cred::setPassword,
-//             placeholder = "password",
-//             flow = cred.passwordFlow
-//         ) {
-//             type = InputType.password
-//             autoComplete = "password"
-//         }
-//         checkBox("Stay signed in", cred::setStayLoggedIn, cred.stayLoggedInFlow)
-//         row {
-//             button("sign in", mod = modify(Accent), onClickEvent = {
-//                 gate.signIn()
-//             })
-//         }
-//     }
+        // column {
+        //    textField(
+        //        label = "username/email",
+        //        onValue = cred::setUsername,
+        //        placeholder = "username/email",
+        //        flow = cred.usernameFlow
+        //    ) {
+        //        autoComplete = "username"
+        //    }
+        //    textField(
+        //        label = "password",
+        //        onValue = cred::setPassword,
+        //        placeholder = "password",
+        //        flow = cred.passwordFlow
+        //    ) {
+        //        type = InputType.password
+        //        autoComplete = "password"
+        //    }
+        //    checkBox("Stay signed in", cred::setStayLoggedIn, cred.stayLoggedInFlow)
+        //    row {
+        //        button("sign in", mod = modify(Accent), onClickEvent = {
+        //            gate.signIn()
+        //        })
+        //    }
+        // }
 // }
 

@@ -3,7 +3,6 @@ package streetlight.web.page
 import koala.SvgFile
 import koala.modifier.*
 import kotlinx.html.FlowContent
-import streetlight.model.ui.Screen
 import koala.component.*
 import koala.page.*
 import streetlight.web.component.starBadge
@@ -33,7 +32,6 @@ fun FlowContent.helmBar() {
         }
     }
 
-    stylesheet(StickyBarCss)
 }
 
 object HelmBar {
@@ -43,20 +41,3 @@ object HelmBar {
     val SiteHelmButton = Id("site-helm-button")
     val StarHelmButton = Id("star-helm-button")
 }
-
-// language="CSS"
-val StickyBarCss get() = with(HelmBar) { """
-body:not(${KoalaBody.ScreenId.to(Screen.Earth.screenId)}) {
-
-    &${AppOverlay.RevealLeftPanel} $SiteHelmButton,
-    &${AppOverlay.RevealRightPanel} $StarHelmButton {
-        display: none;
-    }
-
-    $SiteHelmButton, $StarHelmButton {
-        @media (min-width: ${CONTENT_PANEL_WIDTH_PX + SIDE_PANEL_WIDTH_PX * 2}px) {
-            display: none;
-        }
-    }
-}
-""" }
