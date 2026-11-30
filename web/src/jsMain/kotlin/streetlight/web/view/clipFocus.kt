@@ -16,7 +16,7 @@ import streetlight.web.model.getClipEditor
 import streetlight.web.model.portal
 import web.html.HTMLCanvasElement
 
-/** Renders the take [clip], sung to the music of [sheet], under its name: its waveform, then its pitch. */
+/** Renders the take [clip], sung to the music of [sheet], under its name: its drift, its waveform, then its pitch. */
 fun ViewScope.clipFocus(clip: Clip, sheet: MusicSheet) {
     val model = app.getClipEditor(clip, sheet)
     context(model) {
@@ -25,6 +25,7 @@ fun ViewScope.clipFocus(clip: Clip, sheet: MusicSheet) {
             headingMod = clipNameTransition(clip.clipId),
             onBack = { portal.go(clip.trackId?.let { MusicStudyRoute(it, clip.notationId) } ?: MusicStudioIndexRoute) },
         ) {
+            clip.drift?.let { textBlock(it.text, modify(TextAlignCenter, TextSmall)) }
             clipWave()
             clipPitch()
         }
@@ -34,7 +35,7 @@ fun ViewScope.clipFocus(clip: Clip, sheet: MusicSheet) {
 /** Renders the waveform of the take across the width, from the pickup to the end like its pitch, once its audio is read. */
 context(model: ClipEditor)
 private fun ViewScope.clipWave() {
-    val canvasElement = canvas { addModifiers(PrimaryFg, Height(24), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
+    val canvasElement = canvas { addModifiers(PrimaryFg, ZenBg, Height(24), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
     launchEffect("clipWave") {
         val wave = model.readWave() ?: return@launchEffect
         fun frameOf(seconds: Double) = ((model.clip.leadSeconds + seconds) * wave.sampleRate).toInt()
@@ -48,7 +49,7 @@ private fun ViewScope.clipWave() {
 context(model: ClipEditor)
 private fun ViewScope.clipPitch() {
     val track = model.source.tracks.firstOrNull() ?: return
-    val canvasElement = canvas { addModifiers(PrimaryFg, Height(48), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
+    val canvasElement = canvas { addModifiers(PrimaryFg, ZenBg, Height(48), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
     launchEffect("clipPitch") {
         val feedback = model.readFeedback() ?: return@launchEffect
         canvasElement.resizeFlow().collect { canvasElement.drawPitchRoll(model.source, track, feedback) }
