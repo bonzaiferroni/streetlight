@@ -71,7 +71,6 @@ fun ViewScope.musicEditor() {
                     }
                 }
                 is TrackFocus -> {
-
                     trackEditor(focus, model::setFocus)
                 }
                 is NotationFocus -> notationEditor(focus, model::setFocus)

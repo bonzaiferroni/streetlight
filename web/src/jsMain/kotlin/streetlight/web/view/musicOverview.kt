@@ -60,7 +60,7 @@ fun ViewScope.trackLabel(track: Track) = row(AlignItemsCenter) {
 
 /**
  * Renders the cells of [cell]: the section whole in the song's own row, or a cell for each pass of a track, in the
- * color of [trackType] and handed to [onPass] when clicked, then one for its rest.
+ * color of [trackType] and handed to [onPass] when clicked, with a rest for any wait before it, then one for its rest.
  */
 private fun ViewScope.sectionCells(cell: SectionCell, trackType: TrackType?, onPass: ((NotationCell) -> Unit)?) {
     if (trackType == null) return overviewCell(cell.name, cell.measures.toDouble(), ZenBg)
@@ -68,6 +68,12 @@ private fun ViewScope.sectionCells(cell: SectionCell, trackType: TrackType?, onP
     // a notation that runs past its section is drawn to the section's end
     var drawn = 0.0
     cell.passes.forEach { pass ->
+        // a wait before the pass rests until it starts
+        val gap = minOf(pass.start, cell.measures.toDouble()) - drawn
+        if (gap > 0) {
+            overviewCell(NO_BREAK_SPACE, gap, OverviewStyle.Rest)
+            drawn += gap
+        }
         val measures = minOf(pass.measures, cell.measures - drawn).takeIf { it > 0 } ?: return@forEach
         drawn += measures
         val onClick = onPass?.let { { it(pass) } }

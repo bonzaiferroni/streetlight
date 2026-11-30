@@ -117,7 +117,8 @@ private fun ViewScope.lane(laneIndex: Int, lane: Lane) {
 
     launchEffect("lane") {
         model.windowState.flow.collect { window ->
-            leadElement.placeSpan(0.0, lane.leadSeconds, window)
+            val leadStart = (lane.sections.firstOrNull()?.startSeconds ?: lane.leadSeconds) - lane.leadSeconds
+            leadElement.placeSpan(leadStart, lane.leadSeconds, window)
             sections.forEach { (section, element) -> element.placeSpan(section.startSeconds, section.durationSeconds, window) }
         }
     }

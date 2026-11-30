@@ -6,7 +6,6 @@ import streetlight.model.music.SectionId
 import streetlight.model.music.Track
 import streetlight.model.music.TrackId
 import streetlight.model.music.nameOf
-import streetlight.model.music.notationsOf
 import streetlight.model.music.trackOrNullOf
 
 /** The cells of a song in an overview: its [sectionCells], then the [trackCells] of each track. */
@@ -36,10 +35,11 @@ data class SectionCell(
     val notationId: NotationId? = null,
 )
 
-/** A notation [notationId] played through once in a cell, [measures] long, shown as [name]. */
+/** A notation [notationId] played through once in a cell, [measures] long from [start] measures in, shown as [name]. */
 data class NotationCell(
     val notationId: NotationId,
     val name: String,
+    val start: Double,
     val measures: Double,
 )
 
@@ -49,12 +49,14 @@ fun MusicSheet.getSectionCells() = music.arrangement.map { sectionId ->
 }
 
 fun MusicSheet.notationCellsOf(trackId: TrackId): List<SectionCell> {
-    val measureTicks = music.time.measure.ticks.toDouble()
+    val measureTicks = music.time.measure.ticks
     val track = trackOrNullOf(trackId) ?: return emptyList()
     return getSectionCells().map { cell ->
         val notationId = track.sections[cell.sectionId] ?: return@map cell
-        val notations = track.notationsOf(notationId) ?: return@map cell
-        val passes = notations.map { NotationCell(it.notationId, track.nameOf(it.notationId), it.length.ticks / measureTicks) }
+        val spans = track.notationSpansOf(notationId, measureTicks) ?: return@map cell
+        val passes = spans.filter { !it.isArrangement }.map { span ->
+            NotationCell(span.notationId, track.nameOf(span.notationId), span.start / measureTicks.toDouble(), span.ticks / measureTicks.toDouble())
+        }
         cell.copy(passes = passes, notationId = notationId)
     }
 }
