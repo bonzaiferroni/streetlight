@@ -11,7 +11,6 @@ import koala.model.MenuAction
 import koala.modifier.*
 import koala.page.Id
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.css.pct
 import streetlight.model.music.ui.NoteValue
 import streetlight.web.dom.layout.actionMenu
@@ -21,6 +20,7 @@ import streetlight.web.model.MusicConfig
 import streetlight.web.model.LaneSection
 import streetlight.web.model.MusicHost
 import streetlight.web.model.TimeWindow
+import streetlight.web.model.Timeline
 import streetlight.web.model.MusicPlayer
 import streetlight.web.model.WaveShelf
 import web.html.HTMLElement
@@ -30,11 +30,11 @@ import kotlin.uuid.Uuid
 context(config: MusicConfig, host: MusicHost, waveShelf: WaveShelf, player: MusicPlayer)
 fun ViewScope.laneEditor() {
     val model = LaneEditor(contentScope, host, waveShelf, player)
-    context(model) {
+    context(model, model.timeline) {
         column {
             laneControls()
             column(modify(Zen, BorderRadius1, OverflowClip)) {
-                laneTimeline(LaneStyle.Row)
+                timeline(LaneStyle.Row)
                 div(modify(FlexColumn, Gap2Px, StudioStyle.Stage)) {
                     flowBlock(model.lanesState, FlexColumn) { lanes ->
                         lanes.forEachIndexed { index, lane -> lane(index, lane) }
@@ -116,7 +116,7 @@ private fun ViewScope.lane(laneIndex: Int, lane: Lane) {
     }
 
     launchEffect("lane") {
-        model.windowState.flow.collect { window ->
+        model.timeline.windowState.flow.collect { window ->
             val leadStart = (lane.sections.firstOrNull()?.startSeconds ?: lane.leadSeconds) - lane.leadSeconds
             leadElement.placeSpan(leadStart, lane.leadSeconds, window)
             sections.forEach { (section, element) -> element.placeSpan(section.startSeconds, section.durationSeconds, window) }
@@ -125,13 +125,13 @@ private fun ViewScope.lane(laneIndex: Int, lane: Lane) {
 }
 
 /** Renders the cursor as one line across every lane, in line with the cursor's place in the window, over [overlayMod]. */
-context(model: LaneEditor)
+context(timeline: Timeline)
 fun ViewScope.cursorOverlay(overlayMod: Modifier = StudioStyle.CursorOverlay) {
     lateinit var lineElement: HTMLElement
     div(overlayMod) {
         lineElement = div(StudioStyle.CursorLine)
     }
-    placeAt(lineElement, readCursorRatioFlow())
+    placeAt(lineElement, timeline.cursorRatioState.flow)
 }
 
 /** Keeps [element] at each ratio of [ratioFlow] along its container. */
@@ -140,11 +140,6 @@ private fun ViewScope.placeAt(element: HTMLElement, ratioFlow: Flow<Double>) {
         ratioFlow.collect { element.setStyle(Css.Left.of((it * 100).pct)) }
     }
 }
-
-/** The cursor's position across the window, as it moves. */
-context(model: LaneEditor)
-fun readCursorRatioFlow() =
-    combine(model.cursorSecondsState.flow, model.windowState.flow) { cursor, window -> window.toRatio(cursor) }
 
 /** Places this element across [window], [durationSeconds] from [startSeconds], running past its edges to keep its scale. */
 private fun HTMLElement.placeSpan(startSeconds: Double, durationSeconds: Double, window: TimeWindow) {

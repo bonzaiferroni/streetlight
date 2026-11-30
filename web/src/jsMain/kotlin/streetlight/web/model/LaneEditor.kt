@@ -1,7 +1,6 @@
 package streetlight.web.model
 
 import kampfire.model.Tap
-import kampfire.model.combine
 import kampfire.model.mutableTapOf
 import kampfire.model.storeOf
 import kampfire.model.tapOf
@@ -17,8 +16,6 @@ import streetlight.model.music.ui.TrackSource
 import streetlight.model.music.ui.measureLineOf
 import streetlight.model.music.ui.musicSourceOf
 import web.animations.awaitAnimationFrame
-import kotlin.math.max
-import kotlin.math.min
 
 class LaneEditor(
     private val scope: CoroutineScope,
@@ -28,11 +25,8 @@ class LaneEditor(
 ) {
     private val state = storeOf(LaneEditorState())
 
-    private val cursorStore = storeOf(0.0)
-
     private var playJob: Job? = null
 
-    val windowState = state.tapOf { it.window }
     val sheetState = host.sheetState
 
     /** The music of every track, which the lanes are drawn from. */
@@ -42,11 +36,7 @@ class LaneEditor(
 
     val endSecondsState: Tap<Double?> = sourceState.tapOf { endSecondsOf(it).takeIf { it > 0 } }
 
-    val totalSecondsState: Tap<Double> = windowState.combine(endSecondsState) { window, endSeconds ->
-        maxOf(window.endSeconds, endSeconds ?: 0.0, DEFAULT_WINDOW_SECONDS)
-    }
-
-    val cursorSecondsState: Tap<Double> = cursorStore
+    val timeline = Timeline(endSecondsState, player)
 
     val timeStepState = state.mutableTapOf({ it.timeStep }) { copy(timeStep = it) }
 
@@ -56,7 +46,7 @@ class LaneEditor(
             val sheet = sheetState.now
             val source = sourceState.now
             val endSeconds = endSecondsOf(source).takeIf { it > 0 } ?: return@launch
-            if (cursorStore.now >= endSeconds) moveCursorTo(0.0)
+            if (timeline.cursorSecondsState.now >= endSeconds) timeline.follow(0.0)
             val leadSeconds = leadSecondsOf(source)
             val lanes = state.now
             val playing = sheet.tracks.filter { track ->
@@ -64,12 +54,12 @@ class LaneEditor(
             }
             val musicWaves = waveShelf.musicWavesOf(sheet).filterKeys { it.trackId !in lanes.tonedTracks }
             val plan = source.musicPlanOf(playing.map { it.trackId }, musicWaves) ?: return@launch
-            player.play(plan, fromSeconds = cursorStore.now - leadSeconds)
+            player.play(plan, fromSeconds = timeline.cursorSecondsState.now - leadSeconds)
 
             while (true) {
                 awaitAnimationFrame()
                 if (!player.isPlayingState.now) break
-                moveCursorTo((leadSeconds + player.readSeconds()).coerceIn(0.0, endSeconds))
+                timeline.follow((leadSeconds + player.readSeconds()).coerceIn(0.0, endSeconds))
             }
         }
     }
@@ -78,31 +68,9 @@ class LaneEditor(
         playJob?.cancel()
         player.stop()
     }
-
-    fun moveCursor(seconds: Double) {
-        stop()
-        moveCursorTo(seconds.coerceIn(0.0, totalSecondsState.now))
-    }
-
-    fun moveWindow(seconds: Double) {
-        val lastStart = max((endSecondsState.now ?: 0.0) - windowState.now.spanSeconds, 0.0)
-        state.update { it.copy(window = it.window.copy(startSeconds = min(max(seconds, 0.0), lastStart))) }
-    }
-
-    fun resizeWindow(spanSeconds: Double) {
-        val totalSeconds = totalSecondsState.now
-        state.update { it.copy(window = it.window.resize(spanSeconds, totalSeconds)) }
-    }
-
-    private fun moveCursorTo(seconds: Double) {
-        cursorStore.set(seconds)
-        val window = windowState.now.follow(seconds)
-        if (window != windowState.now) state.update { it.copy(window = window) }
-    }
 }
 
 data class LaneEditorState(
-    val window: TimeWindow = TimeWindow(0.0, DEFAULT_WINDOW_SECONDS),
     val timeStep: NoteValue = NoteValue.Eighth,
     val isScaleSnap: Boolean = true,
     val selectedLane: Int? = null,
@@ -137,7 +105,6 @@ data class LaneSection(
     val isRepeat: Boolean,
 )
 
-private const val DEFAULT_WINDOW_SECONDS = 10.0
 private const val LEAD_ROOM_SECONDS = 0.5
 
 private fun endSecondsOf(source: MusicSource) = leadSecondsOf(source) + source.duration * source.secondsPerTick

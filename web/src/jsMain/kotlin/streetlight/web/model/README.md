@@ -184,6 +184,7 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 | [`NotationEditor`](NotationEditor.kt) | Edits one notation of the track in focus through its text |
 | [`MusicForm`](MusicForm.kt) | Holds a music's key, time, tempo and capo apart from the music until they are applied |
 | [`LaneEditor`](LaneEditor.kt) | Lays a song's tracks out as lanes of notations on a timeline, and plays them from its cursor |
+| [`Timeline`](Timeline.kt) | A cursor on music and the window of it shown, which a timeline and what lies under it share |
 | [`NoteDrag`](NoteDrag.kt) | A note dragged in a lane, and the snapping and edit it makes |
 | [`NotationTextEditor`](NotationField.kt) | The text of a notation and the problems found reading it, which the notation editors share |
 | [`StudioIdbDb`](StudioIdbDb.kt) | The `StudioDb` kept in the browser, and its DAOs |

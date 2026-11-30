@@ -4,13 +4,12 @@ package streetlight.web.view
 
 import koala.dom.ViewScope
 import koala.dom.component.*
-import koala.dom.launchEffect
 import koala.dom.layout.flowBlock
 import koala.modifier.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.css.Visibility
 import kotlinx.css.pct
-import streetlight.web.model.LaneEditor
+import streetlight.web.model.Timeline
 import web.events.addEventListener
 import web.html.HTMLElement
 import web.pointer.POINTER_DOWN
@@ -27,8 +26,8 @@ import kotlin.math.roundToInt
  * the cursor. The timeline is laid out by [rowMod], the
  * layout of the lanes below it.
  */
-context(model: LaneEditor)
-fun ViewScope.laneTimeline(rowMod: Modifier = StudioStyle.Track) {
+context(model: Timeline)
+fun ViewScope.timeline(rowMod: Modifier = StudioStyle.Track) {
     lateinit var timelineElement: HTMLElement
     lateinit var regionElement: HTMLElement
     lateinit var edgeElement: HTMLElement
@@ -110,7 +109,7 @@ fun ViewScope.laneTimeline(rowMod: Modifier = StudioStyle.Track) {
 
     // place the handle in line with the lanes, hidden while the cursor is outside the window
     launchEffect("laneTimeline") {
-        readCursorRatioFlow().collect { ratio ->
+        model.cursorRatioState.flow.collect { ratio ->
             handleElement.setStyle(Css.Left.of((ratio * 100).pct))
             handleElement.setStyle(Css.Visibility.of(if (ratio in 0.0..1.0) Visibility.visible else Visibility.hidden))
         }
