@@ -144,6 +144,17 @@ class StudySession(
         if (!isLive) scope.launch(messenger = messenger) { clipLibrary.removeClip(clipId) }
     }
 
+    /** Saves the live take to the clip library, where it joins the saved takes. */
+    fun saveLiveClip() {
+        val clipId = state.now.liveClipId ?: return
+        val clip = clips[clipId] ?: return
+        val wave = waves[clipId] ?: return
+        scope.launch(messenger = messenger) {
+            clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return@launch }
+            state.update { it.copy(clipIds = it.clipIds + clipId, liveClipId = it.liveClipId.takeIf { live -> live != clipId }) }
+        }
+    }
+
     /** Forgets the take [clipId], and the trace scored by it. */
     private fun dropClip(clipId: ClipId) {
         clips.remove(clipId)

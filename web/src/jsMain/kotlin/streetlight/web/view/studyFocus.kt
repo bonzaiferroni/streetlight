@@ -167,19 +167,20 @@ private fun ViewScope.studyClips(session: StudySession) {
     actionSection(label = "Clips") {
         itemsBlock(session.clipIdsState, gapRems = null) { clipId -> clipRow(session, clipId) }
         flowBlock(session.liveClipIdState) { clipId ->
-            clipId?.let { clipRow(session, it, OpacityLow) }
+            clipId?.let { clipRow(session, it, isLive = true) }
         }
     }
 }
 
-/** Renders the take [clipId] with [mod]: its name and actions, its waveform and its pitch. */
-private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, mod: Modifier? = null) {
+/** Renders the take [clipId], faint with a save action when [isLive]: its name and actions, its waveform and its pitch. */
+private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, isLive: Boolean = false) {
     val clip = session.clips[clipId] ?: return
-    column(modify(ZenBg, mod)) {
+    column(modify(ZenBg, OpacityHigh.takeIf { isLive })) {
         actionRow(
             label = clip.name,
             subtitle = clip.drift?.text,
-            icons = listOf(
+            icons = listOfNotNull(
+                IconAction(SvgFile.DeviceFloppy.small, "Save") { session.saveLiveClip() }.takeIf { isLive },
                 IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clipId) },
                 IconAction(SvgFile.Trash.small, "Remove") { session.removeClip(clipId) },
             ),
