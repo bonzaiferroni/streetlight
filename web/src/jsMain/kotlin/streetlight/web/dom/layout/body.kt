@@ -28,12 +28,12 @@ fun AppendScope.mainBody(
 fun AppendScope.mainBody(
     titleFirst: String,
     titleSecond: String,
-    sourceFile: String,
+    sourceFile: String?,
     route: WebRoute = HomeRoute(),
     mod: Modifier? = null,
     content: SECTION.() -> Unit
 ) = pageBody(
-    sourcePath = sourcePathView(sourceFile),
+    sourcePath = sourceFile?.let { sourcePathView(sourceFile) },
     mod = mod,
     header = { topBar(TopBar.TwoTone(titleFirst, titleSecond), route = route) },
     content = content
@@ -44,7 +44,7 @@ fun AppendScope.mainBody(
  * [sourcePath].
  */
 fun AppendScope.pageBody(
-    sourcePath: String,
+    sourcePath: String?,
     mod: Modifier?,
     header: DIV.() -> Unit,
     content: SECTION.() -> Unit,
@@ -52,6 +52,8 @@ fun AppendScope.pageBody(
     header()
     section(BodyStyle.MainColumn) {
         content()
-        appFooter(sourcePath)
+        sourcePath?.let {
+            appFooter(it)
+        }
     }
 }

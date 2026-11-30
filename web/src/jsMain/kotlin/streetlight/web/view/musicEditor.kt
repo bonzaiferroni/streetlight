@@ -63,7 +63,7 @@ fun ViewScope.musicEditor() {
     context(model) {
         flowBlock(model.focusState, Transitioner) { focus ->
             when (focus) {
-                null -> column {
+                null -> column(Gap(2)) {
                     musicTable(model::setFocus)
                     formRow {
                         musicSection()
