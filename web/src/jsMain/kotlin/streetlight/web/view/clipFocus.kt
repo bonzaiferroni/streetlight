@@ -6,6 +6,7 @@ import koala.external.resizeFlow
 import koala.modifier.*
 import kotlinx.html.js.canvas
 import streetlight.model.music.Clip
+import streetlight.model.music.ClipId
 import streetlight.model.music.MusicSheet
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicStudyRoute
@@ -21,6 +22,7 @@ fun ViewScope.clipFocus(clip: Clip, sheet: MusicSheet) {
     context(model) {
         topSection(
             label = clip.name,
+            headingMod = clipNameTransition(clip.clipId),
             onBack = { portal.go(clip.trackId?.let { MusicStudyRoute(it, clip.notationId) } ?: MusicStudioIndexRoute) },
         ) {
             clipWave()
@@ -52,3 +54,6 @@ private fun ViewScope.clipPitch() {
         canvasElement.resizeFlow().collect { canvasElement.drawPitchRoll(model.source, track, feedback) }
     }
 }
+
+/** The view transition name of the name of the clip [clipId], shared by its row and its heading. */
+fun clipNameTransition(clipId: ClipId) = transition("clip-$clipId")

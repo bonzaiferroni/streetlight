@@ -129,7 +129,7 @@ fun AppendScope.actionRow(
     row(modify(AlignItemsCenter, background, Padding(1))) {
         image(imageUrl, modify(Height(5), BorderRadius1, OverflowClip))
         navigationIfNotNull(route) {
-            if (subtitle == null) heading5(label, labelMod) else column(Gap0) {
+            if (subtitle == null) heading5(label, labelMod) else column(modify(Gap0, AlignItemsStart)) {
                 heading5(label, labelMod)
                 textBlock(subtitle, modify(TextSmall, OpacityLow))
             }

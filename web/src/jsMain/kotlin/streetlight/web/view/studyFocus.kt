@@ -180,6 +180,7 @@ private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, isLive: Boo
         actionRow(
             label = clip.name,
             route = MusicClipRoute(clipId).takeIf { !isLive },
+            labelMod = clipNameTransition(clipId),
             subtitle = clip.drift?.text,
             icons = listOfNotNull(
                 IconAction(SvgFile.DeviceFloppy.small, "Save") { session.saveLiveClip() }.takeIf { isLive },
