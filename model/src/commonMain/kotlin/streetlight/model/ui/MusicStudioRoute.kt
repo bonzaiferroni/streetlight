@@ -5,6 +5,7 @@ import kampfire.api.paramOf
 import kampfire.api.read
 import koala.model.PathParse
 import koala.model.buildRelativePath
+import streetlight.model.music.ClipId
 import streetlight.model.music.MusicId
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
@@ -52,15 +53,24 @@ data class MusicStudyRoute(
     }
 }
 
-val parseMusicStudioRoute = PathParse(listOf(MUSIC_NODE, STUDY_NODE)) { nodes ->
+data class MusicClipRoute(
+    val clipId: ClipId,
+): MusicStudioRoute {
+    override val title get() = "Clip"
+    override fun toRelativePath() = buildRelativePath(listOf(CLIP_NODE, clipId.toString()))
+}
+
+val parseMusicStudioRoute = PathParse(listOf(MUSIC_NODE, STUDY_NODE, CLIP_NODE)) { nodes ->
     val id = nodes.takeSegment(2)?.let { Uuid.parseOrNull(it) }
     when {
         id == null -> MusicStudioIndexRoute
         nodes[1] == MUSIC_NODE -> MusicEditorRoute(MusicId(id), read(MusicEditorRoute.tabParam))
         nodes[1] == STUDY_NODE -> MusicStudyRoute(TrackId(id), read(MusicStudyRoute.notationParam))
+        nodes[1] == CLIP_NODE -> MusicClipRoute(ClipId(id))
         else -> MusicStudioIndexRoute
     }
 }
 
 private const val MUSIC_NODE = "music"
 private const val STUDY_NODE = "study"
+private const val CLIP_NODE = "clip"

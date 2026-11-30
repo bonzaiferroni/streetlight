@@ -36,7 +36,7 @@ A form model, named `FooForm`, holds the properties of a record apart from it, s
 
 A notation's text is its measures alone. Its name, the sections it plays and the arrangements that hold it are set through the UI. A section belongs to the music and is created there with its measures. A notation is created by an action that names it, and plays the section of its name when the track plays nothing there.
 
-A music sits upstream of what is built on it and knows nothing of it. `MusicEditor` holds no clips; `ClipEditor` and `ClipMic` read its sheet. A track removed takes its track clips and studies with it when the removal is saved, and what still names it, such as a focus, skips a track the music no longer holds. A rename needs no following, since a track keeps its id.
+A music sits upstream of what is built on it and knows nothing of it. `MusicEditor` holds no clips; `ClipMenuEditor` and `ClipMic` read its sheet. A track removed takes its track clips and studies with it when the removal is saved, and what still names it, such as a focus, skips a track the music no longer holds. A rename needs no following, since a track keeps its id.
 
 Each record of a music has one writer at a time. `MusicEditor` holds the music as an edit buffer, saved once edits pause for a second and once more as its scope ends, and its tracks follow the DAO's flows. The editor of a focus owns its track the same way: a `TrackEditor` or `NotationEditor` is seeded with the track its `MusicEditorFocus` holds, saves it as `MusicEditor` saves the music, and hands the track as it stands to the focus that follows, so the next editor never seeds from a save still landing. With no focus, `MusicEditor` writes a track directly, one save per edit. Every other studio edit, such as a clip binding, saves at once and is seen back through the DAO's flows.
 
@@ -187,7 +187,8 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 | [`NoteDrag`](NoteDrag.kt) | A note dragged in a lane, and the snapping and edit it makes |
 | [`NotationTextEditor`](NotationField.kt) | The text of a notation and the problems found reading it, which the notation editors share |
 | [`StudioIdbDb`](StudioIdbDb.kt) | The `StudioDb` kept in the browser, and its DAOs |
-| [`ClipEditor`](ClipEditor.kt) | Binds the clip of a track or notation, chosen among those that fit it |
+| [`ClipMenuEditor`](ClipMenuEditor.kt) | Binds the clip of a track or notation, chosen among those that fit it |
+| [`ClipEditor`](ClipEditor.kt) | Shows a saved take: its audio and the feedback on it, read again from the clip library |
 | [`ClipMic`](ClipMic.kt) | Records a clip of a track or notation after a counted lead-in, keeping it only when it reaches the end |
 | [`WaveShelf`](MusicWave.kt) | Reads the clips bound to a music that still fit it, decoded for playback |
 | [`TimelineModel`](TimelineModel.kt) | The state a timeline shows in `StudioEditor` |

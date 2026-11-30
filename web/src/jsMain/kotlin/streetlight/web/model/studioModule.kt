@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import streetlight.model.ui.MusicStudioRoute
 import org.koin.dsl.module
 import kampfire.model.Tap
+import streetlight.model.music.Clip
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
@@ -44,6 +45,10 @@ fun AppContainer.getStudySession(scope: CoroutineScope, study: MusicStudy, confi
     StudySession(
         scope, study, koin.get(), koin.get(), koin.get(), koin.get<StudioDb>().progress, config, koin.get(), koin.get(),
     )
+
+/** The editor of the take [clip], sung to the music of [sheet]. */
+fun AppContainer.getClipEditor(clip: Clip, sheet: MusicSheet) =
+    ClipEditor(clip, sheet, koin.get())
 
 fun AppContainer.getMusicStudio(scope: CoroutineScope, initialRoute: MusicStudioRoute) =
     MusicStudio(scope, initialRoute, koin.get(), koin.get())

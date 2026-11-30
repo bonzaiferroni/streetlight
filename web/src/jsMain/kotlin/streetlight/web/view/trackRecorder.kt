@@ -13,7 +13,7 @@ import streetlight.model.music.Clip
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
 import streetlight.web.dom.layout.actionMenu
-import streetlight.web.model.ClipEditor
+import streetlight.web.model.ClipMenuEditor
 import streetlight.web.model.ClipMic
 import streetlight.web.model.ClipMicPhase
 import streetlight.web.model.MusicEditor
@@ -31,9 +31,9 @@ context(host: MusicHost, db: StudioDb)
 fun ViewScope.clipActions(trackId: TrackId, notationId: NotationId?): List<MenuAction> {
     val recordId = Id(Uuid.random().toString())
     val clipsId = Id(Uuid.random().toString())
-    val clipEditor = ClipEditor(contentScope, host.sheetState, db, trackId, notationId)
-    recordPopover(recordId, trackId, notationId, clipEditor)
-    clipsPopover(clipsId, clipEditor)
+    val clipMenuEditor = ClipMenuEditor(contentScope, host.sheetState, db, trackId, notationId)
+    recordPopover(recordId, trackId, notationId, clipMenuEditor)
+    clipsPopover(clipsId, clipMenuEditor)
     return listOf(
         MenuAction("Record", config = { setPopoverTarget(recordId, true) }) { },
         MenuAction("Clip", config = { setPopoverTarget(clipsId, true) }) { },
@@ -42,11 +42,11 @@ fun ViewScope.clipActions(trackId: TrackId, notationId: NotationId?): List<MenuA
 
 /**
  * A popover with [id] holding the recorder of clips of the notation [notationId] of the track [trackId], or of the
- * whole track when `null`, under the names of the track and notation and the clip [clipEditor] holds, red when it
+ * whole track when `null`, under the names of the track and notation and the clip [clipMenuEditor] holds, red when it
  * no longer fits.
  */
 context(host: MusicHost)
-private fun ViewScope.recordPopover(id: Id, trackId: TrackId, notationId: NotationId?, clipEditor: ClipEditor) {
+private fun ViewScope.recordPopover(id: Id, trackId: TrackId, notationId: NotationId?, clipMenuEditor: ClipMenuEditor) {
     popover(id) {
         val mic = app.getClipMic(contentScope, host.sheetState, trackId, notationId)
         column(Padding(2)) {
@@ -55,23 +55,23 @@ private fun ViewScope.recordPopover(id: Id, trackId: TrackId, notationId: Notati
                 val notationName = notationId?.let { track.nameOf(it) }
                 textBlock(listOfNotNull(track.name, notationName).joinToString(" · "))
             }
-            flowBlock(clipEditor.clipState) { clip ->
+            flowBlock(clipMenuEditor.clipState) { clip ->
                 textBlock(clip?.name ?: "Tones play this.", modify(TextSmall, InkDimFg))
-                    .flowModifier(clipEditor.isClipStaleState, ErrorFg, contentScope)
+                    .flowModifier(clipMenuEditor.isClipStaleState, ErrorFg, contentScope)
             }
             clipRecorder(mic)
         }
     }
 }
 
-/** A popover with [id] holding the clips [clipEditor] may bind, where a click binds one, or none. */
-private fun ViewScope.clipsPopover(id: Id, clipEditor: ClipEditor) {
-    popover(id, clipEditor.isPopoverOpenState) { popover ->
+/** A popover with [id] holding the clips [clipMenuEditor] may bind, where a click binds one, or none. */
+private fun ViewScope.clipsPopover(id: Id, clipMenuEditor: ClipMenuEditor) {
+    popover(id, clipMenuEditor.isPopoverOpenState) { popover ->
         fun bindClip(clip: Clip?) {
             popover.close()
-            clipEditor.setClip(clip)
+            clipMenuEditor.setClip(clip)
         }
-        flowBlock(clipEditor.clipsState) { choices ->
+        flowBlock(clipMenuEditor.clipsState) { choices ->
             actionMenu(listOf(MenuAction(NO_CLIP) { bindClip(null) }) + choices.map { clip ->
                 MenuAction(clip.name) { bindClip(clip) }
             })

@@ -23,6 +23,7 @@ import streetlight.model.music.SongMusic
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.text.SongMarkdown
 import streetlight.model.studio.StudioDb
+import streetlight.model.ui.MusicClipRoute
 import streetlight.model.ui.MusicEditorRoute
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicStudioRoute
@@ -67,9 +68,19 @@ class MusicStudio(
                 is MusicStudyRoute -> db.study.flowMusicStudies().first()
                     .firstOrNull { it.study.trackId == route.trackId && it.study.notationId == route.notationId }
                     ?.let { MusicStudioFocus.Study(it) }
+                is MusicClipRoute -> readClipFocus(route)
             }
             state.set { copy(focus = focus) }
         }
+    }
+
+    /** The focus of the clip [route] names with the sheet of its track's music, or `null` when either is gone. */
+    private suspend fun readClipFocus(route: MusicClipRoute): MusicStudioFocus.Clip? {
+        val clip = db.clip.flowClip(route.clipId).first() ?: return null
+        val trackId = clip.trackId ?: return null
+        val track = db.track.flowTrack(trackId).first() ?: return null
+        val sheet = db.music.readMusicSheet(track.musicId) ?: return null
+        return MusicStudioFocus.Clip(clip, sheet)
     }
 
     /** Stores a new song titled [title] with a music of the same name, returning the music's id. */
@@ -121,6 +132,7 @@ data class MusicStudioState(
 sealed interface MusicStudioFocus {
     data class Music(val sheet: MusicSheet) : MusicStudioFocus
     data class Study(val musicStudy: MusicStudy) : MusicStudioFocus
+    data class Clip(val clip: streetlight.model.music.Clip, val sheet: MusicSheet) : MusicStudioFocus
 }
 
 /** A music of [song] named for its title, in C major and 4/4. */

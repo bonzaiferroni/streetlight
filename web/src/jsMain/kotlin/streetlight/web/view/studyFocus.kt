@@ -13,6 +13,7 @@ import streetlight.model.music.Drift
 import streetlight.model.music.MusicStudy
 import streetlight.model.music.RECENT_COUNT
 import streetlight.model.music.Study
+import streetlight.model.ui.MusicClipRoute
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.dom.layout.actionSection
@@ -172,12 +173,13 @@ private fun ViewScope.studyClips(session: StudySession) {
     }
 }
 
-/** Renders the take [clipId], faint with a save action when [isLive]: its name and actions, its waveform and its pitch. */
+/** Renders the take [clipId]: its name and actions, linked to its own view once saved, or faint with a save action when [isLive]. */
 private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, isLive: Boolean = false) {
     val clip = session.clips[clipId] ?: return
     column(modify(ZenBg, OpacityHigh.takeIf { isLive })) {
         actionRow(
             label = clip.name,
+            route = MusicClipRoute(clipId).takeIf { !isLive },
             subtitle = clip.drift?.text,
             icons = listOfNotNull(
                 IconAction(SvgFile.DeviceFloppy.small, "Save") { session.saveLiveClip() }.takeIf { isLive },
@@ -186,8 +188,8 @@ private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, isLive: Boo
             ),
             background = null,
         )
-        clipWave(session, clipId)
-        clipPitch(session, clipId)
+        // clipWave(session, clipId)
+        // clipPitch(session, clipId)
     }
 }
 

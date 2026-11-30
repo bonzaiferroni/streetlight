@@ -81,6 +81,7 @@ fun ViewScope.musicStudioScreen() {
                     }
                     is MusicStudioFocus.Music -> musicFocus(focus.sheet)
                     is MusicStudioFocus.Study -> studyFocus(focus.musicStudy)
+                    is MusicStudioFocus.Clip -> clipFocus(focus.clip, focus.sheet)
                 }
             }
         }
