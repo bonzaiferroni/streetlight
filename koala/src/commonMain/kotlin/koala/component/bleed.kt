@@ -12,13 +12,30 @@ val BleedCss get() = with(BleedStyle) { """
 $Bleed {
     position: absolute;
     z-index: -1;
-    top: 50%;
-    left: 50%;
-    width: 150%;
-    height: var(--unit-64);
-    translate: -50% -50%;
-    background: rgba(var(--paper), .6);
-    mask-image: radial-gradient(closest-side, black 75%, transparent);
+    /* past each side by half the box's width again, and 30 units above and below */
+    inset: calc(var(--unit) * -30) -25%;
+    background: rgba(var(--paper), .4);
+    /* the cutout frames what's under the box a unit out, its top corners round with the tabs' top, a unit out */
+    --cut-width: calc(100% / 1.5 + var(--unit) * 2);
+    --cut-height: calc(var(--unit) * 30);
+    --cut-radius: calc(24px * var(--curve) + var(--unit));
+    --cut-corner-y: calc(100% - var(--cut-height) + var(--cut-radius));
+    /* the glow, less the cutout: its body, the strip between its top corners, and each corner */
+    mask-image:
+        radial-gradient(closest-side, black 75%, transparent),
+        linear-gradient(black, black),
+        linear-gradient(black, black),
+        radial-gradient(circle var(--cut-radius) at calc(50% - var(--cut-width) / 2 + var(--cut-radius)) var(--cut-corner-y), black calc(100% - 1px), transparent),
+        radial-gradient(circle var(--cut-radius) at calc(50% + var(--cut-width) / 2 - var(--cut-radius)) var(--cut-corner-y), black calc(100% - 1px), transparent);
+    mask-size:
+        100% 100%,
+        var(--cut-width) calc(var(--cut-height) - var(--cut-radius)),
+        calc(var(--cut-width) - var(--cut-radius) * 2) var(--cut-height),
+        100% 100%,
+        100% 100%;
+    mask-position: center, bottom, bottom, center, center;
+    mask-repeat: no-repeat;
+    mask-composite: subtract, add, add, add, add;
     pointer-events: none;
     /* view-transition-name: match-element; */
     /* animation: bleed-in calc(var(--magic-interval) * 2) var(--magic-easing); */

@@ -28,7 +28,7 @@ fun AppendScope.topSection(
     content: AppendScope.() -> Unit,
 ) = section {
     // each side is one icon wide, with or without an icon, so the heading stays centered between them
-    row(modify(LayoutStyle.TopSectionHeading, AlignItemsCenter, LargeIconHeight)) {
+    row(modify(LayoutStyle.TopSectionHeading, AlignItemsCenter, Height(6), PaddingBottom(1))) {
         bleed()
         iconActionButton(IconAction(SvgFile.ArrowLeft.large, "Back", onClick = onBack))
         filigree(Flex1) {
