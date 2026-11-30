@@ -3,6 +3,7 @@ package streetlight.web.dom.layout
 import koala.SvgFile
 import koala.component.heading5
 import koala.dom.AppendScope
+import koala.dom.component.bleed
 import koala.dom.component.div
 import koala.dom.component.filigree
 import koala.dom.component.row
@@ -28,6 +29,7 @@ fun AppendScope.topSection(
 ) = section {
     // each side is one icon wide, with or without an icon, so the heading stays centered between them
     row(modify(LayoutStyle.TopSectionHeading, AlignItemsCenter, LargeIconHeight)) {
+        bleed()
         iconActionButton(IconAction(SvgFile.ArrowLeft.large, "Back", onClick = onBack))
         filigree(Flex1) {
             heading5(label, modify(headingMod, key?.let { transition("heading-$it") }))

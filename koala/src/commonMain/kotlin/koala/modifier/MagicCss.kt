@@ -8,6 +8,7 @@ object MagicStyle {
 
 val Magic = Class("magic")
 val Transitioner = Class("transitioner")
+val TransitionNameMatchElement = Class("transition-name-match-element")
 val Transitioning = Class("transitioning")
 val Dummy = Class("dummy")
 val Reveal = Class("reveal")
@@ -228,6 +229,8 @@ $IsBusy::after {
 }
 
 /* utils */
+
+$TransitionNameMatchElement { view-transition-name: match-element; }
 
 $FadeIn {
     transition: var(--transition-opacity);

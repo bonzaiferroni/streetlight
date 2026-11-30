@@ -4,6 +4,7 @@ import koala.modifier.*
 
 object FlowBlockStyle {
     val Class = Class("flow-block")
+    val Crossing = Class.withBemModifier("crossing")
 }
 
 // language="CSS"
@@ -60,4 +61,12 @@ $Class {
     }
 }
 
+/* in a view transition, the new view fades in within the page's live snapshot, below the named elements over it */
+$Class$Crossing > * {
+    animation: flow-block-fade-in var(--magic-interval) var(--magic-easing);
+}
+
+@keyframes flow-block-fade-in {
+    from { opacity: 0; }
+}
 """}

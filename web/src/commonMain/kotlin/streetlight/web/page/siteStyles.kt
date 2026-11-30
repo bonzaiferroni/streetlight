@@ -77,6 +77,7 @@ private val KtStyles = listOf(
     BodyCss,
     HrCss,
     FiligreeCss,
+    BleedCss,
     GlowControlCss,
     TextEditorCss,
     LazyColumnCss,

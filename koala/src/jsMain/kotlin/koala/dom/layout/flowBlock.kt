@@ -32,7 +32,8 @@ import koala.layout.FlowBlockStyle
  * Renders [block] as a child view for each value of [flow], starting with [initialValue].
  *
  * The previous child view is disposed before the next is built. With [Magic] in [mod], the change is animated.
- * With [Transitioner] in [mod], each change runs inside a view transition instead, and [Magic] is ignored.
+ * With [Transitioner] in [mod], each change runs inside a view transition instead, and [Magic] is ignored. The new
+ * view fades in while the page around it holds still.
  */
 fun <Value> ViewScope.flowBlock(
     initialValue: Value,
@@ -52,6 +53,8 @@ fun <Value> ViewScope.flowBlock(
 
     var view: View? = null
     var launchJob: Job? = null
+    // the changes in flight as view transitions, the new view fading in until the last one ends
+    var crossings = 0
 
     fun mountView(value: Value) {
         view = this@flowBlock.mountChildView(name, element) {
@@ -83,9 +86,14 @@ fun <Value> ViewScope.flowBlock(
             if (isReplay) return@collect
 
             if (isTransitioner) {
+                crossings++
                 this@flowBlock.viewTransition {
                     view?.dispose()
+                    element.modify(FlowBlockStyle.Crossing)
                     tryMountView(value)
+                }.finished.then {
+                    if (--crossings == 0) element.unmodify(FlowBlockStyle.Crossing)
+                    null
                 }
                 return@collect
             }
