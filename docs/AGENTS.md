@@ -109,6 +109,10 @@ Each language has its own style document, stating how code in it is written acro
 | CSS, including the stylesheets in `*Css.kt` files | `docs/css-style.md` |
 | English, on the site and in the documentation | `docs/english-style.md` |
 
+## Retrovision
+
+As we make progress, we will sometimes need to rethink earlier decisions. Whenever we revise code that was written with a simpler or different intent, we must be sure not to carry forward any baggage of the earlier intent, or decisions that no longer apply. As we make progress, we gain a better understanding of the problem. The code should be revised as if we had that understanding all along and the new intent was the plan from the beginning. Revision is an opportunity for simplification.   
+
 ## Testing
 
 `docs/testing.md` states how tests are written here: the kinds of test and when each is worth its cost, the plain voice test names use, and the discipline for assertions, utilities, and fakes. Read it before writing or changing a test.
