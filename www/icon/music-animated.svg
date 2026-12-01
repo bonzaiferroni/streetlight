@@ -12,9 +12,10 @@
         <path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>
         <path d="M19 17v-13"/>
     </g>
-    <g>
-        <animateTransform attributeName="transform" type="rotate" values="0 14 6;11.3 14 6;0 14 6;-11.3 14 6;0 14 6" dur="2.67s" repeatCount="indefinite" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines="0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34;0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34"/>
-        <path d="M9 4h10"/>
-        <path d="M9 8h10"/>
-    </g>
+    <path d="M9 4L19 4">
+        <animate attributeName="d" values="M9 4L19 4;M9 3L19 5;M9 4L19 4;M9 5L19 3;M9 4L19 4" dur="2.67s" repeatCount="indefinite" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines="0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34;0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34"/>
+    </path>
+    <path d="M9 8L19 8">
+        <animate attributeName="d" values="M9 8L19 8;M9 7L19 9;M9 8L19 8;M9 9L19 7;M9 8L19 8" dur="2.67s" repeatCount="indefinite" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines="0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34;0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34"/>
+    </path>
 </svg>
