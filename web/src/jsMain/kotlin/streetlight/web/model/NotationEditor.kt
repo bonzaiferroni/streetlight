@@ -22,6 +22,7 @@ class NotationEditor(
     notationStyleState: Tap<NotationStyle>,
     private val notationId: NotationId,
     private val host: MusicHost,
+    player: MusicPlayer,
 ) {
     private val initialTrack = host.readTrack(notationId)
     private val trackId get() = initialTrack.trackId
@@ -29,6 +30,7 @@ class NotationEditor(
     val sheetState = host.sheetState
     val notationState = sheetState.tapOf { it.notationOf(notationId) }
     val musicSourceState = sheetState.tapOf { it.musicSourceOf(notationId) }
+    val timeline = Timeline(musicSourceState.tapOf { source -> source?.let { endSecondsOf(it) }?.takeIf { it > 0 } }, player)
     val trackState = sheetState.tapOf { it.trackOf(notationId) }
     val nameState = trackState.tapOf { it.nameOf(notationId) }
     val errorsState = state.tapOf { it.errors }

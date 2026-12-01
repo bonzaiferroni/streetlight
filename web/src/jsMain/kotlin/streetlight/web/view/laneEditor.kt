@@ -142,7 +142,7 @@ private fun ViewScope.placeAt(element: HTMLElement, ratioFlow: Flow<Double>) {
 }
 
 /** Places this element across [window], [durationSeconds] from [startSeconds], running past its edges to keep its scale. */
-private fun HTMLElement.placeSpan(startSeconds: Double, durationSeconds: Double, window: TimeWindow) {
+fun HTMLElement.placeSpan(startSeconds: Double, durationSeconds: Double, window: TimeWindow) {
     setStyle(Css.Left.of((window.toRatio(startSeconds) * 100).pct))
     setStyle(Css.Width.of((durationSeconds / window.spanSeconds * 100).pct))
 }

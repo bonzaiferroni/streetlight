@@ -4,6 +4,7 @@ import kampfire.model.MutableTap
 import kampfire.model.Tap
 import kampfire.model.storeOf
 import koala.dom.ViewScope
+import koala.dom.launchEffect
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
 import koala.dom.markdown.textEditor
@@ -15,22 +16,26 @@ import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Track
 import streetlight.model.music.text.NotationError
+import streetlight.model.music.ui.MeasureLine
 import streetlight.web.dom.layout.actionCard
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
+import streetlight.web.model.MusicPlayer
 import streetlight.web.model.NotationEditor
 import streetlight.web.model.NotationFocus
 import streetlight.web.model.NotationView
+import streetlight.web.model.leadSecondsOf
+import web.html.HTMLElement
 
 /**
  * Renders the notation of [focus] alone in a card under its name and its track's icon, with an up arrow that hands
  * [setFocus] its track as it now stands: its text and its notes.
  */
-context(config: MusicConfig, host: MusicHost)
+context(config: MusicConfig, host: MusicHost, player: MusicPlayer)
 fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?) -> Unit) {
     val track = host.readTrack(focus.notationId)
-    val model = NotationEditor(contentScope, config.notationStyleState, focus.notationId, host)
+    val model = NotationEditor(contentScope, config.notationStyleState, focus.notationId, host, player)
     actionCard(
         label = model.nameState.now,
         level = HeadingLevel.H3,
@@ -44,9 +49,31 @@ fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?)
                 switch("study", model.isActiveStudy)
             }
             notationPanes(track.notationLabel, model.notationTextEditor.textState, model.errorsState, config.notationViewState) {
-                flowBlock(model.musicSourceState) { source ->
-                    source?.tracks?.firstOrNull()?.let { notationLines(source, it) }
+                notationStrip(model)
+            }
+        }
+    }
+}
+
+/** Renders the notation of [model] as one strip under its timeline, which scrolls the strip through its window. */
+context(config: MusicConfig)
+private fun ViewScope.notationStrip(model: NotationEditor) = column(modify(Zen, BorderRadius1, OverflowClip)) {
+    context(model.timeline) { timeline(LaneStyle.Row) }
+    flowBlock(model.musicSourceState) { source ->
+        val track = source?.tracks?.firstOrNull() ?: return@flowBlock
+        lateinit var stripElement: HTMLElement
+        div(LaneStyle.Row) {
+            div(LaneStyle.Meta) { textBlock(track.name) }
+            div(modify(LaneStyle.Content, LaneStyle.Lane, CardBg)) {
+                // every measure on the one line, the pickup as measure 0
+                stripElement = div(LaneStyle.Section) {
+                    notationMeasures(source, track, MeasureLine(0, source.measureCount + 1), VoidBg)
                 }
+            }
+        }
+        launchEffect("notationStrip") {
+            model.timeline.windowState.flow.collect { window ->
+                stripElement.placeSpan(leadSecondsOf(source), source.duration * source.secondsPerTick, window)
             }
         }
     }

@@ -107,9 +107,11 @@ data class LaneSection(
 
 private const val LEAD_ROOM_SECONDS = 0.5
 
-private fun endSecondsOf(source: MusicSource) = leadSecondsOf(source) + source.duration * source.secondsPerTick
+/** The end of [source]'s playback, after its lead-in. */
+fun endSecondsOf(source: MusicSource) = leadSecondsOf(source) + source.duration * source.secondsPerTick
 
-private fun leadSecondsOf(source: MusicSource) = source.pickup.ticks * source.secondsPerTick + LEAD_ROOM_SECONDS
+/** The lead-in before [source]'s first downbeat: its pickup, and room before it. */
+fun leadSecondsOf(source: MusicSource) = source.pickup.ticks * source.secondsPerTick + LEAD_ROOM_SECONDS
 
 private fun lanesOf(source: MusicSource): List<Lane> {
     val leadSeconds = leadSecondsOf(source)
