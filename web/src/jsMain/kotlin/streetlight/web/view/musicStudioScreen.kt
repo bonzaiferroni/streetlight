@@ -72,7 +72,7 @@ fun ViewScope.musicStudioScreen() {
         }
     }
     context(model, player, config, db, waveShelf) {
-        mainBody("Music", "Studio", null, MusicStudioIndexRoute) {
+        mainBody("Music", "Studio", "musicStudioScreen.kt", MusicStudioIndexRoute) {
             flowBlock(model.focusState, modify(Transitioner)) { focus ->
                 when (focus) {
                     null -> column {

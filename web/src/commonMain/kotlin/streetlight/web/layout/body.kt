@@ -7,6 +7,7 @@ import koala.modifier.*
 import kotlinx.html.DIV
 import kotlinx.html.FlowContent
 import kotlinx.html.SECTION
+import streetlight.web.page.AppFooterStyle
 import streetlight.web.page.appFooter
 import streetlight.model.ui.TopBar
 import streetlight.web.page.topBar
@@ -48,14 +49,26 @@ fun FlowContent.columnRow(
 }
 
 object BodyStyle {
-    val ShellColumn = modify(Gap0)
-    val MainColumn = modify(Gap(4))
+    val ShellColumnClass = Class("shell-column")
+    val MainColumnClass = Class("main-column")
+    val ShellColumn = modify(Gap0, ShellColumnClass)
+    val MainColumn = modify(Gap(4), MainColumnClass)
     val ZenColumn = modify(Gap(8))
     val ColumnRow = Class("column-row")
 }
 
 //language="CSS"
 val BodyCss = with(BodyStyle) { """
+/* at least the viewport tall, so a short page leaves room for its footer at the bottom */
+$ShellColumnClass { min-height: 100dvh; }
+
+/* the room under the header, the footer at its bottom or right below content that fills it */
+$MainColumnClass {
+    flex: 1;
+
+    > ${AppFooterStyle.Footer} { margin-block-start: auto; }
+}
+
 $ColumnRow {
     display: flex;
     flex-wrap: wrap;

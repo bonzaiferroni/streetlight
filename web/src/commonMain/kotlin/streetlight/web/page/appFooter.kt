@@ -25,7 +25,7 @@ fun FlowContent.appFooter(sourcePath: String? = null) {
 
 /** Renders an [appFooter] into this div, listing the [additional] source links beneath the main one. */
 fun DIV.configureAppFooter(sourcePath: String?, vararg additional: ExtraLink) {
-    addModifiers(modify(JustifyContentCenter, AlignItemsCenter, Gap0, MarginBottom(16), PrestoSelf))
+    addModifiers(modify(AppFooterStyle.Footer, JustifyContentCenter, AlignItemsCenter, Gap0, MarginBottom(10), PrestoSelf))
     lottie(LottieFile.SpinningCircles, Height(24))
     textBlock(prayers.random(), modify(Italic, OpacityHigh))
     row(JustifyContentCenter) {
@@ -68,3 +68,7 @@ private fun sourceUrlOf(path: String) = "https://github.com/bonzaiferroni/street
 val prayers = listOf(
     "May we build a world of faithful giants.",
 )
+
+object AppFooterStyle {
+    val Footer = Class("app-footer")
+}
