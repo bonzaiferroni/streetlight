@@ -62,10 +62,11 @@ private fun ViewScope.notationStrip(model: NotationEditor) = column(modify(Zen, 
     flowBlock(model.musicSourceState) { source ->
         val track = source?.tracks?.firstOrNull() ?: return@flowBlock
         lateinit var stripElement: HTMLElement
-        div(modify(LaneStyle.Content, LaneStyle.Lane, CardBg)) {
+        // the void reaches the lane's whole width, under the lead-in and pickup as well as the measures
+        div(modify(LaneStyle.Content, LaneStyle.Lane, VoidBg)) {
             // every measure on the one line, the pickup as measure 0
             stripElement = div(LaneStyle.Section) {
-                notationMeasures(source, track, MeasureLine(0, source.measureCount + 1), VoidBg)
+                notationMeasures(source, track, MeasureLine(0, source.measureCount + 1))
             }
         }
         launchEffect("notationStrip") {

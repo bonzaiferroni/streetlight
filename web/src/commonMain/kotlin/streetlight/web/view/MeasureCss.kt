@@ -10,6 +10,7 @@ private const val HEAD_WIDTH_UNITS = 2.4
 
 object MeasureStyle {
     val Strip = Class("measure-strip")
+    val VocalStrip = Strip.withBemModifier("vocal")
     val Staff = Strip.withBemElement("staff")
     val Bar = Strip.withBemElement("bar")
     val Measure = Strip.withBemElement("measure")
@@ -37,6 +38,14 @@ val MeasureCss get() = with(MeasureStyle) { """
 $Strip {
     position: relative;
     display: flex;
+}
+
+/* one line of its text tall, which its syllables, placed out of the flow, cannot give it */
+$VocalStrip {
+    height: 1lh;
+
+    /* room after the last line, clear of the edge below */
+    &:last-child { margin-block-end: var(--unit); }
 }
 
 /* five lines a staff space apart, faded as one so they do not darken where the bars cross them */

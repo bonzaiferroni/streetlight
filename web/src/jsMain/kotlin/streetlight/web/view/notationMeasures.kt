@@ -133,7 +133,7 @@ private fun ViewScope.vocalStrips(
     val vocals = track.events.filterIsInstance<VocalEvent>()
     val sectionIds = if (source.targetId == null) listOf(null) else vocals.map { it.sectionId }.distinct()
     sectionIds.forEach { sectionId ->
-        div(modify(mod, MeasureStyle.Strip, Css.Height.of(stepsHeight(VOCAL_LINE_STEPS)))) {
+        div(modify(mod, MeasureStyle.Strip, MeasureStyle.VocalStrip, TextSmall)) {
             for (index in line.measureStart until line.measureEnd) {
                 div(source.measureMod(line, index)) {
                     val eventStart = track.measures[index].eventStart
@@ -199,7 +199,7 @@ private fun ViewScope.bar(share: Double) = div(modify(MeasureStyle.Bar, Css.Left
 private fun ViewScope.syllable(text: String, onset: Double, share: Double): HTMLElement {
     val place = modify(
         Css.Left.of((onset * 100).pct),
-        Css.Bottom.of(stepsHeight(VOCAL_LINE_STEPS / 2)),
+        Css.Bottom.of(50.pct),
         Css.MaxWidth.of((share * 100).pct),
     )
     return textBlock(text, modify(MeasureStyle.Syllable, place))
@@ -223,6 +223,3 @@ private const val SLUR_GAP_UNITS = 1.5
 
 /** The units a slur's peak rises above the highest of its ends and notes. */
 private const val SLUR_RISE_UNITS = 2.0
-
-/** The staff steps a line of vocals takes. */
-private const val VOCAL_LINE_STEPS = 4
