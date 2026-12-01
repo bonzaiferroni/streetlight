@@ -65,6 +65,7 @@ A container is a `div`. `box` is reserved for children stacked over one another.
 | [`searchField`](searchField.kt) | A search input bound to a field |
 | [`checkBox`](checkBox.kt) | A checkbox bound to a field |
 | [`switch`](switch.kt) | A labeled on/off switch bound to a field |
+| [`slider`](slider.kt) | A range input bound to a field, its bounds fixed or following a state, with an optional icon |
 | [`dropMenu`](dropMenu.kt) | A select of options bound to a field |
 | [`switchMenu`](switchMenu.kt) | A field's options laid out side by side, the selected one lighted; for options that fit where a `dropMenu` would hide them |
 | [`datetimeInput`, `dateInput`, `timeInput`](datetimeInput.kt) | Date and time inputs bound to a field |

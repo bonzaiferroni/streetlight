@@ -20,7 +20,6 @@ import streetlight.web.dom.layout.centeredText
 import streetlight.web.dom.layout.formCard
 import streetlight.web.dom.layout.formRow
 import streetlight.web.dom.layout.formSection
-import streetlight.web.dom.component.slider
 import kotlin.math.roundToInt
 
 context(model: ThemeEditor)

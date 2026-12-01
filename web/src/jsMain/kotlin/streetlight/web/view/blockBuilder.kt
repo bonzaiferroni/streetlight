@@ -24,7 +24,6 @@ import streetlight.web.layout.LayoutStyle
 import streetlight.web.dom.layout.formColumn
 import streetlight.web.dom.layout.formRow
 import streetlight.web.dom.layout.formSection
-import streetlight.web.dom.component.slider
 
 /** The editor of the block [blockId], by the kind of block. */
 context(model: LayoutEditor)
