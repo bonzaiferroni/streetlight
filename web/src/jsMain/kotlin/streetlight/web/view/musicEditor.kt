@@ -42,9 +42,12 @@ import kampfire.model.toDataOr
 import koala.component.IconStyle
 import koala.component.heading5
 import koala.dom.layout.OrderHandle
+import koala.dom.layout.itemsBlock
 import koala.dom.layout.orderColumn
 import kotlinx.coroutines.launch
 import streetlight.model.music.LyricTrack
+import streetlight.model.music.MusicStudy
+import streetlight.model.ui.MusicStudyRoute
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Track
 import streetlight.model.music.TrackType
@@ -68,6 +71,7 @@ fun ViewScope.musicEditor() {
                     formRow {
                         musicSection()
                         trackList()
+                        studyList()
                     }
                 }
                 is TrackFocus -> {
@@ -75,6 +79,22 @@ fun ViewScope.musicEditor() {
                 }
                 is NotationFocus -> notationEditor(focus, model::setFocus)
             }
+        }
+    }
+}
+
+/** Renders the active studies of the song, each a row linked to its study, with an action that removes it. */
+context(host: MusicHost)
+private fun ViewScope.studyList() {
+    actionSection(label = "Studies", level = HeadingLevel.H4) {
+        itemsBlock(host.studiesState.tapOf { studies -> studies.filter { it.isActive } }, gapRems = null) { study ->
+            actionRow(
+                label = MusicStudy(study, host.sheetState.now).targetLabel,
+                route = MusicStudyRoute(study.trackId, study.notationId),
+                labelMod = studyLabelTransition(study),
+                // td: a toast offering to remove the study's latest take as well
+                icons = listOf(IconAction(SvgFile.Trash.small, "Remove") { host.removeStudy(study.trackId, study.notationId) }),
+            )
         }
     }
 }

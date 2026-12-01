@@ -21,6 +21,8 @@ data class MusicStudy(
 ): Labeled {
     override val label get() = "${sheet.music.name}: $targetLabel"
 
-    private val targetLabel get() = study.notationId?.let { sheet.notationOrNullOf(it)?.label }
-        ?: sheet.trackOf(study.trackId).label
+    /** The name of what the study sings: its notation or arrangement, or its whole track. */
+    val targetLabel get() = sheet.trackOf(study.trackId).let { track ->
+        study.notationId?.let { track.nameOf(it) } ?: track.label
+    }
 }
