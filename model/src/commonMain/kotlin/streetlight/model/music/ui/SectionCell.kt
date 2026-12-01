@@ -60,10 +60,24 @@ fun MusicSheet.notationCellsOf(trackId: TrackId): List<SectionCell> {
         val spans = track.notationSpansOf(notationId, measureTicks) ?: return@map cell
         val levels = spans.groupBy { it.level }
         val lines = (0..spans.maxOf { it.level }).map { level ->
-            levels[level].orEmpty().map { span ->
-                NotationCell(span.notationId, track.nameOf(span.notationId), span.start / measureTicks.toDouble(), span.ticks / measureTicks.toDouble())
-            }
+            levels[level].orEmpty().flatMap { span -> track.passesOf(span, measureTicks) }
         }
         cell.copy(lines = lines, notationId = notationId)
+    }
+}
+
+/**
+ * The passes of [span] in this track, in measures [measureTicks] long: one for a notation, or one for each repeat of an
+ * arrangement, starting past its wait.
+ */
+private fun Track.passesOf(span: NotationSpan, measureTicks: Int): List<NotationCell> {
+    val name = nameOf(span.notationId)
+    val arrangement = arrangements.firstOrNull { it.notationId == span.notationId }
+        ?: return listOf(NotationCell(span.notationId, name, span.start / measureTicks.toDouble(), span.ticks / measureTicks.toDouble()))
+    val wait = (arrangement.wait ?: 0) * measureTicks
+    val repeats = arrangement.repeats ?: 1
+    val passTicks = (span.ticks - wait) / repeats.toDouble()
+    return List(repeats) { i ->
+        NotationCell(span.notationId, name, (span.start + wait + i * passTicks) / measureTicks, passTicks / measureTicks)
     }
 }
