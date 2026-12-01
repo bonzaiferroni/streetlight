@@ -20,7 +20,7 @@ class NotationEditor(
     notationStyleState: Tap<NotationStyle>,
     private val notationId: NotationId,
     private val host: MusicHost,
-    player: MusicPlayer,
+    private val player: MusicPlayer,
 ) {
     private val initialTrack = host.readTrack(notationId)
     private val trackId get() = initialTrack.trackId
@@ -45,6 +45,9 @@ class NotationEditor(
             host.update(track)
         }
     }
+
+    /** Plays the notation's notes as tones, or stops what is playing instead. */
+    fun play() = player.toggle(musicSourceState.now?.musicPlanOf(listOf(trackId), emptyMap()))
 }
 
 data class NotationEditorState(

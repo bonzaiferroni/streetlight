@@ -95,6 +95,11 @@ class MusicPlayer(
     /** The seconds from the first downbeat the latest playback has reached, below 0 before it. */
     fun readSeconds() = audio.clockSeconds - startClock
 
+    /** Plays [plan], or stops what is playing instead. */
+    fun toggle(plan: MusicPlan?) {
+        if (isPlayingState.now) stop() else plan?.let { play(it) }
+    }
+
     /** Stops every tone playing, silencing their release tails at once. */
     fun stop() {
         bus?.disconnect()

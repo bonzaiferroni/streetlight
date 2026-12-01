@@ -4,13 +4,14 @@ import kampfire.model.MutableTap
 import kampfire.model.Tap
 import kampfire.model.storeOf
 import koala.dom.ViewScope
-import koala.dom.flowText
 import koala.dom.launchEffect
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
 import koala.dom.layout.itemsBlock
 import koala.dom.markdown.textEditor
+import koala.SvgFile
 import koala.model.HeadingLevel
+import koala.model.IconAction
 import koala.modifier.*
 import streetlight.model.music.ChordTrack
 import streetlight.model.music.DrumTrack
@@ -22,6 +23,7 @@ import streetlight.model.music.text.NotationError
 import streetlight.model.music.ui.MeasureLine
 import streetlight.model.music.ui.MusicSource
 import streetlight.web.dom.layout.actionCard
+import streetlight.web.dom.layout.actionRow
 import streetlight.web.model.ArrangementEditor
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicEditorFocus
@@ -49,6 +51,7 @@ fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?)
         mod = modify(track.trackType.color.bg, OutlineLow),
         svg = track.trackType.svg.large,
         key = focus.notationId.toString(),
+        icons = listOf(IconAction(SvgFile.PlayerPlay.large, "Play") { model.play() }),
         onBack = { setFocus(null) },
     ) {
         card(modify(PaperBg, Outline, BorderRadius1)) {
@@ -61,11 +64,18 @@ fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?)
     }
 }
 
-/** Renders the notation [notationId] of [track] through its text and its notes, under its name when [isNamed]. */
+/**
+ * Renders the notation [notationId] of [track] through its text and its notes, under its name and an action that plays
+ * it when [isNamed].
+ */
 context(config: MusicConfig, host: MusicHost, player: MusicPlayer)
 private fun ViewScope.notationItem(notationId: NotationId, track: Track, isNamed: Boolean) {
     val model = NotationEditor(contentScope, config.notationStyleState, notationId, host, player)
-    if (isNamed) heading(HeadingLevel.H5, model.nameState.now).flowText(model.nameState, contentScope)
+    if (isNamed) actionRow(
+        label = model.nameState.now,
+        icons = listOf(IconAction(SvgFile.PlayerPlay.small, "Play") { model.play() }),
+        background = null,
+    )
     notationPanes(track.notationLabel, model.notationTextEditor.textState, model.errorsState, config.notationViewState) {
         notationStrip(model.musicSourceState, model.timeline)
     }

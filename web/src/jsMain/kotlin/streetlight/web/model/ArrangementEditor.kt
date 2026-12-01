@@ -16,7 +16,7 @@ import streetlight.model.music.ui.musicSourceOf
 class ArrangementEditor(
     private val notationId: NotationId,
     private val host: MusicHost,
-    player: MusicPlayer,
+    private val player: MusicPlayer,
 ) {
     private val trackId = host.readTrack(notationId).trackId
     val trackState = host.sheetState.tapOf { it.trackOf(notationId) }
@@ -33,6 +33,9 @@ class ArrangementEditor(
     val timeline = Timeline(musicSourceState.tapOf { source -> source?.let { endSecondsOf(it) }?.takeIf { it > 0 } }, player)
     val studyState = host.studiesState.tapOf { studies -> studies.firstOrNull { it.notationId == notationId } }
     val isActiveStudy = studyState.handledTapOf({ it?.isActive ?: false }) { setIsActiveStudy(it) }
+
+    /** Plays the notes of the whole run as tones, or stops what is playing instead. */
+    fun play() = player.toggle(musicSourceState.now?.musicPlanOf(listOf(trackId), emptyMap()))
 
     private fun setIsActiveStudy(isActive: Boolean) {
         val study = studyState.now ?: Study(trackId, notationId, isActive)
