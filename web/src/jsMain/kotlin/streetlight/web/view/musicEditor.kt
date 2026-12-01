@@ -50,6 +50,7 @@ import streetlight.model.music.MusicStudy
 import streetlight.model.ui.MusicStudyRoute
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Track
+import streetlight.model.music.nameOf
 import streetlight.model.music.TrackType
 import streetlight.web.dom.layout.formRow
 import streetlight.web.dom.layout.iconActionsRow
@@ -117,7 +118,7 @@ fun ViewScope.trackList() {
         icons = listOf(IconAction(SvgFile.Plus.small, "New", config = { setPopoverTarget(newId, true) }) { }),
     ) {
         // keyed by id, so an edit to a track's content or name or a move leaves its row in place
-        orderColumn(model.tracksState, { it.trackId }, model::setTrackOrder, Transitioner) { track -> trackRow(track) }
+        orderColumn(model.tracksState, { it.trackId }, model::setTrackOrder, modify(Transitioner, FlexColumn, Gap(1))) { track -> trackRow(track) }
         flowBlock(model.tracksState.tapOf { it.isEmpty() }) { isEmpty ->
             if (isEmpty) textBlock("No tracks yet.", modify(TextAlignCenter, Italic, TextSmall, OpacityHigh))
         }
@@ -125,14 +126,28 @@ fun ViewScope.trackList() {
 }
 
 /**
- * Renders the row of [track], which brings its editor into focus, with a grip that moves it among the tracks.
+ * Renders the row of [track], which brings its editor into focus, with a grip that moves it among the tracks, then a
+ * row for each of its notations.
  */
 context(handle: OrderHandle, config: MusicConfig, model: MusicEditor, waveShelf: WaveShelf, player: MusicPlayer)
 private fun ViewScope.trackRow(track: Track) {
     val trackId = track.trackId
     val nameId = Id(Uuid.random().toString())
-    val key = trackId.toString()
     trackEditPopover(nameId, track)
+    column(Gap0) {
+        trackHeadRow(track, nameId)
+        // the track as it stands, as the item outlives an edit to it
+        flowBlock(model.tracksState.tapOf { tracks -> tracks.firstOrNull { it.trackId == trackId } }, modify(FlexColumn, Gap0)) { current ->
+            current?.let { notationRows(it) }
+        }
+    }
+}
+
+/** Renders the row of [track] itself, with its grip, its play and remove actions, and an action that opens [nameId]. */
+context(handle: OrderHandle, model: MusicEditor, waveShelf: WaveShelf, player: MusicPlayer)
+private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
+    val trackId = track.trackId
+    val key = trackId.toString()
     // named apart from its item, so it pops in with the tab as its item would, and pairs with its focus card
     row(modify(AlignItemsCenter, track.trackType.color.bg, Padding(1), transition("card-$key"), Presto.Pop)) {
         handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
@@ -160,6 +175,25 @@ private fun ViewScope.trackRow(track: Track) {
         ))
         val edit = IconAction(SvgFile.Gear.small, "Edit", config = { setPopoverTarget(nameId, true) }) { }
         iconActionsRow(listOf(edit), SmallIconHeight)
+    }
+}
+
+/**
+ * Renders a row for each notation of [track], then each of its arrangements, faint in its color, which brings its
+ * editor into focus.
+ */
+context(model: MusicEditor)
+private fun ViewScope.notationRows(track: Track) {
+    val notationIds = track.notations.map { it.notationId } + track.arrangements.map { it.notationId }
+    notationIds.forEach { notationId ->
+        lateinit var element: HTMLElement
+        // named only as it opens, as the overview's cells for the same notation may be named the same way
+        element = button({
+            element.modify(transition("card-$notationId"))
+            model.setFocus(NotationFocus(track.trackId, notationId))
+        }, modify(track.trackType.color.bg, OpacityHigh, Padding(1), TextAlignLeft)) {
+            textBlock(track.nameOf(notationId), TextSmall)
+        }
     }
 }
 
