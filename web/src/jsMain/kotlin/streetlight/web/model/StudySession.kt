@@ -89,6 +89,9 @@ class StudySession(
     val isCalibratingState = audio.isCalibratingState
     val isRecordingState = audio.recorder.isRecordingState
 
+    /** The study on a timeline from the start of its pickup, scrolled by playback and locked while a take records. */
+    val timeline = Timeline(storeOf<Double?>(endSeconds - startSeconds), player, isLockedState = isRecordingState)
+
     fun play() {
         scope.cancelAndLaunch("playback") {
             val musicWaves = waveShelf.musicWavesOf(sheet)
@@ -290,6 +293,7 @@ class StudySession(
     private fun markSounding() {
         val playhead = player.readSeconds() / secondsPerTick
         playheadStore.set(playhead)
+        timeline.scroll(player.readSeconds() - startSeconds)
         soundingStore.set(source.tracks.firstOrNull()?.soundingIndicesOf(floor(playhead).toInt()).orEmpty())
     }
 

@@ -18,8 +18,8 @@ import web.pointer.PointerEvent
 import kotlin.math.abs
 
 /**
- * Renders the timeline, which pulls double duty: the region places the window the lanes show within the whole
- * composition, while the handle places the cursor within the window, in line with the lanes. Dragging the region
+ * Renders the timeline: the region places the window shown within the whole composition, and the handle, for a
+ * timeline with a cursor, places the cursor within it too, in or out of the window. Dragging the region
  * moves the window, dragging its right edge changes the window's length, and pressing or dragging anywhere else moves
  * the cursor.
  */
@@ -28,12 +28,14 @@ fun ViewScope.timeline() {
     lateinit var timelineElement: HTMLElement
     lateinit var regionElement: HTMLElement
     lateinit var edgeElement: HTMLElement
-    lateinit var handleElement: HTMLElement
+    val cursorSecondsState = model.cursorSecondsState
+    // the handle only for a timeline with a cursor
+    var handleElement: HTMLElement? = null
     timelineElement = div(modify(StudioStyle.Timeline, VoidBg)) {
         regionElement = div(StudioStyle.WindowRegion) {
             edgeElement = div(StudioStyle.WindowEdge)
         }
-        handleElement = div(StudioStyle.CursorHandle)
+        if (cursorSecondsState != null) handleElement = div(StudioStyle.CursorHandle)
     }
 
     fun readRatio(event: PointerEvent): Double? {
@@ -42,13 +44,12 @@ fun ViewScope.timeline() {
         return (event.clientX - rect.left) / rect.width
     }
 
-    // the cursor reads a press within the window, the region within the whole composition
-    fun moveCursor(event: PointerEvent) =
-        readRatio(event)?.let { model.moveCursor(model.windowState.now.toSeconds(it)) }
+    // the cursor and the region both read a press within the whole composition
     fun readTotalSeconds(event: PointerEvent) = readRatio(event)?.let { it * model.totalSecondsState.now }
+    fun moveCursor(event: PointerEvent) = readTotalSeconds(event)?.let { model.moveCursor(it) }
 
     // press or drag the timeline and the handle to move the cursor
-    listOf(timelineElement, handleElement).forEach { element ->
+    listOfNotNull(timelineElement, handleElement).forEach { element ->
         element.addEventListener(PointerEvent.POINTER_DOWN, { event ->
             event.stopPropagation()
             element.setPointerCapture(event.pointerId)
@@ -99,11 +100,23 @@ fun ViewScope.timeline() {
             }
     }
 
-    // place the handle in line with the lanes, hidden while the cursor is outside the window
+    // the window can't be resized while the timeline is locked, so its edge hides
     launchEffect("laneTimeline") {
-        model.cursorRatioState.flow.collect { ratio ->
-            handleElement.setStyle(Css.Left.of((ratio * 100).pct))
-            handleElement.setStyle(Css.Visibility.of(if (ratio in 0.0..1.0) Visibility.visible else Visibility.hidden))
+        model.isLockedState.flow.collect { isLocked ->
+            edgeElement.setStyle(Css.Visibility.of(if (isLocked) Visibility.hidden else Visibility.visible))
+        }
+    }
+
+    // place the handle within the whole composition, as the region is, hidden while the timeline is locked
+    val secondsState = cursorSecondsState ?: return
+    val handle = handleElement ?: return
+    launchEffect("laneTimeline") {
+        combine(secondsState.flow, model.totalSecondsState.flow) { cursor, total -> cursor / total }
+            .collect { ratio -> handle.setStyle(Css.Left.of((ratio * 100).pct)) }
+    }
+    launchEffect("laneTimeline") {
+        model.isLockedState.flow.collect { isLocked ->
+            handle.setStyle(Css.Visibility.of(if (isLocked) Visibility.hidden else Visibility.visible))
         }
     }
 }

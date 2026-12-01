@@ -25,6 +25,8 @@ class LaneEditor(
 ) {
     private val state = storeOf(LaneEditorState())
 
+    private val cursorStore = storeOf(0.0)
+
     private var playJob: Job? = null
 
     val sheetState = host.sheetState
@@ -36,7 +38,7 @@ class LaneEditor(
 
     val endSecondsState: Tap<Double?> = sourceState.tapOf { endSecondsOf(it).takeIf { it > 0 } }
 
-    val timeline = Timeline(endSecondsState, player)
+    val timeline = Timeline(endSecondsState, player, cursorStore)
 
     val timeStepState = state.mutableTapOf({ it.timeStep }) { copy(timeStep = it) }
 
@@ -46,7 +48,7 @@ class LaneEditor(
             val sheet = sheetState.now
             val source = sourceState.now
             val endSeconds = endSecondsOf(source).takeIf { it > 0 } ?: return@launch
-            if (timeline.cursorSecondsState.now >= endSeconds) timeline.follow(0.0)
+            if (cursorStore.now >= endSeconds) timeline.follow(0.0)
             val leadSeconds = leadSecondsOf(source)
             val lanes = state.now
             val playing = sheet.tracks.filter { track ->
@@ -54,7 +56,7 @@ class LaneEditor(
             }
             val musicWaves = waveShelf.musicWavesOf(sheet).filterKeys { it.trackId !in lanes.tonedTracks }
             val plan = source.musicPlanOf(playing.map { it.trackId }, musicWaves) ?: return@launch
-            player.play(plan, fromSeconds = timeline.cursorSecondsState.now - leadSeconds)
+            player.play(plan, fromSeconds = cursorStore.now - leadSeconds)
 
             while (true) {
                 awaitAnimationFrame()

@@ -134,11 +134,12 @@ private fun ViewScope.lane(laneIndex: Int, lane: Lane) {
 /** Renders the cursor as one line across every lane, in line with the cursor's place in the window, over [overlayMod]. */
 context(timeline: Timeline)
 fun ViewScope.cursorOverlay(overlayMod: Modifier = StudioStyle.CursorOverlay) {
+    val ratioState = timeline.cursorRatioState ?: return
     lateinit var lineElement: HTMLElement
     div(overlayMod) {
         lineElement = div(StudioStyle.CursorLine)
     }
-    placeAt(lineElement, timeline.cursorRatioState.flow)
+    placeAt(lineElement, ratioState.flow)
 }
 
 /** Keeps [element] at each ratio of [ratioFlow] along its container. */

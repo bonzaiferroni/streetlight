@@ -72,29 +72,26 @@ private fun ViewScope.studyControls(session: StudySession) = row(modify(AlignSel
 }
 
 /**
- * Renders the study's notes, with the pitch of the latest take scored against them once it ends, through a window with
- * the playhead [TRACE_NOW_SHARE] of the way in and [TRACE_AHEAD_MEASURES] ahead of it.
+ * Renders the study's notes, with the pitch of the latest take scored against them once it ends, under the timeline of
+ * the session, through its window.
  */
 private fun ViewScope.studyTrace(session: StudySession) {
     val source = session.source
     val track = source.tracks.firstOrNull() ?: return
-    val startTick = source.measureTickOf(0)
-    val rollTicks = (source.duration - startTick).toDouble()
-    val windowTicks = TRACE_AHEAD_MEASURES / (1 - TRACE_NOW_SHARE) * source.time.measure.ticks
+    val timeline = session.timeline
+    val rollSeconds = session.endSeconds - session.startSeconds
     lateinit var rollElement: HTMLElement
     lateinit var canvasElement: HTMLCanvasElement
     lateinit var soundingElement: HTMLCanvasElement
     lateinit var wordsElement: HTMLCanvasElement
     val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height(64))
     lateinit var nowElement: HTMLCanvasElement
-    // the roll as wide as it is long at the window's scale, its left edge at the playhead's place, slid by its playhead
+    context(timeline) { timeline() }
+    // the roll as wide as it is long at the window's scale, slid to the window's start
     column(modify(PositionRelative, OverflowClip, Height(64), Width100Pct, ZenBg, BorderRadius1)) {
-        // the playhead's place, still as the roll slides over it
+        // the cursor's place across the window, which the roll slides under
         nowElement = canvas { addModifiers(PrimaryFg, layerMod) }.unsafeCast<HTMLCanvasElement>()
-        rollElement = div(modify(
-            PrimaryFg, TextSmall, PositionAbsolute, Css.Left.of((TRACE_NOW_SHARE * 100).pct), Height(64),
-            Css.Width.of((rollTicks / windowTicks * 100).pct),
-        )) {
+        rollElement = div(modify(PrimaryFg, TextSmall, PositionAbsolute, Height(64))) {
             // the notes hit and sounding under the roll, and the words over it
             soundingElement = canvas { addModifiers(Width100Pct, Height(64)) }.unsafeCast<HTMLCanvasElement>()
             canvasElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
@@ -129,15 +126,17 @@ private fun ViewScope.studyTrace(session: StudySession) {
             session.playheadState.flow,
             session.isRecordingState.flow,
             session.traceClipIdState.flow,
-        ) { _, playhead, isRecording, clipId ->
-            nowElement.drawNow(source, track, clipId?.let { session.feedbacks[it] }, TRACE_NOW_SHARE, playhead, isRecording)
+            timeline.windowState.flow,
+        ) { _, playhead, isRecording, clipId, window ->
+            // the playhead's place across the window, which scrolls to hold it in place as it plays
+            val ratio = playhead?.let { window.toRatio(it * session.secondsPerTick - session.startSeconds) } ?: 0.0
+            nowElement.drawNow(source, track, clipId?.let { session.feedbacks[it] }, ratio, playhead, isRecording)
         }.collect()
     }
-    launchEffect("studyTracePlayhead") {
-        session.playheadState.flow.collect { playhead ->
-            // while still, the window opens on the pickup
-            val now = playhead ?: (startTick + windowTicks * TRACE_NOW_SHARE)
-            rollElement.style.setProperty("translate", "${-(now - startTick) / rollTicks * 100}% 0")
+    launchEffect("studyTraceWindow") {
+        timeline.windowState.flow.collect { window ->
+            rollElement.setStyle(Css.Width.of((rollSeconds / window.spanSeconds * 100).pct))
+            rollElement.style.setProperty("translate", "${-window.startSeconds / rollSeconds * 100}% 0")
         }
     }
 }
@@ -219,8 +218,5 @@ private fun ViewScope.clipPitch(session: StudySession, clipId: ClipId) {
         canvasElement.resizeFlow().collect { canvasElement.drawPitchRoll(session.source, track, feedback) }
     }
 }
-
-private const val TRACE_NOW_SHARE = 0.25
-private const val TRACE_AHEAD_MEASURES = 4.0
 
 fun studyLabelTransition(study: Study) = transition("study-${study.trackId}-${study.notationId ?: "track"}")
