@@ -3,7 +3,9 @@ package streetlight.web.view
 import kampfire.model.MutableTap
 import kampfire.model.Tap
 import kampfire.model.storeOf
+import kampfire.model.tapOf
 import koala.dom.ViewScope
+import koala.dom.flowText
 import koala.dom.launchEffect
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
@@ -57,11 +59,19 @@ fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?)
         card(modify(PaperBg, Outline, BorderRadius1)) {
             row(modify(AlignItemsCenter)) {
                 switch("study", model.isActiveStudy)
+                if (model.isArrangement) repeatsSlider(model)
             }
             if (model.isArrangement) notationStrip(model.musicSourceState, model.timeline)
             itemsBlock(model.notationIdsState) { notationId -> notationItem(notationId, track, model.isArrangement) }
         }
     }
+}
+
+/** Renders the repeats of the arrangement of [model] as a slider, with the count beside it. */
+private fun ViewScope.repeatsSlider(model: ArrangementEditor) = row(modify(AlignItemsCenter, Flex1)) {
+    textBlock("repeats", TextSmall)
+    slider(model.repeatsState, model.repeatsRangeState, mod = Flex1)
+    textBlock(model.repeatsState.now.toString(), TextSmall).flowText(model.repeatsState.tapOf { it.toString() }, contentScope)
 }
 
 /**
