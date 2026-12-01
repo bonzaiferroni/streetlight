@@ -8,6 +8,7 @@ import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
 import streetlight.model.music.MusicStudy
@@ -19,6 +20,7 @@ import streetlight.model.music.trackOf
 import streetlight.model.music.ui.musicSourceOf
 import streetlight.model.music.ui.soundingIndicesOf
 import streetlight.model.studio.ProgressDao
+import streetlight.model.studio.StudyDao
 import web.animations.awaitAnimationFrame
 import kotlin.math.floor
 import kotlin.time.Clock
@@ -30,6 +32,7 @@ class StudySession(
     private val waveShelf: WaveShelf,
     private val clipLibrary: ClipLibrary,
     private val progressDao: ProgressDao,
+    private val studyDao: StudyDao,
     private val config: MusicConfig,
     private val audio: StudioAudio,
     private val messenger: Messenger,
@@ -38,6 +41,8 @@ class StudySession(
     private val sheet = initialStudy.sheet
     private val study = initialStudy.study
     private val label = initialStudy.label
+    /** The clip the study's latest take is kept as, overwritten by each new take, `null` before the first. */
+    private var studyClipId = study.clipId
     private val state = storeOf(StudySessionState())
     private val soundingStore = storeOf(emptyList<Int>())
     private val playheadStore = storeOf<Double?>(null)
@@ -46,7 +51,7 @@ class StudySession(
     val source = sheet.musicSourceOf(study.notationId, study.trackId)
     /** The takes saved in the clip library, oldest first. */
     val clipIdsState = state.tapOf { it.clipIds }
-    /** The take recorded last, held in memory and saved by none, until the next take replaces it. */
+    /** The study's latest take, kept in the clip library apart from the saved takes until the next overwrites it. */
     val liveClipIdState = state.tapOf { it.liveClipId }
     /** The pitch sung in the take recording, or the latest one, cleared as each take starts. */
     val traceState = state.tapOf { it.trace }
@@ -74,7 +79,13 @@ class StudySession(
         this.scope.launch {
             val saved = clipLibrary.readClipsOf(study.trackId, study.notationId)
             saved.forEach { clips[it.clipId] = it }
-            state.update { it.copy(clipIds = saved.map { clip -> clip.clipId } + it.clipIds) }
+            val latestId = study.clipId?.takeIf { it in clips }
+            state.update {
+                it.copy(
+                    clipIds = saved.map { clip -> clip.clipId }.filter { clipId -> clipId != study.clipId } + it.clipIds,
+                    liveClipId = it.liveClipId ?: latestId,
+                )
+            }
         }
         this.scope.launch {
             progressStore.set(progressDao.readProgress(study.trackId, study.notationId) ?: Progress(study.trackId, study.notationId))
@@ -108,9 +119,8 @@ class StudySession(
     }
 
     /**
-     * Records a new take over the lead-in and the click, kept in [clips] and [waves] as the live take once it reaches
-     * the end, in place of the last, and scored in [progressState] once the setup is calibrated. One stopped early is
-     * discarded.
+     * Records a new take over the lead-in and the click, kept as the study's latest take once it reaches the end,
+     * overwriting the last, and scored in [progressState] once the setup is calibrated. One stopped early is discarded.
      */
     fun record() {
         scope.cancelAndLaunch("playback", messenger) {
@@ -145,22 +155,24 @@ class StudySession(
         return feedbackOf(analyzer, -clip.leadSeconds)?.also { feedbacks[clipId] = it }
     }
 
-    /** Drops the take [clipId], from the clip library too unless it is the live take. */
+    /** Drops the take [clipId], from the clip library too. */
     fun removeClip(clipId: ClipId) {
-        val isLive = state.now.liveClipId == clipId
         dropClip(clipId)
         state.update { it.copy(clipIds = it.clipIds - clipId) }
-        if (!isLive) scope.launch(messenger = messenger) { clipLibrary.removeClip(clipId) }
+        scope.launch(messenger = messenger) { clipLibrary.removeClip(clipId) }
     }
 
-    /** Saves the live take to the clip library, where it joins the saved takes. */
+    /** Saves a copy of the latest take to the clip library, where it joins the saved takes. */
     fun saveLiveClip() {
-        val clipId = state.now.liveClipId ?: return
-        val clip = clips[clipId] ?: return
-        val wave = waves[clipId] ?: return
+        val liveId = state.now.liveClipId ?: return
+        val clip = clips[liveId]?.copy(clipId = ClipId.random(), name = "$label · Take ${state.now.clipIds.size + 1}") ?: return
         scope.launch(messenger = messenger) {
+            val wave = readWave(liveId) ?: return@launch
             clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return@launch }
-            state.update { it.copy(clipIds = it.clipIds + clipId, liveClipId = it.liveClipId.takeIf { live -> live != clipId }) }
+            clips[clip.clipId] = clip
+            waves[clip.clipId] = wave
+            feedbacks[liveId]?.let { feedbacks[clip.clipId] = it }
+            state.update { it.copy(clipIds = it.clipIds + clip.clipId) }
         }
     }
 
@@ -230,8 +242,8 @@ class StudySession(
         val trimFrames = ((untrimmedLead + startSeconds - BAND_SECONDS) * sampleRate).toInt().coerceAtLeast(0)
         val wave = captured.pcm.trimmedFrom(trimFrames)
         val clip = Clip(
-            clipId = ClipId.random(),
-            name = "$label · Take ${state.now.clipIds.size + 1}",
+            clipId = studyClipId ?: ClipId.random(),
+            name = "$label Study",
             bpm = music.bpm,
             time = music.time,
             soundingKey = music.soundingKeyOf(track),
@@ -253,6 +265,17 @@ class StudySession(
                 traceClipId = clip.clipId,
             )
         }
+        // apart from playback, so playing again straight after cannot cut the save short
+        scope.launch(messenger = messenger) { saveStudyClip(clip, wave) }
+    }
+
+    /** Stores [clip] as the study's latest take, in place of the last, and binds the study to it after the first. */
+    private suspend fun saveStudyClip(clip: Clip, wave: Wave) {
+        clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return }
+        if (studyClipId == clip.clipId) return
+        studyClipId = clip.clipId
+        val current = studyDao.flowStudy(study.trackId, study.notationId).first() ?: study
+        studyDao.upsert(current.copy(clipId = clip.clipId))
     }
 
     /** Adds a take of [drift] to the study's progress, and stores it. */
