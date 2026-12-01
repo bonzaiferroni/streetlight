@@ -247,3 +247,4 @@ Example:
 1. **`Foo`**: User input for the name field may have leading or trailing whitespace. 
   - **Recommendation:** `value.trim()`
 2. **`musicOverview`**: In a section that plays only a plain notation, should the lower lines be blank or a rest?
+3. **`arrangementEditor`**: Should an arrangement also get a strip of its whole run above the items? The source already resolves it. It would be redundant for a plain notation, so I'd show it only when there is more than one id.
