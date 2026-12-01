@@ -57,6 +57,16 @@ fun HTMLElement.flowModifier(
     return this
 }
 
+/**
+ * Shows each value of [text] as the element's text, from its current one. It replaces every child, so it suits an
+ * element of text alone.
+ */
+fun <E : HTMLElement> E.flowText(text: Tap<String>, scope: CoroutineScope): E {
+    textContent = text.now
+    scope.launch { text.flow.collect { textContent = it } }
+    return this
+}
+
 /** Applies [modifier] while [isModified] is `true`, optionally in a view transition. */
 fun HTMLElement.flowModifier(
     isModified: Tap<Boolean>,

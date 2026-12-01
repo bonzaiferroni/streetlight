@@ -1,20 +1,24 @@
 package koala.dom.component
 
+import koala.model.HeadingLevel
 import koala.modifier.*
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import kotlinx.html.EM
 import kotlinx.html.P
 import kotlinx.html.SPAN
 import kotlinx.html.STRONG
+import kotlinx.html.js.h1
+import kotlinx.html.js.h2
+import kotlinx.html.js.h3
+import kotlinx.html.js.h4
+import kotlinx.html.js.h5
+import kotlinx.html.js.h6
 import kotlinx.html.js.p
+import web.html.HTMLHeadingElement
 import web.html.HTMLParagraphElement
 import kotlinx.html.js.em as emTag
 import kotlinx.html.js.strong as strongTag
 import kotlinx.html.js.span as spanTag
 import koala.dom.AppendScope
-import koala.dom.ViewScope
 import koala.dom.asWeb
 import koala.component.p
 
@@ -29,21 +33,15 @@ fun AppendScope.textBlock(
     block?.invoke(this)
 }.unsafeCast<HTMLParagraphElement>()
 
-/** A paragraph showing each distinct value of [binding], as text from [provideValue]. */
-fun <T> ViewScope.textBlock(
-    binding: Flow<T>,
-    mod: Modifier? = null,
-    provideValue: (T) -> String = { it.toString() },
-    block: (P.() -> Unit)? = null
-): HTMLParagraphElement {
-    val element = this@textBlock.textBlock(mod = mod, block = block)
-    contentScope.launch {
-        binding.distinctUntilChanged().collect {
-            element.textContent = provideValue(it)
-        }
-    }
-    return element
-}
+/** [text] as a heading of [level]. */
+fun AppendScope.heading(level: HeadingLevel, text: String, mod: Modifier? = null): HTMLHeadingElement = when (level) {
+    HeadingLevel.H1 -> h1 { addModifiers(mod); +text }
+    HeadingLevel.H2 -> h2 { addModifiers(mod); +text }
+    HeadingLevel.H3 -> h3 { addModifiers(mod); +text }
+    HeadingLevel.H4 -> h4 { addModifiers(mod); +text }
+    HeadingLevel.H5 -> h5 { addModifiers(mod); +text }
+    HeadingLevel.H6 -> h6 { addModifiers(mod); +text }
+}.unsafeCast<HTMLHeadingElement>()
 
 fun AppendScope.em(
     text: String = "",

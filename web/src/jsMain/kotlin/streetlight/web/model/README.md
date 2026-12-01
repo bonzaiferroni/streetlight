@@ -181,6 +181,7 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 | [`MusicStudio`](MusicStudio.kt) | Lists, creates and removes the musics in `StudioDb`, and reads the sheet of the one in focus for its `MusicEditor` |
 | [`MusicEditor`](MusicEditor.kt) | Edits the music in focus in `MusicStudio`, its track list and what it focuses |
 | [`TrackEditor`](TrackEditor.kt) | Edits the track in focus: its notations, arrangements and the sections each plays |
+| [`ArrangementEditor`](ArrangementEditor.kt) | Resolves the notation or arrangement in focus into its notations, and holds its study |
 | [`NotationEditor`](NotationEditor.kt) | Edits one notation of the track in focus through its text |
 | [`MusicForm`](MusicForm.kt) | Holds a music's key, time, tempo and capo apart from the music until they are applied |
 | [`LaneEditor`](LaneEditor.kt) | Lays a song's tracks out as lanes of notations on a timeline, and plays them from its cursor |

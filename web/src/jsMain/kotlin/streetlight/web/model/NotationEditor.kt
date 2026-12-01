@@ -1,13 +1,11 @@
 package streetlight.web.model
 
 import kampfire.model.Tap
-import kampfire.model.handledTapOf
 import kampfire.model.reactIn
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import streetlight.model.music.NotationId
-import streetlight.model.music.Study
 import streetlight.model.music.nameOf
 import streetlight.model.music.notationOf
 import streetlight.model.music.text.NotationError
@@ -34,8 +32,6 @@ class NotationEditor(
     val trackState = sheetState.tapOf { it.trackOf(notationId) }
     val nameState = trackState.tapOf { it.nameOf(notationId) }
     val errorsState = state.tapOf { it.errors }
-    val studyState = host.studiesState.tapOf { studies -> studies.firstOrNull { it.notationId == notationId } }
-    val isActiveStudy = studyState.handledTapOf({ it?.isActive ?: false }) { setIsActiveStudy(it) }
 
     val notationTextEditor = NotationTextEditor(scope, notationId, host, notationStyleState)
 
@@ -48,11 +44,6 @@ class NotationEditor(
             val track = host.readTrack(trackId).withNotation(parse.value)
             host.update(track)
         }
-    }
-
-    private fun setIsActiveStudy(isActive: Boolean) {
-        val study = studyState.now ?: Study(trackId, notationId, isActive)
-        host.upsert(study.copy(isActive = isActive))
     }
 }
 
