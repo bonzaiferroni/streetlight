@@ -5,6 +5,7 @@ import kampfire.model.mutableTapOf
 import kampfire.model.storeOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import streetlight.model.music.Key
@@ -29,7 +30,7 @@ class NotationTextEditor(
     init {
         val changes = combine(sheetState.flow, notationStyleState.flow) { sheet, style ->
             TextBasis(sheet.music.key, sheet.music.time, style)
-        }
+        }.distinctUntilChanged()
 
         scope.launch {
             changes.drop(1).collect { basis ->
