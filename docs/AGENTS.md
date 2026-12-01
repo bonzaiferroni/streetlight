@@ -225,11 +225,21 @@ The agent speaks aloud by writing a line to the Kokoro TTS server's pipe, as `ec
 
 ## Session Reports
 
-As an LLM, you have a unique gift for tracking metrics and aggregating information that can inform the workflow. The navigator may ask for one or more of these as a part of your replies. 
+As an LLM, you have a unique gift for tracking metrics and aggregating information that can inform the workflow. The navigator may ask for one or more of these as a part of your replies.
 
 ### Character Delta
 
 An ongoing tally of characters added or removed relative to the HEAD and your last edit. These do not include README.md files.
 
 Example:
-`**Character Delta:** +244 (net +425)`
+**Delta:** +244 (net +425)
+
+### Question ID
+
+You can often see further into the code than your navigator. When you spot a potential reef that needs input, raise it as a question. To facilitate the association of questions and answers, give them a number in your reply. The navigator can use a similar format with numbers for their answers.
+
+Example:
+**Questions:**
+1. **`Foo`**: User input for the name field may have leading or trailing whitespace. 
+  - **Recommendation:** `value.trim()`
+2. **`musicOverview`**: In a section that plays only a plain notation, should the lower lines be blank or a rest?
