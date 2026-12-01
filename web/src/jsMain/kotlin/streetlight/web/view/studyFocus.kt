@@ -162,13 +162,13 @@ val Drift.text get() = listOfNotNull(
 
 private fun hundredthsOf(value: Double) = (value * 100).roundToInt() / 100.0
 
-/** Renders the saved takes, then the live take as a faint row of its own. */
+/** Renders the study's latest take as a faint row of its own, then the saved takes. */
 private fun ViewScope.studyClips(session: StudySession) {
     actionSection(label = "Clips") {
-        itemsBlock(session.clipIdsState, gapRems = null) { clipId -> clipRow(session, clipId) }
         flowBlock(session.liveClipIdState) { clipId ->
             clipId?.let { clipRow(session, it, isLive = true) }
         }
+        itemsBlock(session.clipIdsState, gapRems = null) { clipId -> clipRow(session, clipId) }
     }
 }
 
