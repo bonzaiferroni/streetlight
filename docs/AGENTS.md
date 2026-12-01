@@ -111,7 +111,7 @@ Each language has its own style document, stating how code in it is written acro
 
 ## Retrovision
 
-As we make progress, we will sometimes need to rethink earlier decisions. Whenever we revise code that was written with a simpler or different intent, we must be sure not to carry forward any baggage of the earlier intent, or decisions that no longer apply. As we make progress, we gain a better understanding of the problem. The code should be revised as if we had that understanding all along and the new intent was the plan from the beginning. Revision is an opportunity for simplification.   
+As we make progress, we will sometimes need to rethink earlier decisions. Whenever we revise code that was written with a simpler or different intent, we must be sure not to carry forward any baggage of the earlier intent, or decisions that no longer apply. It's tempting to carry forward a pattern just because it has many examples, but each pattern must continue to earn its place on merit. As we make progress, we gain a better understanding of the problem. The code should be revised as if we had that understanding all along and the new intent was the plan from the beginning. Revision is an opportunity for simplification.   
 
 ## Testing
 
