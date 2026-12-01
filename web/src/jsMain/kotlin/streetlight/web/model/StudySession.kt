@@ -3,6 +3,7 @@ package streetlight.web.model
 import kampfire.model.Messenger
 import kampfire.model.ModelScope
 import kampfire.model.Tap
+import kampfire.model.combine
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kampfire.model.toDataOr
@@ -89,8 +90,13 @@ class StudySession(
     val isCalibratingState = audio.isCalibratingState
     val isRecordingState = audio.recorder.isRecordingState
 
-    /** The study on a timeline from the start of its pickup, scrolled by playback and locked while a take records. */
-    val timeline = Timeline(storeOf<Double?>(endSeconds - startSeconds), player, isLockedState = isRecordingState)
+    /** The study on a timeline from the start of its pickup, scrolled by playback and locked while it plays or records. */
+    val timeline = Timeline(
+        endSecondsState = storeOf<Double?>(endSeconds - startSeconds),
+        player = player,
+        isLockedState = isRecordingState.combine(player.isPlayingState) { isRecording, isPlaying -> isRecording || isPlaying },
+        initialSpanSeconds = WINDOW_MEASURES * source.time.measure.ticks * secondsPerTick,
+    )
 
     fun play() {
         scope.cancelAndLaunch("playback") {
@@ -314,4 +320,7 @@ data class StudySessionState(
 )
 
 private const val TAIL_SECONDS = 0.1
+
+/** The measures the timeline's window opens on. */
+private const val WINDOW_MEASURES = 4
 

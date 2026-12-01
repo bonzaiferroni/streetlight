@@ -8,17 +8,18 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The [TimeWindow] shown of music that ends at each of [endSecondsState], and the place of its owner's [cursorState] on
- * it, none without one. Moving the cursor stops the [player]. While [isLockedState] holds, neither the cursor nor the
- * window can be moved but by playback.
+ * The [TimeWindow] shown of music that ends at each of [endSecondsState], opening [initialSpanSeconds] long, and the
+ * place of its owner's [cursorState] on it, none without one. Moving the cursor stops the [player]. While
+ * [isLockedState] holds, neither the cursor nor the window can be moved but by playback.
  */
 class Timeline(
     val endSecondsState: Tap<Double?>,
     private val player: MusicPlayer,
     private val cursorState: MutableTap<Double>? = null,
     val isLockedState: Tap<Boolean> = storeOf(false),
+    initialSpanSeconds: Double = DEFAULT_WINDOW_SECONDS,
 ) {
-    private val windowStore = storeOf(TimeWindow(0.0, DEFAULT_WINDOW_SECONDS))
+    private val windowStore = storeOf(TimeWindow(0.0, initialSpanSeconds))
 
     val windowState: Tap<TimeWindow> = windowStore
 
