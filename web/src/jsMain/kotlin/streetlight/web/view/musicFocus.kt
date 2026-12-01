@@ -15,6 +15,7 @@ import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicStudioTab
 import streetlight.web.dom.layout.topSection
 import streetlight.web.model.MusicConfig
+import streetlight.model.music.Study
 import streetlight.web.model.MusicHost
 import streetlight.web.model.MusicPlayer
 import streetlight.web.model.WaveShelf
@@ -23,8 +24,8 @@ import kotlin.uuid.Uuid
 
 
 context(player: MusicPlayer, config: MusicConfig, db: StudioDb, waveShelf: WaveShelf)
-fun ViewScope.musicFocus(initialSheet: MusicSheet) {
-    val host = MusicHost(contentScope, initialSheet, db)
+fun ViewScope.musicFocus(initialSheet: MusicSheet, initialStudies: List<Study>) {
+    val host = MusicHost(contentScope, initialSheet, initialStudies, db)
     // playback left running when the music closes would keep sounding
     onDispose { player.stop() }
     val settingsId = Id(Uuid.random().toString())

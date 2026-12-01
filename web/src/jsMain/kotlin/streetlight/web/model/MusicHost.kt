@@ -18,11 +18,12 @@ import streetlight.model.studio.StudioDb
 class MusicHost(
     private val scope: CoroutineScope,
     initialSheet: MusicSheet,
+    initialStudies: List<Study>,
     private val db: StudioDb,
 ) {
     val sheetState = storeOf(initialSheet)
     val musicState = sheetState.tapOf { it.music }
-    val studiesState = storeOf<List<Study>>(emptyList())
+    val studiesState = storeOf(initialStudies)
 
     init {
         scope.launch {

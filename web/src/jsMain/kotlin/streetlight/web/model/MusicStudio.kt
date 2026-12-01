@@ -64,10 +64,12 @@ class MusicStudio(
         scope.cancelAndLaunch("setFocus") {
             val focus = when (route) {
                 MusicStudioIndexRoute -> null
-                is MusicEditorRoute -> db.music.readMusicSheet(route.musicId)?.let { MusicStudioFocus.Music(it) }
+                is MusicEditorRoute -> db.music.readMusicSheet(route.musicId)?.let { sheet ->
+                    MusicStudioFocus.Music(sheet, db.study.flowStudies(route.musicId).first())
+                }
                 is MusicStudyRoute -> db.study.flowMusicStudies().first()
                     .firstOrNull { it.study.trackId == route.trackId && it.study.notationId == route.notationId }
-                    ?.let { MusicStudioFocus.Study(it) }
+                    ?.let { MusicStudioFocus.Study(it, db.clip.readClipsOf(route.trackId, route.notationId)) }
                 is MusicClipRoute -> readClipFocus(route)
             }
             state.set { copy(focus = focus) }
@@ -130,8 +132,8 @@ data class MusicStudioState(
 )
 
 sealed interface MusicStudioFocus {
-    data class Music(val sheet: MusicSheet) : MusicStudioFocus
-    data class Study(val musicStudy: MusicStudy) : MusicStudioFocus
+    data class Music(val sheet: MusicSheet, val studies: List<streetlight.model.music.Study>) : MusicStudioFocus
+    data class Study(val musicStudy: MusicStudy, val clips: List<streetlight.model.music.Clip>) : MusicStudioFocus
     data class Clip(val clip: streetlight.model.music.Clip, val sheet: MusicSheet) : MusicStudioFocus
 }
 

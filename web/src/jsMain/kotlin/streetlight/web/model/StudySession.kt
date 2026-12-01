@@ -28,6 +28,7 @@ import kotlin.time.Clock
 class StudySession(
     scope: CoroutineScope,
     initialStudy: MusicStudy,
+    initialClips: List<Clip>,
     private val player: MusicPlayer,
     private val waveShelf: WaveShelf,
     private val clipLibrary: ClipLibrary,
@@ -75,18 +76,12 @@ class StudySession(
         field = mutableMapOf<ClipId, List<NoteFeedback?>>()
 
     init {
-        // the takes saved in past sessions of this study, their audio read when first played
-        this.scope.launch {
-            val saved = clipLibrary.readClipsOf(study.trackId, study.notationId)
-            saved.forEach { clips[it.clipId] = it }
-            val latestId = study.clipId?.takeIf { it in clips }
-            state.update {
-                it.copy(
-                    clipIds = saved.map { clip -> clip.clipId }.filter { clipId -> clipId != study.clipId } + it.clipIds,
-                    liveClipId = it.liveClipId ?: latestId,
-                )
-            }
-        }
+        // the takes of past sessions of this study, their audio read when first played
+        initialClips.forEach { clips[it.clipId] = it }
+        state.set(StudySessionState(
+            clipIds = initialClips.map { it.clipId }.filter { it != study.clipId },
+            liveClipId = study.clipId?.takeIf { it in clips },
+        ))
         this.scope.launch {
             progressStore.set(progressDao.readProgress(study.trackId, study.notationId) ?: Progress(study.trackId, study.notationId))
         }

@@ -9,6 +9,7 @@ import koala.dom.layout.itemsBlock
 import koala.model.IconAction
 import koala.modifier.*
 import koala.page.Id
+import streetlight.model.music.Clip
 import streetlight.model.music.Drift
 import streetlight.model.music.MusicStudy
 import streetlight.model.music.RECENT_COUNT
@@ -36,8 +37,8 @@ import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
 context(config: MusicConfig, player: MusicPlayer)
-fun ViewScope.studyFocus(study: MusicStudy) {
-    val session = app.getStudySession(contentScope, study, config)
+fun ViewScope.studyFocus(study: MusicStudy, initialClips: List<Clip>) {
+    val session = app.getStudySession(contentScope, study, initialClips, config)
     // playback left running when the study closes would keep sounding
     onDispose { player.stop() }
     val settingsId = Id(Uuid.random().toString())
