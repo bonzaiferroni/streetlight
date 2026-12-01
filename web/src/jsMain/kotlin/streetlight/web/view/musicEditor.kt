@@ -118,7 +118,7 @@ private fun ViewScope.trackRow(track: Track) {
         handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
         button({ model.readTrack(trackId)?.let { model.setFocus(TrackFocus(trackId)) } }, Flex1) {
             row(AlignItemsCenter) {
-                icon(track.trackType.svg.large, Height(5))
+                icon(track.trackType.svg.animated, Height(5))
                 heading5(track.name)
             }
         }

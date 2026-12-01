@@ -222,3 +222,14 @@ Change a file by editing its current contents. A write built from an older copy 
 ## Voice
 
 The agent speaks aloud by writing a line to the Kokoro TTS server's pipe, as `echo "Message" > /tmp/kokoro-tts.fifo`. The navigator says when a voice message is wanted.
+
+## Session Reports
+
+As an LLM, you have a unique gift for tracking metrics and aggregating information that can inform the workflow. The navigator may ask for one or more of these as a part of your replies. 
+
+### Character Delta
+
+An ongoing tally of characters added or removed relative to the HEAD and your last edit. These do not include README.md files.
+
+Example:
+`**Character Delta:** +244 (net +425)`

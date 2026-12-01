@@ -3,10 +3,18 @@
      class="icon icon-tabler icons-tabler-animated icon-tabler-music">
     <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
     <g>
-        <animateTransform attributeName="transform" type="rotate" values="0 11 20;6 11 20;0 11 20;-6 11 20;0 11 20" dur="2s" repeatCount="indefinite" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines="0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34;0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34"/>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 -1;0 0;0 1;0 0" dur="2s" repeatCount="indefinite" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines="0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34;0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34"/>
         <path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>
+        <path d="M9 17v-13"/>
+    </g>
+    <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 1;0 0;0 -1;0 0" dur="2s" repeatCount="indefinite" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines="0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34;0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34"/>
         <path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>
-        <path d="M9 17v-13h10v13"/>
+        <path d="M19 17v-13"/>
+    </g>
+    <g>
+        <animateTransform attributeName="transform" type="rotate" values="0 14 6;11.3 14 6;0 14 6;-11.3 14 6;0 14 6" dur="2s" repeatCount="indefinite" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines="0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34;0.33 0.66 0.67 1.00;0.33 0.00 0.67 0.34"/>
+        <path d="M9 4h10"/>
         <path d="M9 8h10"/>
     </g>
 </svg>
