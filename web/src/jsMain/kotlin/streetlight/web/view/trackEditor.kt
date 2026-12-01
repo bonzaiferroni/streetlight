@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import koala.dom.flowText
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import koala.SvgFile
@@ -90,9 +91,8 @@ private fun ViewScope.trackContent(setFocus: (MusicEditorFocus?) -> Unit) {
     // namePopover(newId, "Add") { model.addNotation(it) }
     column(PaddingY(1)) {
         row(AlignItemsCenter) {
-            flowBlock(model.trackState.tapOf { it.capo }) { capo ->
-                textBlock(capo?.let { "capo $it" } ?: "no capo", modify(TextSmall, InkDimFg))
-            }
+            val capoText = model.trackState.tapOf { track -> track.capo?.let { "capo $it" } ?: "no capo" }
+            textBlock(capoText.now, modify(TextSmall, InkDimFg)).flowText(capoText, contentScope)
             menuActionsRow(listOf(MenuAction("New notation", config = { setPopoverTarget(newId, true) }) { }))
         }
         flowBlock(model.notationsState, FlexColumn) { notations ->

@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import kampfire.model.tapOf
 import kampfire.api.isValid
 import kampfire.api.toSlug
 import kampfire.model.CoreProblem
@@ -33,9 +34,8 @@ fun ViewScope.subdomainSection(configState: MutableTap<LocationConfig>) = formSe
 
     centeredText("A subdomain provides easy access to your Streetlight page.")
     textField(subdomainState)
-    flowBlock(subdomainState) {
-        textBlock("currently: $it.streetlight.ing")
-    }
+    val currentText = subdomainState.tapOf { "currently: $it.streetlight.ing" }
+    textBlock(currentText.now).flowText(currentText, contentScope)
     formSubmit("save", {
          val slug = subdomainState.now.takeIf { it.isNotBlank() }?.toSlug() ?: return@formSubmit
          if (!slug.isValid()) {

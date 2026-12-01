@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import koala.dom.flowText
 import kampfire.model.tapOf
 import koala.dom.ViewScope
 import koala.dom.flowModifier
@@ -55,10 +56,10 @@ private fun ViewScope.recordPopover(id: Id, trackId: TrackId, notationId: Notati
                 val notationName = notationId?.let { track.nameOf(it) }
                 textBlock(listOfNotNull(track.name, notationName).joinToString(" · "))
             }
-            flowBlock(clipMenuEditor.clipState) { clip ->
-                textBlock(clip?.name ?: "Tones play this.", modify(TextSmall, InkDimFg))
-                    .flowModifier(clipMenuEditor.isClipStaleState, ErrorFg, contentScope)
-            }
+            val clipText = clipMenuEditor.clipState.tapOf { it?.name ?: "Tones play this." }
+            textBlock(clipText.now, modify(TextSmall, InkDimFg))
+                .flowText(clipText, contentScope)
+                .flowModifier(clipMenuEditor.isClipStaleState, ErrorFg, contentScope)
             clipRecorder(mic)
         }
     }

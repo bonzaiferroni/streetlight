@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import kampfire.model.tapOf
 import kabinet.utils.format
 import kampfire.api.Slug
 import kampfire.model.mutableTapFirstBy
@@ -43,9 +44,8 @@ fun ViewScope.galaxyNameFormRow() = formRow {
                 maxLength = Slug.MAX_LENGTH
             ).flowValid(GalaxyProperty.Path, model.validityField, contentScope)
 
-            flowBlock(model.slugField) { path ->
-                textBlock("Currently: streetlight.ing/g/$path", OpacityHigh)
-            }
+            val currentText = model.slugField.tapOf { "Currently: streetlight.ing/g/$it" }
+            textBlock(currentText.now, OpacityHigh).flowText(currentText, contentScope)
         }
     }
 }

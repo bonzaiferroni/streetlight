@@ -2,6 +2,8 @@
 
 package streetlight.web.view
 
+import kampfire.model.tapOf
+import koala.dom.flowText
 import koala.SvgFile
 import koala.component.IconStyle
 import koala.dom.ViewScope
@@ -37,9 +39,8 @@ fun ViewScope.laneEditor() {
             column(modify(Zen, BorderRadius1, OverflowClip)) {
                 // the length of the song beside the timeline, laid out as the lanes below it
                 div(modify(LaneStyle.Row, CardBg)) {
-                    flowBlock(model.timeline.endSecondsState, Padding(1)) { endSeconds ->
-                        textBlock(endSeconds?.toDurationText() ?: "0:00")
-                    }
+                    val durationText = model.timeline.endSecondsState.tapOf { it?.toDurationText() ?: "0:00" }
+                    textBlock(durationText.now, Padding(1)).flowText(durationText, contentScope)
                     timeline()
                 }
                 div(modify(FlexColumn, Gap2Px, StudioStyle.Stage)) {
