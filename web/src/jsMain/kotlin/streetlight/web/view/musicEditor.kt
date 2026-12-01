@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import kotlinx.css.Color
 import kampfire.model.Tap
 import kampfire.model.storeOf
 import kampfire.model.tapOf
@@ -191,7 +192,7 @@ private fun ViewScope.notationRows(track: Track) {
         element = button({
             element.modify(transition("card-$notationId"))
             model.setFocus(NotationFocus(track.trackId, notationId))
-        }, modify(Css.BackgroundColorProto.of(Rgba(track.trackType.color.color, .1)), Padding(1), TextAlignLeft)) {
+        }, modify(Css.BackgroundColorProto.of(halfTintOf(track.trackType.color)), Padding(1), TextAlignLeft)) {
             textBlock(track.nameOf(notationId), TextSmall)
         }
     }
@@ -438,3 +439,7 @@ private const val HEAD_ROOM_UNITS = 2.4
 
 /** The name of the lyric choice that sings a melody with the music's first lyric track. */
 private const val FIRST_LYRICS = "First lyrics"
+
+/** The tint [palette] gives a card, at half its opacity. */
+private fun halfTintOf(palette: Palette) =
+    ColorMix(ColorMix(Rgba(palette.color, .2), 50.pct, ThemeVars.CardBg.color), 50.pct, Color.transparent)
