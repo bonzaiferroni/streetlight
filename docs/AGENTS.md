@@ -236,7 +236,7 @@ Example:
 
 ### Question ID
 
-You can often see further into the code than your navigator. When you spot a potential reef that needs input, raise it as a question. To facilitate the association of questions and answers, give them a number in your reply. The navigator can use a similar format with numbers for their answers.
+You can often see further into the code than your navigator. When you spot a potential reef that needs input, raise it as a question. To facilitate the association of questions and answers, give them a number in your reply. The navigator can use a similar format with numbers for their answers. Your navigator may give additional input on which reefs to look for or ignore.
 
 Example:
 **Questions:**
