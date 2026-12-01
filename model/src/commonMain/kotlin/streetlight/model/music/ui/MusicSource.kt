@@ -139,7 +139,8 @@ data class MeasureSpan(
 
 /**
  * A time a track plays [notationId], shown as [label], for [ticks] from its first downbeat at [start], with [pickup]
- * before it, as section [sectionId] when it plays within one, an arrangement when [isArrangement].
+ * before it, as section [sectionId] when it plays within one. A notation is at [level] 0, and an arrangement one level
+ * above the highest it holds.
  */
 data class NotationSpan(
     val notationId: NotationId,
@@ -147,9 +148,12 @@ data class NotationSpan(
     val start: Int,
     val ticks: Int,
     val pickup: Beats,
-    val isArrangement: Boolean,
+    val level: Int,
     val sectionId: SectionId? = null,
 ) {
+    /** Whether this span plays an arrangement. */
+    val isArrangement get() = level > 0
+
     /** Whether [event] is one this span plays, its pickup included. */
     fun holds(event: NotationEvent) = event.notationId == notationId && event.tick in start - pickup.ticks until start + ticks
 }

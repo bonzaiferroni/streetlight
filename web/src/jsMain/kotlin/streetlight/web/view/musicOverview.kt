@@ -35,8 +35,8 @@ fun ViewScope.musicTable(setFocus: (MusicEditorFocus?) -> Unit) {
 
 /**
  * Renders a row of an overview grid: [label] in the grid's first column, then a group for each of [cells] across the
- * second, as wide as its share of the song's measures, holding a cell for each notation it passes through, drawn in
- * the color of [trackType], and one for its rest. A notation's cell hands its pass to [onPass] when clicked.
+ * second, as wide as its share of the song's measures, holding a line for each level of what the track plays there,
+ * drawn in the color of [trackType]. A pass's cell hands it to [onPass] when clicked.
  */
 fun ViewScope.sectionRow(
     cells: List<SectionCell>,
@@ -59,28 +59,46 @@ fun ViewScope.trackLabel(track: Track) = row(AlignItemsCenter) {
 }
 
 /**
- * Renders the cells of [cell]: the section whole in the song's own row, or a cell for each pass of a track, in the
- * color of [trackType] and handed to [onPass] when clicked, with a rest for any wait before it, then one for its rest.
+ * Renders the lines of [cell]: the section whole in the song's own row, or a line for each level a track plays there,
+ * the notations first, resting where none plays, and each level of arrangement below, blank around its passes.
  */
 private fun ViewScope.sectionCells(cell: SectionCell, trackType: TrackType?, onPass: ((NotationCell) -> Unit)?) {
-    if (trackType == null) return overviewCell(cell.name, cell.measures.toDouble(), ZenBg)
+    if (trackType == null) {
+        div(OverviewStyle.Line) { overviewCell(cell.name, cell.measures.toDouble(), ZenBg) }
+        return
+    }
+    cell.lines.ifEmpty { listOf(emptyList()) }.forEachIndexed { level, passes ->
+        val spaceMod = OverviewStyle.Rest.takeIf { level == 0 }
+        div(OverviewStyle.Line) { lineCells(cell.measures, passes, trackType, spaceMod, onPass) }
+    }
+}
 
-    // a notation that runs past its section is drawn to the section's end
+/**
+ * Renders a line of [passes] across a section [measures] long, each in the color of [trackType] and handed to
+ * [onPass] when clicked, with a cell drawn with [spaceMod] wherever none plays.
+ */
+private fun ViewScope.lineCells(
+    measures: Int,
+    passes: List<NotationCell>,
+    trackType: TrackType,
+    spaceMod: Modifier?,
+    onPass: ((NotationCell) -> Unit)?,
+) {
+    // a pass that runs past its section is drawn to the section's end
     var drawn = 0.0
-    cell.passes.forEach { pass ->
-        // a wait before the pass rests until it starts
-        val gap = minOf(pass.start, cell.measures.toDouble()) - drawn
+    passes.forEach { pass ->
+        val gap = minOf(pass.start, measures.toDouble()) - drawn
         if (gap > 0) {
-            overviewCell(NO_BREAK_SPACE, gap, OverviewStyle.Rest)
+            overviewCell(NO_BREAK_SPACE, gap, spaceMod)
             drawn += gap
         }
-        val measures = minOf(pass.measures, cell.measures - drawn).takeIf { it > 0 } ?: return@forEach
-        drawn += measures
+        val passMeasures = minOf(pass.measures, measures - drawn).takeIf { it > 0 } ?: return@forEach
+        drawn += passMeasures
         val onClick = onPass?.let { { it(pass) } }
-        overviewCell(pass.name, measures, trackType.color.bg, onClick, transition("card-${pass.notationId}"))
+        overviewCell(pass.name, passMeasures, trackType.color.bg, onClick, transition("card-${pass.notationId}"))
     }
-    val rest = cell.measures - drawn
-    if (rest > 0) overviewCell(NO_BREAK_SPACE, rest, OverviewStyle.Rest)
+    val space = measures - drawn
+    if (space > 0) overviewCell(NO_BREAK_SPACE, space, spaceMod)
 }
 
 /**
@@ -91,7 +109,7 @@ private fun ViewScope.sectionCells(cell: SectionCell, trackType: TrackType?, onP
 private fun ViewScope.overviewCell(
     name: String,
     measures: Double,
-    groundMod: Modifier,
+    groundMod: Modifier?,
     onClick: (() -> Unit)? = null,
     transitionMod: Modifier? = null,
 ) {
@@ -109,5 +127,5 @@ private fun ViewScope.overviewCell(
     }
 }
 
-/** A label that keeps the line of a cell's name where a rest has none. */
+/** A label that keeps the line of a cell's name where a space has none. */
 private const val NO_BREAK_SPACE = " "

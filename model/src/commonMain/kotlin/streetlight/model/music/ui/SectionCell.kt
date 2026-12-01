@@ -25,17 +25,21 @@ fun MusicSheet.getMusicTable() =
 
 /**
  * A section of the song as an overview draws it, [sectionId] [measures] long in the song, named [name]. A track's row
- * plays the notation or arrangement [notationId] there as its [passes], and rests through what is left.
+ * plays the notation or arrangement [notationId] there, each of its [lines] holding the passes of one level, the
+ * notations first and each level of arrangement after.
  */
 data class SectionCell(
     val sectionId: SectionId,
     val name: String,
     val measures: Int,
-    val passes: List<NotationCell> = emptyList(),
+    val lines: List<List<NotationCell>> = emptyList(),
     val notationId: NotationId? = null,
 )
 
-/** A notation [notationId] played through once in a cell, [measures] long from [start] measures in, shown as [name]. */
+/**
+ * A notation or arrangement [notationId] played through once in a cell, [measures] long from [start] measures in, shown
+ * as [name].
+ */
 data class NotationCell(
     val notationId: NotationId,
     val name: String,
@@ -54,9 +58,12 @@ fun MusicSheet.notationCellsOf(trackId: TrackId): List<SectionCell> {
     return getSectionCells().map { cell ->
         val notationId = track.sections[cell.sectionId] ?: return@map cell
         val spans = track.notationSpansOf(notationId, measureTicks) ?: return@map cell
-        val passes = spans.filter { !it.isArrangement }.map { span ->
-            NotationCell(span.notationId, track.nameOf(span.notationId), span.start / measureTicks.toDouble(), span.ticks / measureTicks.toDouble())
+        val levels = spans.groupBy { it.level }
+        val lines = (0..spans.maxOf { it.level }).map { level ->
+            levels[level].orEmpty().map { span ->
+                NotationCell(span.notationId, track.nameOf(span.notationId), span.start / measureTicks.toDouble(), span.ticks / measureTicks.toDouble())
+            }
         }
-        cell.copy(passes = passes, notationId = notationId)
+        cell.copy(lines = lines, notationId = notationId)
     }
 }

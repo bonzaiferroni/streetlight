@@ -167,7 +167,7 @@ fun Track.notationSpansOf(notationId: NotationId, measureTicks: Int): List<Notat
 private fun Track.notationSpansOf(notationId: NotationId, measureTicks: Int, visited: Set<NotationId>): List<NotationSpan>? {
     if (notationId in visited) return null
     notations.firstOrNull { it.notationId == notationId }?.let { notation ->
-        return listOf(NotationSpan(notationId, notation.label, 0, notation.length.ticks, notation.downbeat, false))
+        return listOf(NotationSpan(notationId, notation.label, 0, notation.length.ticks, notation.downbeat, 0))
     }
     val arrangement = arrangements.firstOrNull { it.notationId == notationId } ?: return null
     val held = arrangement.notations.map { notationSpansOf(it, measureTicks, visited + notationId) ?: return null }
@@ -178,7 +178,8 @@ private fun Track.notationSpansOf(notationId: NotationId, measureTicks: Int, vis
     }
     // the first pickup reaches back through the wait, and before the arrangement only past it
     val pickup = Beats(((played.firstOrNull()?.pickup?.ticks ?: 0) - wait).coerceAtLeast(0))
-    return listOf(NotationSpan(notationId, arrangement.name, 0, start, pickup, true)) + played
+    val level = (held.maxOfOrNull { it.first().level } ?: 0) + 1
+    return listOf(NotationSpan(notationId, arrangement.name, 0, start, pickup, level)) + played
 }
 
 /** The lyric track sung to [track] in a song of these tracks: the one it names, or the first when it names none. */
