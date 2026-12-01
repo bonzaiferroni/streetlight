@@ -191,7 +191,7 @@ private fun ViewScope.notationRows(track: Track) {
         element = button({
             element.modify(transition("card-$notationId"))
             model.setFocus(NotationFocus(track.trackId, notationId))
-        }, modify(track.trackType.color.bg, OpacityHigh, Padding(1), TextAlignLeft)) {
+        }, modify(track.trackType.color.bg, OpacityHalf, Padding(1), TextAlignLeft)) {
             textBlock(track.nameOf(notationId), TextSmall)
         }
     }

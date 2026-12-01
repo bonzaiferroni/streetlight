@@ -82,6 +82,7 @@ class StudySession(
             clipIds = initialClips.map { it.clipId }.filter { it != study.clipId },
             liveClipId = study.clipId?.takeIf { it in clips },
         ))
+        // td: consider initial state provision
         this.scope.launch {
             progressStore.set(progressDao.readProgress(study.trackId, study.notationId) ?: Progress(study.trackId, study.notationId))
         }
