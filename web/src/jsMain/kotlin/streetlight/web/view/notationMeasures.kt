@@ -141,7 +141,8 @@ private fun ViewScope.vocalStrips(
                         if (event !is VocalEvent || sectionId != null && event.sectionId != sectionId) return@forEachIndexed
                         val text = event.text ?: return@forEachIndexed
                         val share = event.beats.ticks.toDouble() / source.measureBeatsOf(index).ticks
-                        onNote?.invoke(eventStart + i, syllable(text, source.onsetOf(event, index), share))
+                        val element = syllable(text, source.onsetOf(event, index), share)
+                        onNote?.invoke(eventStart + i, element)
                     }
                 }
             }

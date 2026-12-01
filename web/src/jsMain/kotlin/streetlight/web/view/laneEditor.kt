@@ -24,6 +24,7 @@ import streetlight.web.model.Timeline
 import streetlight.web.model.MusicPlayer
 import streetlight.web.model.WaveShelf
 import web.html.HTMLElement
+import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
 /** Renders the song's lanes below their player controls and timeline. */
@@ -34,7 +35,13 @@ fun ViewScope.laneEditor() {
         column {
             laneControls()
             column(modify(Zen, BorderRadius1, OverflowClip)) {
-                timeline(LaneStyle.Row)
+                // the length of the song beside the timeline, laid out as the lanes below it
+                div(modify(LaneStyle.Row, CardBg)) {
+                    flowBlock(model.timeline.endSecondsState, Padding(1)) { endSeconds ->
+                        textBlock(endSeconds?.toDurationText() ?: "0:00")
+                    }
+                    timeline()
+                }
                 div(modify(FlexColumn, Gap2Px, StudioStyle.Stage)) {
                     flowBlock(model.lanesState, FlexColumn) { lanes ->
                         lanes.forEachIndexed { index, lane -> lane(index, lane) }
@@ -145,6 +152,13 @@ private fun ViewScope.placeAt(element: HTMLElement, ratioFlow: Flow<Double>) {
 fun HTMLElement.placeSpan(startSeconds: Double, durationSeconds: Double, window: TimeWindow) {
     setStyle(Css.Left.of((window.toRatio(startSeconds) * 100).pct))
     setStyle(Css.Width.of((durationSeconds / window.spanSeconds * 100).pct))
+}
+
+/** These seconds as minutes, seconds and tenths, as `1:04.2`. */
+private fun Double.toDurationText(): String {
+    val tenths = (this * 10).roundToInt()
+    val seconds = tenths / 10 % 60
+    return "${tenths / 600}:${seconds.toString().padStart(2, '0')}.${tenths % 10}"
 }
 
 /** The grids a dragged note can snap to. */

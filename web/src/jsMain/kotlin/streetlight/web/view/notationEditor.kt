@@ -58,17 +58,14 @@ fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?)
 /** Renders the notation of [model] as one strip under its timeline, which scrolls the strip through its window. */
 context(config: MusicConfig)
 private fun ViewScope.notationStrip(model: NotationEditor) = column(modify(Zen, BorderRadius1, OverflowClip)) {
-    context(model.timeline) { timeline(LaneStyle.Row) }
+    context(model.timeline) { timeline() }
     flowBlock(model.musicSourceState) { source ->
         val track = source?.tracks?.firstOrNull() ?: return@flowBlock
         lateinit var stripElement: HTMLElement
-        div(LaneStyle.Row) {
-            div(LaneStyle.Meta) { textBlock(track.name) }
-            div(modify(LaneStyle.Content, LaneStyle.Lane, CardBg)) {
-                // every measure on the one line, the pickup as measure 0
-                stripElement = div(LaneStyle.Section) {
-                    notationMeasures(source, track, MeasureLine(0, source.measureCount + 1), VoidBg)
-                }
+        div(modify(LaneStyle.Content, LaneStyle.Lane, CardBg)) {
+            // every measure on the one line, the pickup as measure 0
+            stripElement = div(LaneStyle.Section) {
+                notationMeasures(source, track, MeasureLine(0, source.measureCount + 1), VoidBg)
             }
         }
         launchEffect("notationStrip") {

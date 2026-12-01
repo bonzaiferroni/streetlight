@@ -4,7 +4,6 @@ package streetlight.web.view
 
 import koala.dom.ViewScope
 import koala.dom.component.*
-import koala.dom.layout.flowBlock
 import koala.modifier.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.css.Visibility
@@ -17,31 +16,24 @@ import web.pointer.POINTER_MOVE
 import web.pointer.POINTER_UP
 import web.pointer.PointerEvent
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * Renders the timeline, which pulls double duty: the region places the window the lanes show within the whole
  * composition, while the handle places the cursor within the window, in line with the lanes. Dragging the region
  * moves the window, dragging its right edge changes the window's length, and pressing or dragging anywhere else moves
- * the cursor. The timeline is laid out by [rowMod], the
- * layout of the lanes below it.
+ * the cursor.
  */
 context(model: Timeline)
-fun ViewScope.timeline(rowMod: Modifier = StudioStyle.Track) {
+fun ViewScope.timeline() {
     lateinit var timelineElement: HTMLElement
     lateinit var regionElement: HTMLElement
     lateinit var edgeElement: HTMLElement
     lateinit var handleElement: HTMLElement
-    div(modify(rowMod, CardBg)) {
-        flowBlock(model.endSecondsState, Padding(1)) { endSeconds ->
-            textBlock(endSeconds?.toDurationText() ?: "0:00")
+    timelineElement = div(modify(StudioStyle.Timeline, VoidBg)) {
+        regionElement = div(StudioStyle.WindowRegion) {
+            edgeElement = div(StudioStyle.WindowEdge)
         }
-        timelineElement = div(modify(StudioStyle.Timeline, VoidBg)) {
-            regionElement = div(StudioStyle.WindowRegion) {
-                edgeElement = div(StudioStyle.WindowEdge)
-            }
-            handleElement = div(StudioStyle.CursorHandle)
-        }
+        handleElement = div(StudioStyle.CursorHandle)
     }
 
     fun readRatio(event: PointerEvent): Double? {
@@ -114,13 +106,6 @@ fun ViewScope.timeline(rowMod: Modifier = StudioStyle.Track) {
             handleElement.setStyle(Css.Visibility.of(if (ratio in 0.0..1.0) Visibility.visible else Visibility.hidden))
         }
     }
-}
-
-/** These seconds as minutes, seconds and tenths, as `1:04.2`. */
-private fun Double.toDurationText(): String {
-    val tenths = (this * 10).roundToInt()
-    val seconds = tenths / 10 % 60
-    return "${tenths / 600}:${seconds.toString().padStart(2, '0')}.${tenths % 10}"
 }
 
 // the distance a press on the window region travels before it becomes a drag
