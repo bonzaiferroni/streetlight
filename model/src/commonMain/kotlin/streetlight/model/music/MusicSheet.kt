@@ -20,3 +20,19 @@ fun MusicSheet.notationOrNullOf(notationId: NotationId) =
     tracks.firstNotNullOfOrNull { tracks -> tracks.notations.firstOrNull { it.notationId == notationId } }
 
 fun MusicSheet.notationOf(notationId: NotationId) = notationOrNullOf(notationId) ?: error("notation not found")
+
+/**
+ * The most passes of the arrangement [notationId] that fit after its wait in the longest section its track fills with
+ * it, at least one, or `null` when it is no arrangement or fills no section.
+ */
+fun MusicSheet.maxRepeatsOf(notationId: NotationId): Int? {
+    val track = trackOrNullOf(notationId) ?: return null
+    val arrangement = track.arrangements.firstOrNull { it.notationId == notationId } ?: return null
+    val waitTicks = (arrangement.wait ?: 0) * music.time.measure.ticks
+    val length = track.lengthOf(notationId, music.time)?.ticks ?: return null
+    val passTicks = (length - waitTicks) / (arrangement.repeats ?: 1)
+    val sectionTicks = track.sections.filterValues { it == notationId }.keys
+        .mapNotNull { music.lengthOf(it)?.ticks }.maxOrNull()
+    if (sectionTicks == null || passTicks <= 0) return null
+    return ((sectionTicks - waitTicks) / passTicks).coerceAtLeast(1)
+}

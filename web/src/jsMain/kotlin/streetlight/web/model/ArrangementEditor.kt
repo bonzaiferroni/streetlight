@@ -2,11 +2,10 @@ package streetlight.web.model
 
 import kampfire.model.handledTapOf
 import kampfire.model.tapOf
-import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.Study
 import streetlight.model.music.copyTrack
-import streetlight.model.music.lengthOf
+import streetlight.model.music.maxRepeatsOf
 import streetlight.model.music.nameOf
 import streetlight.model.music.notationsOf
 import streetlight.model.music.trackOf
@@ -41,7 +40,7 @@ class ArrangementEditor(
     }) { setRepeats(it) }
 
     /** The repeats the arrangement may take: from one to as many as fit the longest section it fills. */
-    val repeatsRangeState = host.sheetState.tapOf { sheet -> 1..maxRepeatsOf(sheet) }
+    val repeatsRangeState = host.sheetState.tapOf { sheet -> 1..(sheet.maxRepeatsOf(notationId) ?: MAX_REPEATS) }
     val studyState = host.studiesState.tapOf { studies -> studies.firstOrNull { it.notationId == notationId } }
     val isActiveStudy = studyState.handledTapOf({ it?.isActive ?: false }) { setIsActiveStudy(it) }
 
@@ -52,23 +51,6 @@ class ArrangementEditor(
         val track = host.readTrack(trackId)
         val arrangements = track.arrangements.map { if (it.notationId == notationId) it.copy(repeats = repeats) else it }
         host.update(track.copyTrack(arrangements = arrangements))
-    }
-
-    /**
-     * The most passes of the arrangement that fit after its wait in the longest section its track fills with it, or
-     * [MAX_REPEATS] when it fills none.
-     */
-    private fun maxRepeatsOf(sheet: MusicSheet): Int {
-        val track = sheet.trackOf(notationId)
-        val arrangement = track.arrangements.firstOrNull { it.notationId == notationId } ?: return 1
-        val time = sheet.music.time
-        val waitTicks = (arrangement.wait ?: 0) * time.measure.ticks
-        val length = track.lengthOf(notationId, time)?.ticks ?: return MAX_REPEATS
-        val passTicks = (length - waitTicks) / (arrangement.repeats ?: 1)
-        val sectionTicks = track.sections.filterValues { it == notationId }.keys
-            .mapNotNull { sheet.music.lengthOf(it)?.ticks }.maxOrNull()
-        if (sectionTicks == null || passTicks <= 0) return MAX_REPEATS
-        return ((sectionTicks - waitTicks) / passTicks).coerceAtLeast(1)
     }
 
     private fun setIsActiveStudy(isActive: Boolean) {
