@@ -45,7 +45,7 @@ $Container {
     line-height: var(--paragraph-line-height);
     white-space: pre-wrap;
 
-    border: 2px solid var(--void-border);
+    border: 2px solid var(--void-border-color);
     border-radius: var(--curve-unit);
     box-shadow: var(--input-shadow);
     

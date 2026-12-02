@@ -25,6 +25,10 @@ The stylesheet refers to each class by interpolating the val, as in `$Foo`, and 
 
 A comment inside the stylesheet string is a CSS comment, `/* ... */`, never a Kotlin `//` comment.
 
+### Theme Variables
+
+Every theme custom property is declared in `KoalaVar` and set in `setKoalaVars`, on `:root` or `body`. A stylesheet consumes theme variables and never sets them. It reads one by interpolating the val with its object, as `${KoalaVar.PrimaryButton}`, never with `with(KoalaVar)`, whose names can shadow `Class` vals. A custom property local to one stylesheet stays in that stylesheet.
+
 ## Layout of Rules
 
 A rule of one or two declarations that fits on one line is written on one line. A family of such rules is written as consecutive lines with no blank line between them, and the property names and values on those lines are aligned in columns.

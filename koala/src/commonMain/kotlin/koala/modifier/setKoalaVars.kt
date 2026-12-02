@@ -1,0 +1,129 @@
+package koala.modifier
+
+import kotlinx.css.CssBuilder
+import kotlinx.css.LinearDimension
+import kotlinx.css.Padding
+import kotlinx.css.properties.BoxShadow
+import kotlinx.css.properties.BoxShadowInset
+import kotlinx.css.px
+import kotlinx.css.rem
+
+fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
+    root {
+        setRootRgbs(theme)
+        setRootForegrounds()
+        setRootBackgrounds()
+        setRootOutlines()
+        setRootSky()
+        setRootShadows()
+    }
+    rule("body") {
+        setButtonVars()
+    }
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootRgbs(theme: KoalaTheme) {
+    Paper.set(theme.paper)
+    Ink.set(theme.ink)
+    White.set(theme.ink)
+    Black.set(theme.paper)
+    Gray.set(theme.gray)
+    Red.set(theme.red)
+    Green.set(theme.green)
+    Yellow.set(theme.yellow)
+    Purple.set(theme.purple)
+    SeaGreen.set(theme.seaGreen)
+    Gold.set(theme.gold)
+    Cyan.set(theme.cyan)
+    Magenta.set(theme.magenta)
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootForegrounds() {
+    val ink = Rgb(Ink)
+
+    WhiteFg.set(Rgb(White))
+    InkFg.set(ink)
+    InkDim.set(Rgba(Ink, .8))
+    InkDisabled.set(ColorMix(InkFg, 50, PaperBg))
+    OutlineLowFg.set(Rgba(Ink, .1))
+    OutlineMidFg.set(Rgba(Ink, .2))
+    OutlineHighFg.set(Rgba(Ink, .5))
+    GrayFg.set(Rgb(Gray))
+    RedFg.set(ColorMix(Rgb(Red), 75, ink))
+    DangerFg.set(ColorMix(Rgb(Red), 75, ink))
+    ErrorFg.set(ColorMix(Rgb(Red), 75, ink))
+    GreenFg.set(ColorMix(Rgb(Green), 25, ink))
+    ValidFg.set(ColorMix(Rgb(Green), 75, Rgb(Ink)))
+    YellowFg.set(ColorMix(Rgb(Yellow), 25, Rgb(Ink)))
+    CautionFg.set(ColorMix(Rgb(Yellow), 75, Rgb(Ink)))
+    SystemFg.set(ColorMix(Rgb(Purple), 50, Rgb(Ink)))
+    SeaGreenFg.set(ColorMix(Rgb(SeaGreen), 50, Rgb(Ink)))
+    GoldFg.set(ColorMix(Rgb(Gold), 75, Rgb(Ink)))
+    LampFg.set(ColorMix(Rgb(Gold), 75, Rgb(Ink)))
+    CyanFg.set(ColorMix(Rgb(Cyan), 75, Rgb(Ink)))
+    MagentaFg.set(ColorMix(Rgb(Magenta), 75, Rgb(Ink)))
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootBackgrounds() {
+    BlackBg.set(Rgb(Black))
+    PaperBg.set(Rgb(Paper))
+    BodyBg.set(PaperBg)
+    CardBg.set(Rgba(Paper, .4))
+    InkBg.set(Rgba(Ink, .05))
+    DialogBg.set(Rgba(Paper, .8))
+    ZenBg.set(Rgba(Paper, .25))
+    TabsBg.set(Rgba(Paper, .5))
+    GrayBg.set(ColorMix(GrayFg, 50, PaperBg))
+    VoidBg.set(ColorMix(PaperBg, 89, InkFg))
+    DangerBg.set(ColorMix(Rgb(Red), 75, Rgb(Paper)))
+    ErrorBg.set(ColorMix(Rgb(Red), 25, Rgb(Paper)))
+    ValidBg.set(ColorMix(Rgb(Green), 33, Rgb(Paper)))
+    SuccessBg.set(ColorMix(Rgb(Green), 25, Rgb(Paper)))
+    RequiredBg.set(ColorMix(Rgb(Yellow), 33, Rgb(Paper)))
+    SystemBg.set(ColorMix(Rgb(Purple), 50, VoidBg.color))
+    SeaGreenCardBg.set(ColorMix(Rgba(SeaGreen, .2), 50, CardBg.color))
+    GoldCardBg.set(ColorMix(Rgba(Gold, .2), 50, CardBg.color))
+    LampBg.set(ColorMix(Rgb(Gold), 50, Rgb(Paper)))
+    CyanCardBg.set(ColorMix(Rgba(Cyan, .2), 50, CardBg.color))
+    MagentaCardBg.set(ColorMix(Rgba(Magenta, .2), 50, CardBg.color))
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootOutlines() {
+    OutlineLow.set(Border(2.px, OutlineLowFg))
+    OutlineMid.set(Border(2.px, OutlineMidFg))
+    OutlineHigh.set(Border(2.px, OutlineHighFg))
+    VoidBorderColor.set(ColorMix(VoidBg, 90, InkFg))
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootSky() {
+    SkyLightness.set(.48)
+    SkyChroma.set(.07)
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootShadows() {
+    MoonShadow.set(BoxShadow(.05, 4.px), BoxShadow(.05, 12.px))
+    VignetteShadow.set(BoxShadowInset(Black(.4), blurRadius = 100.px))
+    InputShadow.set(BoxShadow(Black(.4), offsetY = 1.px, blurRadius = 2.px), BoxShadow(.3, 6.px))
+    MoonShadowText.set(TextShadow(PaperBg.color, 2.px, 4.px), TextShadow(PaperBg.color, 2.px, 8.px))
+    TextShadow.set(TextShadow(PaperBg.color, 1.px, 2.px), TextShadow(PaperBg.color, 0.px, 4.px))
+    BtnTextShadow.set(TextShadow(Black(.8), 1.px, 2.px), TextShadow(Black(.6), 0.px, 6.px))
+    MoonDropShadow.set(DropShadow(PaperBg.color, 4.px, 4.px))
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setButtonVars() {
+    BtnOutline.set(BoxShadow(Black(.2), 1.px, 1.px, 1.px))
+    BtnFontSize.set(.9.rem)
+    BtnFontWeight.set(500)
+    BtnPadding.set(Padding(.72.rem, 1.rem, .78.rem))
+    BtnBorderRadius.set(LinearDimension("calc($CurveUnit * 2.5)"))
+    ZenButtonDay.set(Rgba(Paper, .5))
+    AccentShadow.set(BoxShadow(AccentButton.color, blurRadius = .8.rem), BtnOutline.shadow)
+    PrimaryShadow.set(BoxShadow(PrimaryButtonBg.color, blurRadius = .8.rem), BtnOutline.shadow)
+}

@@ -1,6 +1,8 @@
 package koala.modifier
 
 import kotlinx.css.Color
+import kotlinx.css.LinearDimension
+import kotlinx.css.properties.BoxShadow
 import kotlin.jvm.JvmInline
 
 sealed interface CssVar {
@@ -11,28 +13,53 @@ sealed interface CssVar {
 /** A theme color held whole in the custom property `--[name]` */
 @JvmInline
 value class ColorVar(override val name: String): CssVar {
-    override fun toString() = expression
+    val color get() = Color(expression)
 
-    fun set(value: Color) = assignment(value.toString())
-    fun set(value: ColorVar) = assignment(value.toString())
-    fun set(value: Rgb) = assignment("rgb($value)")
-    fun set(value: Rgb, alpha: Number) = assignment("rgba($value, $alpha)")
-    fun set(value: RgbVar) = assignment("rgb($value)")
-    fun set(value: RgbVar, alpha: Number) = assignment("rgba($value, $alpha)")
+    override fun toString() = expression
 }
 
 @JvmInline
 value class NumberVar(override val name: String): CssVar {
     override fun toString() = expression
-
-    fun set(value: Number) = assignment(value.toString())
 }
 
 @JvmInline
 value class RgbVar(override val name: String): CssVar {
     override fun toString() = expression
-
-    fun set(value: Rgb) = assignment(value.toString())
 }
 
-private fun CssVar.assignment(value: String) = "--${name}: $value;"
+@JvmInline
+value class BorderVar(override val name: String): CssVar {
+    override fun toString() = expression
+}
+
+@JvmInline
+value class BoxShadowVar(override val name: String): CssVar {
+    val shadow: BoxShadow get() = object : BoxShadow() {
+        override val value = expression
+    }
+
+    override fun toString() = expression
+}
+
+@JvmInline
+value class TextShadowVar(override val name: String): CssVar {
+    override fun toString() = expression
+}
+
+@JvmInline
+value class FilterVar(override val name: String): CssVar {
+    override fun toString() = expression
+}
+
+@JvmInline
+value class LengthVar(override val name: String): CssVar {
+    val length get() = LinearDimension(expression)
+
+    override fun toString() = expression
+}
+
+@JvmInline
+value class PaddingVar(override val name: String): CssVar {
+    override fun toString() = expression
+}

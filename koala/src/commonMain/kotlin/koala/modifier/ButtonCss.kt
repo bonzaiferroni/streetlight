@@ -15,7 +15,7 @@ body {
     --zen-button-day: rgba(var(--paper), .5);
 
     --accent-shadow: 0 0 .8rem var(--accent-button), var(--btn-outline);
-    --primary-shadow: 0 0 .8rem var(--primary-button), var(--btn-outline);
+    --primary-shadow: 0 0 .8rem var(--primary-button-bg), var(--btn-outline);
     --danger-shadow: 0 0 .8rem rgb(var(--danger)), var(--btn-outline);
 }
 
@@ -28,7 +28,7 @@ ${ButtonStyle.Class} {
     padding: var(--btn-padding);
     border: none;
     border-radius: var(--btn-border-radius);
-    background: var(--primary-button);
+    background: ${KoalaVar.PrimaryButtonBg};
     color: white;
     font-size: var(--btn-font-size);
     font-weight: var(--btn-font-weight);

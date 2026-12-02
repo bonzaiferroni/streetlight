@@ -19,8 +19,8 @@ $Class {
 
     border-radius: calc(var(--curve-unit) * 2.5);
 
-    background: color-mix(in srgb, var(--primary-button) 25%, transparent);
-    /*box-shadow: 0 0 .8rem color-mix(in srgb, var(--primary-button) 35%, transparent);*/
+    background: color-mix(in srgb, var(--primary-button-bg) 25%, transparent);
+    /*box-shadow: 0 0 .8rem color-mix(in srgb, var(--primary-button-bg) 35%, transparent);*/
 
     cursor: pointer;
     user-select: none;
@@ -67,14 +67,14 @@ $Ghost {
 
 /* ON state: slide pill to the right, full opacity */
 $Class${Attribute.IsOn.to(true)} $Pill {
-    background: var(--primary-button);
+    background: var(--primary-button-bg);
     transform: translateX(1rem);
-    box-shadow: 0 0 .8rem var(--primary-button), var(--btn-outline);
+    box-shadow: 0 0 .8rem var(--primary-button-bg), var(--btn-outline);
 }
 
 /* optional: keyboard focus.svg ring if you add tabindex */
 $Class:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--primary-button) 70%, white);
+    outline: 2px solid color-mix(in srgb, var(--primary-button-bg) 70%, white);
     outline-offset: 2px;
 }
 """ }

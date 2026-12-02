@@ -64,7 +64,7 @@ textarea {
     color: rgb(var(--ink));
     line-height: var(--paragraph-line-height);
 
-    border: 1px solid var(--void-border);
+    border: 1px solid var(--void-border-color);
     border-radius: var(--curve-unit);
     box-shadow: var(--input-shadow);
 }
@@ -79,7 +79,7 @@ input[type="checkbox"] {
     display: inline-grid;
     place-items: center;
 
-    border: 1px solid var(--void-border);
+    border: 1px solid var(--void-border-color);
     border-radius: calc(0.25rem * var(--curve));
     box-shadow: var(--input-shadow);
 }
@@ -106,7 +106,7 @@ select {
     background-color: var(--void-bg);
     color: rgb(var(--ink));
 
-    outline: 1px solid var(--void-border);
+    outline: 1px solid var(--void-border-color);
     border-radius: var(--curve-unit);
     box-shadow: var(--btn-text-shadow);
 }

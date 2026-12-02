@@ -24,7 +24,7 @@ ${Attribute.BlockLabel}::after {
     font-weight: 500;
     padding: 0.12rem 0.5rem 0.1rem;
 
-    background: var(--void-border);
+    background: var(--void-border-color);
     color: var(--ink-dim);
     font-family: var(--font-family);
     line-height: 1;

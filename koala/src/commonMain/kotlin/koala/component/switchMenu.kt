@@ -46,7 +46,7 @@ $Option {
     }
 
     &:focus-visible {
-        outline: 2px solid color-mix(in srgb, var(--primary-button) 70%, white);
+        outline: 2px solid color-mix(in srgb, var(--primary-button-bg) 70%, white);
         outline-offset: 2px;
     }
 }
@@ -57,7 +57,7 @@ $Light {
     inset: 0;
     z-index: -1;
     border-radius: var(--btn-border-radius);
-    background: var(--primary-button);
+    background: var(--primary-button-bg);
     box-shadow: var(--primary-shadow);
     view-transition-name: match-element;
 }

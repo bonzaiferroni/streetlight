@@ -5,56 +5,6 @@ package koala.modifier
 // language="CSS"
 val ThemeCss get() = with(Koala) { """
 :root {
-    ${KoalaVar.Paper.set(Koala.paper)}
-    ${KoalaVar.Ink.set(Koala.ink)}
-    ${KoalaVar.White.set(Koala.ink)}
-    ${KoalaVar.Black.set(Koala.paper)}
-    ${KoalaVar.WhiteFg.set(KoalaVar.White)}
-    ${KoalaVar.BlackBg.set(KoalaVar.Black)}
-    ${KoalaVar.InkFg.set(KoalaVar.Ink)}
-    ${KoalaVar.PaperBg.set(KoalaVar.Paper)}
-    
-    /* color-mix(in srgb, var(--paper-bg) 95%, var(--ink-fg)); */
-    ${KoalaVar.BodyBg.set(KoalaVar.PaperBg)}
-    ${KoalaVar.CardBg.set(KoalaVar.Paper, .4)}
-    ${KoalaVar.InkBg.set(KoalaVar.Ink, .05)}
-    ${KoalaVar.DialogBg.set(KoalaVar.Paper, .8)}
-    ${KoalaVar.ZenBg.set(KoalaVar.Paper, .25)}
-    ${KoalaVar.TabsBg.set(KoalaVar.Paper, .5)}
-    ${KoalaVar.InkDim.set(KoalaVar.Ink, .8)}
-    ${KoalaVar.InkDisabled.set(ColorMix(KoalaVar.InkFg, 50, KoalaVar.PaperBg))}
-    
-    --outline-low-fg: rgba(var(--ink), .1);
-    --outline-mid-fg: rgba(var(--ink), .2);
-    --outline-high-fg: rgba(var(--ink), .5);
-    --outline-low: 2px solid var(--outline-low-fg);
-    --outline-mid: 2px solid var(--outline-mid-fg);
-    --outline-high: 2px solid var(--outline-high-fg);
-    
-    /* sky */
-    --sky-lightness: .48;
-    --sky-chroma: .07;
-    
-    --gray: $gray;
-    --gray-fg: rgb(var(--gray));
-    --gray-bg: color-mix(in srgb, var(--gray-fg) 50%, var(--paper-bg));
-    
-    --void-bg: color-mix(in srgb, var(--paper-bg) 89%, var(--ink-fg));
-    --void-border: color-mix(in srgb, var(--void-bg) 90%, var(--ink-fg));
-    
-    --ink-shadow: 0 1px 2px rgba(var(--paper), 0.8), 0 0 6px rgba(var(--paper), 0.6);
-    --moon-shadow: 0 0 4px 4px rgba(0, 0, 0, 0.05), 0 0 12px 12px rgba(0, 0, 0, 0.05);
-    --moon-shadow-inset: 0 0 4px 4px rgba(0, 0, 0, 0.05) inset, 0 0 8px 8px rgba(0, 0, 0, 0.02) inset;
-    --moon-shadow-text: 0px 2px 4px var(--paper-bg), 0px 2px 8px var(--paper-bg);
-    --moon-drop-shadow: drop-shadow(0px 4px 4px var(--paper-bg));
-    --text-shadow: 0 1px 2px var(--paper-bg), 0 0 4px var(--paper-bg);
-    --btn-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 6px rgba(0, 0, 0, 0.6);
-    --zen-button-shadow: 0 0 20px 5px rgba(0, 0, 0, 0.1) inset;
-    --vignette-shadow: 0 0 100px rgba(0, 0, 0, 0.4) inset;
-    --input-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 6px rgba(0, 0, 0, 0.3);
-    --neumo-shadow: 6px 6px 12px 0 rgba(0, 0, 0, 0.15), 2px 2px 4px 0 rgba(0, 0, 0, 0.1), 
-        -6px -6px 12px 0 rgba(255, 255, 255, 0.7), -2px -2px 4px 0 rgba(255, 255, 255, 0.5);
-            
     --vignette-gradient: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.3) 100%);
     
     --primary: $primary;
@@ -62,49 +12,11 @@ val ThemeCss get() = with(Koala) { """
     
     --accent: $accent;
     
-    --red: $red;
-    --red-fg: color-mix(in srgb, rgb(var(--red)) 75%, rgb(var(--ink)));
-    --danger-fg: color-mix(in srgb, rgb(var(--red)) 75%, rgb(var(--ink)));
-    --danger-bg: color-mix(in srgb, rgb(var(--red)) 75%, rgb(var(--paper)));
-    --error-bg: color-mix(in srgb, rgb(var(--red)) 25%, rgb(var(--paper)));
-    --error-fg: color-mix(in srgb, rgb(var(--red)) 75%, rgb(var(--ink)));
-    
-    --sea-green: $seaGreen;
-    --sea-green-fg: color-mix(in srgb, rgb(var(--sea-green)) 50%, rgb(var(--ink)));
-    --sea-green-card-bg: color-mix(in srgb, rgba(var(--sea-green), .2) 50%, var(--card-bg));
-
-    --green: $green;
-    --green-fg: color-mix(in srgb, rgb(var(--green)) 25%, rgb(var(--ink)));
-    --valid-bg: color-mix(in srgb, rgb(var(--green)) 33%, rgb(var(--paper)));
-    --valid-fg: color-mix(in srgb, rgb(var(--green)) 75%, rgb(var(--ink)));
-    --success-bg : color-mix(in srgb, rgb(var(--green)) 25%, rgb(var(--paper)));
-    
-    --yellow: $yellow;
-    --yellow-fg: color-mix(in srgb, rgb(var(--yellow)) 25%, rgb(var(--ink)));
-    --required-bg: color-mix(in srgb, rgb(var(--yellow)) 33%, rgb(var(--paper)));
-    --caution-fg: color-mix(in srgb, rgb(var(--yellow)) 75%, rgb(var(--ink)));
-    
-    --gold: $gold;
-    --gold-fg: color-mix(in srgb, rgb(var(--gold)) 75%, rgb(var(--ink)));
     --gold-bg: radial-gradient(circle farthest-side,
         color-mix(in srgb, var(--gold-fg) 25%, var(--paper-bg)), 70%,
         color-mix(in srgb, var(--gold-fg) 15%, var(--paper-bg)));
-    --gold-card-bg: color-mix(in srgb, rgba(var(--gold), .2) 50%, var(--card-bg));
-    --lamp-fg: color-mix(in srgb, rgb(var(--gold)) 75%, rgb(var(--ink)));
-    --lamp-bg: color-mix(in srgb, rgb(var(--gold)) 50%, rgb(var(--paper)));
     
-    --cyan: $cyan;
-    --cyan-fg: color-mix(in srgb, rgb(var(--cyan)) 75%, rgb(var(--ink)));
-    --cyan-card-bg: color-mix(in srgb, rgba(var(--cyan), .2) 50%, var(--card-bg));
-
-    --magenta: $magenta;
-    --magenta-fg: color-mix(in srgb, rgb(var(--magenta)) 75%, rgb(var(--ink)));
-    --magenta-card-bg: color-mix(in srgb, rgba(var(--magenta), .2) 50%, var(--card-bg));
-
-    --purple: $purple;
     --selection-overlay: rgba(var(--purple), .2);
-    --system-bg: color-mix(in srgb, rgb(var(--purple)) 50%, var(--void-bg));
-    --system-fg: color-mix(in srgb, rgb(var(--purple)) 50%, rgb(var(--ink)));
     
     --paper-gradient2-bg: linear-gradient(to right, var(--card-bg) 50%, transparent 95%);
     --paper-gradient-bg: linear-gradient(to right, rgba(var(--paper), .8) 0%, transparent 100%);
@@ -186,13 +98,13 @@ body {
     transition: --curve ${KoalaTheme.ThemeTransitionSeconds}s var(--magic-cubic-bounce),
         var(--transition-background-color), var(--transition-color);
 
-    --primary-button: oklch(from rgb(var(--primary)) calc(l * 0.93) calc(c * 0.8) h);
+    --primary-button-bg: oklch(from rgb(var(--primary)) calc(l * 0.93) calc(c * 0.8) h);
     --primary-fg: color-mix(in srgb, rgb(var(--primary)) 50%, rgb(var(--ink)));
     --primary-light-fg: color-mix(in srgb, rgb(var(--primary)) 25%, rgb(var(--ink)));
     --primary-bg: radial-gradient(circle farthest-side,
         color-mix(in srgb, var(--primary-fg) 25%, var(--paper-bg)), 70%,
         color-mix(in srgb, var(--primary-fg) 15%, var(--paper-bg)));
-    --primary-button-day: color-mix(in srgb, var(--primary-button) 80%, black);
+    --primary-button-day: color-mix(in srgb, var(--primary-button-bg) 80%, black);
     --primary-card-bg: color-mix(in srgb, rgba(var(--primary), .2) 50%, var(--card-bg));
     
     --accent-button: oklch(from rgb(var(--accent)) calc(l * 0.93) calc(c * 0.8) h);
@@ -208,11 +120,11 @@ body {
 }
 
 :root$DayTheme {
-    ${KoalaVar.Paper.set(ink)}
-    ${KoalaVar.Ink.set(paper * 2)}
+    --paper: $ink;
+    --ink: ${paper * 2};
     
     /* sky */
-    ${KoalaVar.SkyLightness.set(.82)}
+    --sky-lightness: .82;
 }
 
 body::before {
