@@ -1,6 +1,5 @@
 package streetlight.web.view
 
-import kotlinx.css.Color
 import kampfire.model.Tap
 import kampfire.model.storeOf
 import kampfire.model.tapOf
@@ -150,7 +149,7 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
     val trackId = track.trackId
     val key = trackId.toString()
     // named apart from its item, so it pops in with the tab as its item would, and pairs with its focus card
-    row(modify(AlignItemsCenter, track.trackType.color.bg, Padding(1), transition("card-$key"), Presto.Pop)) {
+    row(modify(AlignItemsCenter, surfaceOf(track.trackType.pigment), Padding(1), transition("card-$key"), Presto.Pop)) {
         handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
         button({ model.readTrack(trackId)?.let { model.setFocus(TrackFocus(trackId)) } }, Flex1) {
             row(AlignItemsCenter) {
@@ -180,7 +179,7 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
 }
 
 /**
- * Renders a row for each notation of [track], then each of its arrangements, faint in its color, which brings its
+ * Renders a row for each notation of [track], then each of its arrangements, in its paint at half opacity, which brings its
  * editor into focus.
  */
 context(model: MusicEditor)
@@ -192,7 +191,7 @@ private fun ViewScope.notationRows(track: Track) {
         element = button({
             element.modify(transition("card-$notationId"))
             model.setFocus(NotationFocus(track.trackId, notationId))
-        }, modify(Css.BackgroundColorProto.of(halfTintOf(track.trackType.color)), Padding(1), TextAlignLeft)) {
+        }, modify(surfaceOf(track.trackType.pigment, 50), Padding(1), TextAlignLeft)) {
             textBlock(track.nameOf(notationId), TextSmall)
         }
     }
@@ -439,7 +438,3 @@ private const val HEAD_ROOM_UNITS = 2.4
 
 /** The name of the lyric choice that sings a melody with the music's first lyric track. */
 private const val FIRST_LYRICS = "First lyrics"
-
-/** The tint [palette] gives a card, at half its opacity. */
-private fun halfTintOf(palette: Palette) =
-    ColorMix(ColorMix(Rgba(palette.color, .2), 50.pct, ThemeVars.CardBg.color), 50.pct, Color.transparent)

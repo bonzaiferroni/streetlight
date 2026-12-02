@@ -4,6 +4,7 @@ import kampfire.model.Labeled
 import koala.SvgFile
 import koala.SvgPack
 import koala.modifier.Palette
+import koala.modifier.Pigment
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 import kotlin.uuid.Uuid
@@ -30,12 +31,12 @@ sealed interface Track: Labeled {
     override val label get() = name
 }
 
-/** The types of [Track], each with the [svg] and [color] that stand for it. */
-enum class TrackType(val svg: SvgPack, val color: Palette): Labeled {
-    Chords(SvgFile.AcousticGuitar, Palette.Gold),
-    Melody(SvgFile.Music, Palette.Cyan),
-    Lyrics(SvgFile.Microphone, Palette.Magenta),
-    Drums(SvgFile.Drum, Palette.SeaGreen);
+/** The types of [Track], each with the [svg], [color] and [pigment] that stand for it. */
+enum class TrackType(val svg: SvgPack, val color: Palette, val pigment: Pigment): Labeled {
+    Chords(SvgFile.AcousticGuitar, Palette.Gold, Pigment.Gold),
+    Melody(SvgFile.Music, Palette.Cyan, Pigment.Blue),
+    Lyrics(SvgFile.Microphone, Palette.Magenta, Pigment.Coral),
+    Drums(SvgFile.Drum, Palette.SeaGreen, Pigment.Green);
 
     override val label get() = name
 }

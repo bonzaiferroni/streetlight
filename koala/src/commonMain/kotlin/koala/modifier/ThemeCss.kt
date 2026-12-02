@@ -17,6 +17,9 @@ val ThemeCss get() = with(Koala) { """
     /* color-mix(in srgb, var(--paper-bg) 95%, var(--ink-fg)); */
     --body-bg: var(--paper-bg);   
     --card-bg: rgba(var(--paper), .4);
+    --paint-lightness: .48;
+    --paint-ink: ${Koala.ink};
+    --paint-chroma: .07;
     --ink-bg: rgba(var(--ink), .05);
     --dialog-bg: rgba(var(--paper), .8);
     --zen-bg: rgba(var(--paper), .25);
@@ -206,6 +209,8 @@ body {
 :root$DayTheme {
     --paper: $ink;
     --ink: ${paper * 2};
+    --paint-lightness: .82;
+    --paint-ink: ${paper * 2};
 }
 
 body::before {
