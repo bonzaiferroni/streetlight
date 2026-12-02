@@ -42,7 +42,6 @@ val ThemeCss get() = with(Koala) { """
     
     --ink-shadow: 0 1px 2px rgba(var(--paper), 0.8), 0 0 6px rgba(var(--paper), 0.6);
     --moon-shadow: 0 0 4px 4px rgba(0, 0, 0, 0.05), 0 0 12px 12px rgba(0, 0, 0, 0.05);
-    --ink-moon-shadow: 0 0 4px 4px rgba(var(--ink), .025), 0 0 12px 12px rgba(var(--ink), .025);
     --moon-shadow-inset: 0 0 4px 4px rgba(0, 0, 0, 0.05) inset, 0 0 8px 8px rgba(0, 0, 0, 0.02) inset;
     --moon-shadow-text: 0px 2px 4px var(--paper-bg), 0px 2px 8px var(--paper-bg);
     --moon-drop-shadow: drop-shadow(0px 4px 4px var(--paper-bg));
