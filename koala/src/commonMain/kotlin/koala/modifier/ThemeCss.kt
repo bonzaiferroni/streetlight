@@ -12,10 +12,6 @@ val ThemeCss get() = with(Koala) { """
     
     --accent: $accent;
     
-    --gold-bg: radial-gradient(circle farthest-side,
-        color-mix(in srgb, var(--gold-fg) 25%, var(--paper-bg)), 70%,
-        color-mix(in srgb, var(--gold-fg) 15%, var(--paper-bg)));
-    
     --selection-overlay: rgba(var(--purple), .2);
     
     --paper-gradient2-bg: linear-gradient(to right, var(--card-bg) 50%, transparent 95%);
@@ -101,7 +97,7 @@ body {
     --primary-button-bg: oklch(from rgb(var(--primary)) calc(l * 0.93) calc(c * 0.8) h);
     --primary-fg: color-mix(in srgb, rgb(var(--primary)) 50%, rgb(var(--ink)));
     --primary-light-fg: color-mix(in srgb, rgb(var(--primary)) 25%, rgb(var(--ink)));
-    --primary-bg: radial-gradient(circle farthest-side,
+    --primary-gradient-bg: radial-gradient(circle farthest-side,
         color-mix(in srgb, var(--primary-fg) 25%, var(--paper-bg)), 70%,
         color-mix(in srgb, var(--primary-fg) 15%, var(--paper-bg)));
     --primary-button-day: color-mix(in srgb, var(--primary-button-bg) 80%, black);
@@ -109,7 +105,7 @@ body {
     
     --accent-button: oklch(from rgb(var(--accent)) calc(l * 0.93) calc(c * 0.8) h);
     --accent-fg: color-mix(in srgb, rgb(var(--accent)) 50%, rgb(var(--ink)));
-    --accent-bg: radial-gradient(circle farthest-side,
+    --accent-gradient-bg: radial-gradient(circle farthest-side,
         color-mix(in srgb, var(--accent-fg) 25%, var(--paper-bg)), 70%,
         color-mix(in srgb, var(--accent-fg) 15%, var(--paper-bg)));
     --accent-button-day: color-mix(in srgb, var(--accent-button) 80%, black);

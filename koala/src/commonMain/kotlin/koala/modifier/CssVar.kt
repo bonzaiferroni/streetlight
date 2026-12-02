@@ -63,3 +63,8 @@ value class LengthVar(override val name: String): CssVar {
 value class PaddingVar(override val name: String): CssVar {
     override fun toString() = expression
 }
+
+@JvmInline
+value class ImageVar(override val name: String): CssVar {
+    override fun toString() = expression
+}

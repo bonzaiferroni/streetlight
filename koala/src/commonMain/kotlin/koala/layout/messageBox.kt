@@ -12,7 +12,7 @@ object MessageBox {
 val MessageBoxCss get() = with(MessageBox) { """
 $Mod {
     position: relative;
-    background: var(--primary-bg);
+    background: var(--primary-gradient-bg);
     border-radius: var(--curve-unit);
     overflow: hidden;
     white-space: pre-wrap;

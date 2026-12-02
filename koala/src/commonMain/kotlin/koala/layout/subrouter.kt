@@ -39,7 +39,7 @@ $Panel {
         background: var(--card-bg);
         transition: var(--transition-background-color);
 
-        &[aria-current="page"] { background: var(--primary-bg); }
+        &[aria-current="page"] { background: var(--primary-gradient-bg); }
     }
 }
 

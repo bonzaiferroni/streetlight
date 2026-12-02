@@ -55,6 +55,7 @@ object KoalaVar {
     val LampBg = ColorVar("lamp-bg")
     val CyanCardBg = ColorVar("cyan-card-bg")
     val MagentaCardBg = ColorVar("magenta-card-bg")
+    val GoldGradientBg = ImageVar("gold-gradient-bg")
 
     val OutlineLowFg = ColorVar("outline-low-fg")
     val OutlineMidFg = ColorVar("outline-mid-fg")

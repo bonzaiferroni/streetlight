@@ -35,7 +35,7 @@ $Tab {
     transition: var(--transition-background-color);
 
     &[aria-selected="true"] {
-        background: var(--primary-bg);
+        background: var(--primary-gradient-bg);
         cursor: default;
     }
 

@@ -180,8 +180,8 @@ $ColorSchemeBg   { background-color: var(--color-scheme, currentColor); }
 $PaperGradientBg { background:       var(--paper-gradient-bg); }
 $CardGradientBg  { background:       var(--card-gradient-bg); }
 
-$LightedBg       { background:       var(--gold-bg); }
-$AccentBg        { background:       var(--accent-bg); }
+$LightedBg       { background:       var(--gold-gradient-bg); }
+$AccentBg        { background:       var(--accent-gradient-bg); }
 
 $SchemeBg {
     background: radial-gradient(circle farthest-side,
@@ -213,7 +213,7 @@ $OverscrollBehaviorContain { overscroll-behavior: contain; }
 $ScrollbarWidthNone        { scrollbar-width:     none; }
 
 /* Background */
-$PrimaryBg     { background:       var(--primary-bg); }
+$PrimaryBg     { background:       var(--primary-gradient-bg); }
 $PrimaryCardBg { background-color: var(--primary-card-bg); }
 $MagentaCardBg { background-color: var(--magenta-card-bg); }
 $CyanCardBg    { background-color: var(--cyan-card-bg); }

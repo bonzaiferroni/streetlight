@@ -3,6 +3,7 @@ package koala.modifier
 import kotlinx.css.Border
 import kotlinx.css.Color
 import kotlinx.css.CssBuilder
+import kotlinx.css.Image
 import kotlinx.css.LinearDimension
 import kotlinx.css.Padding
 import kotlinx.css.properties.BoxShadow
@@ -25,6 +26,9 @@ fun LengthVar.set(value: LinearDimension) = css.setCustomProperty(name, value)
 
 context(css: CssBuilder)
 fun PaddingVar.set(value: Padding) = with(value) { css.put("--$name", "$top $right $bottom $left") }
+
+context(css: CssBuilder)
+fun ImageVar.set(value: Image) = css.setCustomProperty(name, value)
 
 context(css: CssBuilder)
 fun NumberVar.set(value: Number) = css.put("--$name", value.toString())

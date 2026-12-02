@@ -18,7 +18,8 @@ fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
         setRootShadows()
     }
     rule("body") {
-        setButtonVars()
+        setBodyThemeVars()
+        setBodyButtonVars()
     }
 }
 
@@ -89,6 +90,7 @@ private fun KoalaVar.setRootBackgrounds() {
     LampBg.set(ColorMix(Rgb(Gold), 50, Rgb(Paper)))
     CyanCardBg.set(ColorMix(Rgba(Cyan, .2), 50, CardBg.color))
     MagentaCardBg.set(ColorMix(Rgba(Magenta, .2), 50, CardBg.color))
+    GoldGradientBg.set(cardGradientBg(GoldFg))
 }
 
 context(css: CssBuilder)
@@ -117,7 +119,11 @@ private fun KoalaVar.setRootShadows() {
 }
 
 context(css: CssBuilder)
-private fun KoalaVar.setButtonVars() {
+private fun KoalaVar.setBodyThemeVars() {
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setBodyButtonVars() {
     BtnOutline.set(BoxShadow(Black(.2), 1.px, 1.px, 1.px))
     BtnFontSize.set(.9.rem)
     BtnFontWeight.set(500)
