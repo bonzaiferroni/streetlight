@@ -222,7 +222,7 @@ $SeaGreenCardBg { background-color: var(--sea-green-card-bg); }
 $SystemBg      { background-color: var(--system-bg); }
 $InkBg         { background-color: var(--ink-bg); }
 $PaperBg       { background-color: var(--paper-bg); }
-$ZenBg         { background:       var(--zen-bg); }
+$ZenBg         { background:       var(--zen-bg); box-shadow: var(--ink-moon-shadow); }
 $CardBg        { background:       var(--card-bg); }
 $VoidBg        { background:       var(--void-bg); }
 $CardStaticBg  { background:       rgba(var(--black), .4); }
