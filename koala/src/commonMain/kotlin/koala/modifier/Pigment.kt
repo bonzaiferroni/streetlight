@@ -12,5 +12,5 @@ enum class Pigment(val hue: Double) {
     Violet(308.0);
 
     /** The pigment as paint, at the theme's paint lightness and chroma. */
-    val paint get() = Oklch(ThemeVars.PaintLightness, ThemeVars.PaintChroma, hue)
+    val color get() = Oklch(KoalaVar.SkyLightness, KoalaVar.SkyChroma, hue)
 }

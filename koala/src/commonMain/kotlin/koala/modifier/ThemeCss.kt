@@ -5,33 +5,35 @@ package koala.modifier
 // language="CSS"
 val ThemeCss get() = with(Koala) { """
 :root {
-    --paper: ${Koala.paper};
-    --ink: ${Koala.ink};
-    --white: ${Koala.ink};
-    --black: ${Koala.paper};
-    --white-fg: rgb(var(--white));
-    --black-bg: rgb(var(--black));
-    --ink-fg: rgb(var(--ink));
-    --paper-bg: rgb(var(--paper));
+    ${KoalaVar.Paper.set(Koala.paper)}
+    ${KoalaVar.Ink.set(Koala.ink)}
+    ${KoalaVar.White.set(Koala.ink)}
+    ${KoalaVar.Black.set(Koala.paper)}
+    ${KoalaVar.WhiteFg.set(KoalaVar.White)}
+    ${KoalaVar.BlackBg.set(KoalaVar.Black)}
+    ${KoalaVar.InkFg.set(KoalaVar.Ink)}
+    ${KoalaVar.PaperBg.set(KoalaVar.Paper)}
     
     /* color-mix(in srgb, var(--paper-bg) 95%, var(--ink-fg)); */
-    --body-bg: var(--paper-bg);   
-    --card-bg: rgba(var(--paper), .4);
-    --paint-lightness: .48;
-    --paint-ink: ${Koala.ink};
-    --paint-chroma: .07;
-    --ink-bg: rgba(var(--ink), .05);
-    --dialog-bg: rgba(var(--paper), .8);
-    --zen-bg: rgba(var(--paper), .25);
-    --tabs-bg: rgba(var(--paper), .5);
-    --ink-dim: rgba(var(--ink), .8);
-    --ink-disabled: color-mix(in srgb, var(--ink-fg) 50%, var(--paper-bg));
+    ${KoalaVar.BodyBg.set(KoalaVar.PaperBg)}
+    ${KoalaVar.CardBg.set(KoalaVar.Paper, .4)}
+    ${KoalaVar.InkBg.set(KoalaVar.Ink, .05)}
+    ${KoalaVar.DialogBg.set(KoalaVar.Paper, .8)}
+    ${KoalaVar.ZenBg.set(KoalaVar.Paper, .25)}
+    ${KoalaVar.TabsBg.set(KoalaVar.Paper, .5)}
+    ${KoalaVar.InkDim.set(KoalaVar.Ink, .8)}
+    ${KoalaVar.InkDisabled.set(ColorMix(KoalaVar.InkFg, 50, KoalaVar.PaperBg))}
+    
     --outline-low-fg: rgba(var(--ink), .1);
     --outline-mid-fg: rgba(var(--ink), .2);
     --outline-high-fg: rgba(var(--ink), .5);
     --outline-low: 2px solid var(--outline-low-fg);
     --outline-mid: 2px solid var(--outline-mid-fg);
     --outline-high: 2px solid var(--outline-high-fg);
+    
+    /* sky */
+    --sky-lightness: .48;
+    --sky-chroma: .07;
     
     --gray: $gray;
     --gray-fg: rgb(var(--gray));
@@ -59,7 +61,6 @@ val ThemeCss get() = with(Koala) { """
     --secondary-button: var(--gray-bg);
     
     --accent: $accent;
-    
     
     --red: $red;
     --red-fg: color-mix(in srgb, rgb(var(--red)) 75%, rgb(var(--ink)));
@@ -207,10 +208,11 @@ body {
 }
 
 :root$DayTheme {
-    --paper: $ink;
-    --ink: ${paper * 2};
-    --paint-lightness: .82;
-    --paint-ink: ${paper * 2};
+    ${KoalaVar.Paper.set(ink)}
+    ${KoalaVar.Ink.set(paper * 2)}
+    
+    /* sky */
+    ${KoalaVar.SkyLightness.set(.82)}
 }
 
 body::before {

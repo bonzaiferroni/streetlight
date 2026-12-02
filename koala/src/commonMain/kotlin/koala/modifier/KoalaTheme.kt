@@ -50,7 +50,7 @@ data class KoalaTheme(
  * Assorted colors for any display that wants one, and the defaults of their [KoalaTheme] colors. [fg] colors text with
  * it, and [bg] a card, as a tint over paper. [color] is the theme color itself.
  */
-enum class Palette(val rgb: Rgb, val fg: Class, val bg: Class, val color: ThemeColor) {
+enum class Palette(val rgb: Rgb, val fg: Class, val bg: Class, val color: ColorVar) {
     Magenta(Rgb(236, 46, 106), MagentaFg, MagentaCardBg, ThemeColors.Magenta),
     Cyan(Rgb(26, 188, 200), CyanFg, CyanCardBg, ThemeColors.Cyan),
     Gold(Rgb(200, 178, 87), GoldFg, GoldCardBg, ThemeColors.Gold),

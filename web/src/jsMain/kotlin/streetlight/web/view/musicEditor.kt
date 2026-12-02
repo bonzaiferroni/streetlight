@@ -149,7 +149,7 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
     val trackId = track.trackId
     val key = trackId.toString()
     // named apart from its item, so it pops in with the tab as its item would, and pairs with its focus card
-    row(modify(AlignItemsCenter, surfaceOf(track.trackType.pigment), Padding(1), transition("card-$key"), Presto.Pop)) {
+    row(modify(AlignItemsCenter, ColorBg(track.trackType.pigment), Padding(1), transition("card-$key"), Presto.Pop)) {
         handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
         button({ model.readTrack(trackId)?.let { model.setFocus(TrackFocus(trackId)) } }, Flex1) {
             row(AlignItemsCenter) {
@@ -191,7 +191,7 @@ private fun ViewScope.notationRows(track: Track) {
         element = button({
             element.modify(transition("card-$notationId"))
             model.setFocus(NotationFocus(track.trackId, notationId))
-        }, modify(surfaceOf(track.trackType.pigment, 50), Padding(1), TextAlignLeft)) {
+        }, modify(ColorBg(track.trackType.pigment, 50), Padding(1), TextAlignLeft)) {
             textBlock(track.nameOf(notationId), TextSmall)
         }
     }

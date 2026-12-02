@@ -3,6 +3,7 @@
 package koala.modifier
 
 import kotlinx.css.Align
+import kotlinx.css.Color
 import kotlinx.css.Flex
 import kotlinx.css.JustifyContent
 import kotlinx.css.LinearDimension
@@ -21,3 +22,4 @@ operator fun Property<LinearDimension>.invoke(value: Number) = of(LinearDimensio
 fun Property<LinearDimension>.curve(value: Number) = of(LinearDimension("calc(var(--curve-unit) * $value)"))
 /** The property set to [value]. */
 operator fun Property<LinearDimension>.invoke(value: LinearDimension) = of(value)
+operator fun Property<Color>.invoke(value: Color) = of(value)

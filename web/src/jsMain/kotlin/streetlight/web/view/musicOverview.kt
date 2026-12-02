@@ -5,7 +5,6 @@ import koala.dom.component.*
 import koala.dom.layout.flowBlock
 import koala.model.HeadingLevel
 import koala.modifier.*
-import kotlinx.css.Color
 import kotlinx.css.Flex
 import web.html.HTMLElement
 import streetlight.model.music.Track
@@ -96,7 +95,7 @@ private fun ViewScope.lineCells(
         val passMeasures = minOf(pass.measures, measures - drawn).takeIf { it > 0 } ?: return@forEach
         drawn += passMeasures
         val onClick = onPass?.let { { it(pass) } }
-        overviewCell(pass.name, passMeasures, surfaceOf(trackType.pigment), onClick, transition("card-${pass.notationId}"))
+        overviewCell(pass.name, passMeasures, ColorBg(trackType.pigment), onClick, transition("card-${pass.notationId}"))
     }
     val space = measures - drawn
     if (space > 0) overviewCell(NO_BREAK_SPACE, space, spaceMod)
@@ -130,20 +129,3 @@ private fun ViewScope.overviewCell(
 
 /** A label that keeps the line of a cell's name where a space has none. */
 private const val NO_BREAK_SPACE = " "
-
-// td: prototype of a paint, raised into koala once proven
-/**
- * A fill of [pigment] as paint at [share] percent opacity, so each paint reads alike in brightness, with the ink for
- * the text and all that draws from the ink held in the theme's paint ink.
- */
-fun surfaceOf(pigment: Pigment, share: Int = 100) = modify(
-    Css.BackgroundColorProto.of(ColorMix(pigment.paint, share, Color.transparent)),
-    SurfaceInk.of("var(--paint-ink)"),
-    SurfaceInkFg.of("rgb(var(--ink))"),
-    SurfaceColor.of("rgb(var(--ink))"),
-)
-
-private val SurfaceInk = Property<String>("ink", true)
-// redeclared, as the root's --ink-fg holds the root's --ink
-private val SurfaceInkFg = Property<String>("ink-fg", true)
-private val SurfaceColor = Property<String>("color")
