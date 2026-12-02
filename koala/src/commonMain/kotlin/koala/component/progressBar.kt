@@ -29,7 +29,7 @@ object ProgressBarStyle {
 val ProgressBarCss get() = with(ProgressBarStyle) { """
 $Indicator {
     background-color: var(--primary-button-bg);
-    width: calc(var($Progress) * 100%);
+    width: calc($Progress * 100%);
     height: 100%;
     transition: var(--transition-width);
 }

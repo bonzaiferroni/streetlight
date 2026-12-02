@@ -1,3 +1,5 @@
+@file:Suppress("CssInvalidPropertyValue", "CssInvalidFunction")
+
 package koala.model
 
 import koala.Asset
@@ -70,12 +72,12 @@ $Base {
 
 /* Turns the marker to its bearing, its icon drawn pointing up */
 $Base$Bearing {
-    rotate: var($MarkerBearing);
+    rotate: $MarkerBearing;
     transition: var(--transition-transform), rotate 1000ms ease-out;
 }
 
 $Body {
-    transform: translate(calc(var($BodySize) / -2), calc(var($BodySize) / -2));
+    transform: translate(calc($BodySize / -2), calc($BodySize / -2));
     opacity: 1;
     transition: var(--transition-opacity);
     font-size: 1rem;
@@ -88,28 +90,28 @@ $Body {
 $Travel {
     display: grid;
     place-items: center;
-    width: var($BodySize);
-    height: var($BodySize);
+    width: $BodySize;
+    height: $BodySize;
 }
 
 $Thumb {
-    $MarkerBorder: 255, 255, 255; 
+    ${MarkerBorder.identifier}: 255, 255, 255; 
 
-    width: var($BodySize);
-    height: var($BodySize);
+    width: $BodySize;
+    height: $BodySize;
     max-width: none;
 
-    border-radius: calc(var($BodySize) / 2);
+    border-radius: calc($BodySize / 2);
     overflow: clip;
 
-    border: 2px solid rgba(var($MarkerBorder), 0.6);
+    border: 2px solid rgba($MarkerBorder, 0.6);
 
     transition: var(--transition-opacity), var(--transition-border-radius);
 }
 
 $Icon {
-    width: var($BodySize);
-    height: var($BodySize);
+    width: $BodySize;
+    height: $BodySize;
     
     transition: var(--transition-opacity), var(--transition-border-radius);
 }

@@ -28,6 +28,8 @@ A `when` over a `Modifier` names all four and needs no `else`. The `ModifierSet`
 
 `Attribute` and `Property` are descriptors; `AttributeValue` and `InlineStyle` are a descriptor bound to a value. `Attribute.to(value)` and `Property.of(value)` are the factories. A descriptor marked custom prefixes its own name — `data-` for an attribute, `--` for a property — so call sites read `identifier` and never `name`.
 
+A custom `Property` interpolated into a stylesheet reads as its value, `var(--name)`; a standard one reads as its name. A declaration that sets a custom property in stylesheet text interpolates `identifier`.
+
 Shared descriptors live as vals in the `Attribute` companion and in the `Css` object, so each identifier string is written once.
 
 ## Common Source
@@ -77,7 +79,7 @@ A stylesheet that serves a single component is declared in that component's file
 
 A stylesheet is served only once it is listed in `KtStyles` in `web/src/commonMain/kotlin/streetlight/web/page/siteStyles.kt`.
 
-`KoalaTheme` holds the values interpolated into `ThemeCss`. `Koala` is the default instance. A base color in `ThemeCss`, such as `--green`, is written from an `Rgb` in `KoalaTheme`, never as literal channels, so Kotlin code can read the same color. Its `-fg` and `-bg` variants are mixed from it in CSS.
+`KoalaTheme` holds the theme's values. `Koala` is the default instance. The theme's custom properties are declared in `KoalaVar` and set by `setKoalaVars`; those not yet moved there remain in `ThemeCss`. A base color, such as `--green`, is set from an `Rgb` in `KoalaTheme`, never as literal channels, so Kotlin code can read the same color. Its `-fg` and `-bg` variants are mixed from it.
 
 ## Shine Surface
 

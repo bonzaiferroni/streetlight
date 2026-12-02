@@ -10,34 +10,34 @@ import kotlinx.css.properties.BoxShadow
 import kotlinx.css.properties.TextShadow
 
 context(css: CssBuilder)
-fun ColorVar.set(value: Color) = css.setCustomProperty(name, value)
+fun Property<Color>.set(value: Color) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun ColorVar.set(value: ColorVar) = css.put("--$name", value.expression)
+fun Property<Color>.set(value: Property<Color>) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun RgbVar.set(value: Rgb) = css.put("--$name", value.toString())
+fun Property<Rgb>.set(value: Rgb) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun BorderVar.set(value: Border) = css.setCustomProperty(name, value)
+fun Property<Border>.set(value: Border) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun LengthVar.set(value: LinearDimension) = css.setCustomProperty(name, value)
+fun Property<LinearDimension>.set(value: LinearDimension) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun PaddingVar.set(value: Padding) = with(value) { css.put("--$name", "$top $right $bottom $left") }
+fun Property<Padding>.set(value: Padding) = with(value) { css.put(identifier, "$top $right $bottom $left") }
 
 context(css: CssBuilder)
-fun ImageVar.set(value: Image) = css.setCustomProperty(name, value)
+fun Property<Image>.set(value: Image) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun NumberVar.set(value: Number) = css.put("--$name", value.toString())
+fun Property<Number>.set(value: Number) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun BoxShadowVar.set(vararg values: BoxShadow) = css.put("--$name", values.joinToString())
+fun Property<BoxShadow>.set(vararg values: BoxShadow) = css.put(identifier, values.joinToString())
 
 context(css: CssBuilder)
-fun TextShadowVar.set(vararg values: TextShadow) = css.put("--$name", values.joinToString())
+fun Property<TextShadow>.set(vararg values: TextShadow) = css.put(identifier, values.joinToString())
 
 context(css: CssBuilder)
-fun FilterVar.set(value: Filter) = css.setCustomProperty(name, value)
+fun Property<Filter>.set(value: Filter) = css.put(identifier, value.toString())

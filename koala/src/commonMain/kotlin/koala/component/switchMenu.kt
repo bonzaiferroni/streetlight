@@ -2,6 +2,7 @@ package koala.component
 
 import koala.modifier.*
 import kotlinx.css.LinearDimension
+import kotlinx.css.rem
 
 object SwitchMenuStyle {
     val Class = Class("switch-menu")
@@ -17,7 +18,7 @@ val SwitchMenuCss get() = with(SwitchMenuStyle) { """
 /* options on a row share its width, each at least as wide as the widest option */
 $Class {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var($OptionWidth, 8rem), 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(${OptionWidth.or(8.rem)}, 100%), 1fr));
     /* the lighted option's pill fills its corner */
     border-radius: var(--btn-border-radius);
     background: var(--gray-bg);

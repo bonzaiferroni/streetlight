@@ -19,8 +19,15 @@ data class Property<T: Any>(
         else -> name
     }
 
-    override fun toString() = identifier
+    override fun toString() = when (isCustom) {
+        true -> "var($identifier)"
+        else -> name
+    }
 }
+
+/** This custom property's value, or [fallback] where it is unset. */
+fun <T: Any> Property<T>.or(fallback: T) =
+    "var($identifier, ${valueToString?.invoke(fallback) ?: styleValueOf(fallback)})"
 
 /** The name of a CSS anchor that a positioned element attaches to. */
 data class PositionAnchor(val identifier: String) {

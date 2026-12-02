@@ -13,29 +13,29 @@ import kotlinx.css.properties.TextShadow
 import kotlinx.css.px
 
 /** [rgb] at [alpha] opacity. */
-fun Rgba(rgb: RgbVar, alpha: Number) = Color("rgba($rgb, $alpha)")
+fun Rgba(rgb: Property<Rgb>, alpha: Number) = Color("rgba($rgb, $alpha)")
 
-fun Rgb(rgb: RgbVar) = Color("rgb($rgb)")
+fun Rgb(rgb: Property<Rgb>) = Color("rgb($rgb)")
 
 fun Black(opacity: Number) = Color("rgba(0, 0, 0, $opacity)")
 
 /** [color] at the perceived [lightness] from 0 to 1, keeping its chroma and hue. */
-fun Oklch(color: ColorVar, lightness: Double) = Color("oklch(from rgb($color) $lightness c h)")
+fun Oklch(color: Property<Rgb>, lightness: Double) = Color("oklch(from rgb($color) $lightness c h)")
 
 /** [color] at the perceived lightness held in [lightness], keeping its chroma and hue. */
-fun Oklch(color: ColorVar, lightness: NumberVar) = Color("oklch(from rgb($color) $lightness c h)")
+fun Oklch(color: Property<Rgb>, lightness: Property<Number>) = Color("oklch(from rgb($color) $lightness c h)")
 
 /** The color at the perceived [lightness], [chroma] and [hue] held in the theme or given. */
-fun Oklch(hue: Number, lightness: ColorVar, chroma: ColorVar) = Color("oklch($lightness $chroma $hue)")
+fun Oklch(lightness: Property<Number>, chroma: Property<Number>, hue: Number) = Color("oklch($lightness $chroma $hue)")
 
 fun Oklch(lightness: Number, chroma: Number, hue: Number, opacity: Number) = Color("oklch($lightness $chroma $hue / $opacity)")
 
 /** [color] mixed in sRGB with [other], [color] taking [percent] of the mix. */
 fun ColorMix(color: Color, percent: Int, other: Color) = Color("color-mix(in srgb, $color $percent%, $other)")
 
-fun ColorMix(color: ColorVar, percent: Int, other: ColorVar) = Color("color-mix(in srgb, $color $percent%, $other)")
+fun ColorMix(color: Property<Color>, percent: Int, other: Property<Color>) = Color("color-mix(in srgb, $color $percent%, $other)")
 
-fun Border(width: LinearDimension, color: ColorVar) = Border(width, BorderStyle.solid, color.color)
+fun Border(width: LinearDimension, color: Property<Color>) = Border(width, BorderStyle.solid, color.color)
 
 fun BoxShadow(opacity: Number, radius: LinearDimension) =
     BoxShadow(Black(opacity), 0.px, 0.px, radius, radius)
@@ -55,3 +55,14 @@ fun DropShadow(color: Color, offsetY: LinearDimension, blur: LinearDimension) =
 
 /** A value of the `filter` property. */
 class Filter(value: String) : CssValue(value)
+
+/** The custom property [this] read as a [Color]. */
+val Property<Color>.color get() = Color(toString())
+
+/** The custom property [this] read as a [LinearDimension]. */
+val Property<LinearDimension>.length get() = LinearDimension(toString())
+
+/** The custom property [this] read as a [BoxShadow], to place among other shadows. */
+val Property<BoxShadow>.shadow: BoxShadow get() = object : BoxShadow() {
+    override val value = this@shadow.toString()
+}
