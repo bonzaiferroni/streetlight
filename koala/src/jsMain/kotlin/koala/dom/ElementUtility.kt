@@ -2,7 +2,7 @@ package koala.dom
 
 import js.array.asList
 import kampfire.utils.takeEllipsis
-import koala.modifier.Property
+import koala.modifier.Style
 import koala.page.Queryable
 import web.cssom.CSSStyleDeclaration
 import web.dom.Document
@@ -29,8 +29,8 @@ fun Element.asHtmlElement() = this as HTMLElement
 @Deprecated("query from document or element")
 fun querySelector(queryable: Queryable) = document.body.querySelector(queryable)
 
-/** Removes the inline style of [property]. */
-fun CSSStyleDeclaration.removeStyle(property: Property<*>) = removeProperty(property.name)
+/** Removes the inline style of [style]. */
+fun CSSStyleDeclaration.removeStyle(style: Style<*>) = removeProperty(style.identifier)
 
 /**
  * A readable path from the document root to this element, by id or tag, for error messages. [subject] is

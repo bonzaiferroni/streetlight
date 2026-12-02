@@ -60,7 +60,7 @@ val DefaultThemeOnly = Class("default-theme-only")
 val PageThemeCss get() = """
 /* the body inherits the default theme from the root, over a page theme's inline style */
 :root$DefaultThemeOnly body {
-${KoalaStyle.all.joinToString("\n") { "    $it: inherit !important;" }}
+${KoalaStyle.all.joinToString("\n") { "    ${it.identifier}: inherit !important;" }}
 }
 """
 

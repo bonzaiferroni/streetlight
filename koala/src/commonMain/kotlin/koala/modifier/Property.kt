@@ -4,30 +4,15 @@ import kotlinx.html.CoreAttributeGroupFacade
 import kotlinx.html.style
 import kotlin.random.Random
 
-/** A CSS property, standard or custom. A custom property is written with a `--` prefix. */
+/** A native CSS property. */
 data class Property<T: Any>(
-    val name: String,
-    val isCustom: Boolean = false,
-    val valueToString: ((T) -> String)? = null,
-) {
+    override val name: String,
+    override val valueToString: ((T) -> String)? = null,
+) : Style<T> {
+    override val identifier get() = name
 
-    /** An [InlineStyle] setting this property to [value]. */
-    fun of(value: T) = InlineStyle(this, value)
-
-    val identifier get() = when (isCustom) {
-        true -> "--$name"
-        else -> name
-    }
-
-    override fun toString() = when (isCustom) {
-        true -> "var($identifier)"
-        else -> name
-    }
+    override fun toString() = name
 }
-
-/** This custom property's value, or [fallback] where it is unset. */
-fun <T: Any> Property<T>.or(fallback: T) =
-    "var($identifier, ${valueToString?.invoke(fallback) ?: styleValueOf(fallback)})"
 
 /** The name of a CSS anchor that a positioned element attaches to. */
 data class PositionAnchor(val identifier: String) {
@@ -35,20 +20,20 @@ data class PositionAnchor(val identifier: String) {
 }
 
 /** Inline styles applied together. A `null` member is skipped. */
-typealias StyleSet = List<InlineStyle<*>?>
+typealias StyleSet = List<StyleValue<*>?>
 
 /** [styles] followed by those of [set]. */
-fun styleOf(set: StyleSet?, vararg styles: InlineStyle<*>) = styles.asList().let { styles ->
+fun styleOf(set: StyleSet?, vararg styles: StyleValue<*>) = styles.asList().let { styles ->
     set?.let {
         styles + it
     } ?: styles
 }
 
 /** A [StyleSet] of [styles]. */
-fun styleOf(vararg styles: InlineStyle<*>?) = styles.asList()
+fun styleOf(vararg styles: StyleValue<*>?) = styles.asList()
 
 /** Appends [styles] to the tag's inline style. */
-fun CoreAttributeGroupFacade.setStyle(vararg styles: InlineStyle<*>?) = setStyle(styleOf(*styles))
+fun CoreAttributeGroupFacade.setStyle(vararg styles: StyleValue<*>?) = setStyle(styleOf(*styles))
 
 /** Appends [styles] to the tag's inline style. */
 fun CoreAttributeGroupFacade.setStyle(styles: StyleSet) {
@@ -65,7 +50,7 @@ fun CoreAttributeGroupFacade.setStyle(styles: StyleSet) {
 fun StyleSet.toCssText() = buildString {
     this@toCssText.forEach { style ->
         if (style == null) return@forEach
-        append(style.property.identifier)
+        append(style.style.identifier)
         append(": ")
         append(style.stringValue)
         append("; ")

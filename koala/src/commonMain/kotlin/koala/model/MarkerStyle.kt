@@ -18,10 +18,10 @@ object MarkerStyle {
     val Body = Class("marker-body")
     val Label = Class("marker-label")
 
-    val BodySize = Property<LinearDimension>("body-size", true)
-    val MarkerSvg = Property<Asset>("marker-svg", true)
-    val MarkerBearing = Property<Angle>("marker-bearing", true)
-    val MarkerBorder = Property<Rgb>("marker-border", true)
+    val BodySize = Var<LinearDimension>("body-size")
+    val MarkerSvg = Var<Asset>("marker-svg")
+    val MarkerBearing = Var<Angle>("marker-bearing")
+    val MarkerBorder = Var<Rgb>("marker-border")
 
     val LabelMod = modify(Bold, MaxWidth(28), TextOverflowEllipses, TextShadow)
 }

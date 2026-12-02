@@ -18,7 +18,7 @@ A `Modifier` is one change to an HTML element. `Modifier` is a sealed interface,
 | Type | Holds | Lands as |
 |---|---|---|
 | `Class` | An identifier | A class name |
-| `InlineStyle<T>` | A `Property<T>` and a value | A declaration in the `style` attribute |
+| `StyleValue<T>` | A `Style<T>` and a value | A declaration in the `style` attribute |
 | `AttributeValue<T>` | An `Attribute<T>` and a value | An attribute |
 | `ModifierSet` | Nullable modifiers | Each member, in order |
 
@@ -26,9 +26,9 @@ A `when` over a `Modifier` names all four and needs no `else`. The `ModifierSet`
 
 `Class` carries the identifier alone.
 
-`Attribute` and `Property` are descriptors; `AttributeValue` and `InlineStyle` are a descriptor bound to a value. `Attribute.to(value)` and `Property.of(value)` are the factories. A descriptor marked custom prefixes its own name — `data-` for an attribute, `--` for a property — so call sites read `identifier` and never `name`.
+`Attribute` and `Style` are descriptors; `AttributeValue` and `StyleValue` are a descriptor bound to a value. `Attribute.to(value)` and `Style.of(value)` are the factories. A `Style` is a native `Property` or a custom `Var`. A custom descriptor prefixes its own name — `data-` for an attribute, `--` for a `Var` — so call sites read `identifier` and never `name`.
 
-A custom `Property` interpolated into a stylesheet reads as its value, `var(--name)`; a standard one reads as its name. A declaration that sets a custom property in stylesheet text interpolates `identifier`.
+Only a `Var` can be read, so anything that reads a property's value takes a `Var`. A `Var` interpolated into a stylesheet reads as its value, `var(--name)`, and `or(fallback)` reads it with a fallback. A `Property` interpolates as its name. A declaration that sets a `Var` in stylesheet text interpolates `identifier`.
 
 Shared descriptors live as vals in the `Attribute` companion and in the `Css` object, so each identifier string is written once.
 
@@ -53,7 +53,7 @@ The js source applies modifiers to a live element, on `web.*` receivers. `modify
 
 The second group takes only a class because it schedules the change on a later animation frame, which exists to let a CSS transition observe the class arriving.
 
-`isModified` asks the element; `contains` asks a modifier. Both compare a leaf by identifier and string value rather than by `==`, because a `Property` holds a lambda that defeats data-class equality. `contains` is true when every leaf of the argument is found in the receiver, so a `ModifierSet` argument is satisfied only in full, and a null member is skipped.
+`isModified` asks the element; `contains` asks a modifier. Both compare a leaf by identifier and string value rather than by `==`, because a `Style` holds a lambda that defeats data-class equality. `contains` is true when every leaf of the argument is found in the receiver, so a `ModifierSet` argument is satisfied only in full, and a null member is skipped.
 
 ## Class Utilities
 
@@ -87,21 +87,21 @@ A stylesheet is served only once it is listed in `KtStyles` in `web/src/commonMa
 
 ## Inline Style Utilities
 
-`CssUtility.kt` holds `InlineStyle` vals, each one a `Property` from `Css` bound to a value. Each is named for the property followed by the value, in PascalCase.
+`ModifierUtility.kt` holds `StyleValue` vals, each one a `Style` from `Css` bound to a value. Each is named for the property followed by the value, in PascalCase.
 
 `--unit` is the spacing unit, `KoalaTheme.spacingUnit`: the shortest distance that shows two elements are separate. Spacing is a whole multiple of it, building the hierarchy of grouping: an item's elements are one unit apart and the item has one unit of padding, so two items' content is two units apart. Its value sets the density of the page.
 
-A `Property<LinearDimension>` invoked with an `Int` yields a multiple of `--unit`. Invoked with a `LinearDimension` it yields that dimension unchanged.
+A `Style<LinearDimension>` invoked with an `Int` yields a multiple of `--unit`. Invoked with a `LinearDimension` it yields that dimension unchanged.
 
 `Css` lists the standard descriptors first and the custom ones after.
 
-A style that changes a single property value is an `InlineStyle` rather than a utility class. A utility class remains where the style must not override a class already held by the element.
+A style that changes a single property value is a `StyleValue` rather than a utility class. A utility class remains where the style must not override a class already held by the element.
 
-`Css` defines each property descriptor. `CssUtility.kt` exposes the most frequently used descriptors as package-level `get()` vals, so that `MinHeight(8)` resolves through the `invoke` operators in `InlineStyle.kt`.
+`Css` defines each property descriptor. `ModifierUtility.kt` exposes the most frequently used descriptors as package-level `get()` vals, so that `MinHeight(8)` resolves through the `invoke` operators in `StyleValue.kt`.
 
 An invoker utility is a package-level `get()` val returning a `Css` descriptor, called with the value. A value utility is a `val` bound to a descriptor and a value, such as `AlignItemsCenter`. A value utility keeps its name when it replaces a utility class, so call sites are unchanged. An invoker utility replaces a name such as `MinHeight8` with the call `MinHeight(8)`.
 
-A utility class that becomes an `InlineStyle` has its declaration and rule removed.
+A utility class that becomes a `StyleValue` has its declaration and rule removed.
 
 A descriptor for a value that is a plain number is typed `Number` or `Int`. Otherwise it takes the `kotlinx.css` type for the value. Where `kotlinx.css` has no type for the property, the descriptor takes the enum of a related property whose values are all valid for it, or `String` when none fits.
 
@@ -115,7 +115,7 @@ A value utility whose name equals a `kotlinx.css` type qualifies that type in it
 
 Modifiers are imported with `koala.modifier.*`, not by name.
 
-A property with few variations in use is defined in `CssUtility.kt` as a fixed `InlineStyle`, such as `Flex1` and `BorderRadius1`. A property whose values are kept consistent across the app is also a fixed `InlineStyle`, such as `Gap2Px`.
+A property with few variations in use is defined in `ModifierUtility.kt` as a fixed `StyleValue`, such as `Flex1` and `BorderRadius1`. A property whose values are kept consistent across the app is also a fixed `StyleValue`, such as `Gap2Px`.
 
 ## App Layers
 

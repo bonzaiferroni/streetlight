@@ -22,7 +22,7 @@ object ProgressBarStyle {
     val Container = Class("progress-bar")
     val Indicator = Container.withBemElement("indicator")
 
-    val Progress = Property<Number>("bar-progress", true)
+    val Progress = Var<Number>("bar-progress")
 }
 
 // language="CSS"

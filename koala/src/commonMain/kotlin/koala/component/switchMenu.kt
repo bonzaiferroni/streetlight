@@ -9,7 +9,7 @@ object SwitchMenuStyle {
     val Option = Class("switch-menu__option")
     val Label = Class("switch-menu__label")
     val Light = Class("switch-menu__light")
-    val OptionWidth = Property<LinearDimension>("option-width", true)
+    val OptionWidth = Var<LinearDimension>("option-width")
     const val LabelTransition = "switch-menu-label"
 }
 

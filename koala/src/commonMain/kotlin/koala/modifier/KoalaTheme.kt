@@ -50,7 +50,7 @@ data class KoalaTheme(
  * Assorted colors for any display that wants one, and the defaults of their [KoalaTheme] colors. [fg] colors text with
  * it, and [bg] a card, as a tint over paper. [color] is the theme color itself.
  */
-enum class Palette(val rgb: Rgb, val fg: Class, val bg: Class, val color: Property<Rgb>) {
+enum class Palette(val rgb: Rgb, val fg: Class, val bg: Class, val color: Var<Rgb>) {
     Magenta(Rgb(236, 46, 106), MagentaFg, MagentaCardBg, KoalaVar.Magenta),
     Cyan(Rgb(26, 188, 200), CyanFg, CyanCardBg, KoalaVar.Cyan),
     Gold(Rgb(200, 178, 87), GoldFg, GoldCardBg, KoalaVar.Gold),
@@ -67,31 +67,31 @@ val Koala = KoalaTheme()
 
 /** The custom properties the theme sets, for the accent, primary, and background glow colors. */
 object KoalaStyle {
-    val Accent = Property<Rgb>("accent", true)
-    val Primary = Property<Rgb>("primary", true)
-    val ColorFlux = Property<String>("color-flux", true)
-    val RhoColor = Property<String>("rho-color", true)
-    val BetaColor = Property<String>("beta-color", true)
-    val GammaColor = Property<String>("gamma-color", true)
-    val RhoX = Property<LinearDimension>("rho-x", true)
-    val BetaX = Property<LinearDimension>("beta-x", true)
-    val GammaX = Property<LinearDimension>("gamma-x", true)
-    val RhoY = Property<LinearDimension>("rho-y", true)
-    val BetaY = Property<LinearDimension>("beta-y", true)
-    val GammaY = Property<LinearDimension>("gamma-y", true)
-    val RhoRadius = Property<Int>("rho-radius", true)
-    val BetaRadius = Property<Int>("beta-radius", true)
-    val GammaRadius = Property<Int>("gamma-radius", true)
-    val RhoFocus = Property<LinearDimension>("rho-focus", true)
-    val BetaFocus = Property<LinearDimension>("beta-focus", true)
-    val GammaFocus = Property<LinearDimension>("gamma-focus", true)
-    val RhoShineX = Property<LinearDimension>("rho-shine-x", true)
-    val BetaShineX = Property<LinearDimension>("beta-shine-x", true)
-    val GammaShineX = Property<LinearDimension>("gamma-shine-x", true)
-    val RhoShineY = Property<LinearDimension>("rho-shine-y", true)
-    val BetaShineY = Property<LinearDimension>("beta-shine-y", true)
-    val GammaShineY = Property<LinearDimension>("gamma-shine-y", true)
-    val Curve = Property<kotlin.Float>("curve", true)
+    val Accent = Var<Rgb>("accent")
+    val Primary = Var<Rgb>("primary")
+    val ColorFlux = Var<String>("color-flux")
+    val RhoColor = Var<String>("rho-color")
+    val BetaColor = Var<String>("beta-color")
+    val GammaColor = Var<String>("gamma-color")
+    val RhoX = Var<LinearDimension>("rho-x")
+    val BetaX = Var<LinearDimension>("beta-x")
+    val GammaX = Var<LinearDimension>("gamma-x")
+    val RhoY = Var<LinearDimension>("rho-y")
+    val BetaY = Var<LinearDimension>("beta-y")
+    val GammaY = Var<LinearDimension>("gamma-y")
+    val RhoRadius = Var<Int>("rho-radius")
+    val BetaRadius = Var<Int>("beta-radius")
+    val GammaRadius = Var<Int>("gamma-radius")
+    val RhoFocus = Var<LinearDimension>("rho-focus")
+    val BetaFocus = Var<LinearDimension>("beta-focus")
+    val GammaFocus = Var<LinearDimension>("gamma-focus")
+    val RhoShineX = Var<LinearDimension>("rho-shine-x")
+    val BetaShineX = Var<LinearDimension>("beta-shine-x")
+    val GammaShineX = Var<LinearDimension>("gamma-shine-x")
+    val RhoShineY = Var<LinearDimension>("rho-shine-y")
+    val BetaShineY = Var<LinearDimension>("beta-shine-y")
+    val GammaShineY = Var<LinearDimension>("gamma-shine-y")
+    val Curve = Var<kotlin.Float>("curve")
 
     val all = listOf(
         Accent, Primary, ColorFlux,

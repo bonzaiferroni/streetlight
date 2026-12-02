@@ -6,7 +6,7 @@ import kotlinx.html.FlowContent
 import kotlinx.html.style
 import kotlinx.html.unsafe
 
-/** One change to an element: a [Class], an [InlineStyle], an [AttributeValue], or a [ModifierSet] of them. */
+/** One change to an element: a [Class], an [StyleValue], an [AttributeValue], or a [ModifierSet] of them. */
 sealed interface Modifier
 
 /** Modifiers applied together, in order. A `null` member is skipped, and a set may hold another set. */
@@ -41,9 +41,9 @@ private fun TagConfig.bufferModifiers(
     for (modifier in modifiers) {
         when (modifier) {
             is Class -> classBuffer.appendClass(modifier)
-            is InlineStyle<*> -> {
+            is StyleValue<*> -> {
                 if (styleBuffer.isNotEmpty()) styleBuffer.append(' ')
-                styleBuffer.append(modifier.property.identifier)
+                styleBuffer.append(modifier.style.identifier)
                 styleBuffer.append(": ")
                 styleBuffer.append(modifier.stringValue)
                 styleBuffer.append(";")
@@ -60,70 +60,8 @@ internal fun StringBuilder.appendClass(modifier: Class) {
     append(modifier.identifier)
 }
 
-//fun ModifierSet.append(mod: ModifierSet?) = when (mod) {
-//    null -> this
-//    else -> this + mod
-//}
-//
-//fun ModifierSet.append(vararg modifiers: Modifier?) = this + modify(*modifiers)
-
 /** A [ModifierSet] of [modifiers]. */
 fun modify(vararg modifiers: Modifier?) = ModifierSet(modifiers)
-
-//fun modify(css: Modifier, modifiers: ModifierSet?): ModifierSet {
-//    val set = setOf(css)
-//    return if (modifiers != null) {
-//        set + modifiers
-//    } else {
-//        set
-//    }
-//}
-//fun modify(modifiers: ModifierSet?, vararg additional: Modifier?) = (modifiers ?: emptySet()) + modify(*additional)
-//fun modify(modifiers: ModifierSet, additional: ModifierSet?): ModifierSet {
-//    return when (additional) {
-//        null -> modifiers
-//        else -> modifiers + additional
-//    }
-//}
-
-//fun TagContext.addModifiers(modifiers: ModifierSet?) {
-//    modifiers?.let {
-//        classes += modifiers.map { it.identifier }
-//    }
-//}
-//
-//fun TagContext.addModifiers(vararg modifiers: Modifier?) {
-//    modifiers.let {
-//        classes += modifiers.mapNotNull { it?.identifier }
-//    }
-//}
-
-// fun TagContext.addModifiers()
-
-//fun TagContext.addModifiers(modifier: Modifier) {
-//    classes += modifier.identifier
-//}
-//
-//fun TagContext.addModifiers(css: Modifier, modifiers: ModifierSet?) {
-//    classes += css.identifier
-//    modifiers?.let {
-//        classes += modifiers.map { it.identifier }
-//    }
-//}
-
-//fun TagConfig.addModifiers(modifiers: ModifierSet, additional: ModifierSet?) {
-//    classes += modifiers.map { it.identifier }
-//    additional?.let {
-//        classes += additional.map { it.identifier }
-//    }
-//}
-//
-//fun TagConfig.addModifiers(modifiers: ModifierSet?, vararg modifier: Modifier?) {
-//    modifiers?.let {
-//        classes += modifiers.map { it.identifier }
-//    }
-//    classes += modifier.mapNotNull { it?.identifier }
-//}
 
 /** Prints the CSS that [block] adds to this builder. */
 fun CssBuilder.printCss(block: () -> Unit) {

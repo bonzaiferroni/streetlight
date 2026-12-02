@@ -10,7 +10,7 @@ import web.html.HTMLElement
 fun <T: Element> T.modify(modifier: Modifier): T {
     when (modifier) {
         is Class -> classList.add(modifier.className)
-        is InlineStyle<*> -> style.setProperty(modifier.property.identifier, modifier.stringValue)
+        is StyleValue<*> -> style.setProperty(modifier.style.identifier, modifier.stringValue)
         is AttributeValue<*> -> setAttribute(modifier.attribute.identifier, modifier.toStringValue())
         is ModifierSet -> modifier.modifiers.forEach {
             it?.let { modify(it) }
@@ -23,7 +23,7 @@ fun <T: Element> T.modify(modifier: Modifier): T {
 fun <T: Element> T.unmodify(modifier: Modifier): T {
     when (modifier) {
         is Class -> classList.remove(modifier.className)
-        is InlineStyle<*> -> style.removeProperty(modifier.property.identifier)
+        is StyleValue<*> -> style.removeProperty(modifier.style.identifier)
         is AttributeValue<*> -> removeAttribute(modifier.attribute.identifier)
         is ModifierSet -> modifier.modifiers.forEach {
             it?.let { unmodify(it) }
@@ -63,7 +63,7 @@ fun <T: HTMLElement> T.unmodifyAfterFrame(modifier: Class): T {
 /** True when the element carries [modifier], every member for a set. */
 fun Element.isModified(modifier: Modifier): Boolean = when (modifier) {
     is Class -> classList.contains(modifier.className)
-    is InlineStyle<*> -> style.getPropertyValue(modifier.property.identifier) == modifier.stringValue
+    is StyleValue<*> -> style.getPropertyValue(modifier.style.identifier) == modifier.stringValue
     is AttributeValue<*> -> getAttribute(modifier.attribute.identifier) == modifier.toStringValue()
     is ModifierSet -> modifier.modifiers.all { it == null || isModified(it) }
 }
@@ -84,8 +84,8 @@ fun Modifier.contains(modifier: Modifier): Boolean {
     if (modifier is ModifierSet) return modifier.modifiers.all { it == null || contains(it) }
     return when (this) {
         is Class -> modifier is Class && identifier == modifier.identifier
-        is InlineStyle<*> -> modifier is InlineStyle<*> &&
-                property.identifier == modifier.property.identifier &&
+        is StyleValue<*> -> modifier is StyleValue<*> &&
+                style.identifier == modifier.style.identifier &&
                 stringValue == modifier.stringValue
         is AttributeValue<*> -> modifier is AttributeValue<*> &&
                 attribute.identifier == modifier.attribute.identifier &&
