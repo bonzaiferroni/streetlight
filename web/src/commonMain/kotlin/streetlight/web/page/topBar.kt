@@ -83,4 +83,20 @@ $Container::before {
     box-shadow: ${KoalaVar.InkShadow};
     /* backdrop-filter: ${DisplayStyle.StrongBlur}; test: no blur */
 }
+
+/* the background carried down at each of the viewport's edges by the fillet's radius, each corner arched inward, so
+   the bar's lower edge bends down into them; apart from the background, as a mask there would clip its shadow */
+$Container::after {
+    --fillet: calc(${KoalaVar.Unit} * 2);
+    content: "";
+    position: absolute;
+    top: 100%;
+    inset-inline: calc(50% - 50vw);
+    z-index: -1;
+    height: var(--fillet);
+    background-color: rgba(${KoalaVar.Paper}, .6);
+    mask:
+        radial-gradient(circle at 100% 100%, transparent calc(var(--fillet) - .5px), black var(--fillet)) left / var(--fillet) 100% no-repeat,
+        radial-gradient(circle at 0 100%, transparent calc(var(--fillet) - .5px), black var(--fillet)) right / var(--fillet) 100% no-repeat;
+}
 """ }
