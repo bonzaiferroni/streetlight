@@ -4,7 +4,7 @@ package streetlight.web.page
 
 import koala.modifier.Class
 import koala.modifier.Glow
-import koala.modifier.KoalaStyle
+import koala.modifier.KoalaVar
 import koala.modifier.rgba
 import koala.modifier.setStyle
 import koala.modifier.shineAnchor
@@ -19,31 +19,31 @@ fun BODY.applyTheme(theme: PageTheme) = setStyle(theme.toStyleSet())
 
 /** The custom properties that set the colors and gradients of this theme. */
 fun PageTheme.toStyleSet() = styleOf(
-    KoalaStyle.Accent.of(accent),
-    KoalaStyle.Primary.of(primary),
-    KoalaStyle.RhoColor.of(rho.rgba()),
-    KoalaStyle.BetaColor.of(beta.rgba()),
-    KoalaStyle.GammaColor.of(gamma.rgba()),
-    KoalaStyle.RhoX.of(rho.position.x.pct),
-    KoalaStyle.BetaX.of(beta.position.x.pct),
-    KoalaStyle.GammaX.of(gamma.position.x.pct),
-    KoalaStyle.RhoY.of(rho.position.y.pct),
-    KoalaStyle.BetaY.of(beta.position.y.pct),
-    KoalaStyle.GammaY.of(gamma.position.y.pct),
-    KoalaStyle.RhoRadius.of(lightRadius(rho)),
-    KoalaStyle.BetaRadius.of(lightRadius(beta)),
-    KoalaStyle.GammaRadius.of(lightRadius(gamma)),
-    KoalaStyle.RhoFocus.of(rho.focus.pct),
-    KoalaStyle.BetaFocus.of(beta.focus.pct),
-    KoalaStyle.GammaFocus.of(gamma.focus.pct),
-    KoalaStyle.RhoShineX.of(rho.position.shineAnchor().first.pct),
-    KoalaStyle.BetaShineX.of(beta.position.shineAnchor().first.pct),
-    KoalaStyle.GammaShineX.of(gamma.position.shineAnchor().first.pct),
-    KoalaStyle.RhoShineY.of(rho.position.shineAnchor().second.pct),
-    KoalaStyle.BetaShineY.of(beta.position.shineAnchor().second.pct),
-    KoalaStyle.GammaShineY.of(gamma.position.shineAnchor().second.pct),
-    KoalaStyle.Curve.of(curve),
-    if (backgroundMode != PageBackgroundMode.Flux) KoalaStyle.ColorFlux.of("none") else null
+    KoalaVar.Accent.of(accent),
+    KoalaVar.Primary.of(primary),
+    KoalaVar.RhoColor.of(rho.rgba()),
+    KoalaVar.BetaColor.of(beta.rgba()),
+    KoalaVar.GammaColor.of(gamma.rgba()),
+    KoalaVar.RhoX.of(rho.position.x.pct),
+    KoalaVar.BetaX.of(beta.position.x.pct),
+    KoalaVar.GammaX.of(gamma.position.x.pct),
+    KoalaVar.RhoY.of(rho.position.y.pct),
+    KoalaVar.BetaY.of(beta.position.y.pct),
+    KoalaVar.GammaY.of(gamma.position.y.pct),
+    KoalaVar.RhoRadius.of(lightRadius(rho)),
+    KoalaVar.BetaRadius.of(lightRadius(beta)),
+    KoalaVar.GammaRadius.of(lightRadius(gamma)),
+    KoalaVar.RhoFocus.of(rho.focus.pct),
+    KoalaVar.BetaFocus.of(beta.focus.pct),
+    KoalaVar.GammaFocus.of(gamma.focus.pct),
+    KoalaVar.RhoShineX.of(rho.position.shineAnchor().first.pct),
+    KoalaVar.BetaShineX.of(beta.position.shineAnchor().first.pct),
+    KoalaVar.GammaShineX.of(gamma.position.shineAnchor().first.pct),
+    KoalaVar.RhoShineY.of(rho.position.shineAnchor().second.pct),
+    KoalaVar.BetaShineY.of(beta.position.shineAnchor().second.pct),
+    KoalaVar.GammaShineY.of(gamma.position.shineAnchor().second.pct),
+    KoalaVar.Curve.of(curve),
+    if (backgroundMode != PageBackgroundMode.Flux) KoalaVar.ColorFlux.of("none") else null
 )
 
 /** The radius of [glow], or 0 when the page shows no lights. */
@@ -60,32 +60,32 @@ val DefaultThemeOnly = Class("default-theme-only")
 val PageThemeCss get() = """
 /* the body inherits the default theme from the root, over a page theme's inline style */
 :root$DefaultThemeOnly body {
-${KoalaStyle.all.joinToString("\n") { "    ${it.identifier}: inherit !important;" }}
+${KoalaVar.PageThemeVars.joinToString("\n") { "    ${it.identifier}: inherit !important;" }}
 }
 """
 
 // fun applyTheme(theme: PageTheme?) {
 //    val body = document.body ?: return
-//    body.setStyle(KoalaStyle.Accent, theme?.accent)
-//    body.setStyle(KoalaStyle.Primary, theme?.primary)
-//    body.setStyle(KoalaStyle.RhoColor, theme?.rho?.rgba())
-//    body.setStyle(KoalaStyle.BetaColor, theme?.beta?.rgba())
-//    body.setStyle(KoalaStyle.GammaColor, theme?.gamma?.rgba())
-//    body.setStyle(KoalaStyle.RhoX, theme?.rho?.position?.x?.pct)
-//    body.setStyle(KoalaStyle.BetaX, theme?.beta?.position?.x?.pct)
-//    body.setStyle(KoalaStyle.GammaX, theme?.gamma?.position?.x?.pct)
-//    body.setStyle(KoalaStyle.RhoY, theme?.rho?.position?.y?.pct)
-//    body.setStyle(KoalaStyle.BetaY, theme?.beta?.position?.y?.pct)
-//    body.setStyle(KoalaStyle.GammaY, theme?.gamma?.position?.y?.pct)
-//    body.setStyle(KoalaStyle.RhoRadius, theme?.rho?.position?.radius)
-//    body.setStyle(KoalaStyle.BetaRadius, theme?.beta?.position?.radius)
-//    body.setStyle(KoalaStyle.GammaRadius, theme?.gamma?.position?.radius)
-//    body.setStyle(KoalaStyle.RhoFocus, theme?.rho?.focus?.pct)
-//    body.setStyle(KoalaStyle.BetaFocus, theme?.beta?.focus?.pct)
-//    body.setStyle(KoalaStyle.GammaFocus, theme?.gamma?.focus?.pct)
+//    body.setStyle(KoalaVar.Accent, theme?.accent)
+//    body.setStyle(KoalaVar.Primary, theme?.primary)
+//    body.setStyle(KoalaVar.RhoColor, theme?.rho?.rgba())
+//    body.setStyle(KoalaVar.BetaColor, theme?.beta?.rgba())
+//    body.setStyle(KoalaVar.GammaColor, theme?.gamma?.rgba())
+//    body.setStyle(KoalaVar.RhoX, theme?.rho?.position?.x?.pct)
+//    body.setStyle(KoalaVar.BetaX, theme?.beta?.position?.x?.pct)
+//    body.setStyle(KoalaVar.GammaX, theme?.gamma?.position?.x?.pct)
+//    body.setStyle(KoalaVar.RhoY, theme?.rho?.position?.y?.pct)
+//    body.setStyle(KoalaVar.BetaY, theme?.beta?.position?.y?.pct)
+//    body.setStyle(KoalaVar.GammaY, theme?.gamma?.position?.y?.pct)
+//    body.setStyle(KoalaVar.RhoRadius, theme?.rho?.position?.radius)
+//    body.setStyle(KoalaVar.BetaRadius, theme?.beta?.position?.radius)
+//    body.setStyle(KoalaVar.GammaRadius, theme?.gamma?.position?.radius)
+//    body.setStyle(KoalaVar.RhoFocus, theme?.rho?.focus?.pct)
+//    body.setStyle(KoalaVar.BetaFocus, theme?.beta?.focus?.pct)
+//    body.setStyle(KoalaVar.GammaFocus, theme?.gamma?.focus?.pct)
 //
 //    when (theme?.colorFlux) {
-//        false -> body.setStyle(KoalaStyle.ColorFlux.to("none"))
-//        else -> body.removeStyle(KoalaStyle.ColorFlux)
+//        false -> body.setStyle(KoalaVar.ColorFlux.to("none"))
+//        else -> body.removeStyle(KoalaVar.ColorFlux)
 //    }
 //}

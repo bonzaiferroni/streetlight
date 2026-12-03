@@ -97,4 +97,43 @@ object KoalaVar {
     val ZenButtonDay = Var<Color>("zen-button-day")
     val AccentShadow = Var<BoxShadow>("accent-shadow")
     val PrimaryShadow = Var<BoxShadow>("primary-shadow")
+
+    val Accent = Var<Rgb>("accent")
+    val Primary = Var<Rgb>("primary")
+    val ColorFlux = Var<String>("color-flux")
+    val RhoColor = Var<String>("rho-color")
+    val BetaColor = Var<String>("beta-color")
+    val GammaColor = Var<String>("gamma-color")
+    val RhoX = Var<LinearDimension>("rho-x")
+    val BetaX = Var<LinearDimension>("beta-x")
+    val GammaX = Var<LinearDimension>("gamma-x")
+    val RhoY = Var<LinearDimension>("rho-y")
+    val BetaY = Var<LinearDimension>("beta-y")
+    val GammaY = Var<LinearDimension>("gamma-y")
+    val RhoRadius = Var<Int>("rho-radius")
+    val BetaRadius = Var<Int>("beta-radius")
+    val GammaRadius = Var<Int>("gamma-radius")
+    val RhoFocus = Var<LinearDimension>("rho-focus")
+    val BetaFocus = Var<LinearDimension>("beta-focus")
+    val GammaFocus = Var<LinearDimension>("gamma-focus")
+    val RhoShineX = Var<LinearDimension>("rho-shine-x")
+    val BetaShineX = Var<LinearDimension>("beta-shine-x")
+    val GammaShineX = Var<LinearDimension>("gamma-shine-x")
+    val RhoShineY = Var<LinearDimension>("rho-shine-y")
+    val BetaShineY = Var<LinearDimension>("beta-shine-y")
+    val GammaShineY = Var<LinearDimension>("gamma-shine-y")
+    val Curve = Var<kotlin.Float>("curve")
+
+    /** The vars a page's [KoalaTheme] sets inline on `body`. */
+    val PageThemeVars = listOf(
+        Accent, Primary, ColorFlux,
+        RhoColor, BetaColor, GammaColor,
+        RhoX, BetaX, GammaX,
+        RhoY, BetaY, GammaY,
+        RhoRadius, BetaRadius, GammaRadius,
+        RhoFocus, BetaFocus, GammaFocus,
+        RhoShineX, BetaShineX, GammaShineX,
+        RhoShineY, BetaShineY, GammaShineY,
+        Curve,
+    )
 }

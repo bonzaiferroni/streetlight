@@ -37,7 +37,7 @@ The site's root settings are declared in the `HeadScriptConfig` in `ServerResour
 
 A theme is a set of custom properties from `PageTheme.toStyleSet()`. The viewer's default theme is the root's inline style, stored under `DEFAULT_THEME_KEY` and restored by the head script. A page's own theme is the body's inline style and overrides the default; clearing the body returns the page to the default.
 
-`DefaultThemeOnly` is a root modifier. While it is on, `PageThemeCss` makes the body inherit every `KoalaStyle` property from the root, over any page theme.
+`DefaultThemeOnly` is a root modifier. While it is on, `PageThemeCss` makes the body inherit each of `KoalaVar.PageThemeVars` from the root, over any page theme.
 
 ## App Overlay
 
