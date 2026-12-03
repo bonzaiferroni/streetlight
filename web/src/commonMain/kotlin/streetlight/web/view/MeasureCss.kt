@@ -52,7 +52,7 @@ $VocalStrip {
 $Staff {
     position: absolute;
     height: calc(var(--unit) * ${STAFF_STEP_UNITS * 8} + 2px);
-    opacity: var(--opacity-low);
+    opacity: ${DisplayStyle.LowOpacity};
     overflow: clip;
     background: repeating-linear-gradient(to top, rgb(var(--ink)) 0 2px, transparent 2px calc(var(--unit) * ${STAFF_STEP_UNITS * 2}));
 }
@@ -156,7 +156,7 @@ $Ledger {
     inset-inline: -4px;
     height: 2px;
     background: rgb(var(--ink));
-    opacity: var(--opacity-low);
+    opacity: ${DisplayStyle.LowOpacity};
 }
 
 /* a note standing alone in a control, off the staff */

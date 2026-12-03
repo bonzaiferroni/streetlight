@@ -4,15 +4,6 @@ package koala.modifier
 
 // language="CSS"
 val ThemeCss get() = with(Koala) { """
-:root {
-    --color-flux: hueSpin 30s linear infinite;
-    
-    --opacity-ghost: 0.125;
-    --opacity-low: 0.25;
-    --opacity-half: 0.5;
-    --opacity-high: 0.85;
-}
-
 @property --rho-color { syntax: '<color>'; inherits: true; initial-value: ${rho.rgba()}; }
 @property --beta-color { syntax: '<color>'; inherits: true; initial-value: ${beta.rgba()}; }
 @property --gamma-color { syntax: '<color>'; inherits: true; initial-value: ${gamma.rgba()}; }
@@ -90,7 +81,7 @@ body::before {
         color-mix(in oklab, var(--gamma-color), transparent 88%) calc(var(--gamma-focus) + (100% - var(--gamma-focus)) * 0.75),
         color-mix(in oklab, var(--gamma-color), transparent 96%) calc(var(--gamma-focus) + (100% - var(--gamma-focus)) * 0.90),
         transparent 100%);
-    animation: var(--color-flux);
+    animation: ${KoalaVar.ColorFlux};
     will-change: filter;
     filter: hue-rotate(0deg);
 

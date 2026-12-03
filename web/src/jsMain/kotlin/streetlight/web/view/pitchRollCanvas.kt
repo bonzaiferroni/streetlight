@@ -22,6 +22,7 @@ import web.device.devicePixelRatio
 import web.html.HTMLCanvasElement
 import kotlin.math.PI
 import kotlin.math.max
+import koala.modifier.DisplayStyle
 
 /**
  * Draws [feedback] on [track] of [source], parallel to its events, and the [trace] it was scored from, across this
@@ -47,7 +48,7 @@ fun HTMLCanvasElement.drawPitchRoll(
     val color = readColor()
     // the notes expected in the ink, dimmer than a faint thing, as the ink is brighter than the color
     val ink = readInk()
-    val expectedAlpha = readFaintAlpha() * EXPECTED_DIMMING
+    val expectedAlpha = DisplayStyle.LowOpacity * EXPECTED_DIMMING
     context.fillStyle = ink
     context.globalAlpha = expectedAlpha
     context.drawGrid(source, scale, height.toDouble())
@@ -150,7 +151,7 @@ fun HTMLCanvasElement.drawPitchTrace(
     if (scale.isEmpty) return
     context.fillStyle = readColor()
     // faint under scored notes, which say what it amounted to
-    context.globalAlpha = if (feedback == null) 1.0 else readFaintAlpha()
+    context.globalAlpha = if (feedback == null) 1.0 else DisplayStyle.LowOpacity
     for (index in fromIndex until trace.size) {
         val point = trace[index]
         // growing with loudness, from the faintest the trace keeps to a full voice
@@ -216,7 +217,7 @@ fun HTMLCanvasElement.drawNow(
         // a flash on each pulse that fades toward faint before the next
         val pulseTicks = source.time.pulse.ticks.toDouble()
         val flash = playhead?.let { 1 - it.mod(pulseTicks) / pulseTicks } ?: 0.0
-        val faint = readFaintAlpha()
+        val faint = DisplayStyle.LowOpacity
         val lineWidth = NOW_LINE_PIXELS * devicePixelRatio
         context.globalAlpha = faint + (1 - faint) * flash * flash
         context.fillRect(x - lineWidth / 2, 0.0, lineWidth, height.toDouble())
@@ -349,10 +350,6 @@ private fun CanvasRenderingContext2D.drawSyllable(text: String, left: Double, to
     fillText(text, left + SYLLABLE_GAP_PIXELS * devicePixelRatio, top + height / 2)
     restore()
 }
-
-/** The opacity the theme gives faint things. */
-private fun HTMLCanvasElement.readFaintAlpha() =
-    getComputedStyle(this).getPropertyValue("--opacity-low").toDoubleOrNull() ?: 0.5
 
 /** Starts a path of a note's pill at [left] and [top], [width] by [height], to fill or stroke. */
 private fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width: Double, height: Double) {

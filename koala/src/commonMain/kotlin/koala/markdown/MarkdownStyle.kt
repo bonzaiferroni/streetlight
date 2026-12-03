@@ -2,6 +2,7 @@ package koala.markdown
 
 import koala.modifier.Class
 import koala.component.LottieClass
+import koala.modifier.DisplayStyle
 
 /** The classes of rendered markdown. */
 object MarkdownStyle {
@@ -52,7 +53,7 @@ $Block > * + * {
 $Heading {
     margin-top: var(--unit-3);
     text-align: center;
-    opacity: var(--opacity-high);
+    opacity: ${DisplayStyle.HighOpacity};
 }
 
 $OrderedList {
@@ -103,7 +104,7 @@ blockquote {
 $Blockquote {
     figcaption {
         text-align: right;
-        opacity: var(--opacity-high);
+        opacity: ${DisplayStyle.HighOpacity};
     }
 }
 

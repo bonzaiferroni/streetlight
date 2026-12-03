@@ -132,14 +132,19 @@ val Clickable = Class("clickable")
 object DisplayStyle {
     val StrongBlur = Blur(10.px)
     val StrongerBlur = Blur(18.px)
+
+    val GhostOpacity = .125
+    val LowOpacity = .25
+    val HalfOpacity = .5
+    val HighOpacity = .85
 }
 
 // language="CSS"
 val DisplayCss get() = with(DisplayStyle) {"""
 /* Opacity */
-$OpacityHigh { opacity: var(--opacity-high); }
-$OpacityHalf { opacity: var(--opacity-half); }
-$OpacityLow  { opacity: var(--opacity-low); }
+$OpacityHigh { opacity: ${HighOpacity}; }
+$OpacityHalf { opacity: ${HalfOpacity}; }
+$OpacityLow  { opacity: ${LowOpacity}; }
 
 /* Shape */
 $CircleShape {
@@ -260,7 +265,7 @@ $ShineBg::before {
     z-index: -1;
     border-radius: inherit;
     background: ${shineGradient("rho")}, ${shineGradient("beta")}, ${shineGradient("gamma")};
-    animation: var(--color-flux);
+    animation: ${KoalaVar.ColorFlux};
     transition-property:
         --rho-color, --rho-shine-x, --rho-shine-y, --rho-radius,
         --beta-color, --beta-shine-x, --beta-shine-y, --beta-radius,

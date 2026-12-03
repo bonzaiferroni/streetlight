@@ -14,7 +14,7 @@ val OrderColumnCss get() = with(OrderColumnStyle) { """
 /* the frame the items measure their places from */
 $Column { position: relative; }
 
-$Moving { opacity: var(--opacity-low); }
+$Moving { opacity: ${DisplayStyle.LowOpacity}; }
 
 /* a press on the grip moves its item rather than scrolling the page */
 $Grip {

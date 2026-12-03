@@ -43,7 +43,7 @@ $Content {
 /* the outline is painted with the background, so the staff draws over it and it takes no room from the timeline's scale */
 $Lane {
     border-radius: var(--unit-2);
-    box-shadow: inset 0 0 0 1px rgba(var(--ink), var(--opacity-ghost));
+    box-shadow: inset 0 0 0 1px rgba(var(--ink), ${DisplayStyle.GhostOpacity});
 }
 
 $Selected $Lane { background: var(--primary-card-bg); }

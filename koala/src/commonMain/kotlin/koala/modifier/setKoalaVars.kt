@@ -17,6 +17,7 @@ fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
         setRootOutlines()
         setRootSky()
         setRootGlows(theme)
+        setRootAnimations()
         setRootShadows()
     }
     rule("body") {
@@ -144,6 +145,11 @@ private fun KoalaVar.setRootGlows(theme: KoalaTheme) = with(theme) {
     RhoShineY.set(rho.position.shineAnchor().second.pct)
     BetaShineY.set(beta.position.shineAnchor().second.pct)
     GammaShineY.set(gamma.position.shineAnchor().second.pct)
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootAnimations() {
+    ColorFlux.set("hueSpin 30s linear infinite")
 }
 
 context(css: CssBuilder)

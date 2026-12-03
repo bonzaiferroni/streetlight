@@ -40,7 +40,7 @@ val TagFilterMenuCss get() = with(TagFilterMenu) { """
 $Button::after {
     content: "filter by type";
     font-style: italic;
-    opacity: var(--opacity-high);
+    opacity: ${DisplayStyle.HighOpacity};
 }
 
 $Button${Tag.selector}::after { content: attr(${Tag.identifier}); font-style: normal; opacity: 1; }

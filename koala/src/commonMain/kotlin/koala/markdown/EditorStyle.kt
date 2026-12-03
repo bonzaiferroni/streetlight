@@ -4,6 +4,7 @@ import koala.modifier.Class
 import koala.modifier.enumAttributeOf
 import koala.modifier.intAttributeOf
 import koala.markdown.ContentBlock
+import koala.modifier.DisplayStyle
 
 /** The classes and attributes of the markdown editor. */
 object EditorStyle {
@@ -100,7 +101,7 @@ $Container {
                 height: 2px;
                 vertical-align: middle;
                 background-color: currentColor;
-                opacity: var(--opacity-low);
+                opacity: ${DisplayStyle.LowOpacity};
             }
             
             &::before { margin-inline: -50% 1rem; }
