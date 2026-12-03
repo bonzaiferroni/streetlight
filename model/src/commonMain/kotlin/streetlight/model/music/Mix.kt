@@ -6,7 +6,8 @@ import kotlin.uuid.Uuid
 
 /**
  * A mix of the music [musicId] under [name], capturing each of its [items] in turn before the whole music is performed
- * over what they captured. Its clip holds the capture stage as well while [isCaptured].
+ * over what they captured. Its latest take is kept as the clip [clipId], overwritten by each new take, and holds the
+ * capture stage as well while [isCaptured].
  */
 @Serializable
 data class Mix(
@@ -15,6 +16,7 @@ data class Mix(
     val name: String,
     val items: List<MixNotation> = emptyList(),
     val isCaptured: Boolean = false,
+    val clipId: ClipId? = null,
 )
 
 /**

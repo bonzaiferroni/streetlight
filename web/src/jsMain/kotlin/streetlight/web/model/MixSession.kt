@@ -7,8 +7,13 @@ import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import streetlight.model.music.Clip
+import streetlight.model.music.ClipId
 import streetlight.model.music.Mix
 import streetlight.model.music.MusicSheet
+import streetlight.model.music.soundingKey
+import streetlight.model.studio.MixDao
 import streetlight.model.music.ui.MixTimeline
 import streetlight.model.music.ui.mixTimelineOf
 import streetlight.model.music.ui.musicSourceOf
@@ -25,11 +30,15 @@ class MixSession(
     private val player: MusicPlayer,
     private val config: MusicConfig,
     private val audio: StudioAudio,
+    private val clipLibrary: ClipLibrary,
+    private val mixDao: MixDao,
     private val messenger: Messenger,
 ) {
     private val scope = ModelScope(scope, this::class)
     private val playheadStore = storeOf<Double?>(null)
-    private val takeStore = storeOf<MusicWave?>(null)
+    private val clipIdStore = storeOf(mix.clipId)
+    /** The audio of the latest take, read from the clip library the first time it is played when it predates the session. */
+    private var clipWave: MusicWave? = null
     /** The whole music the mix performs. */
     val source = sheet.musicSourceOf(null, null)
     val timeline: MixTimeline = source.mixTimelineOf(mix, LEAD_MEASURES)
@@ -41,13 +50,13 @@ class MixSession(
     val playheadState: Tap<Double?> = playheadStore
     /** The stage the recording is in, `null` while it is still. */
     val stageState = playheadStore.tapOf { playhead -> playhead?.let { stageOf(it) } }
-    /**
-     * The latest session's whole recording, its session tick 0 falling its lead into it, `null` before the first or
-     * once one is stopped early.
-     */
-    val takeState: Tap<MusicWave?> = takeStore
+    /** The clip the mix's latest take is kept as, `null` before the first. */
+    val clipIdState: Tap<ClipId?> = clipIdStore
 
-    /** Records a session from its lead-in to the end of its performance, kept in [takeState] once it reaches the end. */
+    /**
+     * Records a session from its lead-in to the end of its performance, rendered and kept as the mix's latest take once
+     * it reaches the end, overwriting the last. One stopped early is discarded.
+     */
     fun record() {
         if (timeline.captures.isEmpty()) return
         scope.cancelAndLaunch("session", messenger) {
@@ -91,7 +100,76 @@ class MixSession(
             awaitAnimationFrame()
         }
         val captured = audio.recorder.stop() ?: return
-        takeStore.set(MusicWave(captured.pcm, startClock - captured.startClock + latency))
+        val wave = renderWave(MusicWave(captured.pcm, startClock - captured.startClock + latency))
+        val clip = Clip(
+            clipId = clipIdStore.now ?: ClipId.random(),
+            name = "${mix.name} Take",
+            bpm = sheet.music.bpm,
+            time = sheet.music.time,
+            soundingKey = sheet.music.soundingKey,
+            bars = source.measureCount,
+            leadSeconds = wave.leadSeconds,
+        )
+        clipWave = wave
+        // apart from the session, so recording again straight after cannot cut the save short
+        scope.launch(messenger = messenger) { saveMixClip(clip, wave.wave) }
+    }
+
+    /**
+     * The mix of [wave], a session's whole recording with its session tick 0 its lead into it: the recording, with each
+     * capture added wherever it plays again, from the first capture when the mix keeps its capture stage, else from the
+     * performance's pickup, its lead the seconds to the performance's first downbeat.
+     */
+    suspend fun renderWave(wave: MusicWave): MusicWave {
+        val captureStarts = timeline.captures.flatMap { capture ->
+            val from = wave.leadSeconds + capture.windowTick * secondsPerTick
+            val to = wave.leadSeconds + (capture.startTick + capture.ticks) * secondsPerTick
+            val slice = MusicWave(wave.wave.slicedOf(from, to), capture.pickupTicks * secondsPerTick)
+            capture.playTicks.map { it to slice }
+        }
+        val plan = MusicPlan(emptyList(), listOf(0 to wave) + captureStarts, secondsPerTick)
+        val rendered = player.render(plan)
+        val cropTick = if (mix.isCaptured) timeline.captures.first().windowTick else timeline.performanceTick - source.pickup.ticks
+        // the render starts at the plan's first tick, the start of the recording
+        val cropSeconds = (cropTick - plan.firstTick) * secondsPerTick
+        return MusicWave(rendered.trimmedFrom((cropSeconds * rendered.sampleRate).toInt()), (timeline.performanceTick - cropTick) * secondsPerTick)
+    }
+
+    /** Plays the mix's latest take. */
+    fun playWave() {
+        scope.cancelAndLaunch("session") {
+            val wave = readClipWave() ?: return@cancelAndLaunch
+            player.play(MusicPlan(emptyList(), listOf(0 to wave), secondsPerTick))
+        }
+    }
+
+    /** Saves a copy of the mix's latest take to the clip library. */
+    fun saveWave() {
+        val clipId = clipIdStore.now ?: return
+        scope.launch(messenger = messenger) {
+            val clip = clipLibrary.readClip(clipId)?.copy(clipId = ClipId.random()) ?: return@launch
+            val wave = readClipWave() ?: return@launch
+            clipLibrary.saveClip(clip, wave.wave).toDataOr(messenger) { return@launch }
+            messenger.deliverSuccess("Saved")
+        }
+    }
+
+    /** The audio of the latest take, or `null` before the first. */
+    private suspend fun readClipWave(): MusicWave? {
+        clipWave?.let { return it }
+        val clipId = clipIdStore.now ?: return null
+        val clip = clipLibrary.readClip(clipId) ?: return null
+        val wave = clipLibrary.readWave(clipId) ?: return null
+        return MusicWave(wave, clip.leadSeconds).also { clipWave = it }
+    }
+
+    /** Stores [clip] as the mix's latest take, in place of the last, and binds the mix to it after the first. */
+    private suspend fun saveMixClip(clip: Clip, wave: Wave) {
+        clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return }
+        if (clipIdStore.now == clip.clipId) return
+        clipIdStore.set(clip.clipId)
+        val current = mixDao.flowMix(mix.mixId).first() ?: mix
+        mixDao.saveMix(current.copy(clipId = clip.clipId))
     }
 
     /** The stage of the session at [tick]. */

@@ -253,6 +253,8 @@ Example:
 
 The navigator targets a body of work that deserves to be broken up into parts. The agent draws an initial map with distinct items and gives a summary. Then we step through the items one by one. The agent gives a summary of the item and the navigator gives a greenlight or discussion. On a greenlight, the agent makes the edit, and in the next reply presents a summary for the next item. When the path is clear, we make an edit for each prompt.
 
+If the provided answers to any questions changes your formulation considerably and you have followup questions, that's an option.
+
 ### Cargo List
 
 Before a planned edit, the agent presents a list of new types or functions that will be a part of the edit. The rationale is given above or understood in the prompt, only the names are needed. They are presented with lowercase letters, and the navigator may indicate different names.

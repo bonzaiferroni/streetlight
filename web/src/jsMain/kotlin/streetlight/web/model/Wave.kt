@@ -48,4 +48,11 @@ class Wave(
         val start = startFrame.coerceIn(0, frameCount)
         return Wave(sampleRate, channels.map { it.copyOfRange(start, it.size) })
     }
+
+    /** The part of this wave from [fromSeconds] until [toSeconds], held within it. */
+    fun slicedOf(fromSeconds: Double, toSeconds: Double): Wave {
+        val start = (fromSeconds * sampleRate).toInt().coerceIn(0, frameCount)
+        val end = (toSeconds * sampleRate).toInt().coerceIn(start, frameCount)
+        return Wave(sampleRate, channels.map { it.copyOfRange(start, end) })
+    }
 }

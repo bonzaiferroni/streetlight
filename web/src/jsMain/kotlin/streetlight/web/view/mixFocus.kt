@@ -139,6 +139,12 @@ fun ViewScope.mixPlayer() {
                 }
             }
         }
+        flowBlock(session.clipIdState) { clipId ->
+            if (clipId != null) row(modify(AlignSelfCenter, AlignItemsCenter)) {
+                button("Play take", { session.playWave() })
+                button("Save", { session.saveWave() })
+            }
+        }
         flowBlock(session.stageState) { stage ->
             textBlock(stageLabelOf(session, stage), modify(TextAlignCenter, TextSmall))
         }

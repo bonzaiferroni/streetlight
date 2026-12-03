@@ -33,6 +33,16 @@ class MixEditor(
     /** The overview of the mix's session, its captures then its performance. */
     val tableState = mixStore.tapOf { sheet.mixTableOf(source.mixTimelineOf(it, 0)) }
 
+    init {
+        // a session binds the mix to its latest take, so the next edit keeps the binding
+        this.scope.launch {
+            mixDao.flowMix(initialMix.mixId).collect { stored ->
+                val clipId = stored?.clipId ?: return@collect
+                if (clipId != mixStore.now.clipId) mixStore.set(mixStore.now.copy(clipId = clipId))
+            }
+        }
+    }
+
     /** Adds the notation [notationId] to the end of the mix, or each notation an arrangement plays, in order. */
     fun addNotation(notationId: NotationId) {
         val notations = sheet.trackOrNullOf(notationId)?.notationsOf(notationId) ?: return
