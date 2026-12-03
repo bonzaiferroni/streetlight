@@ -153,10 +153,7 @@ private fun ViewScope.musicList() {
     newSongPopover(newId)
     actionSection(
         label = "Songs",
-        actions = listOf(
-            MenuAction("Import") { importSong() },
-            MenuAction("New", config = { setPopoverTarget(newId, true) }) { },
-        ),
+        icons = listOf(IconAction(SvgFile.Plus.small, "New", config = { setPopoverTarget(newId, true) }) { }),
     ) {
         itemsBlock(model.songsState, Transitioner, gapRems = null) { songMusic ->
             val musicId = songMusic.music.musicId
@@ -195,7 +192,7 @@ private fun ViewScope.mixList() {
     newMixPopover(newId)
     actionSection(
         label = "Mixes",
-        actions = listOf(MenuAction("New", config = { setPopoverTarget(newId, true) }) { }),
+        icons = listOf(IconAction(SvgFile.Plus.small, "New", config = { setPopoverTarget(newId, true) }) { }),
     ) {
         itemsBlock(model.mixesState, Transitioner, gapRems = null) { mix ->
             val removeId = Id(Uuid.random().toString())
@@ -233,7 +230,7 @@ private fun ViewScope.importSong() = pickFile(MARKDOWN_ACCEPT) { file ->
     }
 }
 
-/** A popover with [id] holding a field for a new song's title. */
+/** A popover with [id] holding a field for a new song's title, a button that creates it, and one that imports a song instead. */
 context(model: MusicStudio)
 private fun ViewScope.newSongPopover(id: Id) {
     popover(id) { popover ->
@@ -246,7 +243,11 @@ private fun ViewScope.newSongPopover(id: Id) {
         }
         row(modify(AlignItemsCenter, Padding(2))) {
             textField(titleState, "title", Flex1, onEnterSubmit = save)
-            button(SvgFile.Check.small, save, Height(5))
+            button("New", save)
+            button("Import", {
+                popover.close()
+                importSong()
+            })
         }
     }
 }
