@@ -55,13 +55,36 @@ $Bleed::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: ${KoalaVar.SkyFg};
+    /* broad, brighter rings at --shimmer-a and a fainter, narrower one at --shimmer-b, over the sky's color */
+    background:
+        radial-gradient(closest-side, transparent calc(var(--shimmer-a) - 50%), rgba(${KoalaVar.Ink}, .12) var(--shimmer-a), transparent calc(var(--shimmer-a) + 50%)),
+        radial-gradient(closest-side, transparent calc(var(--shimmer-b) - 35%), rgba(${KoalaVar.Ink}, .09) var(--shimmer-b), transparent calc(var(--shimmer-b) + 35%)),
+        ${KoalaVar.SkyFg};
     --cut-gap: 2px;
     mask-image: url(${svgOf("guilloche-weave")}), radial-gradient(closest-side, transparent 10%, black 35%), var(--cut-images);
     mask-size: cover, 100% 100%, var(--cut-sizes);
     mask-position: center, center, var(--cut-positions);
     mask-repeat: no-repeat;
     mask-composite: intersect, subtract, add, add, add, add;
+}
+
+/* the shimmer's rings rest out of sight, and run out from the center without rest unless the viewer prefers reduced
+   motion, each from just inside the center to just past the edge, at rates that meet again only every 51s */
+@property --shimmer-a { syntax: '<percentage>'; inherits: false; initial-value: -50%; }
+@property --shimmer-b { syntax: '<percentage>'; inherits: false; initial-value: -35%; }
+
+@media (prefers-reduced-motion: no-preference) {
+    $Bleed::before { animation: bleed-shimmer-a 6s linear infinite, bleed-shimmer-b 8.5s linear infinite; }
+}
+
+@keyframes bleed-shimmer-a {
+    from { --shimmer-a: -50%; }
+    to   { --shimmer-a: 150%; }
+}
+
+@keyframes bleed-shimmer-b {
+    from { --shimmer-b: -35%; }
+    to   { --shimmer-b: 135%; }
 }
 
 /* the cutout's edge, its top and sides, just outside it and faded by the glow's mask */
