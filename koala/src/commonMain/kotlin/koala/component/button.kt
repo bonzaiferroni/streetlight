@@ -26,7 +26,7 @@ fun BUTTON.configureButton(
     flair: SvgPack? = null,
     block: BUTTON.() -> Unit = {}
 ) {
-    addModifiers(ButtonStyle.Class, mod)
+    addModifiers(BtnStyle.Class, mod)
     block()
     flair?.let { flairIcon(it) }
     span {
@@ -51,7 +51,7 @@ fun BUTTON.configureSvgButton(
     mod: Modifier? = null,
     block: BUTTON.() -> Unit = {}
 ) {
-    addModifiers(ButtonStyle.IconClass, modify(IconStyle.Icon, mod))
+    addModifiers(BtnStyle.IconClass, modify(IconStyle.Icon, mod))
     setStyle(Css.MaskUrl.of(svg))
     block()
 }
@@ -71,18 +71,18 @@ fun BUTTON.configureElementButton(
     mod: Modifier? = null,
     block: BUTTON.() -> Unit = {}
 ) {
-    addModifiers(ButtonStyle.ElementClass, mod)
+    addModifiers(BtnStyle.ElementClass, mod)
     block()
 }
 
 /** The [flair] of a [btn], as an icon in a span. */
 internal fun FlowContent.flairIcon(flair: SvgPack) {
-    span(modify(IconStyle.Icon, ButtonStyle.Flair, SmallIconHeight)) {
+    span(modify(IconStyle.Icon, BtnStyle.Flair, SmallIconHeight)) {
         setStyle(Css.MaskUrl.of(flair.small))
     }
 }
 
-object ButtonStyle {
+object BtnStyle {
     val Class = Class("btn")
     val Flair = Class("btn-flair")
     val IconClass = Class("icon-button")
@@ -91,17 +91,17 @@ object ButtonStyle {
 
 // language="CSS"
 val IconButtonCss get() = """
-${ButtonStyle.IconClass} {
+${BtnStyle.IconClass} {
     color: inherit;
     transition: var(--transition-background-color);
 }
 
-${ButtonStyle.IconClass}:hover {
+${BtnStyle.IconClass}:hover {
     background-color: rgb(var(--accent));
     cursor: pointer;
 }
 
-${ButtonStyle.ElementClass} {
+${BtnStyle.ElementClass} {
     display: inline-flex;
     appearance: none;
     -webkit-appearance: none;
@@ -120,7 +120,7 @@ ${ButtonStyle.ElementClass} {
     cursor: pointer;
 }
 
-${ButtonStyle.ElementClass}:focus-visible {
+${BtnStyle.ElementClass}:focus-visible {
     outline: 2px solid currentColor;
 }
 """

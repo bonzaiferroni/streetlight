@@ -7,6 +7,7 @@ import kotlinx.css.BorderStyle
 import kotlinx.css.Color
 import kotlinx.css.CssValue
 import kotlinx.css.LinearDimension
+import kotlinx.css.Padding
 import kotlinx.css.properties.BoxShadow
 import kotlinx.css.properties.BoxShadowInset
 import kotlinx.css.properties.TextShadow
@@ -69,3 +70,6 @@ val Var<LinearDimension>.length get() = LinearDimension(toString())
 val Var<BoxShadow>.shadow: BoxShadow get() = object : BoxShadow() {
     override val value = this@shadow.toString()
 }
+
+/** The padding as its shorthand value, top, right, bottom and left. */
+val Padding.value get() = "$top $right $bottom $left"

@@ -108,7 +108,7 @@ select {
 
     outline: 1px solid var(--void-border-color);
     border-radius: var(--curve-unit);
-    box-shadow: var(--btn-text-shadow);
+    box-shadow: ${ButtonStyle.BtnTextShadow};
 }
 
 a {

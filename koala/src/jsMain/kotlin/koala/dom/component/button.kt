@@ -21,7 +21,7 @@ import koala.dom.ViewScope
 import koala.dom.asWeb
 import koala.dom.onClick
 import koala.dom.onClickEvent
-import koala.component.ButtonStyle
+import koala.component.BtnStyle
 import koala.component.IconStyle
 import koala.component.btn
 import koala.component.configureButton
@@ -97,7 +97,7 @@ fun AppendScope.button(
     url: Url,
     mod: Modifier? = null,
     config: A.() -> Unit = { }
-) = navigation(url.value, modify(mod, ButtonStyle.Class)) {
+) = navigation(url.value, modify(mod, BtnStyle.Class)) {
     config()
     span {
         +label

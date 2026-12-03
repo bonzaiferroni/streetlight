@@ -25,7 +25,7 @@ context(css: CssBuilder)
 fun Var<LinearDimension>.set(value: LinearDimension) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun Var<Padding>.set(value: Padding) = with(value) { css.put(identifier, "$top $right $bottom $left") }
+fun Var<Padding>.set(value: Padding) = css.put(identifier, value.value)
 
 context(css: CssBuilder)
 fun Var<Image>.set(value: Image) = css.put(identifier, value.toString())

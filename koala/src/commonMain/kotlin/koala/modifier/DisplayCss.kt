@@ -1,5 +1,7 @@
 package koala.modifier
 
+import kotlinx.css.px
+
 // Opacity
 val OpacityHigh = Class("opacity-high")
 val OpacityHalf = Class("opacity-half")
@@ -127,8 +129,13 @@ val DayTheme = Class("day-theme")
 val Focus = Class("focus")
 val Clickable = Class("clickable")
 
+object DisplayStyle {
+    val StrongBlur = Blur(10.px)
+    val StrongerBlur = Blur(18.px)
+}
+
 // language="CSS"
-val DisplayCss get() = """
+val DisplayCss get() = with(DisplayStyle) {"""
 /* Opacity */
 $OpacityHigh { opacity: var(--opacity-high); }
 $OpacityHalf { opacity: var(--opacity-half); }
@@ -232,13 +239,13 @@ $ZenGrid       { gap: 2px; }
 $ZenGrid > *   { background: var(--zen-bg); }
 
 $BlurBackdrop {
-    backdrop-filter: ${KoalaValue.StrongBlur};
-    -webkit-backdrop-filter: ${KoalaValue.StrongBlur};
+    backdrop-filter: ${StrongBlur};
+    -webkit-backdrop-filter: ${StrongBlur};
 }
 
 $BlurBackdropBig {
-    backdrop-filter: ${KoalaValue.StrongerBlur};
-    -webkit-backdrop-filter: ${KoalaValue.StrongerBlur};
+    backdrop-filter: ${StrongerBlur};
+    -webkit-backdrop-filter: ${StrongerBlur};
 }
 
 /* the lights paint a layer behind the content, so the flux turns their hue alone */
@@ -274,8 +281,8 @@ $MoonDropShadow { filter:      var(--moon-drop-shadow); }
 $AccentHalo     { box-shadow:  0 0 1rem 0 color-mix(in srgb, var(--accent-fg) 10%, transparent); }
 
 /* Button */
-$ButtonPadding      { padding:       var(--btn-padding); }
-$ButtonBorderRadius { border-radius: var(--btn-border-radius); }
+$ButtonPadding      { padding:       ${ButtonStyle.BtnPadding}; }
+$ButtonBorderRadius { border-radius: ${ButtonStyle.BtnBorderRadius}; }
 
 /* Misc */
 $FadeBottom {
@@ -300,7 +307,7 @@ $VignetteOver::after {
 $PointerEventsAuto { pointer-events: auto; }
 $PointerEventsNone { pointer-events: none; }
 $AspectAuto        { aspect-ratio:   auto; }
-"""
+"""}
 
 /**
  * The gradient [light] casts on a [ShineBg], read from its glow's custom properties, as `rho`: an ellipse whose

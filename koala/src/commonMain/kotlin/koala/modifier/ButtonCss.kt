@@ -1,48 +1,48 @@
 package koala.modifier
 
-import koala.component.ButtonStyle
+import koala.component.BtnStyle
+import kotlinx.css.FontWeight
+import kotlinx.css.LinearDimension
+import kotlinx.css.Padding
+import kotlinx.css.properties.BoxShadow
+import kotlinx.css.px
+import kotlinx.css.rem
+
+object ButtonStyle {
+    val BtnTextShadow = listOf(TextShadow(Black(.8), 1.px, 2.px), TextShadow(Black(.6), 0.px, 6.px)).joinToString()
+    val BtnOutline = BoxShadow(Black(.2), 1.px, 1.px, 1.px)
+    val BtnFontSize = .9.rem
+    val BtnFontWeight = FontWeight.w500
+    val BtnPadding = Padding(.72.rem, 1.rem, .78.rem).value
+    val BtnBorderRadius = LinearDimension("calc(${KoalaVar.CurveUnit} * 2.5)")
+}
 
 // language="CSS"
 val ButtonCss get() = with(ButtonStyle) {"""
-body {
-    --btn-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 6px rgba(0, 0, 0, 0.6);
-    --btn-outline: 1px 1px 1px rgba(0, 0, 0, 0.2);
-    --btn-font-size: .9rem;
-    --btn-font-weight: 500;
-    --btn-padding: .72rem 1rem .78rem;
-    --btn-border-radius: calc(var(--curve-unit) * 2.5);
-
-    --zen-button-day: rgba(var(--paper), .5);
-
-    --accent-shadow: 0 0 .8rem var(--accent-button-bg), var(--btn-outline);
-    --primary-shadow: 0 0 .8rem var(--primary-button-bg), var(--btn-outline);
-    --danger-shadow: 0 0 .8rem rgb(var(--danger)), var(--btn-outline);
-}
-
-${ButtonStyle.Class} {
+${BtnStyle.Class} {
     display: grid;
     grid-template-rows: 1lh;
     column-gap: var(--unit);
     align-items: center;
     justify-items: center;
-    padding: var(--btn-padding);
+    padding: $BtnPadding;
     border: none;
-    border-radius: var(--btn-border-radius);
+    border-radius: $BtnBorderRadius;
     background: ${KoalaVar.PrimaryButtonBg};
     color: white;
-    font-size: var(--btn-font-size);
-    font-weight: var(--btn-font-weight);
+    font-size: $BtnFontSize;
+    font-weight: $BtnFontWeight;
     line-height: 1rem;
     cursor: pointer;
     transition: background 0.2s ease;
     box-shadow: var(--primary-shadow);
     text-transform: uppercase;
-    text-shadow: var(--btn-text-shadow);
+    text-shadow: $BtnTextShadow;
     white-space: nowrap;
     min-width: calc(var(--unit) * 16);
 
-    &:has(> ${ButtonStyle.Flair}) { grid-template-columns: auto 1fr; }
-    > ${ButtonStyle.Flair} { opacity: .75; }
+    &:has(> ${BtnStyle.Flair}) { grid-template-columns: auto 1fr; }
+    > ${BtnStyle.Flair} { opacity: .75; }
     
     &$Editor {
         box-shadow: none;
@@ -54,23 +54,23 @@ ${ButtonStyle.Class} {
 
 $ButtonText {
     text-transform: uppercase;
-    font-weight: var(--btn-font-weight);
-    font-size: var(--btn-font-size);
+    font-weight: $BtnFontWeight;
+    font-size: $BtnFontSize;
     line-height: 1rem;
     white-space: nowrap;
 }
 
-${ButtonStyle.Class}$Accent {
+${BtnStyle.Class}$Accent {
     box-shadow: var(--accent-shadow);
     background: var(--accent-button-bg);
 }
 
-${ButtonStyle.Class}$Secondary {
+${BtnStyle.Class}$Secondary {
     box-shadow: none;
     background: var(--secondary-button-bg);
 }
 
-${ButtonStyle.Class}$Zen {
+${BtnStyle.Class}$Zen {
     color: var(--ink-fg);
     background: var(--zen-bg);
     box-shadow: none;
@@ -84,46 +84,46 @@ ${ButtonStyle.Class}$Zen {
 }
 
 $DayTheme {
-    ${ButtonStyle.Class} {
-        box-shadow: var(--btn-outline);
+    ${BtnStyle.Class} {
+        box-shadow: $BtnOutline;
         background: var(--primary-button-day-bg);
     }
 
-    ${ButtonStyle.Class}$Secondary {
+    ${BtnStyle.Class}$Secondary {
         box-shadow: none;
         background: var(--secondary-button-bg);
     }
 
-    ${ButtonStyle.Class}$Accent {
-        box-shadow: var(--btn-outline);
+    ${BtnStyle.Class}$Accent {
+        box-shadow: $BtnOutline;
         background: var(--accent-button-day-bg);
     }
 
-    ${ButtonStyle.Class}$Zen {
+    ${BtnStyle.Class}$Zen {
         background: var(--zen-button-day);
     }
 }
 
 $IsBusy {
-    &${ButtonStyle.Class}, ${ButtonStyle.Class} {
+    &${BtnStyle.Class}, ${BtnStyle.Class} {
         pointer-events: none;
         opacity: .9;
     }
 }
 
-${ButtonStyle.Class}$Danger {
+${BtnStyle.Class}$Danger {
     background: var(--danger-bg);
     box-shadow: var(--danger-shadow);
 }
 
-${ButtonStyle.Class}$BackgroundImage {
+${BtnStyle.Class}$BackgroundImage {
     position: relative;
     overflow: hidden;
     z-index: 0;
     box-shadow: 0 0 .8rem rgba(var(--ink), .2);
 }
 
-${ButtonStyle.Class}$BackgroundImage::before {
+${BtnStyle.Class}$BackgroundImage::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -138,27 +138,27 @@ ${ButtonStyle.Class}$BackgroundImage::before {
     z-index: -1;
 }
 
-${ButtonStyle.Class}[disabled] {
+${BtnStyle.Class}[disabled] {
     background: var(--gray-bg);
     color: var(--ink-disabled);
     cursor: not-allowed;
     box-shadow: none;
 }
 
-${ButtonStyle.Class}[disabled]:hover {
+${BtnStyle.Class}[disabled]:hover {
     animation: none;
 }
 
-${ButtonStyle.Class}:hover {
+${BtnStyle.Class}:hover {
     animation: glow-shadow 10s infinite linear;
 }
 
-${ButtonStyle.ElementClass}, [onclick], $Clickable {
+${BtnStyle.ElementClass}, [onclick], $Clickable {
     cursor: pointer;
     transition: var(--transition-color);
 }
 
-${ButtonStyle.ElementClass}:hover, [onclick]:hover, $Clickable:hover {
+${BtnStyle.ElementClass}:hover, [onclick]:hover, $Clickable:hover {
     color: var(--accent-fg);
 }
 

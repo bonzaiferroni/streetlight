@@ -34,16 +34,16 @@ $Pill {
     right: 1rem;
     transition: var(--transition-transform), var(--transition-background);
 
-    padding: var(--btn-padding);
+    padding: ${ButtonStyle.BtnPadding};
     border: none;
     border-radius: calc(var(--curve-unit) * 2.5);
     background: var(--gray-bg);
     color: white;
-    font-size: var(--btn-font-size);
-    font-weight: var(--btn-font-weight);
+    font-size: ${ButtonStyle.BtnFontSize};
+    font-weight: ${ButtonStyle.BtnFontWeight};
     line-height: 1rem;
     text-transform: uppercase;
-    text-shadow: var(--btn-text-shadow);
+    text-shadow: ${ButtonStyle.BtnTextShadow};
     text-align: center;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -57,9 +57,9 @@ $Ghost {
     /* the pill's travel, inside the switch's content so flex sizing counts it */
     margin-right: 1rem;
 
-    padding: var(--btn-padding);
-    font-size: var(--btn-font-size);
-    font-weight: var(--btn-font-weight);
+    padding: ${ButtonStyle.BtnPadding};
+    font-size: ${ButtonStyle.BtnFontSize};
+    font-weight: ${ButtonStyle.BtnFontWeight};
     line-height: 1rem;
     text-transform: uppercase;
     white-space: nowrap;
@@ -69,7 +69,7 @@ $Ghost {
 $Class${Attribute.IsOn.to(true)} $Pill {
     background: var(--primary-button-bg);
     transform: translateX(1rem);
-    box-shadow: 0 0 .8rem var(--primary-button-bg), var(--btn-outline);
+    box-shadow: 0 0 .8rem var(--primary-button-bg), ${ButtonStyle.BtnOutline};
 }
 
 /* optional: keyboard focus.svg ring if you add tabindex */

@@ -23,7 +23,7 @@ fun FlowContent.btn(
 ) {
     navigation(
         route = route,
-        mod = modify(ButtonStyle.Class, mod),
+        mod = modify(BtnStyle.Class, mod),
         flair = flair,
     ) {
         block()
@@ -45,7 +45,7 @@ fun FlowContent.btn(
     navigation(
         route = route,
         flair = flair,
-        mod = modify(mod, ButtonStyle.Class, BackgroundImage),
+        mod = modify(mod, BtnStyle.Class, BackgroundImage),
     ) {
         background?.let {
             setStyle(Css.BackgroundUrl.of(it))
@@ -73,7 +73,7 @@ fun FlowContent.btn(
 ) {
     navigation(
         href = href,
-        mod = modify(ButtonStyle.Class, mod),
+        mod = modify(BtnStyle.Class, mod),
         flair = flair,
         id = id,
     ) {

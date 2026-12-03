@@ -2,8 +2,6 @@ package koala.modifier
 
 import kotlinx.css.Color
 import kotlinx.css.CssBuilder
-import kotlinx.css.LinearDimension
-import kotlinx.css.Padding
 import kotlinx.css.properties.BoxShadow
 import kotlinx.css.properties.BoxShadowInset
 import kotlinx.css.px
@@ -124,7 +122,6 @@ private fun KoalaVar.setRootShadows() {
     InputShadow.set(BoxShadow(Black(.4), offsetY = 1.px, blurRadius = 2.px), BoxShadow(.3, 6.px))
     MoonShadowText.set(TextShadow(PaperBg.color, 2.px, 4.px), TextShadow(PaperBg.color, 2.px, 8.px))
     TextShadow.set(TextShadow(PaperBg.color, 1.px, 2.px), TextShadow(PaperBg.color, 0.px, 4.px))
-    BtnTextShadow.set(TextShadow(Black(.8), 1.px, 2.px), TextShadow(Black(.6), 0.px, 6.px))
     MoonDropShadow.set(DropShadow(PaperBg.color, 4.px, 4.px))
 }
 
@@ -145,12 +142,7 @@ private fun KoalaVar.setBodyThemeVars() {
 
 context(css: CssBuilder)
 private fun KoalaVar.setBodyButtonVars() {
-    BtnOutline.set(BoxShadow(Black(.2), 1.px, 1.px, 1.px))
-    BtnFontSize.set(.9.rem)
-    BtnFontWeight.set(500)
-    BtnPadding.set(Padding(.72.rem, 1.rem, .78.rem))
-    BtnBorderRadius.set(LinearDimension("calc($CurveUnit * 2.5)"))
     ZenButtonDay.set(Rgba(Paper, .5))
-    AccentShadow.set(BoxShadow(AccentButtonBg.color, blurRadius = .8.rem), BtnOutline.shadow)
-    PrimaryShadow.set(BoxShadow(PrimaryButtonBg.color, blurRadius = .8.rem), BtnOutline.shadow)
+    AccentShadow.set(BoxShadow(AccentButtonBg.color, blurRadius = .8.rem), ButtonStyle.BtnOutline)
+    PrimaryShadow.set(BoxShadow(PrimaryButtonBg.color, blurRadius = .8.rem), ButtonStyle.BtnOutline)
 }

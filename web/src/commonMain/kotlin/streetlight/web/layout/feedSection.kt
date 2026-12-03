@@ -151,7 +151,7 @@ $TypeMenu {
 $TypeOption {
     display: inline-block;
     font-size: var(--heading-5-size);
-    font-weight: var(--btn-font-weight);
+    font-weight: ${ButtonStyle.BtnFontWeight};
     transition: font-size var(--magic-interval) var(--magic-easing);
 
     &[aria-current="page"] {

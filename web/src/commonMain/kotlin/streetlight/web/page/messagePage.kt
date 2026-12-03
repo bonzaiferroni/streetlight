@@ -4,7 +4,7 @@ import kampfire.api.PostEndpoint
 import kampfire.model.Token
 import koala.PageResource
 import koala.modifier.*
-import koala.component.ButtonStyle
+import koala.component.BtnStyle
 import koala.component.card
 import koala.component.column
 import koala.component.filigree
@@ -63,7 +63,7 @@ fun FlowContent.formSubmit(
     addModifiers(AlignSelfEnd)
     hiddenInput(name = "token") { value = token.value }
     submitInput {
-        addModifiers(ButtonStyle.Class)
+        addModifiers(BtnStyle.Class)
         value = text
     }
 }

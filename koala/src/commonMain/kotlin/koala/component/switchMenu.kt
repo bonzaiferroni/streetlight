@@ -20,20 +20,20 @@ $Class {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(${OptionWidth.or(8.rem)}, 100%), 1fr));
     /* the lighted option's pill fills its corner */
-    border-radius: var(--btn-border-radius);
+    border-radius: ${ButtonStyle.BtnBorderRadius};
     background: var(--gray-bg);
 }
 
 $Option {
     position: relative;
     isolation: isolate;
-    padding: var(--btn-padding);
+    padding: ${ButtonStyle.BtnPadding};
     border: none;
     background: none;
     color: rgb(255 255 255 / .9);
-    text-shadow: var(--btn-text-shadow);
-    font-size: var(--btn-font-size);
-    font-weight: var(--btn-font-weight);
+    text-shadow: ${ButtonStyle.BtnTextShadow};
+    font-size: ${ButtonStyle.BtnFontSize};
+    font-weight: ${ButtonStyle.BtnFontWeight};
     line-height: 1rem;
     text-transform: uppercase;
     white-space: nowrap;
@@ -57,7 +57,7 @@ $Light {
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: var(--btn-border-radius);
+    border-radius: ${ButtonStyle.BtnBorderRadius};
     background: var(--primary-button-bg);
     box-shadow: var(--primary-shadow);
     view-transition-name: match-element;
@@ -74,6 +74,6 @@ $Label {
 /* the day light matches the day button: darker, without the glow */
 $DayTheme $Light {
     background: var(--primary-button-day-bg);
-    box-shadow: var(--btn-outline);
+    box-shadow: ${ButtonStyle.BtnOutline};
 }
 """ }

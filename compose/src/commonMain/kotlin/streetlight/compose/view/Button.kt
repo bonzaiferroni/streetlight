@@ -133,7 +133,7 @@ enum class ButtonStyle {
     Danger,
 }
 
-/** The corner radius in units, the web's `--btn-border-radius` of 1.25rem. */
+/** The corner radius in units, the web's `koala.modifier.ButtonStyle.BtnBorderRadius` of 1.25rem. */
 private const val RadiusUnits = 2.5f
 
 /** The narrowest a button is in units, the web's `min-width`. */

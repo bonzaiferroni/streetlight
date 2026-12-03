@@ -4,7 +4,6 @@ import kotlinx.css.Border
 import kotlinx.css.Color
 import kotlinx.css.Image
 import kotlinx.css.LinearDimension
-import kotlinx.css.Padding
 import kotlinx.css.properties.BoxShadow
 import kotlinx.css.properties.TextShadow
 
@@ -81,7 +80,6 @@ object KoalaVar {
     val InputShadow = Var<BoxShadow>("input-shadow")
     val MoonShadowText = Var<TextShadow>("moon-shadow-text")
     val TextShadow = Var<TextShadow>("text-shadow")
-    val BtnTextShadow = Var<TextShadow>("btn-text-shadow")
     val MoonDropShadow = Var<Filter>("moon-drop-shadow")
 
     val Unit = Var<LinearDimension>("unit")
@@ -98,11 +96,6 @@ object KoalaVar {
     val PrimaryGradientBg = Var<Image>("primary-gradient-bg")
     val AccentGradientBg = Var<Image>("accent-gradient-bg")
 
-    val BtnOutline = Var<BoxShadow>("btn-outline")
-    val BtnFontSize = Var<LinearDimension>("btn-font-size")
-    val BtnFontWeight = Var<Number>("btn-font-weight")
-    val BtnPadding = Var<Padding>("btn-padding")
-    val BtnBorderRadius = Var<LinearDimension>("btn-border-radius")
     val ZenButtonDay = Var<Color>("zen-button-day")
     val AccentShadow = Var<BoxShadow>("accent-shadow")
     val PrimaryShadow = Var<BoxShadow>("primary-shadow")
