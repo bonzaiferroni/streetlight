@@ -51,6 +51,10 @@ fun AppContainer.getStudySession(scope: CoroutineScope, study: MusicStudy, initi
 fun AppContainer.getMixEditor(scope: CoroutineScope, mix: Mix, sheet: MusicSheet) =
     MixEditor(scope, mix, sheet, koin.get<StudioDb>().mix, koin.get())
 
+/** The recording session of [mix], a mix of [sheet], with the settings of [config]. */
+fun AppContainer.getMixSession(scope: CoroutineScope, mix: Mix, sheet: MusicSheet, config: MusicConfig) =
+    MixSession(scope, mix, sheet, koin.get(), config, koin.get(), koin.get())
+
 /** The editor of the take [clip], sung to the music of [sheet]. */
 fun AppContainer.getClipEditor(clip: Clip, sheet: MusicSheet) =
     ClipEditor(clip, sheet, koin.get())

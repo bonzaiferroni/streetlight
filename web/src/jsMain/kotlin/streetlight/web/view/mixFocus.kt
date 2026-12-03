@@ -19,14 +19,26 @@ import streetlight.web.dom.layout.actionMenu
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.dom.layout.actionSection
 import streetlight.web.dom.layout.topSection
+import kotlinx.css.Flex
+import kotlinx.css.px
+import koala.component.IconStyle
+import koala.SvgFile
 import streetlight.web.model.MixEditor
+import streetlight.web.model.MixSession
+import streetlight.web.model.MixStage
+import streetlight.web.model.MusicConfig
+import streetlight.web.model.MusicPlayer
+import streetlight.web.model.getMixSession
 import streetlight.web.model.getMixEditor
 import streetlight.web.model.portal
 import kotlin.uuid.Uuid
 
 /** Renders the mix [initialMix] of [sheet] under its name, with a tab to compose it and one to play it. */
+context(config: MusicConfig, player: MusicPlayer)
 fun ViewScope.mixFocus(initialMix: Mix, sheet: MusicSheet) {
     val editor = app.getMixEditor(contentScope, initialMix, sheet)
+    // a session left running when the mix closes would keep sounding
+    onDispose { player.stop() }
     context(editor) {
         topSection(
             label = initialMix.name,
@@ -109,4 +121,63 @@ private fun ViewScope.addNotationPopover(id: Id) {
             }
         }
     }
+}
+
+/** Renders the controls of a session of the mix as it stands, the stage it is in, and a strip of its stages. */
+context(editor: MixEditor, config: MusicConfig)
+fun ViewScope.mixPlayer() {
+    // a session follows the mix as composed, so its timeline matches what it captures
+    flowBlock(editor.mixState) { mix ->
+        val session = app.getMixSession(contentScope, mix, editor.sheet, config)
+        row(modify(AlignSelfCenter, AlignItemsCenter)) {
+            button(SvgFile.PlayerRecord.filled, { session.record() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Record")))
+            button(SvgFile.PlayerStop.filled, { session.stop() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Stop")))
+            switch("Click", config.isClickOnState)
+            flowBlock(session.isCalibratedState) { isCalibrated ->
+                if (!isCalibrated) flowBlock(session.isCalibratingState) { isCalibrating ->
+                    button(if (isCalibrating) "Calibrating" else "Calibrate", { session.calibrate() })
+                }
+            }
+        }
+        flowBlock(session.stageState) { stage ->
+            textBlock(stageLabelOf(session, stage), modify(TextAlignCenter, TextSmall))
+        }
+        mixStageStrip(session)
+    }
+}
+
+/**
+ * Renders the session's stages as a strip, each as wide as its share of the session: the lead-in, each capture in the
+ * color of its track, then the performance, with a marker at the playhead while it records.
+ */
+fun ViewScope.mixStageStrip(session: MixSession) {
+    val timeline = session.timeline
+    val sheet = session.sheet
+    lateinit var marker: web.html.HTMLElement
+    row(modify(PositionRelative, Height(3), Gap(0), BorderRadius1, OverflowClip)) {
+        div(modify(VoidBg, Css.Flex.of(Flex(timeline.captures.firstOrNull()?.windowTick ?: timeline.performanceTick))))
+        timeline.captures.forEachIndexed { index, capture ->
+            val end = timeline.captures.getOrNull(index + 1)?.windowTick ?: timeline.performanceTick
+            val pigment = sheet.tracks.first { it.trackId == capture.trackId }.trackType.pigment
+            div(modify(ColorBg(pigment), Css.Flex.of(Flex(end - capture.windowTick))))
+        }
+        div(modify(ZenBg, Css.Flex.of(Flex(timeline.endTick - timeline.performanceTick))))
+        marker = div(modify(PositionAbsolute, PrimaryBg, Height100Pct, Css.Width.of(2.px), Css.Top.of(0.px)))
+    }
+    launchEffect("mixStageStrip") {
+        session.playheadState.flow.collect { playhead ->
+            marker.style.setProperty("left", "${(playhead ?: 0.0) / timeline.endTick * 100}%")
+        }
+    }
+}
+
+/** The label of [stage] in [session], or of a session at rest when `null`. */
+private fun stageLabelOf(session: MixSession, stage: MixStage?) = when (stage) {
+    null -> "Ready"
+    MixStage.Lead -> "Lead-in"
+    is MixStage.Capture -> {
+        val capture = session.timeline.captures[stage.index]
+        "Capture ${stage.index + 1} · ${session.sheet.tracks.first { it.trackId == capture.trackId }.nameOf(capture.notationId)}"
+    }
+    MixStage.Performance -> "Performance"
 }

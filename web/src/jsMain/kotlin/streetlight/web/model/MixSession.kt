@@ -5,6 +5,7 @@ import kampfire.model.ModelScope
 import kampfire.model.Tap
 import kampfire.model.storeOf
 import kampfire.model.tapOf
+import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
 import streetlight.model.music.Mix
 import streetlight.model.music.MusicSheet
@@ -20,7 +21,7 @@ import web.animations.awaitAnimationFrame
 class MixSession(
     scope: CoroutineScope,
     private val mix: Mix,
-    private val sheet: MusicSheet,
+    val sheet: MusicSheet,
     private val player: MusicPlayer,
     private val config: MusicConfig,
     private val audio: StudioAudio,
@@ -34,6 +35,8 @@ class MixSession(
     val timeline: MixTimeline = source.mixTimelineOf(mix, LEAD_MEASURES)
     val secondsPerTick get() = source.secondsPerTick
     val isRecordingState = audio.recorder.isRecordingState
+    val isCalibratedState = audio.isCalibratedState
+    val isCalibratingState = audio.isCalibratingState
     /** The session tick the recording has reached, `null` while it is still. */
     val playheadState: Tap<Double?> = playheadStore
     /** The stage the recording is in, `null` while it is still. */
@@ -60,6 +63,16 @@ class MixSession(
 
     fun stop() {
         scope.cancelAndLaunch("session") { player.stop() }
+    }
+
+    /** Measures the setup's latency, so each capture lands on the beat it was played to. */
+    fun calibrate() {
+        scope.cancelAndLaunch("session") {
+            player.stop()
+            val outcome = audio.calibrate() ?: return@cancelAndLaunch
+            outcome.toDataOr(messenger) { return@cancelAndLaunch }
+            messenger.deliverSuccess("Calibrated")
+        }
     }
 
     private suspend fun capture() {
