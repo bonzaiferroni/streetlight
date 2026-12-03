@@ -73,3 +73,6 @@ val Var<BoxShadow>.shadow: BoxShadow get() = object : BoxShadow() {
 
 /** The padding as its shorthand value, top, right, bottom and left. */
 val Padding.value get() = "$top $right $bottom $left"
+
+/** Sets the color scheme of an element and its children to [fg]. */
+fun ColorScheme(fg: Var<Color>) = KoalaVar.ColorScheme.of(fg.color)

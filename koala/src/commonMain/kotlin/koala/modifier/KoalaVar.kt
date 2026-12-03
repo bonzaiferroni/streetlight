@@ -25,6 +25,7 @@ object KoalaVar {
     val WhiteFg = Var<Color>("white-fg")
     val BlackBg = Var<Color>("black-bg")
     val InkFg = Var<Color>("ink-fg")
+    val ColorScheme = Var<Color>("color-scheme")
     val PaperBg = Var<Color>("paper-bg")
     val BodyBg = Var<Color>("body-bg")
     val CardBg = Var<Color>("card-bg")

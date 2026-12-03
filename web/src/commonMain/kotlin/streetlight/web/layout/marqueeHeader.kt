@@ -15,7 +15,7 @@ import kotlinx.html.FlowContent
 import kotlinx.html.img
 import koala.model.ExtraLink
 import streetlight.model.data.EntityType
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 import streetlight.model.data.EntityDetail
 
 /**
@@ -38,7 +38,7 @@ fun FlowContent.marqueeHeader(
     block: DIV.() -> Unit = { },
 ) {
     column(modify(MarqueeHeader.Base, Gap(2), mod)) {
-        setStyle(Css.ColorScheme.of(colorScheme.cssValue))
+        setStyle(ColorScheme(colorScheme.fg))
         block()
 
         column(modify(MarqueeHeader.Title, AlignItemsCenter, Gap(1), MarginTop(4))) {

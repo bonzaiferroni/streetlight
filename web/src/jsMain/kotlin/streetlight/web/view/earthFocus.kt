@@ -32,7 +32,7 @@ import koala.dom.component.*
 import koala.dom.layout.*
 import koala.dom.markdown.*
 import streetlight.web.dom.layout.feedRow
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 
 context(model: Earth)
 fun ViewScope.earthFocus() {
@@ -82,7 +82,7 @@ private fun ViewScope.focusPanel(
 ) {
     val extraLinks = post.links
     card(modify(Gap0, Padding(0), BlurBackdrop, PointerEventsAuto, BorderSolid2Px, EarthStyle.MoveDimmer)) {
-        setStyle(Css.ColorScheme.of(colorScheme.cssValue))
+        setStyle(ColorScheme(colorScheme.fg))
         column(Gap0) {
             containImage(post.image, Flex1)
             cellGrid(post.toDetails(), post.toButtons())

@@ -14,7 +14,7 @@ import kotlinx.html.DIV
 import kotlinx.html.FlowContent
 import koala.model.ExtraLink
 import streetlight.model.data.EntityType
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 import streetlight.model.data.EntityDetail
 
 /**
@@ -36,7 +36,7 @@ fun FlowContent.pageHeader(
     block: DIV.() -> Unit = { },
 ) {
     card(modify(mod, ContainerTypeInlineSize, Padding(0), Gap0, OverflowClip, MoonShadow, ZenBg, BorderSolid2Px)) {
-        setStyle(Css.ColorScheme.of(colorScheme.cssValue))
+        setStyle(ColorScheme(colorScheme.fg))
         block()
 
         column(modify(ContainerMdRow, FlexItems1, Gap0)) {

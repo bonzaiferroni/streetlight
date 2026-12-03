@@ -7,6 +7,7 @@ import koala.modifier.*
 import kotlinx.css.LinearDimension
 import kotlinx.css.px
 import kotlinx.html.DIV
+import kotlinx.css.Color
 
 typealias MarkerId = String
 
@@ -52,7 +53,7 @@ interface TravelMarker: PointMarker {
 /** A marker for an entity, with its type and theme color. */
 interface StaticMarker: PointMarker {
     val typeLabel: String? get() = null
-    val themeColor: String? get() = null
+    val themeColor: Var<Color>? get() = null
 }
 
 /** An [StaticMarker] drawn as a thumbnail with its label and sublabel. */

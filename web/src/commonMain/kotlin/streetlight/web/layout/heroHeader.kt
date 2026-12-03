@@ -15,7 +15,7 @@ import kotlinx.html.DIV
 import kotlinx.html.FlowContent
 import koala.model.ExtraLink
 import streetlight.model.data.EntityType
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 import streetlight.model.data.EntityDetail
 
 /**
@@ -38,7 +38,7 @@ fun FlowContent.heroHeader(
     block: DIV.() -> Unit = { },
 ) {
     column(modify(HeroHeader.Base, Gap(2), mod)) {
-        setStyle(Css.ColorScheme.of(colorScheme.cssValue))
+        setStyle(ColorScheme(colorScheme.fg))
         block()
 
         image?.let {

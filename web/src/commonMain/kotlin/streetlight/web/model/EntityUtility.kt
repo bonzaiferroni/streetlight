@@ -40,6 +40,9 @@ import koala.modifier.Koala
 import koala.modifier.Rgb
 import koala.modifier.mix
 import streetlight.model.data.EntityType
+import koala.modifier.KoalaVar
+import koala.modifier.Var
+import kotlinx.css.Color
 
 val Location.route get() = LocationRoute(slug)
 val Event.route get() = EventRoute(slug)
@@ -146,13 +149,13 @@ fun Entity.toSubtitle(): String? = when (this) {
     else -> null
 }
 
-/** The CSS value of this type's color, the custom property that holds it, or the primary color without a type. */
-val EntityType?.cssValue get() = when (this) {
-    null, EntityType.Media, EntityType.Star, EntityType.Offering, EntityType.Skill -> "var(--primary-fg)"
-    EntityType.Event -> "var(--accent-fg)"
-    EntityType.Galaxy -> "var(--sea-green-fg)"
-    EntityType.Location -> "var(--green-fg)"
-    EntityType.City -> "var(--yellow-fg)"
+/** This type's foreground color, or the primary color without a type. */
+val EntityType?.fg: Var<Color> get() = when (this) {
+    null, EntityType.Media, EntityType.Star, EntityType.Offering, EntityType.Skill -> KoalaVar.PrimaryFg
+    EntityType.Event -> KoalaVar.AccentFg
+    EntityType.Galaxy -> KoalaVar.SeaGreenFg
+    EntityType.Location -> KoalaVar.GreenFg
+    EntityType.City -> KoalaVar.YellowFg
 }
 
 /** The color this type's color is mixed from, or the primary color without a type. */

@@ -84,7 +84,7 @@ fun DIV.configureTabsHeader(
                 }
                 addModifiers(TabsStyle.Button)
                 tab.colorScheme?.let {
-                    setStyle(Css.ColorScheme.of(it))
+                    setStyle(ColorScheme(it))
                 }
                 tab.icon?.let { icon ->
                     span(modify(IconStyle.Icon, SmallIconHeight, OpacityHigh)) {
@@ -144,7 +144,7 @@ $Header {
 }
 
 $Button {
-    color: var(--color-scheme);
+    color: ${KoalaVar.ColorScheme};
 
     flex: 1 0 100px;
     min-width: 0;

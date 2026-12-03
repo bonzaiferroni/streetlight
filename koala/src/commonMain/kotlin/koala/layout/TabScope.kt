@@ -3,6 +3,8 @@ package koala.layout
 import kotlinx.html.DIV
 import koala.SvgPack
 import koala.component.button
+import koala.modifier.Var
+import kotlinx.css.Color
 
 /** Collects the tabs of a [tabs] block. */
 class TabScope {
@@ -22,7 +24,7 @@ class TabScope {
 data class Tab(
     override val label: String,
     override val icon: SvgPack? = null,
-    override val colorScheme: String? = null,
+    override val colorScheme: Var<Color>? = null,
     val content: DIV.() -> Unit
 ): TabHeader
 
@@ -30,5 +32,5 @@ data class Tab(
 interface TabHeader {
     val label: String
     val icon: SvgPack?
-    val colorScheme: String?
+    val colorScheme: Var<Color>?
 }

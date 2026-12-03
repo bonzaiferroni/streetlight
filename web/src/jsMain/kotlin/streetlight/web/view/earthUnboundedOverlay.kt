@@ -46,7 +46,7 @@ fun ViewScope.earthUnboundedOverlay() {
             }
             is IconMarker -> icon(marker.svg, modify(SmallIconHeight, OpacityHalf, PointerEventsAuto, ColorSchemeFg)) {
                 marker.themeColor?.let {
-                    setStyle(Css.ColorScheme.of(it))
+                    setStyle(ColorScheme(it))
                 }
             }.onClick {
                 model.setFocus(marker)

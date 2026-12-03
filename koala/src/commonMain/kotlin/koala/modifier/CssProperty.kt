@@ -84,7 +84,6 @@ object Css {
 
     val MaskUrl = Var<Asset>("mask-url")
     val MaskUrlAnimated = Var<Asset>("mask-url-animated")
-    val ColorScheme = Var<String>("color-scheme")
     val BackgroundUrl = Var<Url>("background-url")
     val AnchorId = Var<PositionAnchor>("anchor-id")
     val ContainerAnchorId = Var<PositionAnchor>("anchor-container-id")

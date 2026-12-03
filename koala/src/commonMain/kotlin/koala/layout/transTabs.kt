@@ -88,7 +88,7 @@ fun DIV.configureTransTabsHeader(
                     addModifiers(TabsStyle.IsActive)
                     span(TransTabsStyle.Light) { }
                 }
-                tab.colorScheme?.let { setStyle(Css.ColorScheme.of(it)) }
+                tab.colorScheme?.let { setStyle(ColorScheme(it)) }
                 tab.icon?.let { icon ->
                     span(modify(IconStyle.Icon, SmallIconHeight, OpacityHigh)) {
                         setStyle(Css.MaskUrl.of(icon.small))

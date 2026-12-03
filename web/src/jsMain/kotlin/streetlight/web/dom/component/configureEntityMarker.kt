@@ -11,7 +11,6 @@ import koala.model.ThumbMarker
 import koala.modifier.AlignItemsCenter
 import koala.modifier.Bold
 import koala.modifier.ColorSchemeFg
-import koala.modifier.Css
 import koala.modifier.Gap0
 import koala.modifier.Gap2Px
 import koala.modifier.LineHeight115
@@ -25,13 +24,14 @@ import koala.modifier.setStyle
 import kotlinx.html.DIV
 import kotlinx.html.img
 import kotlinx.html.js.img
+import koala.modifier.ColorScheme
 
 internal fun DIV.configureEntityMarker(marker: ThumbMarker) {
     with(marker) {
         // td: declare border radius in stylesheet
         row(modify(MarkerStyle.Body, Gap2Px, AlignItemsCenter, TextShadow)) {
             themeColor?.let {
-                setStyle(Css.ColorScheme.of(it))
+                setStyle(ColorScheme(it))
             }
 
             box(MarkerStyle.Thumb) {

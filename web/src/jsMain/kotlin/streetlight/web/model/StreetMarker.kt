@@ -51,7 +51,7 @@ data class LocationMarker(
     override val light get() = EntityType.Location.light
     override val typeLabel get() = location.mapType ?: MarkerType.Location.label
     override val svg get() = location.mapType?.let { MapTypeIcon[it] } ?: SvgFile.MapPin.small
-    override val themeColor get() = EntityType.Location.cssValue
+    override val themeColor get() = EntityType.Location.fg
     override val entity get() = location
 }
 
@@ -65,7 +65,7 @@ data class EventMarker(
     override val light get() = EntityType.Event.light
     override val geoPoint get() = event.geoPoint
     override val typeLabel get() = event.tags?.firstOrNull()?.label ?: MarkerType.Event.label
-    override val themeColor get() = EntityType.Event.cssValue
+    override val themeColor get() = EntityType.Event.fg
     override val configureBody: DIV.() -> Unit get() = { configureEventMarkerBody(this@EventMarker, event.locationName) }
 }
 
@@ -77,7 +77,7 @@ data class MediaMarker(
     override val label get() = media.label
     override val thumbUrl get() = media.image?.thumb ?: SiteImage.placeholderTh
     override val markerId get() = media.markerId
-    override val themeColor get() = EntityType.Media.cssValue
+    override val themeColor get() = EntityType.Media.fg
     override val light get() = EntityType.Media.light
 }
 
@@ -89,7 +89,7 @@ data class CityMarker(
     override val svg get() = SvgFile.City.small
     override val geoPoint get() = city.geoPoint
     override val typeLabel get() = MarkerType.City.label
-    override val themeColor get() = EntityType.City.cssValue
+    override val themeColor get() = EntityType.City.fg
     override val light get() = EntityType.City.light
 }
 
@@ -101,7 +101,7 @@ data class GalaxyMarker(
     override val thumbUrl get() = galaxy.image?.thumb ?: SiteImage.placeholderTh
     override val geoPoint get() = galaxy.geoPoint
     override val typeLabel get() = MarkerType.Galaxy.label
-    override val themeColor get() = EntityType.Galaxy.cssValue
+    override val themeColor get() = EntityType.Galaxy.fg
     override val light get() = EntityType.Galaxy.light
 }
 

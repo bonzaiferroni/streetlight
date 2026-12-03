@@ -9,7 +9,6 @@ import koala.component.textBlock
 import koala.modifier.AlignItemsCenter
 import koala.modifier.Bold
 import koala.modifier.ColorSchemeFg
-import koala.modifier.Css
 import koala.modifier.Gap0
 import koala.modifier.Gap2Px
 import koala.modifier.LineHeight115
@@ -24,6 +23,7 @@ import koala.modifier.modify
 import koala.modifier.setStyle
 import kotlinx.html.DIV
 import kotlinx.html.img
+import koala.modifier.ColorScheme
 
 fun DIV.configureThumbMarker(marker: ThumbMarker) {
     with(marker) {
@@ -57,7 +57,7 @@ context(marker: StaticMarker)
 fun DIV.markerBodyRow(content: DIV.() -> Unit) {
     row(modify(MarkerStyle.Body, Gap2Px, AlignItemsCenter, TextShadow, WhiteSpaceNoWrap)) {
         marker.themeColor?.let {
-            setStyle(Css.ColorScheme.of(it))
+            setStyle(ColorScheme(it))
         }
         content()
     }

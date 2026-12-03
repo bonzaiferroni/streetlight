@@ -22,7 +22,7 @@ data class LocationInflateMarker(
     override val geoPoint get() = group.geoPoint
     override val typeLabel get() = group.tag?.label ?: MarkerType.Event.label
     override val svg get() = SvgFile.MapPin.small
-    override val themeColor get() = EntityType.Location.cssValue
+    override val themeColor get() = EntityType.Location.fg
     override val light get() = EntityType.Location.light
 }
 
@@ -35,7 +35,7 @@ data class EventInflateMarker(
     override val thumbUrl get() = group.image?.thumb ?: SiteImage.placeholderTh
     override val geoPoint get() = group.geoPoint
     override val typeLabel get() = group.tag?.label ?: MarkerType.Event.label
-    override val themeColor get() = EntityType.Event.cssValue
+    override val themeColor get() = EntityType.Event.fg
     override val light get() = EntityType.Event.light
     override val configureBody: DIV.() -> Unit get() = { configureEventMarkerBody(this@EventInflateMarker, group.locationName) }
 }

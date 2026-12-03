@@ -9,12 +9,12 @@ import streetlight.model.data.EntityType
 import streetlight.web.model.toButtons
 import streetlight.web.model.route
 import streetlight.model.data.toDetails
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 
 fun FlowContent.smallGalaxyCard(galaxy: Galaxy) {
     val route = galaxy.toRoute()
     card(modify(Padding(0), OverflowClip, MoonShadow, OutlineLow)) {
-        setStyle(Css.ColorScheme.of(EntityType.Galaxy.cssValue))
+        setStyle(ColorScheme(EntityType.Galaxy.fg))
 
         row(modify(Gap0, Height(16))) {
             navigation(route, Flex1) {

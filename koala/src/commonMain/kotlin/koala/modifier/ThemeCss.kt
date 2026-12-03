@@ -5,8 +5,6 @@ package koala.modifier
 // language="CSS"
 val ThemeCss get() = with(Koala) { """
 :root {
-    --color-scheme: var(--ink-fg);
-
     --rho-rgb: ${rho.color};
     --beta-rgb: ${beta.color};
     --gamma-rgb: ${gamma.color};

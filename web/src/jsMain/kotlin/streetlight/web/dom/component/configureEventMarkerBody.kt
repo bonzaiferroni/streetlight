@@ -24,7 +24,8 @@ import koala.modifier.modify
 import kotlinx.html.DIV
 import kotlinx.html.FlowContent
 import streetlight.model.data.EntityType
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
+import koala.modifier.ColorScheme
 
 /** The body of an event [marker], its sublabel reading tag · time bulleted above [locationName]. */
 internal fun DIV.configureEventMarkerBody(marker: ThumbMarker, locationName: String?) {
@@ -51,4 +52,4 @@ internal fun DIV.configureEventMarkerBody(marker: ThumbMarker, locationName: Str
     }
 }
 
-private val LocationScheme = Css.ColorScheme.of(EntityType.Location.cssValue)
+private val LocationScheme = ColorScheme(EntityType.Location.fg)

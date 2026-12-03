@@ -19,7 +19,7 @@ import koala.model.ExtraLink
 import kotlin.time.Instant
 import koala.component.*
 import streetlight.model.data.EntityType
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 import streetlight.model.data.EntityDetail
 
 /**
@@ -39,13 +39,13 @@ fun FlowContent.cellGrid(
             when (val path = cell.route?.toRelativePath() ?: cell.url?.value) {
                 null -> row(CellGrid.CellMod) {
                     cell.type?.let {
-                        setStyle(Css.ColorScheme.of(it.cssValue))
+                        setStyle(ColorScheme(it.fg))
                     }
                     cellContent(cell)
                 }
                 else -> navigation(path, modify(FlexRow, CellGrid.CellMod)) {
                     cell.type?.let {
-                        setStyle(Css.ColorScheme.of(it.cssValue))
+                        setStyle(ColorScheme(it.fg))
                     }
                     cellContent(cell)
                 }

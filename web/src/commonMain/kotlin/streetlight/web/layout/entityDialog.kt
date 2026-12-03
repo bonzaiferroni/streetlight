@@ -15,7 +15,7 @@ import streetlight.web.model.toButtons
 import streetlight.model.data.toDetails
 import streetlight.web.model.toRoute
 import streetlight.model.data.toEntityType
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 
 /**
  * All of [entity]: its image, heading and cells joined edge to edge as one part, then its whole body and links, as
@@ -23,7 +23,7 @@ import streetlight.web.model.cssValue
  */
 fun FlowContent.entityDialog(entity: Entity) {
     div(modify(EntityDialogStyle.Base, VoidBg)) {
-        setStyle(Css.ColorScheme.of(entity.toEntityType().cssValue))
+        setStyle(ColorScheme(entity.toEntityType().fg))
         containImage(entity.image, modify(EntityDialogStyle.Image, CardBg), isNative = true)
         div(modify(CardBg, TextAlignCenter, PaddingX(2), PaddingY(2))) {
             navigationIfNotNull(entity.url?.value ?: entity.toRoute()?.toRelativePath()) {

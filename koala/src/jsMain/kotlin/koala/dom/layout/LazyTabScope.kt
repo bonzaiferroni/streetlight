@@ -3,6 +3,8 @@ package koala.dom.layout
 import koala.SvgPack
 import koala.dom.ViewScope
 import koala.layout.TabHeader
+import koala.modifier.Var
+import kotlinx.css.Color
 
 /** Collects the tabs of a [lazyTabs] block. */
 class LazyTabScope() {
@@ -12,7 +14,7 @@ class LazyTabScope() {
     fun tab(
         label: String,
         icon: SvgPack? = null,
-        colorScheme: String? = null,
+        colorScheme: Var<Color>? = null,
         content: ViewScope.() -> Unit
     ) {
         tabs.add(LazyTab(
@@ -28,6 +30,6 @@ class LazyTabScope() {
 data class LazyTab(
     override val label: String,
     override val icon: SvgPack?,
-    override val colorScheme: String?,
+    override val colorScheme: Var<Color>?,
     val content: ViewScope.() -> Unit
 ): TabHeader

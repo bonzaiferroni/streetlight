@@ -182,8 +182,8 @@ $GoldFg          { color:            var(--gold-fg); }
 $CyanFg          { color:            var(--cyan-fg); }
 $MagentaFg       { color:            var(--magenta-fg); }
 $InkDimFg        { color:            rgba(var(--ink), 0.6); }
-$ColorSchemeFg   { color:            var(--color-scheme, currentColor); }
-$ColorSchemeBg   { background-color: var(--color-scheme, currentColor); }
+$ColorSchemeFg   { color:            ${KoalaVar.ColorScheme}; }
+$ColorSchemeBg   { background-color: ${KoalaVar.ColorScheme}; }
 $PaperGradientBg { background:       ${fadeRight(Rgba(KoalaVar.Paper, .8), 0, 100)}; }
 $CardGradientBg  { background:       ${fadeRight(KoalaVar.CardBg.color, 0, 100)}; }
 
@@ -191,9 +191,7 @@ $LightedBg       { background:       var(--gold-gradient-bg); }
 $AccentBg        { background:       var(--accent-gradient-bg); }
 
 $SchemeBg {
-    background: radial-gradient(circle farthest-side,
-        color-mix(in srgb, var(--color-scheme) 25%, var(--paper-bg)), 70%,
-        color-mix(in srgb, var(--color-scheme) 15%, var(--paper-bg)));
+    background: ${cardGradientBg(KoalaVar.ColorScheme)};
 }
 
 $InkGradientBg {

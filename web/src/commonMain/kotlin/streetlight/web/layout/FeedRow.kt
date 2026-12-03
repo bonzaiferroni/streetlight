@@ -21,7 +21,7 @@ import streetlight.web.model.toButtons
 import streetlight.web.model.flair
 import streetlight.model.data.toDetails
 import streetlight.model.data.toEntityType
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 import streetlight.model.data.EntityDetail
 
 /**
@@ -61,7 +61,7 @@ fun DIV.configureFeedRow(
 
     // each child takes a grid area, placed by FeedMode
     div(FeedRowStyle.Content) {
-        setStyle(Css.ColorScheme.of(colorScheme.cssValue))
+        setStyle(ColorScheme(colorScheme.fg))
         // td: make the image placeholder depend on post type
         entityImage(entity, modify(FeedRowStyle.Image, OverflowClip, MoonShadow), modify(FeedRowStyle.Feature, Size100P, FocusInSlow))
         column(modify(FeedRowStyle.Text, Gap(0), TextShadow, OverflowHidden)) {

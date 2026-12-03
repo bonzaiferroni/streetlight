@@ -14,7 +14,7 @@ import streetlight.web.model.toEntityRef
 import streetlight.web.model.toFlair
 import streetlight.web.model.toRoute
 import streetlight.model.data.EntityDetail
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 
 /**
  * The image of [entity], with [featureMod] on the image itself. It opens the [EntityDialog] for [ref], and links
@@ -56,7 +56,7 @@ fun FlowContent.entityDetails(details: List<EntityDetail>, isColored: Boolean, m
             span {
                 if (isColored) {
                     addModifiers(ColorSchemeFg)
-                    detail.type?.let { setStyle(Css.ColorScheme.of(it.cssValue)) }
+                    detail.type?.let { setStyle(ColorScheme(it.fg)) }
                 }
                 detail.label?.let { +"$it " }
                 +detail.text

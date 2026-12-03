@@ -15,11 +15,11 @@ import streetlight.web.dom.layout.formCard
 import streetlight.web.dom.layout.formRow
 import streetlight.web.dom.layout.formSection
 import streetlight.web.dom.layout.formSubmit
-import streetlight.web.model.cssValue
+import streetlight.web.model.fg
 
 context(model: LocationScout)
 fun ViewScope.locationFinder() = formCard("Location Finder") {
-    setStyle(Css.ColorScheme.of(EntityType.Location.cssValue))
+    setStyle(ColorScheme(EntityType.Location.fg))
 
     formRow {
         formSection("search") {
