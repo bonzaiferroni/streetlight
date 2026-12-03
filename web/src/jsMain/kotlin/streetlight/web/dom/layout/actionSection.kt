@@ -2,10 +2,7 @@ package streetlight.web.dom.layout
 
 import koala.Svg
 import koala.SvgFile
-import koala.component.buttonPopover
 import koala.component.heading
-import koala.component.heading5
-import koala.component.navigationIfNotNull
 import koala.component.textBlock
 import koala.dom.AppendScope
 import koala.dom.component.*
@@ -14,10 +11,7 @@ import koala.model.IconAction
 import koala.model.MenuAction
 import koala.modifier.*
 import koala.modifier.invoke
-import kampfire.model.Url
 import koala.model.WebRoute
-import streetlight.model.data.Entity
-import streetlight.web.model.toRoute
 
 /**
  * A section headed by [label] at [level], modified by [headingMod], with [leadIcon] and [svg] before it, and its
@@ -102,46 +96,6 @@ private val HeadingLevel.rowUnits get() = when (this) {
 private val HeadingLevel.headingMod get() = when (this) {
     HeadingLevel.H5, HeadingLevel.H6 -> null
     else -> modify(OpacityHigh, Bold)
-}
-
-fun AppendScope.actionRow(
-    entity: Entity,
-    actions: List<MenuAction>? = null,
-    popoverActions: List<MenuAction>? = null,
-    icons: List<IconAction>? = null,
-) = actionRow(entity.label, entity.image?.thumb, entity.toRoute(), actions, popoverActions, icons = icons)
-
-/**
- * A row showing the thumb at [imageUrl] and [label], modified by [labelMod], with any [subtitle] below it in small,
- * faint text, linked to [route] when given, beside its [actions], then its [icons], over [background].
- */
-fun AppendScope.actionRow(
-    label: String,
-    imageUrl: Url? = null,
-    route: WebRoute? = null,
-    actions: List<MenuAction>? = null,
-    popoverActions: List<MenuAction>? = null,
-    labelMod: Modifier? = null,
-    icons: List<IconAction>? = null,
-    subtitle: String? = null,
-    background: Modifier? = ZenBg,
-) {
-    row(modify(AlignItemsCenter, background, Padding(1))) {
-        image(imageUrl, modify(Height(5), BorderRadius1, OverflowClip))
-        navigationIfNotNull(route) {
-            if (subtitle == null) heading5(label, labelMod) else column(modify(Gap0, AlignItemsStart)) {
-                heading5(label, labelMod)
-                textBlock(subtitle, modify(TextSmall, OpacityLow))
-            }
-        }
-        menuActionsRow(actions)
-        iconActionsRow(icons, SmallIconHeight)
-        popoverActions?.let {
-            buttonPopover(SvgFile.Dots.filled, Height(3)) {
-                textBlock("hello actions")
-            }
-        }
-    }
 }
 
 fun AppendScope.menuActionsRow(actions: List<MenuAction>?) {

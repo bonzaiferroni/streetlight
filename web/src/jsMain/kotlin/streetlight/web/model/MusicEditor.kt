@@ -10,6 +10,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.NotationId
 import streetlight.model.music.emptyNotationOf
 import streetlight.model.music.withNotation
+import streetlight.model.music.withoutNotation
 import streetlight.model.music.Section
 import streetlight.model.music.SectionId
 import streetlight.model.music.Track
@@ -70,6 +71,13 @@ class MusicEditor(
         val notation = track.emptyNotationOf(NotationId.random(), name)
         host.update(track.withNotation(notation))
         state.update { it.copy(focus = NotationFocus(trackId, notation.notationId)) }
+    }
+
+    /** Removes the notation or arrangement [notationId] from the track [trackId], with the sections it played, closing its card. */
+    fun removeNotation(trackId: TrackId, notationId: NotationId) {
+        val track = readTrack(trackId) ?: return
+        host.update(track.withoutNotation(notationId))
+        state.update { if ((it.focus as? NotationFocus)?.notationId == notationId) it.copy(focus = null) else it }
     }
 
     fun removeTrack(trackId: TrackId) {

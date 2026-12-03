@@ -212,20 +212,26 @@ private fun ViewScope.notationAddPopover(id: Id, trackId: TrackId) {
 
 /**
  * Renders a row for each notation of [track], then each of its arrangements, in its paint at half opacity, which brings its
- * editor into focus.
+ * editor into focus, with an icon that removes it once confirmed.
  */
 context(model: MusicEditor)
 private fun ViewScope.notationRows(track: Track) {
     val notationIds = track.notations.map { it.notationId } + track.arrangements.map { it.notationId }
     notationIds.forEach { notationId ->
-        lateinit var element: HTMLElement
-        // named only as it opens, as the overview's cells for the same notation may be named the same way
-        element = button({
-            element.modify(transition("card-$notationId"))
-            model.setFocus(NotationFocus(track.trackId, notationId))
-        }, modify(ColorBg(track.trackType.pigment, 50), Padding(1), TextAlignLeft)) {
-            textBlock(track.nameOf(notationId), TextSmall)
-        }
+        val name = track.nameOf(notationId)
+        val removeId = Id(Uuid.random().toString())
+        confirmPopover(removeId, "Remove $name?", "Remove") { model.removeNotation(track.trackId, notationId) }
+        actionRow(
+            label = name,
+            // named only as it opens, as the overview's cells for the same notation may be named the same way
+            onClick = { element ->
+                element.modify(transition("card-$notationId"))
+                model.setFocus(NotationFocus(track.trackId, notationId))
+            },
+            labelMod = TextSmall,
+            icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
+            background = ColorBg(track.trackType.pigment, 50),
+        )
     }
 }
 
