@@ -21,20 +21,11 @@ $Bleed {
     --cut-height: calc(${KoalaVar.Unit} * 30);
     --cut-radius: calc(24px * ${KoalaVar.Curve} + ${KoalaVar.Unit});
     --cut-corner-y: calc(100% - var(--cut-height) + var(--cut-radius));
-    /* the glow, less the cutout: its body, the strip between its top corners, and each corner */
-    mask-image:
-        radial-gradient(closest-side, black 75%, transparent),
-        linear-gradient(black, black),
-        linear-gradient(black, black),
-        radial-gradient(circle var(--cut-radius) at calc(50% - var(--cut-width) / 2 + var(--cut-radius)) var(--cut-corner-y), black calc(100% - 1px), transparent),
-        radial-gradient(circle var(--cut-radius) at calc(50% + var(--cut-width) / 2 - var(--cut-radius)) var(--cut-corner-y), black calc(100% - 1px), transparent);
-    mask-size:
-        100% 100%,
-        var(--cut-width) calc(var(--cut-height) - var(--cut-radius)),
-        calc(var(--cut-width) - var(--cut-radius) * 2) var(--cut-height),
-        100% 100%,
-        100% 100%;
-    mask-position: center, bottom, bottom, center, center;
+    --cut-gap: 0px;
+    /* the glow, less the cutout */
+    mask-image: radial-gradient(closest-side, black 75%, transparent), var(--cut-images);
+    mask-size: 100% 100%, var(--cut-sizes);
+    mask-position: center, var(--cut-positions);
     mask-repeat: no-repeat;
     mask-composite: subtract, add, add, add, add;
     pointer-events: none;
@@ -42,16 +33,49 @@ $Bleed {
     /* animation: bleed-in calc(${MagicStyle.MagicInterval} * 2) ${MagicStyle.MagicEasing}; */
 }
 
-/* the guilloche field, in the sky's color, clear at the center and faded again by the glow's mask */
+/* the cutout grown by --cut-gap, as mask layers: the strip between its top corners, its full-height strip, and each
+   corner; declared on each element that masks with it, so each reads its own gap */
+$Bleed, $Bleed::before {
+    --cut-images:
+        linear-gradient(black, black),
+        linear-gradient(black, black),
+        radial-gradient(circle calc(var(--cut-radius) + var(--cut-gap)) at calc(50% - var(--cut-width) / 2 + var(--cut-radius)) var(--cut-corner-y), black calc(100% - 1px), transparent),
+        radial-gradient(circle calc(var(--cut-radius) + var(--cut-gap)) at calc(50% + var(--cut-width) / 2 - var(--cut-radius)) var(--cut-corner-y), black calc(100% - 1px), transparent);
+    --cut-sizes:
+        calc(var(--cut-width) + var(--cut-gap) * 2) calc(var(--cut-height) - var(--cut-radius)),
+        calc(var(--cut-width) - var(--cut-radius) * 2) calc(var(--cut-height) + var(--cut-gap)),
+        100% 100%,
+        100% 100%;
+    --cut-positions: bottom, bottom, center, center;
+}
+
+/* the guilloche field, in the sky's color, clear at the center and meeting the outline at the cutout's edge, and faded again
+   by the glow's mask */
 $Bleed::before {
     content: "";
     position: absolute;
     inset: 0;
     background: ${KoalaVar.SkyFg};
-    mask:
-        url(${svgOf("guilloche-weave")}) center / cover,
-        radial-gradient(closest-side, transparent 20%, black 70%);
-    mask-composite: intersect;
+    --cut-gap: 2px;
+    mask-image: url(${svgOf("guilloche-weave")}), radial-gradient(closest-side, transparent 10%, black 35%), var(--cut-images);
+    mask-size: cover, 100% 100%, var(--cut-sizes);
+    mask-position: center, center, var(--cut-positions);
+    mask-repeat: no-repeat;
+    mask-composite: intersect, subtract, add, add, add, add;
+}
+
+/* the cutout's edge, its top and sides, just outside it and faded by the glow's mask */
+$Bleed::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: calc(50% - var(--cut-width) / 2 - 2px);
+    /* content-box, as the reset's box-sizing reaches no pseudo-element: the content is the cutout, the border outside it */
+    width: var(--cut-width);
+    height: var(--cut-height);
+    border: ${KoalaVar.OutlineLow};
+    border-bottom: none;
+    border-radius: calc(var(--cut-radius) + 2px) calc(var(--cut-radius) + 2px) 0 0;
 }
 
 @keyframes bleed-in {
