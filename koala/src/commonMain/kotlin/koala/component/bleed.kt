@@ -42,13 +42,16 @@ $Bleed {
     /* animation: bleed-in calc(${MagicStyle.MagicInterval} * 2) ${MagicStyle.MagicEasing}; */
 }
 
-/* the guilloche field, in the sky's color, faded by the glow's mask */
+/* the guilloche field, in the sky's color, clear at the center and faded again by the glow's mask */
 $Bleed::before {
     content: "";
     position: absolute;
     inset: 0;
     background: ${KoalaVar.SkyFg};
-    mask: url(${svgOf("guilloche-weave")}) center / cover;
+    mask:
+        url(${svgOf("guilloche-weave")}) center / cover,
+        radial-gradient(closest-side, transparent 20%, black 70%);
+    mask-composite: intersect;
 }
 
 @keyframes bleed-in {

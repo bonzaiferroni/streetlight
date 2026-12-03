@@ -100,7 +100,7 @@ An action is a `MenuAction`, shown by its label, since a label is clearer than a
 
 The two are kept for navigation, and the arrow and its place say which kind. An `actionSection` with `onBack` is the first item of a layout, and its left arrow, leading the row, goes back to where the viewer came from. An `actionCard` with `onBack` is the alternate focus of a layout, shown in place of its overview, and its up arrow, ending the row, releases the focus. The card's left stays free for an icon of its own, such as a track's. `trackFocus` and the mix's `sectionFocus` are the examples.
 
-A section whose content opens with tabs is a `topSection`: a small heading centered in a filigree between a back arrow and one `IconAction`, with no rule beneath, since the tabs' own row divides it from its content. Its heading is kept slight so that what the tabs hold carries the hierarchy of headings.
+A section whose content opens with tabs is a `topSection`: a small heading centered between a back arrow over a guilloche field and one `IconAction`, with no rule beneath, since the tabs' own row divides it from its content. Its heading is kept slight so that what the tabs hold carries the hierarchy of headings.
 
 ## Rendering State
 
