@@ -51,10 +51,10 @@ $VocalStrip {
 /* five lines a staff space apart, faded as one so they do not darken where the bars cross them */
 $Staff {
     position: absolute;
-    height: calc(${KoalaVar.Unit} * ${STAFF_STEP_UNITS * 8} + 2px);
+    height: calc(${Units(STAFF_STEP_UNITS * 8)} + 2px);
     opacity: ${DisplayStyle.LowOpacity};
     overflow: clip;
-    background: repeating-linear-gradient(to top, rgb(${KoalaVar.Ink}) 0 2px, transparent 2px calc(${KoalaVar.Unit} * ${STAFF_STEP_UNITS * 2}));
+    background: repeating-linear-gradient(to top, rgb(${KoalaVar.Ink}) 0 2px, transparent 2px ${Units(STAFF_STEP_UNITS * 2)});
 }
 
 /* centered on its place, so a staff's ends each keep half a bar and two staffs meet in a whole one */
@@ -78,7 +78,7 @@ $PickupMeasure {
 /* reaching from a chord's lowest head to its highest, centered on its onset so it sounds as the cursor meets its middle */
 $Note {
     position: absolute;
-    width: calc(${KoalaVar.Unit} * $HEAD_WIDTH_UNITS);
+    width: ${Units(HEAD_WIDTH_UNITS)};
     height: var(--unit-2);
     translate: -50% 0;
 }
@@ -178,7 +178,7 @@ $Accidental {
 /* its middle on the step it is placed at, starting where a head on its onset would, cut off where the next begins */
 $Syllable {
     position: absolute;
-    translate: calc(${KoalaVar.Unit} * ${-HEAD_WIDTH_UNITS / 2}) 50%;
+    translate: ${Units(-HEAD_WIDTH_UNITS / 2)} 50%;
     line-height: 1;
     white-space: nowrap;
     overflow-x: clip;

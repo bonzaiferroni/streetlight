@@ -125,6 +125,6 @@ $Title {
 }
 
 $Image + $Title {
-    margin-top: calc(${KoalaVar.Unit} * -10);
+    margin-top: ${Units(-10)};
 }
 """ }

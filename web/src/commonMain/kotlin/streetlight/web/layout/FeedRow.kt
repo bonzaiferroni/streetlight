@@ -143,7 +143,7 @@ val FeedRowCss get() = with(FeedRowStyle) {
     """
     
 $Base {
-    --row-height: calc(${KoalaVar.Unit} * 10);
+    --row-height: ${Units(10)};
     --text-inset: calc(${KoalaVar.Unit} / 2);
     container-type: inline-size;
     padding: ${KoalaVar.Unit};
@@ -279,11 +279,11 @@ $grid {
     $Cells { margin-inline: 0; }
 }
 
-$Featured $Text { --clip: calc(${KoalaVar.Unit} * 24); }
+$Featured $Text { --clip: ${Units(24)}; }
 
 /* the title sits between the detail lines, in place of the summary */
 $minimal {
-    --row-height: calc(${KoalaVar.Unit} * 8);
+    --row-height: ${Units(8)};
 
     $Details { display: block; }
 

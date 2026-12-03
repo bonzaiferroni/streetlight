@@ -57,7 +57,7 @@ $Container {
     position: relative;
     /* over the page's content, a local order within the body's layer */
     z-index: 1;
-    height: calc(${KoalaVar.Unit} * 8);
+    height: ${Units(8)};
     margin-bottom: ${KoalaVar.Unit};
 }
 
