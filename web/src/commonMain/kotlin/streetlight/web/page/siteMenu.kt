@@ -113,6 +113,9 @@ private val ThemeToggle = Class("theme-toggle")
 val SiteHelmCss get() = with(SiteHelm) { """
 ${SiteHelm.Container} {
     border-radius: 0 0 calc(${KoalaVar.CurveUnit} * 2) 0;
+    /* the edges that face the page */
+    border-right: ${KoalaVar.OutlineLow};
+    border-bottom: ${KoalaVar.OutlineLow};
     max-height: 100vh;
     overflow: hidden auto;
 }

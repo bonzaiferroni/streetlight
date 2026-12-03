@@ -39,6 +39,9 @@ object StarHelm {
 val StarHelmCss get() = """
 ${StarHelm.PopoverCardClass} {
     border-radius: 0 0 0 calc(${KoalaVar.CurveUnit} * 2);
+    /* the edges that face the page */
+    border-left: ${KoalaVar.OutlineLow};
+    border-bottom: ${KoalaVar.OutlineLow};
 }
 
 ${StarHelm.PopoverClass} {

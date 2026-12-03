@@ -178,7 +178,7 @@ private fun KoalaVar.setRootShadows() {
         BoxShadow(Rgba(Ink, .03), 0.px, 0.px, 48.px),
     )
     VignetteShadow.set(BoxShadowInset(Black(.4), blurRadius = 100.px))
-    InputShadow.set(BoxShadow(Black(.4), offsetY = 1.px, blurRadius = 2.px), BoxShadow(.3, 6.px))
+    InputShadow.set(BoxShadow(Black(.4), offsetY = 1.px, blurRadius = 2.px), BoxShadow(Black(.3), blurRadius = 6.px))
     MoonShadowText.set(TextShadow(PaperBg.color, 2.px, 4.px), TextShadow(PaperBg.color, 2.px, 8.px))
     TextShadow.set(TextShadow(PaperBg.color, 1.px, 2.px), TextShadow(PaperBg.color, 0.px, 4.px))
     MoonDropShadow.set(DropShadow(PaperBg.color, 4.px, 4.px))
