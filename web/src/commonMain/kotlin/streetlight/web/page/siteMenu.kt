@@ -114,7 +114,7 @@ val SiteHelmCss get() = with(SiteHelm) { """
 ${SiteHelm.Container} {
     border-radius: 0 0 calc(${KoalaVar.CurveUnit} * 2) 0;
     max-height: 100vh;
-    overflow-y: auto;
+    overflow: hidden auto;
 }
 
 ${SiteHelm.PopoverClass} {
