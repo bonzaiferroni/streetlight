@@ -21,12 +21,14 @@ data class Mix(
 
 /**
  * The notation [notationId], captured by a [Mix] and played again wherever its track plays it, its tones sounding as a
- * guide while it is captured when [isGuided].
+ * guide while it is captured when [isGuided]. While it [keepsTime], it loops under the captures after it in place of the
+ * click.
  */
 @Serializable
 data class MixNotation(
     val notationId: NotationId,
     val isGuided: Boolean = false,
+    val keepsTime: Boolean = false,
 )
 
 @JvmInline @Serializable

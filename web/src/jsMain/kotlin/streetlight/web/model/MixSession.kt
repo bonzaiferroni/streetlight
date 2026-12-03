@@ -180,13 +180,13 @@ class MixSession(
     }
 
     /**
-     * The drummer counting in the first capture and clicking through the session while the click is on, the guide note
+     * The drummer counting in the first capture and clicking while the click is on until a capture keeps time, the guide note
      * of the first capture, and the tones of each guided capture.
      */
     private fun sessionLayers(): List<ToneLayer> {
         val time = sheet.music.time
         val firstCapture = timeline.captures.first()
-        val drummer = drummerLayerOf(time, timeline.endTick - firstCapture.startTick, config.isClickOnState.now)
+        val drummer = drummerLayerOf(time, timeline.clickEndTick - firstCapture.startTick, config.isClickOnState.now)
         val guide = source.firstToneOf(firstCapture.trackId)?.midi?.let { guideLayerOf(time, it) }
         val guidedIds = mix.items.filter { it.isGuided }.map { it.notationId }.toSet()
         val guidedTones = timeline.captures.filter { it.notationId in guidedIds }

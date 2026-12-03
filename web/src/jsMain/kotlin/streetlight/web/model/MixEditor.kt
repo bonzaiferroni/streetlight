@@ -64,6 +64,10 @@ class MixEditor(
 
     fun removeItem(notationId: NotationId) = update { copy(items = items.filter { it.notationId != notationId }) }
 
+    fun setKeepsTime(notationId: NotationId, keepsTime: Boolean) = update {
+        copy(items = items.map { if (it.notationId == notationId) it.copy(keepsTime = keepsTime) else it })
+    }
+
     fun setGuided(notationId: NotationId, isGuided: Boolean) = update {
         copy(items = items.map { if (it.notationId == notationId) it.copy(isGuided = isGuided) else it })
     }

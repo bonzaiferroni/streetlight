@@ -83,7 +83,7 @@ fun ViewScope.mixComposer() {
     mixOverview()
 }
 
-/** Renders the row of the capture [item], with its grip and its guide and remove actions. */
+/** Renders the row of the capture [item], with its grip and its guide, timekeeping and remove actions. */
 context(handle: OrderHandle, editor: MixEditor)
 private fun ViewScope.captureRow(item: MixNotation) {
     val notationId = item.notationId
@@ -91,12 +91,16 @@ private fun ViewScope.captureRow(item: MixNotation) {
     row(modify(AlignItemsCenter, ZenBg)) {
         handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
         // the item as it stands, as the row outlives an edit to it
-        flowBlock(editor.itemsState.tapOf { items -> items.firstOrNull { it.notationId == notationId }?.isGuided == true }, Flex1) { isGuided ->
+        flowBlock(editor.itemsState.tapOf { items -> items.firstOrNull { it.notationId == notationId } }, Flex1) { current ->
+            val isGuided = current?.isGuided == true
+            val keepsTime = current?.keepsTime == true
             actionRow(
                 label = name,
-                subtitle = if (isGuided) "guided" else null,
+                subtitle = listOfNotNull("guided".takeIf { isGuided }, "keeps time".takeIf { keepsTime })
+                    .joinToString(" · ").ifEmpty { null },
                 actions = listOf(
                     MenuAction(if (isGuided) "Unguide" else "Guide") { editor.setGuided(notationId, !isGuided) },
+                    MenuAction(if (keepsTime) "Free time" else "Keep time") { editor.setKeepsTime(notationId, !keepsTime) },
                     MenuAction("Remove") { editor.removeItem(notationId) },
                 ),
                 background = null,

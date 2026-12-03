@@ -22,7 +22,7 @@ A track's spans list each time it plays a notation or an arrangement, each arran
 
 ## Mix Timeline
 
-A `MixTimeline` lays a mix's session out in ticks from its start, read from the source of the whole song: the lead-in, each capture in the order of the mix's items, then the performance of the whole song. Every capture and the performance start on a downbeat of the session's measure grid, after what came before has ended and with room for their pickup. A capture lists the downbeats in the performance where its track plays the notation, where its audio plays again.
+A `MixTimeline` lays a mix's session out in ticks from its start, read from the source of the whole song: the lead-in, each capture in the order of the mix's items, then the performance of the whole song. Every capture and the performance start on a downbeat of the session's measure grid, after what came before has ended and with room for their pickup. A capture lists the downbeats where its audio plays again: each time its track plays the notation in the performance, and, while it keeps time, each whole loop of it end to end from its own end until the performance's pickup. The click stops at the end of the first capture that keeps time.
 
 ## Drawing
 
