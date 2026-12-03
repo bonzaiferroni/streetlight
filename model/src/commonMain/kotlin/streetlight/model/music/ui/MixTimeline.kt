@@ -1,8 +1,11 @@
 package streetlight.model.music.ui
 
 import streetlight.model.music.Mix
+import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
+import streetlight.model.music.nameOf
+import streetlight.model.music.trackOf
 
 /**
  * The session of a [Mix] in ticks from its start: a lead-in [leadTicks] long, its [captures] one after another, then
@@ -61,3 +64,30 @@ fun MusicSource.mixTimelineOf(mix: Mix, leadMeasures: Int): MixTimeline {
 
 /** The first downbeat at or after [tick], on a grid of [measureTicks] from the session's start. */
 private fun downbeatAfter(tick: Int, measureTicks: Int) = (tick + measureTicks - 1) / measureTicks * measureTicks
+
+/**
+ * The overview of [timeline], a mix of this sheet: a cell for each capture, then the song's sections for its
+ * performance, each track's row showing only what the mix plays again there.
+ */
+fun MusicSheet.mixTableOf(timeline: MixTimeline): MusicTable {
+    val measureTicks = music.time.measure.ticks
+    val capturedIds = timeline.captures.map { it.notationId }.toSet()
+    fun captureCellOf(capture: MixCapture, trackId: TrackId?): SectionCell {
+        val track = trackOf(capture.trackId)
+        val name = track.nameOf(capture.notationId)
+        val measures = (capture.ticks + measureTicks - 1) / measureTicks
+        val lines = if (trackId == capture.trackId) {
+            listOf(listOf(NotationCell(capture.notationId, name, 0.0, capture.ticks / measureTicks.toDouble())))
+        } else emptyList()
+        return SectionCell(null, name, measures, lines)
+    }
+    return MusicTable(
+        sectionCells = timeline.captures.map { captureCellOf(it, null) } + getSectionCells(),
+        trackCells = tracks.map { track ->
+            val performed = notationCellsOf(track.trackId).map { cell ->
+                cell.copy(lines = cell.lines.take(1).map { passes -> passes.filter { it.notationId in capturedIds } })
+            }
+            TrackCells(track, timeline.captures.map { captureCellOf(it, track.trackId) } + performed)
+        },
+    )
+}

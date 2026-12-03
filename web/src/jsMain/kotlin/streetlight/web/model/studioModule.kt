@@ -6,6 +6,7 @@ import streetlight.model.ui.MusicStudioRoute
 import org.koin.dsl.module
 import kampfire.model.Tap
 import streetlight.model.music.Clip
+import streetlight.model.music.Mix
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
@@ -45,6 +46,10 @@ fun AppContainer.getStudySession(scope: CoroutineScope, study: MusicStudy, initi
     StudySession(
         scope, study, initialClips, koin.get(), koin.get(), koin.get(), koin.get<StudioDb>().progress, koin.get<StudioDb>().study, config, koin.get(), koin.get(),
     )
+
+/** The editor of [mix], a mix of [sheet]. */
+fun AppContainer.getMixEditor(scope: CoroutineScope, mix: Mix, sheet: MusicSheet) =
+    MixEditor(scope, mix, sheet, koin.get<StudioDb>().mix, koin.get())
 
 /** The editor of the take [clip], sung to the music of [sheet]. */
 fun AppContainer.getClipEditor(clip: Clip, sheet: MusicSheet) =

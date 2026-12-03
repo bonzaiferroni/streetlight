@@ -24,12 +24,13 @@ fun MusicSheet.getMusicTable() =
     MusicTable(getSectionCells(), tracks.map { TrackCells(it, notationCellsOf(it.trackId)) })
 
 /**
- * A section of the song as an overview draws it, [sectionId] [measures] long in the song, named [name]. A track's row
+ * A section of the song as an overview draws it, [sectionId] [measures] long in the song, named [name], or a span of
+ * another timeline with no section, such as a capture of a mix. A track's row
  * plays the notation or arrangement [notationId] there, each of its [lines] holding the passes of one level, the
  * notations first and each level of arrangement after.
  */
 data class SectionCell(
-    val sectionId: SectionId,
+    val sectionId: SectionId?,
     val name: String,
     val measures: Int,
     val lines: List<List<NotationCell>> = emptyList(),
