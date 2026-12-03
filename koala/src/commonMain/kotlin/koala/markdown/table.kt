@@ -1,6 +1,5 @@
 package koala.markdown
 
-import koala.modifier.Units
 
 // language="CSS"
 val TableCss get() = """
@@ -24,7 +23,7 @@ ${MarkdownStyle.Container} table {
 
 /* a unit beyond the block spacing, on what follows so a table that ends the markdown adds nothing */
 ${MarkdownStyle.Block} > table + * {
-    margin-top: ${Units(2)};
+    margin-top: var(--unit-2);
 }
 
 ${MarkdownStyle.Container} th + th,

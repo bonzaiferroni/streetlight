@@ -16,7 +16,7 @@ val SubrouterCss get() = with(SubrouterStyle) { """
 $Class {
     display: grid;
     grid-template-areas: "header" "content";
-    gap: ${Units(2)};
+    gap: var(--unit-2);
 }
 
 $Header { grid-area: header; }
@@ -25,7 +25,7 @@ $Crumbs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: ${KoalaVar.Unit};
+    gap: var(--unit-1);
 }
 
 $Panel {
@@ -35,7 +35,7 @@ $Panel {
     gap: 2px;
 
     > a {
-        padding: ${KoalaVar.Unit} ${Units(2)};
+        padding: var(--unit-1) var(--unit-2);
         background: var(--card-bg);
         transition: var(--transition-background-color);
 

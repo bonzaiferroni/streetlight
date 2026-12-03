@@ -16,6 +16,11 @@ val ContainerMdMarginTop0 = Class("container-md-margin-top-0")
 
 // language="CSS"
 val LayoutCss get() = """
+:root {
+    --unit-1: ${KoalaVar.Unit};
+    --unit-2: calc(${KoalaVar.Unit} * 2);
+}
+
 $FlexColumn, $FlexRow {
     display: flex;
     min-width: 0;

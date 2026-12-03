@@ -20,7 +20,7 @@ $Class {
     color: rgb(var(--ink));
     border: none;
     outline: none;
-    width: calc(100% - ${Units(2)});
+    width: calc(100% - var(--unit-2));
     max-width: var(--content-panel-width);
     background-color: transparent;
     scrollbar-width: none;
@@ -75,7 +75,7 @@ $Class[open]$Reveal::backdrop {
 $Card {
     border-radius: calc(var(--curve-unit) * 2);
     background-color: var(--dialog-bg);
-    padding: ${Units(2)};
+    padding: var(--unit-2);
     overflow-y: auto;
     max-height: 70vh;
 }

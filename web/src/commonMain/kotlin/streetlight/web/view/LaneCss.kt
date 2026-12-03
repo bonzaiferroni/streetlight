@@ -23,14 +23,14 @@ val LaneCss get() = with(LaneStyle) { """
 $Row { display: grid; grid-template-columns: minmax(0, 1fr); }
 
 $Meta {
-    padding: ${KoalaVar.Unit} ${KoalaVar.Unit} 0;
+    padding: var(--unit-1) var(--unit-1) 0;
     text-align: center;
 }
 
 $Toggles {
     display: flex;
     justify-content: center;
-    gap: ${KoalaVar.Unit};
+    gap: var(--unit-1);
 }
 
 $Content {
@@ -42,7 +42,7 @@ $Content {
 
 /* the outline is painted with the background, so the staff draws over it and it takes no room from the timeline's scale */
 $Lane {
-    border-radius: ${Units(2)};
+    border-radius: var(--unit-2);
     box-shadow: inset 0 0 0 1px rgba(var(--ink), ${DisplayStyle.GhostOpacity});
 }
 
@@ -61,7 +61,7 @@ $Selected ${MeasureStyle.Grabbable} {
 $Section {
     grid-area: 1 / 1;
     position: relative;
-    padding-block-start: ${KoalaVar.Unit};
+    padding-block-start: var(--unit-1);
 }
 
 /* below the height of the labels, level with the measures of the sections */
@@ -71,9 +71,9 @@ $LeadIn {
 }
 
 $SectionLabel {
-    height: ${Units(2)};
+    height: var(--unit-2);
     line-height: 1;
-    padding-inline: ${KoalaVar.Unit};
+    padding-inline: var(--unit-1);
     overflow: clip;
     white-space: nowrap;
     text-transform: uppercase;
@@ -101,16 +101,16 @@ $CursorOverlay {
 @media (min-width: 600px) {
     $Row {
         grid-template-columns: ${Units(16)} minmax(0, 1fr);
-        column-gap: ${KoalaVar.Unit};
+        column-gap: var(--unit-1);
     }
 
     $Meta {
-        padding: ${KoalaVar.Unit};
+        padding: var(--unit-1);
         text-align: start;
     }
 
     $Toggles { justify-content: start; }
 
-    $CursorOverlay { inset-inline-start: calc(${Units(16)} + ${KoalaVar.Unit}); }
+    $CursorOverlay { inset-inline-start: calc(${Units(16)} + var(--unit-1)); }
 }
 """}

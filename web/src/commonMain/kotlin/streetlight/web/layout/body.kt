@@ -72,7 +72,7 @@ $MainColumnClass {
 $ColumnRow {
     display: flex;
     flex-wrap: wrap;
-    gap: ${Units(2)};
+    gap: var(--unit-2);
     justify-content: center;
     
     > * {

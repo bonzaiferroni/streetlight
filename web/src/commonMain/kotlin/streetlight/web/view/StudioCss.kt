@@ -47,7 +47,7 @@ $WindowEdge {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
-    width: ${Units(2)};
+    width: var(--unit-2);
     background: var(--accent-fg);
     cursor: ew-resize;
 }
@@ -55,13 +55,13 @@ $WindowEdge {
 $Track {
     display: grid;
     grid-template-columns: ${Units(16)} minmax(0, 1fr);
-    column-gap: ${KoalaVar.Unit};
+    column-gap: var(--unit-1);
 }
 
 $CursorHandle {
     position: absolute;
     top: 50%;
-    width: ${Units(2)};
+    width: var(--unit-2);
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 50%;
@@ -75,7 +75,7 @@ $Stage { position: relative; }
 $CursorOverlay {
     position: absolute;
     inset-block: 0;
-    inset-inline: calc(${Units(16)} + ${KoalaVar.Unit}) 0;
+    inset-inline: calc(${Units(16)} + var(--unit-1)) 0;
     overflow: clip;
     pointer-events: none;
 }

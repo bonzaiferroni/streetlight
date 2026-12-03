@@ -20,7 +20,7 @@ $Grid {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     align-items: start;
-    gap: 2px ${Units(2)};
+    gap: 2px var(--unit-2);
 }
 
 /* each section takes a share of the row by its measures, set on the section, so the rows line up section by section;
@@ -31,7 +31,7 @@ $Line    { display: flex; gap: 2px; }
 $Cells > *, $Line > * { min-width: 0; }
 
 $Cell {
-    padding: 2px ${KoalaVar.Unit};
+    padding: 2px var(--unit-1);
     border-radius: 2px;
     text-align: start;
 }
