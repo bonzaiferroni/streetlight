@@ -25,6 +25,16 @@ fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
         setBodyThemeVars()
         setBodyButtonVars()
     }
+    rule(":root$DayTheme") {
+        setDayVars(theme)
+    }
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setDayVars(theme: KoalaTheme) {
+    Paper.set(theme.ink)
+    Ink.set(theme.paper * 2)
+    SkyLightness.set(.82)
 }
 
 context(css: CssBuilder)

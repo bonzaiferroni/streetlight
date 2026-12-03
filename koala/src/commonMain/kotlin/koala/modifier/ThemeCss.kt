@@ -38,14 +38,6 @@ body {
         var(--transition-background-color), var(--transition-color);
 }
 
-:root$DayTheme {
-    --paper: $ink;
-    --ink: ${paper * 2};
-    
-    /* sky */
-    --sky-lightness: .82;
-}
-
 body::before {
     content: "";
     position: fixed;
