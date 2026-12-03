@@ -6,6 +6,8 @@ import kampfire.model.Tap
 import kampfire.model.storeOf
 import kotlinx.coroutines.CompletableDeferred
 import web.audio.AudioContext
+import web.audio.AudioNode
+import web.audio.MediaStreamAudioSourceNode
 import web.audio.AudioWorkletNode
 import web.audio.AudioWorkletNodeOptions
 import web.audio.AudioWorkletProcessorName
@@ -39,6 +41,9 @@ class AudioRecorder(
     /** The clock time the capture in progress began at, or `null` before its first block or when none is recording. */
     val liveStartClock get() = capture?.startClock
 
+    /** The microphone of the capture in progress, for another node to hear it in step, or `null` when none is recording. */
+    val liveSource: AudioNode? get() = capture?.source
+
     /** Starts a capture from the microphone, handing each block to [sink] too, unless one is already recording. */
     suspend fun start(sink: BlockSink? = null) {
         if (capture != null || isStarting) return
@@ -54,7 +59,7 @@ class AudioRecorder(
             val source = context.createMediaStreamSource(stream)
             val node = AudioWorkletNode(context, AudioWorkletProcessorName(TAP_PROCESSOR), AudioWorkletNodeOptions(numberOfOutputs = 0))
             source.connect(node)
-            capture = AudioCapture(context.sampleRate.toInt(), stream, node, sink)
+            capture = AudioCapture(context.sampleRate.toInt(), stream, source, node, sink)
             recordingStore.set(true)
         } finally {
             isStarting = false
@@ -93,6 +98,7 @@ class AudioRecorder(
 private class AudioCapture(
     private val sampleRate: Int,
     private val stream: MediaStream,
+    val source: MediaStreamAudioSourceNode,
     private val node: AudioWorkletNode,
     private val sink: BlockSink?,
 ) {

@@ -30,6 +30,8 @@ The studio's records live in `StudioIdbDb`, the `StudioDb` over IndexedDB, with 
 
 A take's downbeat sits `leadSeconds` into its recording: the time from the capture's start to the scheduled downbeat, plus the round-trip latency, since the player hears the count late and their sound arrives late again. Playback then needs no compensation, as clips and generated tones leave by the same path. A take plays in place of its section's tones while its tempo, time, key and bars still fit the mix, and the tones return once they don't.
 
+A node that hears the mic alongside a take, such as `MixPedal`, taps the recorder's `liveSource` rather than opening a stream of its own, so the two hear the same samples on the same clock. The pedal writes what the mic hears a latency back in session time, so what it plays again lands on the beat as a take does.
+
 A clip's audio is encoded once, as mono Opus at 48 kHz and 96 kbps, beyond which quality gains don't matter to a playground. Every later change to a clip, such as its trim or an effect, stays in its metadata, so the only second encode is a deliberate one, as a mix's export. Stereo returns at mix time.
 
 A form model, named `FooForm`, holds the properties of a record apart from it, seeded from the record, until a save reads them back. It is what an edit popover binds its fields to, so the record changes once, on save. A form that would carry no functions is not a model: its popover declares the stores itself with `storeOf`.
