@@ -34,15 +34,8 @@ val ThemeCss get() = with(Koala) { """
 
 body {
     background-color: var(--body-bg);
-
-    /* declared on body, where --curve is set, so it reads the page's curve */
-    --curve-unit: calc(var(--unit) * var(--curve));
     transition: --curve ${KoalaTheme.ThemeTransitionSeconds}s var(--magic-cubic-bounce),
         var(--transition-background-color), var(--transition-color);
-
-    --rho-bg: rgb(var(--rho-rgb));
-    --beta-bg: rgb(var(--beta-rgb));
-    --gamma-bg: rgb(var(--gamma-rgb));
 }
 
 :root$DayTheme {

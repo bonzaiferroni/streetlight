@@ -2,6 +2,7 @@ package koala.modifier
 
 import kotlinx.css.Color
 import kotlinx.css.CssBuilder
+import kotlinx.css.LinearDimension
 import kotlinx.css.properties.BoxShadow
 import kotlinx.css.properties.BoxShadowInset
 import kotlinx.css.pct
@@ -164,6 +165,9 @@ private fun KoalaVar.setRootShadows() {
 
 context(css: CssBuilder)
 private fun KoalaVar.setBodyThemeVars() {
+    // set on body, where pages set Curve, so it reads the page's curve
+    CurveUnit.set(LinearDimension("calc($Unit * $Curve)"))
+
     PrimaryButtonBg.set(buttonBg(Primary))
     PrimaryFg.set(ColorMix(Rgb(Primary), 50, Rgb(Ink)))
     PrimaryLightFg.set(ColorMix(Rgb(Primary), 25, Rgb(Ink)))
