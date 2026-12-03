@@ -45,16 +45,16 @@ $VocalStrip {
     height: 1lh;
 
     /* room after the last line, clear of the edge below */
-    &:last-child { margin-block-end: var(--unit); }
+    &:last-child { margin-block-end: ${KoalaVar.Unit}; }
 }
 
 /* five lines a staff space apart, faded as one so they do not darken where the bars cross them */
 $Staff {
     position: absolute;
-    height: calc(var(--unit) * ${STAFF_STEP_UNITS * 8} + 2px);
+    height: calc(${KoalaVar.Unit} * ${STAFF_STEP_UNITS * 8} + 2px);
     opacity: ${DisplayStyle.LowOpacity};
     overflow: clip;
-    background: repeating-linear-gradient(to top, rgb(var(--ink)) 0 2px, transparent 2px calc(var(--unit) * ${STAFF_STEP_UNITS * 2}));
+    background: repeating-linear-gradient(to top, rgb(${KoalaVar.Ink}) 0 2px, transparent 2px calc(${KoalaVar.Unit} * ${STAFF_STEP_UNITS * 2}));
 }
 
 /* centered on its place, so a staff's ends each keep half a bar and two staffs meet in a whole one */
@@ -63,7 +63,7 @@ $Bar {
     inset-block: 0;
     width: 4px;
     translate: -2px 0;
-    background: rgb(var(--ink));
+    background: rgb(${KoalaVar.Ink});
 }
 
 $Measure { position: relative; }
@@ -78,7 +78,7 @@ $PickupMeasure {
 /* reaching from a chord's lowest head to its highest, centered on its onset so it sounds as the cursor meets its middle */
 $Note {
     position: absolute;
-    width: calc(var(--unit) * $HEAD_WIDTH_UNITS);
+    width: calc(${KoalaVar.Unit} * $HEAD_WIDTH_UNITS);
     height: var(--unit-2);
     translate: -50% 0;
 }
@@ -88,7 +88,7 @@ $Head {
     inset-inline: 0;
     height: var(--unit-2);
     border-radius: 50%;
-    background: var(--note-ink, rgb(var(--ink)));
+    background: var(--note-ink, rgb(${KoalaVar.Ink}));
 }
 
 $CrossHead { background: none; }
@@ -103,7 +103,7 @@ $CrossHead::before, $CrossHead::after {
     height: 2px;
     translate: -50% -50%;
     rotate: 45deg;
-    background: var(--note-ink, rgb(var(--ink)));
+    background: var(--note-ink, rgb(${KoalaVar.Ink}));
 }
 
 $CrossHead::after { rotate: -45deg; }
@@ -117,7 +117,7 @@ $OpenNote $Head::before {
     inset: 0;
     border-radius: 50%;
     border-style: solid;
-    border-color: var(--note-ink, rgb(var(--ink)));
+    border-color: var(--note-ink, rgb(${KoalaVar.Ink}));
     border-width: 2px 4px;
 }
 
@@ -131,9 +131,9 @@ $StemNote::after, $OneFlagNote::after, $TwoFlagNote::after {
     translate: -50% 0;
     border-radius: 1px;
     background: linear-gradient(
-        var(--note-ink, rgb(var(--ink))) 4px,
+        var(--note-ink, rgb(${KoalaVar.Ink})) 4px,
         transparent 4px calc(100% - 4px),
-        var(--note-ink, rgb(var(--ink))) calc(100% - 4px)
+        var(--note-ink, rgb(${KoalaVar.Ink})) calc(100% - 4px)
     );
 }
 
@@ -146,7 +146,7 @@ $OneFlagNote::before, $TwoFlagNote::before {
     width: 8px;
     translate: -50% 0;
     border-radius: 1px;
-    border-block: 2px solid var(--note-ink, rgb(var(--ink)));
+    border-block: 2px solid var(--note-ink, rgb(${KoalaVar.Ink}));
 }
 
 $TwoFlagNote::before { width: 12px; }
@@ -155,7 +155,7 @@ $Ledger {
     position: absolute;
     inset-inline: -4px;
     height: 2px;
-    background: rgb(var(--ink));
+    background: rgb(${KoalaVar.Ink});
     opacity: ${DisplayStyle.LowOpacity};
 }
 
@@ -172,13 +172,13 @@ $Accidental {
     bottom: var(--unit-1);
     translate: 0 50%;
     line-height: 1;
-    color: var(--note-ink, rgb(var(--ink)));
+    color: var(--note-ink, rgb(${KoalaVar.Ink}));
 }
 
 /* its middle on the step it is placed at, starting where a head on its onset would, cut off where the next begins */
 $Syllable {
     position: absolute;
-    translate: calc(var(--unit) * ${-HEAD_WIDTH_UNITS / 2}) 50%;
+    translate: calc(${KoalaVar.Unit} * ${-HEAD_WIDTH_UNITS / 2}) 50%;
     line-height: 1;
     white-space: nowrap;
     overflow-x: clip;
@@ -186,14 +186,14 @@ $Syllable {
 
 /* a note or syllable as it plays, inked in the primary color */
 $Sounding {
-    --note-ink: rgb(var(--primary));
+    --note-ink: rgb(${KoalaVar.Primary});
     color: var(--note-ink);
 }
 
 /* the top of an ellipse, its border alone, thinning to nothing at the ends; its corners reach down to each end */
 $Slur {
     position: absolute;
-    border-top: 2px solid rgb(var(--ink));
+    border-top: 2px solid rgb(${KoalaVar.Ink});
 }
 
 $Dot {
@@ -204,6 +204,6 @@ $Dot {
     aspect-ratio: 1;
     translate: 0 50%;
     border-radius: 50%;
-    background: var(--note-ink, rgb(var(--ink)));
+    background: var(--note-ink, rgb(${KoalaVar.Ink}));
 }
 """}

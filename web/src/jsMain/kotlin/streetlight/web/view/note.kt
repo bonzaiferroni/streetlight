@@ -23,6 +23,7 @@ import streetlight.model.music.ui.midiChordOf
 import streetlight.model.music.ui.noteValueOf
 import streetlight.model.music.ui.staffStepOf
 import web.html.HTMLElement
+import koala.modifier.KoalaVar
 
 /**
  * Renders [event] with [mod] [onset] across its measure, within [window] in [key]: its heads, with any bars of its value
@@ -44,8 +45,8 @@ fun ViewScope.note(event: NotationEvent, onset: Double, window: StaffWindow, key
 
     val place = modify(
         Css.Left.of((onset * 100).pct),
-        Css.Bottom.of(LinearDimension("calc(var(--unit) * ${STAFF_STEP_UNITS * window.stepOf(lowest)} - var(--unit))")),
-        Css.Height.of(LinearDimension("calc(var(--unit-2) + var(--unit) * ${STAFF_STEP_UNITS * (staffSteps.max() - lowest)})")),
+        Css.Bottom.of(LinearDimension("calc(${KoalaVar.Unit} * ${STAFF_STEP_UNITS * window.stepOf(lowest)} - ${KoalaVar.Unit})")),
+        Css.Height.of(LinearDimension("calc(var(--unit-2) + ${KoalaVar.Unit} * ${STAFF_STEP_UNITS * (staffSteps.max() - lowest)})")),
     )
     return div(modify(mod, MeasureStyle.Note, value?.shapeMod, place)) {
         staffSteps.forEach { step ->
@@ -55,7 +56,7 @@ fun ViewScope.note(event: NotationEvent, onset: Double, window: StaffWindow, key
         if (value != null && isDottedOf(ticks)) div(MeasureStyle.Dot)
         if (midis.firstOrNull()?.let { isRaisedOf(it, key) } == true) textBlock("♯", MeasureStyle.Accidental)
         ledgersOf(lowest, staffSteps.max()).forEach { ledger ->
-            val bottom = LinearDimension("calc(var(--unit) * ${1 + STAFF_STEP_UNITS * (ledger - lowest)} - 1px)")
+            val bottom = LinearDimension("calc(${KoalaVar.Unit} * ${1 + STAFF_STEP_UNITS * (ledger - lowest)} - 1px)")
             div(modify(MeasureStyle.Ledger, Css.Bottom.of(bottom)))
         }
     }

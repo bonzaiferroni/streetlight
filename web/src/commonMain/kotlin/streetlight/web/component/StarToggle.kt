@@ -91,7 +91,7 @@ $Class {
     }
     
     &${Attribute.IsOn.to(true)} {
-        color: var(--lamp-fg);
+        color: ${KoalaVar.LampFg};
         
         $UnlitIcon {
             visibility: hidden;

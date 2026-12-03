@@ -113,7 +113,7 @@ $Base {
         --cols: 1;
         --cell-width: calc((100cqi - (var(--cols) - 1) * 2px) / var(--cols));
         width: var(--cell-width);
-        height: calc(var(--unit) * 5);
+        height: calc(${KoalaVar.Unit} * 5);
         min-width: 0;
 
         @container (width >= 258px) { --cols: 2; }

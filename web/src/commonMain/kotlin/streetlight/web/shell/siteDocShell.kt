@@ -154,15 +154,15 @@ object SiteDocStyle {
 val SiteDocCss get() = with(SiteDocStyle) { """
 $Container {
     display: grid;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 }
 
 $Menu { position: relative; }
 
 $Switch {
     position: absolute;
-    top: var(--unit);
-    right: var(--unit);
+    top: ${KoalaVar.Unit};
+    right: ${KoalaVar.Unit};
     transition: rotate ${MagicStyle.MagicInterval} ${MagicStyle.MagicEasing};
 }
 

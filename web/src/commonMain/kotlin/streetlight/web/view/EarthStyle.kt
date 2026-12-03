@@ -108,7 +108,7 @@ $Grid {
 }
 
 /* a border, not an outline, since the scrolled content paints over an outline inset within it */
-$Focus:not(:empty) { outline: var(--outline-mid); }
+$Focus:not(:empty) { outline: ${KoalaVar.OutlineMid}; }
 
 $Unbounded {
     position: relative;
@@ -124,7 +124,7 @@ $Header {
 }
 
 $MapTitle {
-    background: linear-gradient(to right, transparent 0%, rgba(var(--paper), .6) 50%, transparent 100%);
+    background: linear-gradient(to right, transparent 0%, rgba(${KoalaVar.Paper}, .6) 50%, transparent 100%);
 }
 
 """ }

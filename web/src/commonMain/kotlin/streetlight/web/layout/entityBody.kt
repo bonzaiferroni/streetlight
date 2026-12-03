@@ -57,7 +57,7 @@ $Links {
     grid-template-columns: repeat(auto-fit, minmax(${Units(16)}, 1fr));
     justify-items: center;
     align-content: start;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 
     > * {
         width: 100%;

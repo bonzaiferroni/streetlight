@@ -89,8 +89,8 @@ $RightPanel {
     display: none;
     position: sticky;
     place-items: center;
-    top: calc(var(--unit) * 8);
-    height: calc(100lvh - var(--unit) * 16);
+    top: calc(${KoalaVar.Unit} * 8);
+    height: calc(100lvh - ${KoalaVar.Unit} * 16);
     /* min-width: calc((100vw - ${CONTENT_PANEL_WIDTH_PX}px) / 2); */
     min-width: ${SIDE_PANEL_WIDTH_PX}px;
     

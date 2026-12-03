@@ -106,7 +106,7 @@ private fun ViewScope.slurs(source: MusicSource, track: TrackSource, line: Measu
         val end = clearances.last()
         val peak = clearances.max() + SLUR_RISE_UNITS
         val bottom = minOf(start, end)
-        fun units(count: Double) = "calc(var(--unit) * $count)"
+        fun units(count: Double) = "calc(${KoalaVar.Unit} * $count)"
         div(modify(
             MeasureStyle.Slur,
             Css.Left.of((left * 100).pct),
@@ -157,7 +157,7 @@ private fun ViewScope.vocalStrips(
  */
 private fun ViewScope.staff(source: MusicSource, track: TrackSource, line: MeasureLine) {
     val lineTicks = source.downbeatTicksOf(line).toDouble()
-    val bottom = LinearDimension("calc(var(--unit) * ${STAFF_STEP_UNITS * track.layout.window.staffStep} - 1px)")
+    val bottom = LinearDimension("calc(${KoalaVar.Unit} * ${STAFF_STEP_UNITS * track.layout.window.staffStep} - 1px)")
     val leadShare = NoteValue.Sixteenth.ticks / lineTicks
     val place = modify(Css.Left.of((-leadShare * 100).pct), Css.Right.of((leadShare * 100).pct), Css.Bottom.of(bottom))
     div(modify(MeasureStyle.Staff, place)) {
@@ -216,7 +216,7 @@ val NoteValue.shapeMod
     }
 
 /** The height of [steps] staff steps, two to a staff space. */
-fun stepsHeight(steps: Int) = LinearDimension("calc(var(--unit) * ${STAFF_STEP_UNITS * steps})")
+fun stepsHeight(steps: Int) = LinearDimension("calc(${KoalaVar.Unit} * ${STAFF_STEP_UNITS * steps})")
 
 /** The units between the middle of a slur's highest head and the slur. */
 private const val SLUR_GAP_UNITS = 1.5

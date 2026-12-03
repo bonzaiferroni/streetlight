@@ -45,7 +45,7 @@ $MarkButtonId {
     transition: ${MagicStyle.Transition.BackgroundColor};
     
     &${Attribute.IsOn.to(true)} { 
-        background-color: var(--system-bg) !important;
+        background-color: ${KoalaVar.SystemBg} !important;
     }
 }
 """}

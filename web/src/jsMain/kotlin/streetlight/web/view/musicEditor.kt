@@ -395,9 +395,9 @@ fun ViewScope.notationLines(
     val leadTicks = maxOf(source.pickup.ticks, NoteValue.Sixteenth.ticks).toDouble()
     val paneTicks = (lines.maxOfOrNull { source.downbeatTicksOf(it) } ?: 0) + leadTicks
     // a line of few measures would stretch across a wide pane, so a beat takes no more than its widest
-    val maxWidth = LinearDimension("calc(var(--unit) * ${paneTicks / Beats.TICKS_PER_BEAT * MAX_BEAT_UNITS})")
+    val maxWidth = LinearDimension("calc(${KoalaVar.Unit} * ${paneTicks / Beats.TICKS_PER_BEAT * MAX_BEAT_UNITS})")
     // the first head and its sharp reach left of their onset by a fixed width, which no margin of ticks covers
-    val headRoom = LinearDimension("calc(var(--unit) * $HEAD_ROOM_UNITS)")
+    val headRoom = LinearDimension("calc(${KoalaVar.Unit} * $HEAD_ROOM_UNITS)")
     column(modify(mod, Css.MaxWidth.of(maxWidth), Css.Gap.of(2.px))) {
         lines.forEach { line ->
             val place = modify(

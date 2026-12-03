@@ -34,15 +34,15 @@ ${CommentClass.HasNestedContent} > div > ${CommentClass.NestedContent}::before {
     left: 0;
     width: var(--unit-2);
     height: var(--unit-2);
-    background: radial-gradient(circle at 100% 100%, transparent var(--unit-2), var(--zen-bg) var(--unit-2));
+    background: radial-gradient(circle at 100% 100%, transparent var(--unit-2), ${KoalaVar.ZenBg} var(--unit-2));
 }
 
 ${CommentClass.HasNestedContent} > div > ${CommentClass.NestedContent} {
-    padding: var(--unit) 0 0 var(--unit);
+    padding: ${KoalaVar.Unit} 0 0 ${KoalaVar.Unit};
 }
 
 ${CommentClass.HasNestedContent} > $Card {
-    border-radius: calc(var(--curve-unit) * 2) calc(var(--curve-unit) * 2) calc(var(--curve-unit) * 2) 0;
+    border-radius: calc(${KoalaVar.CurveUnit} * 2) calc(${KoalaVar.CurveUnit} * 2) calc(${KoalaVar.CurveUnit} * 2) 0;
 }
 
 ${CommentClass.Content},

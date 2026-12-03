@@ -57,14 +57,14 @@ $Container {
     position: relative;
     /* over the page's content, a local order within the body's layer */
     z-index: 1;
-    height: calc(var(--unit) * 8);
-    margin-bottom: var(--unit);
+    height: calc(${KoalaVar.Unit} * 8);
+    margin-bottom: ${KoalaVar.Unit};
 }
 
 /* the content spans the viewport, held 6 units in, so with its own padding and the rays' margin they end a unit
    from the helm bar's icons */
 $Reach {
-    margin-inline: calc(50% - 50vw + var(--unit) * 6);
+    margin-inline: calc(50% - 50vw + ${KoalaVar.Unit} * 6);
 }
 
 $Container$Sticky {
@@ -79,7 +79,7 @@ $Container::before {
     inset-block: 0;
     inset-inline: -100vw;
     z-index: -1;
-    background-color: rgba(var(--paper), .6);
+    background-color: rgba(${KoalaVar.Paper}, .6);
     /* backdrop-filter: ${DisplayStyle.StrongBlur}; test: no blur */
 }
 """ }

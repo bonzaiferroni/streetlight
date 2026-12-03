@@ -158,6 +158,6 @@ $TypeOption {
         font-size: ${TypographyStyle.Heading2Size};
     }
 
-    & + & { margin-inline-start: var(--unit); }
+    & + & { margin-inline-start: ${KoalaVar.Unit}; }
 }
 """ }

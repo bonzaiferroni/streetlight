@@ -80,7 +80,7 @@ fun ViewScope.glowConfig(name: String, state: MutableTap<Glow>) {
     val focusState = state.mutableTapOf({ it.focus }) { copy(focus = it) }
 
     // half the row less half its gap, so two share a line and the third centers below
-    card(modify(MinWidth(24), Outline, Css.Width.of(LinearDimension("calc((100% - var(--unit)) / 2)")))) {
+    card(modify(MinWidth(24), Outline, Css.Width.of(LinearDimension("calc((100% - ${KoalaVar.Unit}) / 2)")))) {
         colorPicker(name, colorState)
         slider(SvgFile.Bulb.small, energyState, (0..KoalaTheme.MaxEnergy))
         slider(SvgFile.Ruler.small, radiusState, (0..KoalaTheme.MaxRadius))

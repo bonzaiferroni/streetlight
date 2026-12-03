@@ -112,7 +112,7 @@ private val ThemeToggle = Class("theme-toggle")
 // language="CSS"
 val SiteHelmCss get() = with(SiteHelm) { """
 ${SiteHelm.Container} {
-    border-radius: 0 0 calc(var(--curve-unit) * 2) 0;
+    border-radius: 0 0 calc(${KoalaVar.CurveUnit} * 2) 0;
     max-height: 100vh;
     overflow-y: auto;
 }
@@ -129,7 +129,7 @@ $DayTheme $ThemeToggle ${IconStyle.Icon} {
 }
 
 ${generateScreenSelectors(highlightedScreens)} {
-    color: var(--primary-fg);
+    color: ${KoalaVar.PrimaryFg};
 }
 """ }
 

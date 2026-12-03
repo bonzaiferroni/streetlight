@@ -85,8 +85,8 @@ $Image {
     aspect-ratio: 4 / 3;
     max-height: 50dvh;
     grid-template-rows: minmax(0, 1fr);
-    border-inline: var(--outline-mid);
-    border-image: linear-gradient(var(--outline-mid-fg), transparent) 1;
+    border-inline: ${KoalaVar.OutlineMid};
+    border-image: linear-gradient(${KoalaVar.OutlineMidFg}, transparent) 1;
 
     @container (width >= 640px) { aspect-ratio: 21 / 9; }
 
@@ -125,6 +125,6 @@ $Title {
 }
 
 $Image + $Title {
-    margin-top: calc(var(--unit) * -10);
+    margin-top: calc(${KoalaVar.Unit} * -10);
 }
 """ }

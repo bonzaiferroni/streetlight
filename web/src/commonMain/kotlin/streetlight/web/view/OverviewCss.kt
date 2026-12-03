@@ -36,5 +36,5 @@ $Cell {
     text-align: start;
 }
 
-$Rest { box-shadow: inset 0 0 0 1px rgba(var(--ink), ${DisplayStyle.GhostOpacity}); }
+$Rest { box-shadow: inset 0 0 0 1px rgba(${KoalaVar.Ink}, ${DisplayStyle.GhostOpacity}); }
 """ }

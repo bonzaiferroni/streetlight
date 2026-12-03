@@ -13,8 +13,8 @@ val MixCss get() = with(MixStyle) { """
 /* as many cards as fit across, each at least 300px wide, and no more than three */
 $Cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(max(300px, (100% - var(--unit) * 2) / 3), 1fr));
-    gap: var(--unit);
+    grid-template-columns: repeat(auto-fill, minmax(max(300px, (100% - ${KoalaVar.Unit} * 2) / 3), 1fr));
+    gap: ${KoalaVar.Unit};
 }
 
 /* a place for a clip, which keeps its height while it holds none */

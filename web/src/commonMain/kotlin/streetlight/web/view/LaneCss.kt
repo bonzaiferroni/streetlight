@@ -43,12 +43,12 @@ $Content {
 /* the outline is painted with the background, so the staff draws over it and it takes no room from the timeline's scale */
 $Lane {
     border-radius: var(--unit-2);
-    box-shadow: inset 0 0 0 1px rgba(var(--ink), ${DisplayStyle.GhostOpacity});
+    box-shadow: inset 0 0 0 1px rgba(${KoalaVar.Ink}, ${DisplayStyle.GhostOpacity});
 }
 
-$Selected $Lane { background: var(--primary-card-bg); }
+$Selected $Lane { background: ${KoalaVar.PrimaryCardBg}; }
 
-$Selected $Meta { color: var(--primary-fg); }
+$Selected $Meta { color: ${KoalaVar.PrimaryFg}; }
 
 /* only a selected lane's notes take the pointer, so a touch anywhere else still scrolls */
 $Selected ${MeasureStyle.Grabbable} {
@@ -87,7 +87,7 @@ $NoteCursor {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    --note-ink: var(--primary-fg);
+    --note-ink: ${KoalaVar.PrimaryFg};
 }
 
 $CursorOverlay {

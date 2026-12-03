@@ -59,10 +59,10 @@ $Option {
 
 /* the option of the type chosen on an ancestor */
 ${OnboardType.entries.joinToString(",\n") { "${AppAttribute.OnboardType.selector(it)} $Option${AppAttribute.ConnectOption.selector(it)}" }} {
-    background-color: var(--ink-bg);
+    background-color: ${KoalaVar.InkBg};
     
     ${IconStyle.Icon} {
-        color: var(--accent-fg);
+        color: ${KoalaVar.AccentFg};
     }
 }
 """ }

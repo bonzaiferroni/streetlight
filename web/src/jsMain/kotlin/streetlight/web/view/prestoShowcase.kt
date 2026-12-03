@@ -27,6 +27,7 @@ import koala.modifier.Width
 import koala.modifier.invoke
 import koala.modifier.modify
 import koala.modifier.transition
+import koala.modifier.KoalaVar
 
 fun ViewScope.prestoShowcase() {
     column(PrestoItems) {
@@ -83,7 +84,7 @@ fun ViewScope.prestoShowcase() {
                     column(Gap(0)) {
                         button(tab, { tabState.set { index } })
                         if (index == selected) {
-                            box(modify(Height2Px, Css.BackgroundColor.of("rgb(var(--primary))"), transition("tab-indicator")))
+                            box(modify(Height2Px, Css.BackgroundColor.of("rgb(${KoalaVar.Primary})"), transition("tab-indicator")))
                         }
                     }
                 }

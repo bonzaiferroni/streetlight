@@ -39,7 +39,7 @@ $Waveform {
 $WindowRegion {
     position: absolute;
     inset-block: 0;
-    background: color-mix(in srgb, var(--accent-fg) 25%, transparent);
+    background: color-mix(in srgb, ${KoalaVar.AccentFg} 25%, transparent);
     cursor: grab;
 }
 
@@ -48,7 +48,7 @@ $WindowEdge {
     inset-block: 0;
     inset-inline-end: 0;
     width: var(--unit-2);
-    background: var(--accent-fg);
+    background: ${KoalaVar.AccentFg};
     cursor: ew-resize;
 }
 
@@ -65,7 +65,7 @@ $CursorHandle {
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 50%;
-    background: var(--primary-fg);
+    background: ${KoalaVar.PrimaryFg};
     cursor: grab;
 }
 
@@ -84,7 +84,7 @@ $CursorLine {
     position: absolute;
     inset-block: 0;
     width: 1px;
-    background: var(--primary-fg);
+    background: ${KoalaVar.PrimaryFg};
 }
 
 /* the panes measure the editor's own width, which a drawer narrows below the screen's */
@@ -94,7 +94,7 @@ $PanesGrid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 }
 
 /* with room, the text and its errors on the left and the notes beside them */

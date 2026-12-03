@@ -19,11 +19,11 @@ val TextDeltaCss get() = with(TextDeltaStyle) {"""
 
 $Highlighter {
     $AddedText {
-        color: var(--green-fg);
+        color: ${KoalaVar.GreenFg};
     }
     
     $RemovedText {
-        color: var(--red-fg);
+        color: ${KoalaVar.RedFg};
     }
 }
 

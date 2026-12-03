@@ -143,10 +143,10 @@ val FeedRowCss get() = with(FeedRowStyle) {
     """
     
 $Base {
-    --row-height: calc(var(--unit) * 10);
-    --text-inset: calc(var(--unit) / 2);
+    --row-height: calc(${KoalaVar.Unit} * 10);
+    --text-inset: calc(${KoalaVar.Unit} / 2);
     container-type: inline-size;
-    padding: var(--unit);
+    padding: ${KoalaVar.Unit};
 }
 
 /* only while the feed mode switches, the first rows of a feed pair with themselves and move to the new layout; the rest
@@ -163,10 +163,10 @@ $Content {
         "image text badge"
         "cells cells cells";
     align-items: center;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 
     @container (min-width: 960px) {
-        grid-template-columns: auto 1fr auto calc(50% - var(--unit) / 2);
+        grid-template-columns: auto 1fr auto calc(50% - ${KoalaVar.Unit} / 2);
         grid-template-areas: "image text badge cells";
     }
 }
@@ -176,8 +176,8 @@ $Image {
     align-self: start;
     width: var(--row-height);
     aspect-ratio: 1;
-    border: var(--outline-mid);
-    border-radius: var(--curve-unit);
+    border: ${KoalaVar.OutlineMid};
+    border-radius: ${KoalaVar.CurveUnit};
 }
 
 $Text {
@@ -221,31 +221,31 @@ $Badge { grid-area: badge; }
 /* a block, so the badge holds no line box below the icon */
 $Flair { display: block; width: var(--row-height); }
 
-$Cells { grid-area: cells; margin-inline: var(--unit); }
+$Cells { grid-area: cells; margin-inline: ${KoalaVar.Unit}; }
 
 /* the feed is one card, its rows a line apart */
 $Feed {
     gap: 2px;
-    border-radius: var(--curve-unit);
+    border-radius: ${KoalaVar.CurveUnit};
     overflow: clip;
-    box-shadow: var(--moon-shadow);
+    box-shadow: ${KoalaVar.MoonShadow};
 }
 
 /* Grid sets its entries apart, each a card of its own in the moon's shadow, which the feed no longer casts or clips */
 ${Mode.selector(FeedMode.Grid)} $Feed {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
     overflow: visible;
     box-shadow: none;
 
     > :not($Base) { grid-column: 1 / -1; }
 
     > $Base {
-        border: var(--outline-low);
-        border-radius: calc(var(--curve-unit) * 3);
+        border: ${KoalaVar.OutlineLow};
+        border-radius: calc(${KoalaVar.CurveUnit} * 3);
         overflow: clip;
-        box-shadow: var(--moon-shadow);
+        box-shadow: ${KoalaVar.MoonShadow};
     }
 }
 
@@ -257,7 +257,7 @@ $grid, $minimal {
 /* a featured entry takes the Grid layout in any feed */
 $grid {
     --text-inset: 0px;
-    padding: 0 0 var(--unit);
+    padding: 0 0 ${KoalaVar.Unit};
 
     /* the zero-width outer columns and the gap inset the text and cells from the edges */
     $Content {
@@ -279,11 +279,11 @@ $grid {
     $Cells { margin-inline: 0; }
 }
 
-$Featured $Text { --clip: calc(var(--unit) * 24); }
+$Featured $Text { --clip: calc(${KoalaVar.Unit} * 24); }
 
 /* the title sits between the detail lines, in place of the summary */
 $minimal {
-    --row-height: calc(var(--unit) * 8);
+    --row-height: calc(${KoalaVar.Unit} * 8);
 
     $Details { display: block; }
 
