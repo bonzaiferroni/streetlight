@@ -21,6 +21,7 @@ class StudioAudio(scope: CoroutineScope) {
 
     val recorder = AudioRecorder(::startContext)
     val player = AudioPlayer(::startContext)
+    val pedal = MixPedal(::startContext)
 
     private val latencyStore = localStoreOf<Double?>(scope, LATENCY_KEY, null)
     private val calibratingStore = storeOf(false)
