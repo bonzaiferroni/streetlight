@@ -2,6 +2,9 @@
 
 package koala.modifier
 
+import kotlinx.css.Color
+import kotlinx.css.LinearDimension
+
 // language="CSS"
 val ThemeCss get() = with(Koala) { """
 @property --rho-color { syntax: '<color>'; inherits: true; initial-value: ${rho.rgba()}; }
@@ -45,27 +48,9 @@ body::before {
     pointer-events: none;
     z-index: ${AppLayer.Backdrop.zIndex};
     background:
-    radial-gradient(circle calc(hypot(100vw, 100vh) * ${KoalaVar.RhoRadius} / 100) at ${KoalaVar.RhoX} ${KoalaVar.RhoY},
-        ${KoalaVar.RhoColor} ${KoalaVar.RhoFocus},
-        color-mix(in oklab, ${KoalaVar.RhoColor}, transparent 45%) calc(${KoalaVar.RhoFocus} + (100% - ${KoalaVar.RhoFocus}) * 0.30),
-        color-mix(in oklab, ${KoalaVar.RhoColor}, transparent 72%) calc(${KoalaVar.RhoFocus} + (100% - ${KoalaVar.RhoFocus}) * 0.55),
-        color-mix(in oklab, ${KoalaVar.RhoColor}, transparent 88%) calc(${KoalaVar.RhoFocus} + (100% - ${KoalaVar.RhoFocus}) * 0.75),
-        color-mix(in oklab, ${KoalaVar.RhoColor}, transparent 96%) calc(${KoalaVar.RhoFocus} + (100% - ${KoalaVar.RhoFocus}) * 0.90),
-        transparent 100%),
-    radial-gradient(circle calc(hypot(100vw, 100vh) * ${KoalaVar.BetaRadius} / 100) at ${KoalaVar.BetaX} ${KoalaVar.BetaY},
-        ${KoalaVar.BetaColor} ${KoalaVar.BetaFocus},
-        color-mix(in oklab, ${KoalaVar.BetaColor}, transparent 45%) calc(${KoalaVar.BetaFocus} + (100% - ${KoalaVar.BetaFocus}) * 0.30),
-        color-mix(in oklab, ${KoalaVar.BetaColor}, transparent 72%) calc(${KoalaVar.BetaFocus} + (100% - ${KoalaVar.BetaFocus}) * 0.55),
-        color-mix(in oklab, ${KoalaVar.BetaColor}, transparent 88%) calc(${KoalaVar.BetaFocus} + (100% - ${KoalaVar.BetaFocus}) * 0.75),
-        color-mix(in oklab, ${KoalaVar.BetaColor}, transparent 96%) calc(${KoalaVar.BetaFocus} + (100% - ${KoalaVar.BetaFocus}) * 0.90),
-        transparent 100%),
-    radial-gradient(circle calc(hypot(100vw, 100vh) * ${KoalaVar.GammaRadius} / 100) at ${KoalaVar.GammaX} ${KoalaVar.GammaY},
-        ${KoalaVar.GammaColor} ${KoalaVar.GammaFocus},
-        color-mix(in oklab, ${KoalaVar.GammaColor}, transparent 45%) calc(${KoalaVar.GammaFocus} + (100% - ${KoalaVar.GammaFocus}) * 0.30),
-        color-mix(in oklab, ${KoalaVar.GammaColor}, transparent 72%) calc(${KoalaVar.GammaFocus} + (100% - ${KoalaVar.GammaFocus}) * 0.55),
-        color-mix(in oklab, ${KoalaVar.GammaColor}, transparent 88%) calc(${KoalaVar.GammaFocus} + (100% - ${KoalaVar.GammaFocus}) * 0.75),
-        color-mix(in oklab, ${KoalaVar.GammaColor}, transparent 96%) calc(${KoalaVar.GammaFocus} + (100% - ${KoalaVar.GammaFocus}) * 0.90),
-        transparent 100%);
+        ${glowGradient(KoalaVar.RhoColor, KoalaVar.RhoX, KoalaVar.RhoY, KoalaVar.RhoRadius, KoalaVar.RhoFocus)},
+        ${glowGradient(KoalaVar.BetaColor, KoalaVar.BetaX, KoalaVar.BetaY, KoalaVar.BetaRadius, KoalaVar.BetaFocus)},
+        ${glowGradient(KoalaVar.GammaColor, KoalaVar.GammaX, KoalaVar.GammaY, KoalaVar.GammaRadius, KoalaVar.GammaFocus)};
     animation: ${KoalaVar.ColorFlux};
     will-change: filter;
     filter: hue-rotate(0deg);
@@ -79,3 +64,19 @@ body::before {
     transition-timing-function: ${MagicStyle.MagicCubicBounce};
 }
 """ }
+
+/** The radial gradient of one background glow, of [color] centered at [x] and [y], its [radius] a percentage of the
+ * viewport's diagonal, solid out to [focus] and fading beyond. */
+private fun glowGradient(
+    color: Var<Color>,
+    x: Var<LinearDimension>,
+    y: Var<LinearDimension>,
+    radius: Var<Number>,
+    focus: Var<LinearDimension>,
+) = """radial-gradient(circle calc(hypot(100vw, 100vh) * $radius / 100) at $x $y,
+        $color $focus,
+        color-mix(in oklab, $color, transparent 45%) calc($focus + (100% - $focus) * 0.30),
+        color-mix(in oklab, $color, transparent 72%) calc($focus + (100% - $focus) * 0.55),
+        color-mix(in oklab, $color, transparent 88%) calc($focus + (100% - $focus) * 0.75),
+        color-mix(in oklab, $color, transparent 96%) calc($focus + (100% - $focus) * 0.90),
+        transparent 100%)"""
