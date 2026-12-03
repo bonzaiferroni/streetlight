@@ -63,29 +63,3 @@ val PageThemeCss get() = """
 ${KoalaVar.PageThemeVars.joinToString("\n") { "    ${it.identifier}: inherit !important;" }}
 }
 """
-
-// fun applyTheme(theme: PageTheme?) {
-//    val body = document.body ?: return
-//    body.setStyle(KoalaVar.Accent, theme?.accent)
-//    body.setStyle(KoalaVar.Primary, theme?.primary)
-//    body.setStyle(KoalaVar.RhoColor, theme?.rho?.rgba())
-//    body.setStyle(KoalaVar.BetaColor, theme?.beta?.rgba())
-//    body.setStyle(KoalaVar.GammaColor, theme?.gamma?.rgba())
-//    body.setStyle(KoalaVar.RhoX, theme?.rho?.position?.x?.pct)
-//    body.setStyle(KoalaVar.BetaX, theme?.beta?.position?.x?.pct)
-//    body.setStyle(KoalaVar.GammaX, theme?.gamma?.position?.x?.pct)
-//    body.setStyle(KoalaVar.RhoY, theme?.rho?.position?.y?.pct)
-//    body.setStyle(KoalaVar.BetaY, theme?.beta?.position?.y?.pct)
-//    body.setStyle(KoalaVar.GammaY, theme?.gamma?.position?.y?.pct)
-//    body.setStyle(KoalaVar.RhoRadius, theme?.rho?.position?.radius)
-//    body.setStyle(KoalaVar.BetaRadius, theme?.beta?.position?.radius)
-//    body.setStyle(KoalaVar.GammaRadius, theme?.gamma?.position?.radius)
-//    body.setStyle(KoalaVar.RhoFocus, theme?.rho?.focus?.pct)
-//    body.setStyle(KoalaVar.BetaFocus, theme?.beta?.focus?.pct)
-//    body.setStyle(KoalaVar.GammaFocus, theme?.gamma?.focus?.pct)
-//
-//    when (theme?.colorFlux) {
-//        false -> body.setStyle(KoalaVar.ColorFlux.to("none"))
-//        else -> body.removeStyle(KoalaVar.ColorFlux)
-//    }
-//}

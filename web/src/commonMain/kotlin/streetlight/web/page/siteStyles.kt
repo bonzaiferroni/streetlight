@@ -123,6 +123,7 @@ fun buildSiteStyles() = buildString {
     appendLine(StylesCss)
     appendLine(TypographyCss)
     appendLine(LayoutCss)
+    appendLine(RootCss)
     appendLine(ThemeCss)
     appendLine(MagicCss)
     appendLine(ButtonCss)

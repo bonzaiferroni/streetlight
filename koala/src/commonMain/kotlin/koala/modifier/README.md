@@ -79,7 +79,7 @@ A stylesheet that serves a single component is declared in that component's file
 
 A stylesheet is served only once it is listed in `KtStyles` in `web/src/commonMain/kotlin/streetlight/web/page/siteStyles.kt`.
 
-`KoalaTheme` holds the theme's values. `Koala` is the default instance. The theme's custom properties are declared in `KoalaVar` and set by `setKoalaVars`. `ThemeCss` keeps the theme's plain styles and its `@property` registrations. A base color, such as `--green`, is set from an `Rgb` in `KoalaTheme`, never as literal channels, so Kotlin code can read the same color. Its `-fg` and `-bg` variants are mixed from it.
+`KoalaTheme` holds the theme's values. `Koala` is the default instance. The theme's custom properties are declared in `KoalaVar` and set by `RootCss`. `ThemeCss` keeps the theme's plain styles and its `@property` registrations. A base color, such as `--green`, is set from an `Rgb` in `KoalaTheme`, never as literal channels, so Kotlin code can read the same color. Its `-fg` and `-bg` variants are mixed from it.
 
 ## Shine Surface
 

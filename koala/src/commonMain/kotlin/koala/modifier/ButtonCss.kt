@@ -112,8 +112,8 @@ $IsBusy {
 }
 
 ${BtnStyle.Class}$Danger {
-    background: var(--danger-bg);
-    box-shadow: var(--danger-shadow);
+    background: ${KoalaVar.DangerBg};
+    box-shadow: ${BoxShadow(KoalaVar.DangerBg.color, blurRadius = .8.rem)}, $BtnOutline;
 }
 
 ${BtnStyle.Class}$BackgroundImage {

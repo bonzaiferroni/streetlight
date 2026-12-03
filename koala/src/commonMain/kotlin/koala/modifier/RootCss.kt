@@ -9,7 +9,9 @@ import kotlinx.css.pct
 import kotlinx.css.px
 import kotlinx.css.rem
 
-fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
+val RootCss get() = KoalaVar.setKoalaVars(Koala).toString()
+
+private fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
     root {
         setRootSpacing(theme)
         setRootRgbs(theme)
@@ -75,7 +77,6 @@ private fun KoalaVar.setRootForegrounds() {
     OutlineHighFg.set(Rgba(Ink, .5))
     GrayFg.set(Rgb(Gray))
     RedFg.set(ColorMix(Rgb(Red), 75, ink))
-    DangerFg.set(ColorMix(Rgb(Red), 75, ink))
     ErrorFg.set(ColorMix(Rgb(Red), 75, ink))
     GreenFg.set(ColorMix(Rgb(Green), 25, ink))
     ValidFg.set(ColorMix(Rgb(Green), 75, Rgb(Ink)))
@@ -91,14 +92,12 @@ private fun KoalaVar.setRootForegrounds() {
 
 context(css: CssBuilder)
 private fun KoalaVar.setRootBackgrounds() {
-    BlackBg.set(Rgb(Black))
     PaperBg.set(Rgb(Paper))
     BodyBg.set(PaperBg)
     CardBg.set(Rgba(Paper, .4))
     InkBg.set(Rgba(Ink, .05))
     DialogBg.set(Rgba(Paper, .8))
     ZenBg.set(Rgba(Paper, .25))
-    TabsBg.set(Rgba(Paper, .5))
     GrayBg.set(ColorMix(GrayFg, 50, PaperBg))
     SecondaryButtonBg.set(GrayBg)
     VoidBg.set(ColorMix(PaperBg, 89, InkFg))
@@ -110,7 +109,6 @@ private fun KoalaVar.setRootBackgrounds() {
     SystemBg.set(ColorMix(Rgb(Purple), 50, VoidBg.color))
     SeaGreenCardBg.set(ColorMix(Rgba(SeaGreen, .2), 50, CardBg.color))
     GoldCardBg.set(ColorMix(Rgba(Gold, .2), 50, CardBg.color))
-    LampBg.set(ColorMix(Rgb(Gold), 50, Rgb(Paper)))
     CyanCardBg.set(ColorMix(Rgba(Cyan, .2), 50, CardBg.color))
     MagentaCardBg.set(ColorMix(Rgba(Magenta, .2), 50, CardBg.color))
     GoldGradientBg.set(cardGradientBg(GoldFg))

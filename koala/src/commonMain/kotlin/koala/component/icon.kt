@@ -94,6 +94,6 @@ $Icon$Clickable:hover {
 }
 
 $Icon$Danger {
-    background-color: rgb(var(--danger));
+    background-color: ${Rgb(KoalaVar.Red)};
 }
 """ }
