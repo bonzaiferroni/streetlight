@@ -10,6 +10,12 @@ import koala.model.MenuAction
 import koala.modifier.*
 import koala.page.Id
 import streetlight.model.music.Mix
+import streetlight.model.music.MixNotation
+import streetlight.model.music.trackOrNullOf
+import koala.dom.layout.OrderHandle
+import koala.dom.layout.orderColumn
+import koala.dom.flowModifier
+import kampfire.model.tapOf
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.nameOf
 import streetlight.model.ui.MixTab
@@ -68,25 +74,35 @@ fun ViewScope.mixComposer() {
         level = HeadingLevel.H4,
         actions = listOf(MenuAction("Add", config = { setPopoverTarget(addId, true) }) { }),
     ) {
-        flowBlock(editor.itemsState) { items ->
-            items.forEachIndexed { index, item ->
-                val track = editor.sheet.tracks.firstOrNull { track -> track.notations.any { it.notationId == item.notationId } }
-                    ?: return@forEachIndexed
-                actionRow(
-                    label = track.nameOf(item.notationId),
-                    subtitle = if (item.isGuided) "guided" else null,
-                    actions = listOf(
-                        MenuAction("Up") { editor.moveItem(index, -1) },
-                        MenuAction("Down") { editor.moveItem(index, 1) },
-                        MenuAction(if (item.isGuided) "Unguide" else "Guide") { editor.setGuided(index, !item.isGuided) },
-                        MenuAction("Remove") { editor.removeItem(index) },
-                    ),
-                )
-            }
-            if (items.isEmpty()) textBlock("No captures yet.", modify(TextAlignCenter, Italic, TextSmall, OpacityHigh))
+        orderColumn(editor.itemsState, { it.notationId }, editor::setItems, modify(Transitioner, FlexColumn, Gap(1))) { item ->
+            captureRow(item)
         }
+        textBlock("No captures yet.", modify(TextAlignCenter, Italic, TextSmall, OpacityHigh))
+            .flowModifier(editor.itemsState.tapOf { it.isNotEmpty() }, DisplayNone, contentScope)
     }
     mixOverview()
+}
+
+/** Renders the row of the capture [item], with its grip and its guide and remove actions. */
+context(handle: OrderHandle, editor: MixEditor)
+private fun ViewScope.captureRow(item: MixNotation) {
+    val notationId = item.notationId
+    val name = editor.sheet.trackOrNullOf(notationId)?.nameOf(notationId) ?: return
+    row(modify(AlignItemsCenter, ZenBg)) {
+        handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
+        // the item as it stands, as the row outlives an edit to it
+        flowBlock(editor.itemsState.tapOf { items -> items.firstOrNull { it.notationId == notationId }?.isGuided == true }, Flex1) { isGuided ->
+            actionRow(
+                label = name,
+                subtitle = if (isGuided) "guided" else null,
+                actions = listOf(
+                    MenuAction(if (isGuided) "Unguide" else "Guide") { editor.setGuided(notationId, !isGuided) },
+                    MenuAction("Remove") { editor.removeItem(notationId) },
+                ),
+                background = null,
+            )
+        }
+    }
 }
 
 /** Renders the overview of the mix's session: a row of its captures and the song's sections, then a row for each track. */
@@ -103,13 +119,17 @@ fun ViewScope.mixOverview() {
     }
 }
 
-/** A popover with [id] listing each track's notations and arrangements, each added to the mix when picked. */
+/**
+ * A popover with [id] listing each track's notations and arrangements the mix holds none of, each added to the mix when
+ * picked.
+ */
 context(editor: MixEditor)
 private fun ViewScope.addNotationPopover(id: Id) {
     popover(id) { popover ->
-        column(Padding(2)) {
+        flowBlock(editor.itemsState, Padding(2)) {
             editor.sheet.tracks.forEach { track ->
-                val notationIds = track.notations.map { it.notationId } + track.arrangements.map { it.notationId }
+                val notationIds = (track.notations.map { it.notationId } + track.arrangements.map { it.notationId })
+                    .filter { !editor.holdsNotation(it) }
                 if (notationIds.isEmpty()) return@forEach
                 filigree { heading6(track.name) }
                 actionMenu(notationIds.map { notationId ->

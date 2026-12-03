@@ -43,22 +43,29 @@ class MixEditor(
         }
     }
 
-    /** Adds the notation [notationId] to the end of the mix, or each notation an arrangement plays, in order. */
+    /**
+     * Adds the notation [notationId] to the end of the mix, or each notation an arrangement plays, in order, unless the
+     * mix holds it already.
+     */
     fun addNotation(notationId: NotationId) {
+        if (holdsNotation(notationId)) return
         val notations = sheet.trackOrNullOf(notationId)?.notationsOf(notationId) ?: return
         update { copy(items = items + notations.map { MixNotation(it.notationId) }) }
     }
 
-    fun removeItem(index: Int) = update { copy(items = items.filterIndexed { i, _ -> i != index }) }
-
-    /** Moves the item at [index] [offset] places, held within the mix. */
-    fun moveItem(index: Int, offset: Int) = update {
-        val target = (index + offset).coerceIn(items.indices)
-        copy(items = items.toMutableList().apply { add(target, removeAt(index)) })
+    /** Whether the mix captures the notation [notationId], or any notation an arrangement plays. */
+    fun holdsNotation(notationId: NotationId): Boolean {
+        val notations = sheet.trackOrNullOf(notationId)?.notationsOf(notationId) ?: return false
+        return notations.any { notation -> mixStore.now.items.any { it.notationId == notation.notationId } }
     }
 
-    fun setGuided(index: Int, isGuided: Boolean) = update {
-        copy(items = items.mapIndexed { i, item -> if (i == index) item.copy(isGuided = isGuided) else item })
+    /** Captures [items] in their order, each notation once. */
+    fun setItems(items: List<MixNotation>) = update { copy(items = items) }
+
+    fun removeItem(notationId: NotationId) = update { copy(items = items.filter { it.notationId != notationId }) }
+
+    fun setGuided(notationId: NotationId, isGuided: Boolean) = update {
+        copy(items = items.map { if (it.notationId == notationId) it.copy(isGuided = isGuided) else it })
     }
 
     private fun update(edit: Mix.() -> Mix) {
