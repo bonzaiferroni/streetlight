@@ -4,6 +4,7 @@ import kotlinx.css.Color
 import kotlinx.css.CssBuilder
 import kotlinx.css.properties.BoxShadow
 import kotlinx.css.properties.BoxShadowInset
+import kotlinx.css.pct
 import kotlinx.css.px
 import kotlinx.css.rem
 
@@ -15,6 +16,7 @@ fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
         setRootBackgrounds()
         setRootOutlines()
         setRootSky()
+        setRootGlows(theme)
         setRootShadows()
     }
     rule("body") {
@@ -114,6 +116,34 @@ context(css: CssBuilder)
 private fun KoalaVar.setRootSky() {
     SkyLightness.set(.48)
     SkyChroma.set(.07)
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootGlows(theme: KoalaTheme) = with(theme) {
+    RhoRgb.set(rho.color)
+    BetaRgb.set(beta.color)
+    GammaRgb.set(gamma.color)
+    RhoColor.set(rho.rgba())
+    BetaColor.set(beta.rgba())
+    GammaColor.set(gamma.rgba())
+    RhoX.set(rho.position.x.pct)
+    BetaX.set(beta.position.x.pct)
+    GammaX.set(gamma.position.x.pct)
+    RhoY.set(rho.position.y.pct)
+    BetaY.set(beta.position.y.pct)
+    GammaY.set(gamma.position.y.pct)
+    RhoRadius.set(rho.position.radius)
+    BetaRadius.set(beta.position.radius)
+    GammaRadius.set(gamma.position.radius)
+    RhoFocus.set(rho.focus.pct)
+    BetaFocus.set(beta.focus.pct)
+    GammaFocus.set(gamma.focus.pct)
+    RhoShineX.set(rho.position.shineAnchor().first.pct)
+    BetaShineX.set(beta.position.shineAnchor().first.pct)
+    GammaShineX.set(gamma.position.shineAnchor().first.pct)
+    RhoShineY.set(rho.position.shineAnchor().second.pct)
+    BetaShineY.set(beta.position.shineAnchor().second.pct)
+    GammaShineY.set(gamma.position.shineAnchor().second.pct)
 }
 
 context(css: CssBuilder)

@@ -5,30 +5,6 @@ package koala.modifier
 // language="CSS"
 val ThemeCss get() = with(Koala) { """
 :root {
-    --rho-rgb: ${rho.color};
-    --beta-rgb: ${beta.color};
-    --gamma-rgb: ${gamma.color};
-    --rho-color: ${rho.rgba()};
-    --beta-color: ${beta.rgba()};
-    --gamma-color: ${gamma.rgba()};
-    --rho-x: ${rho.position.x}%;
-    --beta-x: ${beta.position.x}%;
-    --gamma-x: ${gamma.position.x}%;
-    --rho-y: ${rho.position.y}%;
-    --beta-y: ${beta.position.y}%;
-    --gamma-y: ${gamma.position.y}%;
-    --rho-radius: ${rho.position.radius};
-    --beta-radius: ${beta.position.radius};
-    --gamma-radius: ${gamma.position.radius};
-    --rho-focus: ${rho.focus}%;
-    --beta-focus: ${beta.focus}%;
-    --gamma-focus: ${gamma.focus}%;
-    --rho-shine-x: ${rho.position.shineAnchor().first}%;
-    --beta-shine-x: ${beta.position.shineAnchor().first}%;
-    --gamma-shine-x: ${gamma.position.shineAnchor().first}%;
-    --rho-shine-y: ${rho.position.shineAnchor().second}%;
-    --beta-shine-y: ${beta.position.shineAnchor().second}%;
-    --gamma-shine-y: ${gamma.position.shineAnchor().second}%;
     --color-flux: hueSpin 30s linear infinite;
     
     --opacity-ghost: 0.125;

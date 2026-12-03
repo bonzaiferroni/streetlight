@@ -25,7 +25,7 @@ fun ViewScope.glowField(
         handleElement.setStyle(Css.Left.of(glow.position.x.pct))
         handleElement.setStyle(Css.Top.of(glow.position.y.pct))
         handleElement.setStyle(Css.Width.of((glow.position.radius / 2.0).pct))
-        handleElement.setStyle(Css.BackgroundColor.of(glow.rgba()))
+        handleElement.setStyle(Css.BackgroundColorProto.of(glow.rgba()))
     }
 
     fun report(event: PointerEvent) {

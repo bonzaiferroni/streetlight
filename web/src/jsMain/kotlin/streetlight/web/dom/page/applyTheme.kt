@@ -5,6 +5,7 @@ import koala.modifier.rgba
 import koala.modifier.removeStyle
 import koala.modifier.setStyle
 import koala.modifier.shineAnchor
+import kotlinx.css.Color
 import kotlinx.css.pct
 import streetlight.model.data.PageBackgroundMode
 import streetlight.model.data.PageTheme
@@ -13,6 +14,7 @@ import web.dom.document
 /** Sets [theme] on the body, or clears the page theme when `null`. */
 fun applyTheme(theme: PageTheme?) {
     val body = document.body
+    val lightless = theme?.backgroundMode == PageBackgroundMode.None
     body.setStyle(KoalaVar.Accent, theme?.accent)
     body.setStyle(KoalaVar.Primary, theme?.primary)
     body.setStyle(KoalaVar.RhoColor, theme?.rho?.rgba())
@@ -24,7 +26,6 @@ fun applyTheme(theme: PageTheme?) {
     body.setStyle(KoalaVar.RhoY, theme?.rho?.position?.y?.pct)
     body.setStyle(KoalaVar.BetaY, theme?.beta?.position?.y?.pct)
     body.setStyle(KoalaVar.GammaY, theme?.gamma?.position?.y?.pct)
-    val lightless = theme?.backgroundMode == PageBackgroundMode.None
     body.setStyle(KoalaVar.RhoRadius, if (lightless) 0 else theme?.rho?.position?.radius)
     body.setStyle(KoalaVar.BetaRadius, if (lightless) 0 else theme?.beta?.position?.radius)
     body.setStyle(KoalaVar.GammaRadius, if (lightless) 0 else theme?.gamma?.position?.radius)
@@ -56,4 +57,4 @@ fun dimLights() {
     body.setStyle(KoalaVar.GammaColor, LIGHTLESS)
 }
 
-private const val LIGHTLESS = "transparent"
+private val LIGHTLESS = Color.transparent

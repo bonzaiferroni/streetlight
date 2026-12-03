@@ -98,4 +98,4 @@ data class Glow(
 )
 
 /** The glow's color as `rgba()`, with its energy as the alpha. */
-fun Glow.rgba() = "rgba($color, ${energy / 100.0})"
+fun Glow.rgba() = Color("rgba($color, ${energy / 100.0})")
