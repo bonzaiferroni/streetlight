@@ -248,3 +248,20 @@ Example:
   - **Recommendation:** `value.trim()`
 2. **`musicOverview`**: In a section that plays only a plain notation, should the lower lines be blank or a rest?
 3. **`arrangementEditor`**: Should an arrangement also get a strip of its whole run above the items? The source already resolves it. It would be redundant for a plain notation, so I'd show it only when there is more than one id.
+
+### Item Sweep
+
+The navigator targets a body of work that deserves to be broken up into parts. The agent draws an initial map with distinct items and gives a summary. Then we step through the items one by one. The agent gives a summary of the item and the navigator gives a greenlight or discussion. On a greenlight, the agent makes the edit, and in the next reply presents a summary for the next item. When the path is clear, we make an edit for each prompt.
+
+### Cargo List
+
+Before a planned edit, the agent presents a list of new types or functions that will be a part of the edit. The rationale is given above or understood in the prompt, only the names are needed. They are presented with lowercase letters, and the navigator may indicate different names.
+
+Agent:
+**Cargo:**
+a. class FooService
+b. fun createFooService(foo: Foo, bar: Bar): FooService
+c. object FooColors
+
+Navigator
+c. FooColor
