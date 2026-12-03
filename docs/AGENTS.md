@@ -6,7 +6,7 @@ Read this first, then `docs/readme-documents.md`.
 
 A `README.md` in a folder documents the folder's direct contents, and a module's `README.md` at its root documents the module. A README specifies where things go. The code says what they are.
 
-A tool in `tools/` is documented by the `README.md` in its folder, such as [`tools.svg`](../tools/svg/README.md). A record of work, such as `tools/svg/notes.md`, may live beside it.
+A tool in `tools/` is documented by the `README.md` in its folder, such as [`tools.svg.icons`](../tools/svg/icons/README.md). A record of work, such as `tools/svg/icons/notes.md`, may live beside it.
 
 `docs/readme-documents.md` states what a README contains, how it is written, and the style it follows. This document states when to read one and when to amend one.
 

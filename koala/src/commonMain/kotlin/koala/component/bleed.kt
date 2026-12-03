@@ -1,6 +1,7 @@
 package koala.component
 
 import koala.modifier.*
+import koala.svgOf
 
 object BleedStyle {
     val Bleed = Class("bleed")
@@ -39,6 +40,15 @@ $Bleed {
     pointer-events: none;
     /* view-transition-name: match-element; */
     /* animation: bleed-in calc(${MagicStyle.MagicInterval} * 2) ${MagicStyle.MagicEasing}; */
+}
+
+/* the guilloche field, in the sky's color, faded by the glow's mask */
+$Bleed::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: ${KoalaVar.SkyFg};
+    mask: url(${svgOf("guilloche-weave")}) center / cover;
 }
 
 @keyframes bleed-in {

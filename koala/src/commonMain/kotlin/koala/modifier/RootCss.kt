@@ -129,6 +129,7 @@ context(css: CssBuilder)
 private fun KoalaVar.setRootSky() {
     SkyLightness.set(.48)
     SkyChroma.set(.07)
+    SkyFg.set(Rgba(Ink, .15))
 }
 
 context(css: CssBuilder)

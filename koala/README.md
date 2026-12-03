@@ -91,7 +91,7 @@ An icon from any other source is a file in `www/svg`, declared with `svgOf`, whi
 
 An icon from an outside source is listed in `docs/sources` under that source, its variants together as `foo-*.svg`, for attribution.
 
-New and reworked icons are made in `tools/svg`, specified in [`tools.svg`](../tools/svg/README.md): the animation rules, the strategies an icon's shape comes from, and the workflow. `tools/svg/notes.md` records each round of work.
+New and reworked icons are made in `tools/svg/icons`, specified in [`tools.svg.icons`](../tools/svg/icons/README.md): the animation rules, the strategies an icon's shape comes from, and the workflow. `tools/svg/icons/notes.md` records each round of work.
 
 ## Markers
 

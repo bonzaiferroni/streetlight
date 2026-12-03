@@ -1,4 +1,4 @@
-# Writes tools/svg/preview.html: animated icons grouped by the enum that uses them, then the rest.
+# Writes tools/svg/icons/preview.html: animated icons grouped by the enum that uses them, then the rest.
 import base64, glob, os, re
 root = '/home/starfox/projects/streetlight'
 kt = open(f'{root}/koala/src/commonMain/kotlin/koala/SvgFile.kt').read()
@@ -19,9 +19,9 @@ sections.sort(key=lambda s: order.index(s[0]) if s[0] in order else len(order))
 rest = sorted(l for l in label_of.values() if l not in used)
 sections.append(('SvgFile (no enum)', [(l, l) for l in rest]))
 def cell(name, label):
-    return f'<figure title="{label}"><img src="../../www/icon/{label}-animated.svg" loading="lazy"><figcaption>{name}</figcaption></figure>'
+    return f'<figure title="{label}"><img src="../../../www/icon/{label}-animated.svg" loading="lazy"><figcaption>{name}</figcaption></figure>'
 forged = ['lectern', 'model-pose', 'caricature', 'bouquet', 'clown', 'top-hat', 'pen-nib', 'beatbox', 'french-horn', 'clarinet', 'organ', 'water-slide', 'speakeasy', 'race-flag', 'party-hat', 'billiards', 'trampoline', 'marionette', 'tightrope', 'taxi', 'subway', 'pier', 'drive-in', 'shower', 'family', 'flame', 'fireworks', 'dance', 'playground', 'tram', 'accordion', 'harp', 'electric-guitar', 'synthesizer', 'barber-pole', 'ferris-wheel', 'toy-blocks', 'drum', 'violin', 'trumpet', 'saxophone', 'flute', 'acoustic-guitar', 'boxing-glove', 'disco-ball', 'juggling', 'hot-spring', 'fountain']
-pair = ''.join(f'<figure><img src="../../www/icon/{l}-large.svg"><img src="../../www/icon/{l}-animated.svg"><figcaption>{l}</figcaption></figure>' for l in forged)
+pair = ''.join(f'<figure><img src="../../../www/icon/{l}-large.svg"><img src="../../../www/icon/{l}-animated.svg"><figcaption>{l}</figcaption></figure>' for l in forged)
 # under review: shown as the site shows flair, a mask over the event color at low opacity
 review = [('Lecture', 'presentation'), ('Crafting', 'needle-thread'), ('FoodAndDrink', 'tools-kitchen'), ('LGBTQ', 'rainbow'), ('Church', 'building-church'), ('Dance', 'dance')]
 def masked(name, label):
@@ -30,10 +30,10 @@ def masked(name, label):
 reviewed = ''.join(masked(*r) for r in review)
 # edited this round: static large and animated at 10rem
 edited = [(l, l) for l in ('point',)]
-latest = ''.join(f'<figure><img src="../../www/icon/{l}-large.svg"><img src="../../www/icon/{l}-animated.svg"><figcaption>{l}</figcaption></figure>' for n, l in edited)
+latest = ''.join(f'<figure><img src="../../../www/icon/{l}-large.svg"><img src="../../../www/icon/{l}-animated.svg"><figcaption>{l}</figcaption></figure>' for n, l in edited)
 nav = '<a href="#Edited">Edited</a> · <a href="#Review">Review</a> · <a href="#New">New</a> · ' + ' · '.join(f'<a href="#{n.split()[0]}">{n.split()[0]}</a>' for n, _ in sections)
 body = ''.join(f'<h2 id="{n.split()[0]}">{n} <small>{len(items)}</small></h2><main>{"".join(cell(*i) for i in items)}</main>' for n, items in sections)
-open(f'{root}/tools/svg/preview.html', 'w').write(f'''<!doctype html><meta charset="utf-8"><title>Animated Icons</title>
+open(f'{root}/tools/svg/icons/preview.html', 'w').write(f'''<!doctype html><meta charset="utf-8"><title>Animated Icons</title>
 <style>
 body {{ font: 12px monospace; margin: 16px; background: #fff; color: #111; }}
 a {{ color: inherit; }}
