@@ -17,6 +17,7 @@ The app's components built in the browser on `AppendScope` or `ViewScope`.
 | Component | Role |
 |---|---|
 | [`popoverMenu`](PopoverMenu.kt) | A popover shared by every button that targets its id |
+| [`confirmPopover`](confirmPopover.kt) | A popover asking to confirm an action that cannot be undone, such as a removal |
 | [`configHeading`](configHeading.kt) | The heading of a `mainBody`, linking to what the view configures |
 | [`workSignal`](workSignal.kt) | A spinning icon shown while work is in progress |
 | [`comingSoon`](comingSoon.kt) | An animation for a feature not yet built |

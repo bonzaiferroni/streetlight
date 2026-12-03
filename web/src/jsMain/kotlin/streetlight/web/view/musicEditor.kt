@@ -1,5 +1,7 @@
 package streetlight.web.view
 
+import streetlight.web.dom.component.confirmPopover
+
 import kampfire.model.Tap
 import kampfire.model.storeOf
 import kampfire.model.tapOf
@@ -54,7 +56,6 @@ import streetlight.model.music.nameOf
 import streetlight.model.music.TrackType
 import streetlight.web.dom.layout.formRow
 import streetlight.web.dom.layout.iconActionsRow
-import streetlight.web.dom.layout.menuActionsRow
 import streetlight.web.model.MusicHost
 import streetlight.web.model.readCapoText
 import kotlin.uuid.Uuid
@@ -89,12 +90,15 @@ context(host: MusicHost)
 private fun ViewScope.studyList() {
     actionSection(label = "Studies", level = HeadingLevel.H4) {
         itemsBlock(host.studiesState.tapOf { studies -> studies.filter { it.isActive } }, gapRems = null) { study ->
+            val label = MusicStudy(study, host.sheetState.now).targetLabel
+            val removeId = Id(Uuid.random().toString())
+            confirmPopover(removeId, "Remove the study of $label?", "Remove") { host.removeStudy(study.trackId, study.notationId) }
             actionRow(
-                label = MusicStudy(study, host.sheetState.now).targetLabel,
+                label = label,
                 route = MusicStudyRoute(study.trackId, study.notationId),
                 labelMod = studyLabelTransition(study),
                 // td: a toast offering to remove the study's latest take as well
-                icons = listOf(IconAction(SvgFile.Trash.small, "Remove") { host.removeStudy(study.trackId, study.notationId) }),
+                icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
             )
         }
     }
@@ -143,7 +147,9 @@ private fun ViewScope.trackRow(track: Track) {
     }
 }
 
-/** Renders the row of [track] itself, with its grip, its play and remove actions, and an action that opens [nameId]. */
+/**
+ * Renders the row of [track] itself, with its grip, and icons that play it, remove it once confirmed, and open [nameId].
+ */
 context(handle: OrderHandle, model: MusicEditor, waveShelf: WaveShelf, player: MusicPlayer)
 private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
     val trackId = track.trackId
@@ -158,7 +164,7 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
             }
         }
         // a lyric track makes no sound, so it has nothing to play
-        val play = MenuAction("Play") {
+        val play = IconAction(SvgFile.PlayerPlay.small, "Play") {
             if (player.isPlayingState.now) player.stop()
             else model.readTrack(trackId)?.let { track ->
                 contentScope.launch {
@@ -169,12 +175,11 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
                 }
             }
         }.takeIf { track !is LyricTrack }
-        menuActionsRow(listOfNotNull(
-            play,
-            MenuAction("Remove") { model.removeTrack(trackId) },
-        ))
+        val removeId = Id(Uuid.random().toString())
+        confirmPopover(removeId, "Remove ${track.name}?", "Remove") { model.removeTrack(trackId) }
+        val remove = IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }
         val edit = IconAction(SvgFile.Gear.small, "Edit", config = { setPopoverTarget(nameId, true) }) { }
-        iconActionsRow(listOf(edit), SmallIconHeight)
+        iconActionsRow(listOfNotNull(play, remove, edit), SmallIconHeight)
     }
 }
 
@@ -247,9 +252,11 @@ private fun ViewScope.musicSection() {
                 val sectionEditId = Id(Uuid.random().toString())
                 sectionEditPopover(sectionEditId, section)
                 val sectionEdit = IconAction(SvgFile.Gear.small, "Edit", config = { setPopoverTarget(sectionEditId, true) }) { }
-                val remove = IconAction(SvgFile.Trash.small, "Remove") {
+                val removeId = Id(Uuid.random().toString())
+                confirmPopover(removeId, "Remove ${section.name} from the arrangement?", "Remove") {
                     model.setMusicArrangement(sectionIds.filterIndexed { at, _ -> at != index })
                 }
+                val remove = IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }
                 actionRow("${section.name} · ${section.measures}", icons = listOf(sectionEdit, remove))
             }
             if (sections.isEmpty()) textBlock("The arrangement plays no sections yet.", modify(TextSmall, InkDimFg))

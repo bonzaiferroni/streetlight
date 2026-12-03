@@ -1,5 +1,7 @@
 package streetlight.web.view
 
+import streetlight.web.dom.component.confirmPopover
+
 import koala.SvgFile
 import koala.component.IconStyle
 import koala.dom.ViewScope
@@ -177,6 +179,8 @@ private fun ViewScope.studyClips(session: StudySession) {
 private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, isLive: Boolean = false) {
     val clip = session.clips[clipId] ?: return
     column(modify(ZenBg, OpacityHigh.takeIf { isLive })) {
+        val removeId = Id(Uuid.random().toString())
+        confirmPopover(removeId, "Remove ${clip.name}?", "Remove") { session.removeClip(clipId) }
         actionRow(
             label = clip.name,
             route = MusicClipRoute(clipId).takeIf { !isLive },
@@ -185,7 +189,7 @@ private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, isLive: Boo
             icons = listOfNotNull(
                 IconAction(SvgFile.DeviceFloppy.small, "Save") { session.saveLiveClip() }.takeIf { isLive },
                 IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clipId) },
-                IconAction(SvgFile.Trash.small, "Remove") { session.removeClip(clipId) },
+                IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { },
             ),
             background = null,
         )

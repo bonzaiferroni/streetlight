@@ -1,5 +1,7 @@
 package streetlight.web.view
 
+import streetlight.web.dom.component.confirmPopover
+
 import kampfire.model.storeOf
 import koala.SvgFile
 import koala.dom.RouteScope
@@ -158,11 +160,13 @@ private fun ViewScope.musicList() {
     ) {
         itemsBlock(model.songsState, Transitioner, gapRems = null) { songMusic ->
             val musicId = songMusic.music.musicId
+            val removeId = Id(Uuid.random().toString())
+            confirmPopover(removeId, "Remove ${songMusic.music.name}?", "Remove") { model.remove(songMusic) }
             actionRow(
                 label = songMusic.music.name,
                 route = MusicEditorRoute(musicId),
                 actions = listOf(
-                    MenuAction("Remove") { model.remove(songMusic) },
+                    MenuAction("Remove", config = { setPopoverTarget(removeId, true) }) { },
                 ),
                 labelMod = musicNameTransition(musicId),
             )
@@ -194,10 +198,12 @@ private fun ViewScope.mixList() {
         actions = listOf(MenuAction("New", config = { setPopoverTarget(newId, true) }) { }),
     ) {
         itemsBlock(model.mixesState, Transitioner, gapRems = null) { mix ->
+            val removeId = Id(Uuid.random().toString())
+            confirmPopover(removeId, "Remove ${mix.name}?", "Remove") { model.removeMix(mix.mixId) }
             actionRow(
                 label = mix.name,
                 route = MusicMixRoute(mix.mixId),
-                actions = listOf(MenuAction("Remove") { model.removeMix(mix.mixId) }),
+                actions = listOf(MenuAction("Remove", config = { setPopoverTarget(removeId, true) }) { }),
             )
         }
     }
