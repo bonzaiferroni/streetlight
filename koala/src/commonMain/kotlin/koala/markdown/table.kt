@@ -1,5 +1,7 @@
 package koala.markdown
 
+import koala.modifier.KoalaVar
+
 
 // language="CSS"
 val TableCss get() = """
@@ -13,11 +15,11 @@ ${MarkdownStyle.Container} td {
 ${MarkdownStyle.Container} table {
     border-collapse: separate;
     border-spacing: 0;
-    border: 2px solid var(--outline-mid-fg);
-    border-radius: var(--curve-unit);
-    background: var(--zen-bg);
+    border: 2px solid ${KoalaVar.OutlineMidFg};
+    border-radius: ${KoalaVar.CurveUnit};
+    background: ${KoalaVar.ZenBg};
     background-clip: padding-box;
-    box-shadow: var(--moon-shadow);
+    box-shadow: ${KoalaVar.MoonShadow};
     overflow: clip;
 }
 
@@ -28,11 +30,11 @@ ${MarkdownStyle.Block} > table + * {
 
 ${MarkdownStyle.Container} th + th,
 ${MarkdownStyle.Container} td + td {
-    border-left: 2px solid var(--outline-mid-fg);
+    border-left: 2px solid ${KoalaVar.OutlineMidFg};
 }
 
 ${MarkdownStyle.Container} th {
     text-align: inherit;
-    background: var(--zen-bg);
+    background: ${KoalaVar.ZenBg};
 }
 """

@@ -15,6 +15,7 @@ import kotlinx.html.ul
 import koala.page.TagConfig
 import koala.page.plus
 import koala.modifier.Units
+import koala.modifier.KoalaVar
 
 /** An ordered list laid out along [axis]. */
 fun FlowContent.olist(
@@ -76,7 +77,7 @@ ${ListKey.Class} {
     display: flex;
     min-width: 0;
     min-height: 0;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 }
 
 ul {

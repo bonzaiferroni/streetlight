@@ -13,12 +13,12 @@ $Bleed {
     position: absolute;
     z-index: -1;
     /* past each side by half the box's width again, and 30 units above and below */
-    inset: calc(var(--unit) * -30) -25%;
-    background: rgba(var(--paper), .4);
+    inset: calc(${KoalaVar.Unit} * -30) -25%;
+    background: rgba(${KoalaVar.Paper}, .4);
     /* the cutout frames what's under the box a unit out, its top corners round with the tabs' top, a unit out */
-    --cut-width: calc(100% / 1.5 + var(--unit) * 2);
-    --cut-height: calc(var(--unit) * 30);
-    --cut-radius: calc(24px * var(--curve) + var(--unit));
+    --cut-width: calc(100% / 1.5 + ${KoalaVar.Unit} * 2);
+    --cut-height: calc(${KoalaVar.Unit} * 30);
+    --cut-radius: calc(24px * ${KoalaVar.Curve} + ${KoalaVar.Unit});
     --cut-corner-y: calc(100% - var(--cut-height) + var(--cut-radius));
     /* the glow, less the cutout: its body, the strip between its top corners, and each corner */
     mask-image:

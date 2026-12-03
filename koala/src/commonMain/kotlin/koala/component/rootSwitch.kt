@@ -43,7 +43,7 @@ val <T> Attribute<T>.optionAttribute
 fun <T> rootSwitchCss(
     attribute: Attribute<T>,
     values: Iterable<T>,
-    style: String = "color: var(--primary-fg);",
+    style: String = "color: ${KoalaVar.PrimaryFg};",
 ) = values.joinToString("\n") { value ->
     "${attribute.selector(value)} ${attribute.optionAttribute.selector(value)} { $style }"
 }

@@ -107,7 +107,7 @@ private val TextFieldAffixMod = modify(AlignSelfCenter, PaddingX(1), OpacityHalf
 private const val IconInsetUnits = 5
 
 /** The padding that clears an affix of this text beside the input's own padding. */
-private fun String.toAffixInset() = LinearDimension("calc(var(--unit) * 2 + ${length}ch)")
+private fun String.toAffixInset() = LinearDimension("calc(${KoalaVar.Unit} * 2 + ${length}ch)")
 
 /** True when the event is Enter without Shift, outside text composition. */
 fun KeyboardEvent.isEnterSubmit() = key == "Enter" && !shiftKey && !isComposing

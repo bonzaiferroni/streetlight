@@ -4,6 +4,7 @@ import koala.modifier.Class
 import koala.component.LottieClass
 import koala.modifier.DisplayStyle
 import koala.modifier.Units
+import koala.modifier.KoalaVar
 
 /** The classes of rendered markdown. */
 object MarkdownStyle {
@@ -29,10 +30,10 @@ $Container {
     code {
         font-size: 0.875em;
         padding: 0.1em 0.3em 0.05em;
-        background-color: var(--void-bg);
-        border: 1px solid var(--outline-mid-fg);
-        border-radius: calc(4px * var(--curve));
-        color: var(--sea-green-fg);
+        background-color: ${KoalaVar.VoidBg};
+        border: 1px solid ${KoalaVar.OutlineMidFg};
+        border-radius: calc(4px * ${KoalaVar.Curve});
+        color: ${KoalaVar.SeaGreenFg};
     }
 }
 
@@ -84,7 +85,7 @@ $InlineImageCaption {
     text-align: center;
     font-style: italic;
     font-size: 1rem;
-    color: rgba(var(--ink), .7);
+    color: rgba(${KoalaVar.Ink}, .7);
 }
 
 $BlockImage {
@@ -99,7 +100,7 @@ ${EditorStyle.BlockType.selector(ContentBlock.BlockQuote)},
 blockquote {
     margin-inline-start: 1rem;
     padding-inline-start: 1rem;
-    border-inline-start: 2px solid var(--primary-fg);
+    border-inline-start: 2px solid ${KoalaVar.PrimaryFg};
 }
 
 $Blockquote {

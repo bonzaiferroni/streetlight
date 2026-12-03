@@ -1,6 +1,7 @@
 package koala.component
 
 import koala.SvgFile
+import koala.modifier.KoalaVar
 
 // language="CSS"
 val GeoMapCss get() = with(GeoMapKey) { """
@@ -61,14 +62,14 @@ $Panel { width: 100%; }
 
 $FocusPanel {
     position: absolute;
-    padding: var(--unit);
+    padding: ${KoalaVar.Unit};
     width: 100%;
     bottom: 0;
 }
 
 $FocusPanel > * {
-    max-width: calc(var(--unit) * 64);
-    max-height: calc(var(--unit) * 48);
+    max-width: calc(${KoalaVar.Unit} * 64);
+    max-height: calc(${KoalaVar.Unit} * 48);
     margin: 0 auto;
     z-index: 1;
 }

@@ -17,10 +17,10 @@ $Class {
     align-self: start;
     min-width: 0;
 
-    border-radius: calc(var(--curve-unit) * 2.5);
+    border-radius: calc(${KoalaVar.CurveUnit} * 2.5);
 
-    background: color-mix(in srgb, var(--primary-button-bg) 25%, transparent);
-    /*box-shadow: 0 0 .8rem color-mix(in srgb, var(--primary-button-bg) 35%, transparent);*/
+    background: color-mix(in srgb, ${KoalaVar.PrimaryButtonBg} 25%, transparent);
+    /*box-shadow: 0 0 .8rem color-mix(in srgb, ${KoalaVar.PrimaryButtonBg} 35%, transparent);*/
 
     cursor: pointer;
     user-select: none;
@@ -36,8 +36,8 @@ $Pill {
 
     padding: ${ButtonStyle.BtnPadding};
     border: none;
-    border-radius: calc(var(--curve-unit) * 2.5);
-    background: var(--gray-bg);
+    border-radius: calc(${KoalaVar.CurveUnit} * 2.5);
+    background: ${KoalaVar.GrayBg};
     color: white;
     font-size: ${ButtonStyle.BtnFontSize};
     font-weight: ${ButtonStyle.BtnFontWeight};
@@ -67,14 +67,14 @@ $Ghost {
 
 /* ON state: slide pill to the right, full opacity */
 $Class${Attribute.IsOn.to(true)} $Pill {
-    background: var(--primary-button-bg);
+    background: ${KoalaVar.PrimaryButtonBg};
     transform: translateX(1rem);
-    box-shadow: 0 0 .8rem var(--primary-button-bg), ${ButtonStyle.BtnOutline};
+    box-shadow: 0 0 .8rem ${KoalaVar.PrimaryButtonBg}, ${ButtonStyle.BtnOutline};
 }
 
 /* optional: keyboard focus.svg ring if you add tabindex */
 $Class:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--primary-button-bg) 70%, white);
+    outline: 2px solid color-mix(in srgb, ${KoalaVar.PrimaryButtonBg} 70%, white);
     outline-offset: 2px;
 }
 """ }

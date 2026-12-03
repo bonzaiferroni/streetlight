@@ -41,6 +41,6 @@ object GridColumns {
 val GridColumnsCss get () = with(GridColumns) { """
 $Class {
     display: grid;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 }
 """ }

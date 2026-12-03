@@ -5,6 +5,7 @@ import koala.modifier.enumAttributeOf
 import koala.modifier.intAttributeOf
 import koala.markdown.ContentBlock
 import koala.modifier.DisplayStyle
+import koala.modifier.KoalaVar
 
 /** The classes and attributes of the markdown editor. */
 object EditorStyle {
@@ -39,16 +40,16 @@ val TextEditorCss get() = with(EditorStyle) { """
 $Container {
     display: flow-root;
     outline: none;
-    padding: var(--unit);
+    padding: ${KoalaVar.Unit};
     font-size: var(--paragraph-size);
-    background-color: var(--zen-bg);
-    color: rgb(var(--ink));
+    background-color: ${KoalaVar.ZenBg};
+    color: rgb(${KoalaVar.Ink});
     line-height: var(--paragraph-line-height);
     white-space: pre-wrap;
 
-    border: 2px solid var(--void-border-color);
-    border-radius: var(--curve-unit);
-    box-shadow: var(--input-shadow);
+    border: 2px solid ${KoalaVar.VoidBorderColor};
+    border-radius: ${KoalaVar.CurveUnit};
+    box-shadow: ${KoalaVar.InputShadow};
     
     > * {
         min-height: 1lh;
@@ -111,8 +112,8 @@ $Container {
     
     ${BlockType.selector(ContentBlock.Code)} {
         font-family: var(--mono-family);
-        background: var(--zen-bg);
-        border-radius: calc(2px * var(--curve));
+        background: ${KoalaVar.ZenBg};
+        border-radius: calc(2px * ${KoalaVar.Curve});
     }
     
     ${BlockType.selector(ContentBlock.Image)},
@@ -122,7 +123,7 @@ $Container {
                 content: "";
                 background-image: var(--inline-image);
                 background-size: cover;
-                border-radius: var(--curve-unit);
+                border-radius: ${KoalaVar.CurveUnit};
                 float: right;
                 clear: right;
                 width: 20%;
@@ -149,8 +150,8 @@ $Container {
     
     $InlineCode {
         font-family: var(--mono-family);
-        color: var(--green-fg);
-        border-radius: calc(2px * var(--curve));
+        color: ${KoalaVar.GreenFg};
+        border-radius: calc(2px * ${KoalaVar.Curve});
     }
     
     $Strikethrough {
@@ -159,12 +160,12 @@ $Container {
     
     :not(${BlockType.selector(ContentBlock.Code)}) {
         $InlineCode {
-            background: var(--zen-bg);
+            background: ${KoalaVar.ZenBg};
         }
     }
     
     $Extra {
-        color: var(--primary-fg);
+        color: ${KoalaVar.PrimaryFg};
     }
     
     &$SWYG {

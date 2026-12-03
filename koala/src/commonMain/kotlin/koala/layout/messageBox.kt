@@ -1,6 +1,7 @@
 package koala.layout
 
 import koala.modifier.Class
+import koala.modifier.KoalaVar
 
 object MessageBox {
     val Mod = Class("message-box")
@@ -12,17 +13,17 @@ object MessageBox {
 val MessageBoxCss get() = with(MessageBox) { """
 $Mod {
     position: relative;
-    background: var(--primary-gradient-bg);
-    border-radius: var(--curve-unit);
+    background: ${KoalaVar.PrimaryGradientBg};
+    border-radius: ${KoalaVar.CurveUnit};
     overflow: hidden;
     white-space: pre-wrap;
 
     &$Error {
-        background: var(--error-bg);
+        background: ${KoalaVar.ErrorBg};
     }
 
     &$Success {
-        background: var(--success-bg);
+        background: ${KoalaVar.SuccessBg};
     }
 }
 

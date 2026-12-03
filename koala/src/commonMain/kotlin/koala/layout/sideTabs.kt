@@ -28,14 +28,14 @@ $Rail {
 $Tab {
     padding: var(--unit-1) var(--unit-2);
     border: none;
-    background: var(--card-bg);
+    background: ${KoalaVar.CardBg};
     color: inherit;
     text-align: center;
     cursor: pointer;
     transition: var(--transition-background-color);
 
     &[aria-selected="true"] {
-        background: var(--primary-gradient-bg);
+        background: ${KoalaVar.PrimaryGradientBg};
         cursor: default;
     }
 

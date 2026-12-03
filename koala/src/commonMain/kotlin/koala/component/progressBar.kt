@@ -28,7 +28,7 @@ object ProgressBarStyle {
 // language="CSS"
 val ProgressBarCss get() = with(ProgressBarStyle) { """
 $Indicator {
-    background-color: var(--primary-button-bg);
+    background-color: ${KoalaVar.PrimaryButtonBg};
     width: calc($Progress * 100%);
     height: 100%;
     transition: var(--transition-width);

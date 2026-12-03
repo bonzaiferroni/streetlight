@@ -30,7 +30,7 @@ object MarkerStyle {
 val MarkerSheet get() = with(MarkerStyle) { """
     
 :root {
-    --map-text-shadow: 0 1px 2px rgba(var(--paper), .2), 0 0 12px rgba(var(--paper), 1);
+    --map-text-shadow: 0 1px 2px rgba(${KoalaVar.Paper}, .2), 0 0 12px rgba(${KoalaVar.Paper}, 1);
 }
     
 /* Focus Properties */

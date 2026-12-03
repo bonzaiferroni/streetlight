@@ -97,7 +97,7 @@ ${BtnStyle.IconClass} {
 }
 
 ${BtnStyle.IconClass}:hover {
-    background-color: rgb(var(--accent));
+    background-color: rgb(${KoalaVar.Accent});
     cursor: pointer;
 }
 

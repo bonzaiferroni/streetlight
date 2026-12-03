@@ -3,6 +3,7 @@ package koala.component
 import koala.modifier.Class
 import koala.modifier.Reveal
 import koala.modifier.Units
+import koala.modifier.KoalaVar
 
 object DialogStyle {
     val Class = Class("dialog")
@@ -17,7 +18,7 @@ $Class {
     inset: 0;
 
     margin: ${Units(8)} auto;
-    color: rgb(var(--ink));
+    color: rgb(${KoalaVar.Ink});
     border: none;
     outline: none;
     width: calc(100% - var(--unit-2));
@@ -26,7 +27,7 @@ $Class {
     scrollbar-width: none;
     
     $Card {
-        border: var(--outline-mid);
+        border: ${KoalaVar.OutlineMid};
         outline-offset: -2px;
     }
 }
@@ -62,19 +63,19 @@ $Class[open]::backdrop {
     backdrop-filter: blur(0px);
     -webkit-backdrop-filter: blur(0px);
     
-    background-color: rgba(var(--ink), 0);
+    background-color: rgba(${KoalaVar.Ink}, 0);
     transition: var(--transition-background-color);
 }
 
 $Class[open]$Reveal::backdrop {
-    background-color: rgba(var(--white), .1);
+    background-color: rgba(${KoalaVar.White}, .1);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
 
 $Card {
-    border-radius: calc(var(--curve-unit) * 2);
-    background-color: var(--dialog-bg);
+    border-radius: calc(${KoalaVar.CurveUnit} * 2);
+    background-color: ${KoalaVar.DialogBg};
     padding: var(--unit-2);
     overflow-y: auto;
     max-height: 70vh;

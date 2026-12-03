@@ -54,6 +54,6 @@ $Class {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 }
 """ }

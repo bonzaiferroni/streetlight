@@ -47,13 +47,13 @@ object SearchField {
 // language="CSS"
 val SearchFieldCss get() = with(SearchField) { """
 $Container {
-    color: var(--ink-fg);
-    background: var(--zen-bg);
-    outline: var(--outline-mid);
+    color: ${KoalaVar.InkFg};
+    background: ${KoalaVar.ZenBg};
+    outline: ${KoalaVar.OutlineMid};
     outline-offset: -2px;
     transition: var(--transition-outline-color);
 
-    &:focus-within { outline-color: rgb(var(--primary)); }
+    &:focus-within { outline-color: rgb(${KoalaVar.Primary}); }
 
     > input {
         padding: 0;
@@ -74,5 +74,5 @@ $Container {
     @supports not (field-sizing: content) { width: 16ch; }
 }
 
-$DayTheme $Container { background: var(--zen-button-day); }
+$DayTheme $Container { background: ${KoalaVar.ZenButtonDay}; }
 """ }

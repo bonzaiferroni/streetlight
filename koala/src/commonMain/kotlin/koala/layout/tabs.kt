@@ -133,11 +133,11 @@ object TabsStyle {
 // language="CSS"
 val TabsCss get() = with(TabsStyle) {"""
 $Header {
-    background-color: var(--void-bg);
+    background-color: ${KoalaVar.VoidBg};
     display: flex;
     flex-wrap: wrap;
-    gap: var(--unit);
-    border-radius: calc(24px * var(--curve)) calc(24px * var(--curve)) calc(12px * var(--curve)) calc(12px * var(--curve));
+    gap: ${KoalaVar.Unit};
+    border-radius: calc(24px * ${KoalaVar.Curve}) calc(24px * ${KoalaVar.Curve}) calc(12px * ${KoalaVar.Curve}) calc(12px * ${KoalaVar.Curve});
     width: 100%;
     text-transform: uppercase;
     font-size: var(--text-small);
@@ -150,7 +150,7 @@ $Button {
     min-width: 0;
     white-space: nowrap;
     padding: 0.5rem 1rem;
-    border-radius: calc(24px * var(--curve)) calc(24px * var(--curve)) calc(12px * var(--curve)) calc(12px * var(--curve));
+    border-radius: calc(24px * ${KoalaVar.Curve}) calc(24px * ${KoalaVar.Curve}) calc(12px * ${KoalaVar.Curve}) calc(12px * ${KoalaVar.Curve});
     cursor: pointer;
     transition: var(--transition-background-color);
     text-align: center;
@@ -159,16 +159,16 @@ $Button {
     overflow: hidden;
     
     > ${IconStyle.Icon} {
-        vertical-align: calc((1cap - var(--unit) * 3) / 2);
-        margin-inline-end: var(--unit);
+        vertical-align: calc((1cap - ${KoalaVar.Unit} * 3) / 2);
+        margin-inline-end: ${KoalaVar.Unit};
     }
 
     &:hover {
-        background-color: rgba(var(--primary), 0.1);
+        background-color: rgba(${KoalaVar.Primary}, 0.1);
     }
     
     &$IsActive {
-        background-color: rgb(var(--primary), 0.4);
+        background-color: rgb(${KoalaVar.Primary}, 0.4);
         cursor: default;
         animation: glow-shadow 10s infinite linear;
     }

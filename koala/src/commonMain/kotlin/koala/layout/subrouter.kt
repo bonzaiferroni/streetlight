@@ -36,10 +36,10 @@ $Panel {
 
     > a {
         padding: var(--unit-1) var(--unit-2);
-        background: var(--card-bg);
+        background: ${KoalaVar.CardBg};
         transition: var(--transition-background-color);
 
-        &[aria-current="page"] { background: var(--primary-gradient-bg); }
+        &[aria-current="page"] { background: ${KoalaVar.PrimaryGradientBg}; }
     }
 }
 

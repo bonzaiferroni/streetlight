@@ -128,7 +128,7 @@ $Light {
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background-color: rgb(var(--primary), 0.4);
+    background-color: rgb(${KoalaVar.Primary}, 0.4);
     view-transition-name: match-element;
 }
 

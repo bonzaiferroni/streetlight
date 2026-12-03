@@ -21,7 +21,7 @@ $Class {
     grid-template-columns: repeat(auto-fit, minmax(min(${OptionWidth.or(8.rem)}, 100%), 1fr));
     /* the lighted option's pill fills its corner */
     border-radius: ${ButtonStyle.BtnBorderRadius};
-    background: var(--gray-bg);
+    background: ${KoalaVar.GrayBg};
 }
 
 $Option {
@@ -47,7 +47,7 @@ $Option {
     }
 
     &:focus-visible {
-        outline: 2px solid color-mix(in srgb, var(--primary-button-bg) 70%, white);
+        outline: 2px solid color-mix(in srgb, ${KoalaVar.PrimaryButtonBg} 70%, white);
         outline-offset: 2px;
     }
 }
@@ -58,8 +58,8 @@ $Light {
     inset: 0;
     z-index: -1;
     border-radius: ${ButtonStyle.BtnBorderRadius};
-    background: var(--primary-button-bg);
-    box-shadow: var(--primary-shadow);
+    background: ${KoalaVar.PrimaryButtonBg};
+    box-shadow: ${KoalaVar.PrimaryShadow};
     view-transition-name: match-element;
 }
 
@@ -73,7 +73,7 @@ $Label {
 
 /* the day light matches the day button: darker, without the glow */
 $DayTheme $Light {
-    background: var(--primary-button-day-bg);
+    background: ${KoalaVar.PrimaryButtonDayBg};
     box-shadow: ${ButtonStyle.BtnOutline};
 }
 """ }

@@ -90,7 +90,7 @@ $Icon$Clickable {
 }
 
 $Icon$Clickable:hover {
-    background-color: rgb(var(--accent));
+    background-color: rgb(${KoalaVar.Accent});
 }
 
 $Icon$Danger {
