@@ -6,6 +6,7 @@ import kampfire.api.read
 import koala.model.PathParse
 import koala.model.buildRelativePath
 import streetlight.model.music.ClipId
+import streetlight.model.music.MixId
 import streetlight.model.music.MusicId
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
@@ -60,13 +61,28 @@ data class MusicClipRoute(
     override fun toRelativePath() = buildRelativePath(listOf(CLIP_NODE, clipId.toString()))
 }
 
-val parseMusicStudioRoute = PathParse(listOf(MUSIC_NODE, STUDY_NODE, CLIP_NODE)) { nodes ->
+data class MusicMixRoute(
+    val mixId: MixId,
+    val tab: MixTab? = null,
+): MusicStudioRoute {
+    companion object {
+        val tabParam = ordinalParamOf<MixTab>("tab")
+    }
+
+    override val title get() = "Mix"
+    override fun toRelativePath() = buildRelativePath(listOf(MIX_NODE, mixId.toString())) {
+        writeParam(tabParam, tab)
+    }
+}
+
+val parseMusicStudioRoute = PathParse(listOf(MUSIC_NODE, STUDY_NODE, CLIP_NODE, MIX_NODE)) { nodes ->
     val id = nodes.takeSegment(2)?.let { Uuid.parseOrNull(it) }
     when {
         id == null -> MusicStudioIndexRoute
         nodes[1] == MUSIC_NODE -> MusicEditorRoute(MusicId(id), read(MusicEditorRoute.tabParam))
         nodes[1] == STUDY_NODE -> MusicStudyRoute(TrackId(id), read(MusicStudyRoute.notationParam))
         nodes[1] == CLIP_NODE -> MusicClipRoute(ClipId(id))
+        nodes[1] == MIX_NODE -> MusicMixRoute(MixId(id), read(MusicMixRoute.tabParam))
         else -> MusicStudioIndexRoute
     }
 }
@@ -74,3 +90,4 @@ val parseMusicStudioRoute = PathParse(listOf(MUSIC_NODE, STUDY_NODE, CLIP_NODE))
 private const val MUSIC_NODE = "music"
 private const val STUDY_NODE = "study"
 private const val CLIP_NODE = "clip"
+private const val MIX_NODE = "mix"

@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
+import streetlight.model.music.Mix
+import streetlight.model.music.MixId
 import streetlight.model.music.Mode
 import streetlight.model.music.Music
 import streetlight.model.music.MusicId
@@ -25,12 +27,13 @@ import streetlight.model.music.text.SongMarkdown
 import streetlight.model.studio.StudioDb
 import streetlight.model.ui.MusicClipRoute
 import streetlight.model.ui.MusicEditorRoute
+import streetlight.model.ui.MusicMixRoute
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicStudioRoute
 import streetlight.model.ui.MusicStudyRoute
 
 /**
- * The musics kept in [db], each with its song, and the sheet of the one in focus, which opens the editors of it.
+ * The musics kept in [db], each with its song, their studies and mixes, and the record in focus with what it opens.
  * Problems go to [messenger].
  */
 class MusicStudio(
@@ -45,6 +48,7 @@ class MusicStudio(
     val songsState = state.tapOf { it.songs }
     val focusState = state.tapOf { it.focus }
     val studiesState = state.tapOf { it.studies }
+    val mixesState = state.tapOf { it.mixes }
 
     init {
         setFocus(initialRoute)
@@ -56,6 +60,11 @@ class MusicStudio(
         scope.launch {
             db.study.flowMusicStudies().collect { studies ->
                 state.set { copy(studies = studies) }
+            }
+        }
+        scope.launch {
+            db.mix.flowMixes().collect { mixes ->
+                state.set { copy(mixes = mixes) }
             }
         }
     }
@@ -71,6 +80,9 @@ class MusicStudio(
                     .firstOrNull { it.study.trackId == route.trackId && it.study.notationId == route.notationId }
                     ?.let { MusicStudioFocus.Study(it, db.clip.readClipsOf(route.trackId, route.notationId)) }
                 is MusicClipRoute -> readClipFocus(route)
+                is MusicMixRoute -> db.mix.flowMix(route.mixId).first()?.let { mix ->
+                    db.music.readMusicSheet(mix.musicId)?.let { MusicStudioFocus.Mix(mix, it) }
+                }
             }
             state.set { copy(focus = focus) }
         }
@@ -107,6 +119,17 @@ class MusicStudio(
         return Ok(read.sheet.music.musicId)
     }
 
+    /** Stores a new, empty mix of [music] named for it, returning its id. */
+    suspend fun createMix(music: Music): MixId {
+        val mix = Mix(MixId.random(), music.musicId, "${music.name} Mix")
+        db.mix.saveMix(mix)
+        return mix.mixId
+    }
+
+    fun removeMix(mixId: MixId) {
+        scope.launch { db.mix.removeMix(mixId) }
+    }
+
     /** Removes the music of [songMusic], and its song when the song has no other music. Clips stay in the library. */
     fun remove(songMusic: SongMusic) {
         val songId = songMusic.song.songId
@@ -129,12 +152,14 @@ data class MusicStudioState(
     val focus: MusicStudioFocus? = null,
     val songs: List<SongMusic> = emptyList(),
     val studies: List<MusicStudy> = emptyList(),
+    val mixes: List<Mix> = emptyList(),
 )
 
 sealed interface MusicStudioFocus {
     data class Music(val sheet: MusicSheet, val studies: List<streetlight.model.music.Study>) : MusicStudioFocus
     data class Study(val musicStudy: MusicStudy, val clips: List<streetlight.model.music.Clip>) : MusicStudioFocus
     data class Clip(val clip: streetlight.model.music.Clip, val sheet: MusicSheet) : MusicStudioFocus
+    data class Mix(val mix: streetlight.model.music.Mix, val sheet: MusicSheet) : MusicStudioFocus
 }
 
 /** A music of [song] named for its title, in C major and 4/4. */

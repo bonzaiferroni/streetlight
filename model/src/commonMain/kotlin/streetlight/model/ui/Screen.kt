@@ -234,6 +234,13 @@ enum class MusicStudioTab(val svg: SvgPack): Labeled {
     override val label = name
 }
 
+enum class MixTab(val svg: SvgPack): Labeled {
+    Compose(SvgFile.Music),
+    Play(SvgFile.Microphone);
+
+    override val label = name
+}
+
 // data class
 data class SongProfileRoute(
     val songId: SongId

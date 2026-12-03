@@ -16,7 +16,9 @@ import koala.model.NullContent
 import koala.modifier.*
 import koala.page.Id
 import streetlight.model.music.MusicId
+import streetlight.model.ui.MixTab
 import streetlight.model.ui.MusicEditorRoute
+import streetlight.model.ui.MusicMixRoute
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicStudioRoute
 import streetlight.model.ui.MusicStudyRoute
@@ -77,11 +79,13 @@ fun ViewScope.musicStudioScreen() {
                 when (focus) {
                     null -> column {
                         studyList()
+                        mixList()
                         musicList()
                     }
                     is MusicStudioFocus.Music -> musicFocus(focus.sheet, focus.studies)
                     is MusicStudioFocus.Study -> studyFocus(focus.musicStudy, focus.clips)
                     is MusicStudioFocus.Clip -> clipFocus(focus.clip, focus.sheet)
+                    is MusicStudioFocus.Mix -> mixFocus(focus.mix, focus.sheet)
                 }
             }
         }
@@ -177,6 +181,39 @@ private fun ViewScope.studyList() {
                 route = MusicStudyRoute(study.study.trackId, study.study.notationId),
                 labelMod = studyLabelTransition(study.study),
             )
+        }
+    }
+}
+
+context(model: MusicStudio)
+private fun ViewScope.mixList() {
+    val newId = Id(Uuid.random().toString())
+    newMixPopover(newId)
+    actionSection(
+        label = "Mixes",
+        actions = listOf(MenuAction("New", config = { setPopoverTarget(newId, true) }) { }),
+    ) {
+        itemsBlock(model.mixesState, Transitioner, gapRems = null) { mix ->
+            actionRow(
+                label = mix.name,
+                route = MusicMixRoute(mix.mixId),
+                actions = listOf(MenuAction("Remove") { model.removeMix(mix.mixId) }),
+            )
+        }
+    }
+}
+
+/** A popover with [id] listing the kept musics, each opening a new mix of it on its compose tab. */
+context(model: MusicStudio)
+private fun ViewScope.newMixPopover(id: Id) {
+    popover(id) { popover ->
+        flowBlock(model.songsState) { songs ->
+            actionMenu(songs.map { songMusic ->
+                MenuAction(songMusic.music.name) {
+                    popover.close()
+                    contentScope.launch { portal.go(MusicMixRoute(model.createMix(songMusic.music), MixTab.Compose)) }
+                }
+            })
         }
     }
 }
