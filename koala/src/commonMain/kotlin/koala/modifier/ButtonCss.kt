@@ -14,7 +14,7 @@ object ButtonStyle {
     val BtnFontSize = .9.rem
     val BtnFontWeight = FontWeight.w500
     val BtnPadding = Padding(.72.rem, 1.rem, .78.rem).value
-    val BtnBorderRadius = LinearDimension("calc(${KoalaVar.CurveUnit} * 2.5)")
+    val BtnBorderRadius = Curves(2.5)
 }
 
 // language="CSS"
@@ -155,7 +155,7 @@ ${BtnStyle.Class}:hover {
 
 ${BtnStyle.ElementClass}, [onclick], $Clickable {
     cursor: pointer;
-    transition: var(--transition-color);
+    transition: ${MagicStyle.Transition.Color};
 }
 
 ${BtnStyle.ElementClass}:hover, [onclick]:hover, $Clickable:hover {
@@ -164,7 +164,7 @@ ${BtnStyle.ElementClass}:hover, [onclick]:hover, $Clickable:hover {
 
 $HoverBg {
     box-shadow: inset 0 0 80px transparent;
-    transition: var(--transition-color), var(--transition-box-shadow);
+    transition: ${MagicStyle.Transition.Color}, ${MagicStyle.Transition.BoxShadow};
 }
 
 $HoverBg:hover {

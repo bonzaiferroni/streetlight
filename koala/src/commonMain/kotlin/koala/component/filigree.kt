@@ -38,7 +38,7 @@ object FiligreeStyle {
 // language="CSS"
 val FiligreeCss get() = with(FiligreeStyle) { """
 /* each rule slides in toward what it frames, by translate, which leaves the left rule's flip in place */
-$RuleLeft, $RuleRight { transition: translate calc(var(--magic-interval) * 2) var(--magic-easing); }
+$RuleLeft, $RuleRight { transition: translate calc(${MagicStyle.MagicInterval} * 2) ${MagicStyle.MagicEasing}; }
 
 $RuleLeft  { @starting-style { translate: -20px 0; } }
 $RuleRight { @starting-style { translate:  20px 0; } }

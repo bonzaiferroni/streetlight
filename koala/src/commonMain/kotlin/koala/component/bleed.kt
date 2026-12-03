@@ -38,7 +38,7 @@ $Bleed {
     mask-composite: subtract, add, add, add, add;
     pointer-events: none;
     /* view-transition-name: match-element; */
-    /* animation: bleed-in calc(var(--magic-interval) * 2) var(--magic-easing); */
+    /* animation: bleed-in calc(${MagicStyle.MagicInterval} * 2) ${MagicStyle.MagicEasing}; */
 }
 
 @keyframes bleed-in {

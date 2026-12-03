@@ -10,7 +10,10 @@ import kotlinx.css.LinearDimension
 import kotlinx.css.Padding
 import kotlinx.css.properties.BoxShadow
 import kotlinx.css.properties.BoxShadowInset
+import kotlinx.css.properties.IterationCount
 import kotlinx.css.properties.TextShadow
+import kotlinx.css.properties.Time
+import kotlinx.css.properties.Timing
 import kotlinx.css.px
 
 /** [rgb] at [alpha] opacity. */
@@ -79,3 +82,17 @@ fun ColorScheme(fg: Var<Color>) = KoalaVar.ColorScheme.of(fg.color)
 
 /** [count] spacing units. */
 fun Units(count: Number) = LinearDimension("calc(${KoalaVar.Unit} * $count)")
+
+/** [count] curve units, the page's curve applied to the spacing unit. */
+fun Curves(count: Number) = LinearDimension("calc(${KoalaVar.CurveUnit} * $count)")
+
+/** A transition of [property] over [duration] with [timing]. */
+fun Transition(property: String, duration: Time = MagicStyle.MagicInterval, timing: Timing = MagicStyle.MagicEasing) =
+    "$property $duration $timing"
+
+/** An animation running [keyframes] over [duration] with [timing], repeated [iterations] times or once. */
+fun Animation(keyframes: String, duration: Time, timing: Timing, iterations: IterationCount? = null) =
+    listOfNotNull(keyframes, duration, timing, iterations).joinToString(" ")
+
+/** A translation by [x] and [y]. */
+fun Translate(x: LinearDimension, y: LinearDimension) = "translate($x, $y)"

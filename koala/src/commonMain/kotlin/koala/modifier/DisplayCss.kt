@@ -271,7 +271,7 @@ $ShineBg::before {
         --beta-color, --beta-shine-x, --beta-shine-y, --beta-radius,
         --gamma-color, --gamma-shine-x, --gamma-shine-y, --gamma-radius;
     transition-duration: ${KoalaTheme.ThemeTransitionSeconds}s;
-    transition-timing-function: var(--magic-cubic-bounce);
+    transition-timing-function: ${MagicStyle.MagicCubicBounce};
 }
 
 /* Transform */

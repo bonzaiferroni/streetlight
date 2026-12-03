@@ -16,7 +16,7 @@ $Class {
     
     &$Transitioning {
         opacity: 0;
-        transition: var(--transition-opacity);
+        transition: ${MagicStyle.Transition.Opacity};
         pointer-events: none;
     
         &$Reveal {
@@ -25,10 +25,10 @@ $Class {
         }
         
         &$SlideDown, &$SlideUp, &$SlideRight, &$SlideLeft {
-            transition: var(--transition-opacity), var(--transition-transform);
+            transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Transform};
             
             &$Blur {
-                transition: var(--transition-opacity), var(--transition-transform), var(--transition-filter);
+                transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Transform}, ${MagicStyle.Transition.Filter};
             }
             
             &$Reveal {
@@ -36,13 +36,13 @@ $Class {
             }
         }
         
-        &$SlideUp    { transform: var(--slide-up-initial); }
-        &$SlideDown  { transform: var(--slide-down-initial); }
-        &$SlideLeft  { transform: var(--slide-left-initial); }
-        &$SlideRight { transform: var(--slide-right-initial); }
+        &$SlideUp    { transform: ${MagicStyle.SlideUpInitial}; }
+        &$SlideDown  { transform: ${MagicStyle.SlideDownInitial}; }
+        &$SlideLeft  { transform: ${MagicStyle.SlideLeftInitial}; }
+        &$SlideRight { transform: ${MagicStyle.SlideRightInitial}; }
         
         &$Scale {
-            transition: var(--transition-opacity), var(--transition-transform-bounce);
+            transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.TransformBounce};
             transform: scale(${MagicStyle.InitialScale});
             
             &$Reveal {
@@ -51,8 +51,8 @@ $Class {
         }
         
         &$Blur {
-            transition: var(--transition-opacity), var(--transition-filter);
-            filter: var(--magic-blur);
+            transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Filter};
+            filter: ${MagicStyle.MagicBlur};
         
             &$Reveal {
                 filter: blur(0px);
@@ -63,7 +63,7 @@ $Class {
 
 /* in a view transition, the new view fades in within the page's live snapshot, below the named elements over it */
 $Class$Crossing > * {
-    animation: flow-block-fade-in var(--magic-interval) var(--magic-easing);
+    animation: flow-block-fade-in ${MagicStyle.MagicInterval} ${MagicStyle.MagicEasing};
 }
 
 @keyframes flow-block-fade-in {

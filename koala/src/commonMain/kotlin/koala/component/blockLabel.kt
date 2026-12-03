@@ -4,6 +4,7 @@ import koala.modifier.Attribute
 import koala.modifier.Required
 import koala.modifier.Valid
 import koala.modifier.KoalaVar
+import koala.modifier.TypographyStyle
 
 // language="CSS"
 val BlockLabelCss get() = """
@@ -27,7 +28,7 @@ ${Attribute.BlockLabel}::after {
 
     background: ${KoalaVar.VoidBorderColor};
     color: ${KoalaVar.InkDim};
-    font-family: var(--font-family);
+    font-family: ${TypographyStyle.SansFamily};
     line-height: 1;
     max-width: 75%;
     white-space: nowrap;

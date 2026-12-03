@@ -1,9 +1,60 @@
+@file:Suppress("CssInvalidFunction")
+
 package koala.modifier
+
+import kotlinx.css.properties.IterationCount
+import kotlinx.css.properties.Timing
+import kotlinx.css.properties.cubicBezier
+import kotlinx.css.properties.ms
+import kotlinx.css.properties.s
+import kotlinx.css.px
 
 /** The timing and scale of Koala's transitions. */
 object MagicStyle {
     const val Interval = 222
     const val InitialScale = .8
+
+    val MagicInterval = Interval.ms
+    val MagicIntervalSlow = (Interval * 4).ms
+    val MagicEasing = Timing.easeInOut
+    val MagicCubicBounce = cubicBezier(0.34, 1.56, 0.64, 1.0)
+    val MagicBlur = Blur(6.px)
+    val SlideLeftInitial = Translate(20.px, 0.px)
+    val SlideRightInitial = Translate((-20).px, 0.px)
+    val SlideUpInitial = Translate(0.px, 20.px)
+    val SlideDownInitial = Translate(0.px, (-20).px)
+
+    /** The names of the keyframes the [Animation]s run. */
+    object Keyframes {
+        const val GlowShadow = "glow-shadow"
+        const val AntiShadow = "anti-shadow"
+        const val GlowBackground = "glow-background"
+        const val HueSpin = "hueSpin"
+    }
+
+    object Animation {
+        val GlowShadow = Animation(Keyframes.GlowShadow, 9.s, Timing.linear, IterationCount.infinite)
+        val AntiShadow = Animation(Keyframes.AntiShadow, 9.s, Timing.linear, IterationCount.infinite)
+        val GlowBackground = Animation(Keyframes.GlowBackground, 10.s, Timing.linear, IterationCount.infinite)
+    }
+
+    object Transition {
+        val Opacity = Transition("opacity")
+        val Transform = Transition("transform")
+        val TransformBounce = Transition("transform", timing = MagicCubicBounce)
+        val BorderRadius = Transition("border-radius")
+        val Filter = Transition("filter")
+        val BackgroundColor = Transition("background-color")
+        val Height = Transition("height")
+        val Width = Transition("width")
+        val Color = Transition("color")
+        val OutlineColor = Transition("outline-color")
+        val BoxShadow = Transition("box-shadow")
+        val Visibility = Transition("visibility")
+        val Background = Transition("background")
+        val OpacitySlow = Transition("opacity", MagicIntervalSlow)
+        val FilterSlow = Transition("filter", MagicIntervalSlow)
+    }
 }
 
 val Magic = Class("magic")
@@ -31,53 +82,20 @@ val IsBusy = Class("is-busy")
 
 // language="CSS"
 val MagicCss get() = with (MagicStyle) { """
-:root {
-    --magic-interval: ${Interval}ms;
-    --magic-interval-slow: calc(var(--magic-interval) * 4);
-    --magic-easing: ease-in-out;
-    --magic-cubic-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-    --magic-blur: blur(6px);
-    --slide-left-initial: translate(20px, 0px);
-    --slide-right-initial: translate(-20px, 0px);
-    --slide-up-initial: translate(0px, 20px);
-    --slide-down-initial: translate(0px, -20px);
-    --glow-shadow-infinite: glow-shadow 9s infinite linear;
-    --anti-shadow-infinite: anti-shadow 9s infinite linear;
-    --glow-background-infinite: glow-background 10s infinite linear;
-    --glow-background-short: glow-background 3s linear;
-    --glow-flash-short: glow-flash 3s linear;
-
-    --transition-opacity: opacity var(--magic-interval) var(--magic-easing);
-    --transition-transform: transform var(--magic-interval) var(--magic-easing);
-    --transition-transform-bounce: transform var(--magic-interval) var(--magic-cubic-bounce);
-    --transition-border-radius: border-radius var(--magic-interval) var(--magic-easing);
-    --transition-filter: filter var(--magic-interval) var(--magic-easing);
-    --transition-background-color: background-color var(--magic-interval) var(--magic-easing);
-    --transition-backdrop-filter: backdrop-filter var(--magic-interval) var(--magic-easing);
-    --transition-height: height var(--magic-interval) var(--magic-easing);
-    --transition-width: width var(--magic-interval) var(--magic-easing);
-    --transition-color: color var(--magic-interval) var(--magic-easing);
-    --transition-outline-color: outline-color var(--magic-interval) var(--magic-easing);
-    --transition-box-shadow: box-shadow var(--magic-interval) var(--magic-easing);
-    --transition-visibility: visibility var(--magic-interval) var(--magic-easing);
-    --transition-background: background var(--magic-interval) var(--magic-easing);
-    --transition-opacity-slow: opacity var(--magic-interval-slow) var(--magic-easing);
-    --transition-filter-slow: filter var(--magic-interval-slow) var(--magic-easing);
-}
 
 $GlowShadow {
-    animation: var(--glow-shadow-infinite);
+    animation: ${MagicStyle.Animation.GlowShadow};
 }
 
 :root:not($DayTheme) $AntiShadow {
-    animation: var(--anti-shadow-infinite);
+    animation: ${MagicStyle.Animation.AntiShadow};
 }
 
 $GlowBackground {
-    animation: var(--glow-background-infinite);
+    animation: ${MagicStyle.Animation.GlowBackground};
 }
 
-@keyframes anti-shadow {
+@keyframes ${MagicStyle.Keyframes.AntiShadow} {
     0%   { filter: drop-shadow(0 3px 1px black); }
     25%  { filter: drop-shadow(0 3px 1px black); }
     40%  { filter: drop-shadow(-1px 3px 1px black); }
@@ -86,7 +104,7 @@ $GlowBackground {
     100% { filter: drop-shadow(0 3px 1px black); }
 }
 
-@keyframes glow-shadow {
+@keyframes ${MagicStyle.Keyframes.GlowShadow} {
     0%   { filter: drop-shadow(0 0 2px rgb(${KoalaVar.RhoRgb})); }
     25%  { filter: drop-shadow(0 -1px 3px rgb(${KoalaVar.BetaRgb})); }
     40%  { filter: drop-shadow(1px 0 1px rgb(${KoalaVar.RhoRgb})); }
@@ -95,7 +113,7 @@ $GlowBackground {
     100% { filter: drop-shadow(0 0 2px rgb(${KoalaVar.RhoRgb})); }
 }
 
-@keyframes glow-background {
+@keyframes ${MagicStyle.Keyframes.GlowBackground} {
     0%   { background-color: rgb(${KoalaVar.RhoRgb}); }
     25%  { background-color: rgb(${KoalaVar.BetaRgb}); }
     40%  { background-color: rgb(${KoalaVar.RhoRgb}); }
@@ -166,7 +184,7 @@ $FadeLoop {
 
 $AutoMagic {
     opacity: 1;
-    transition: var(--transition-opacity);
+    transition: ${MagicStyle.Transition.Opacity};
 
     @starting-style {
         opacity: 0;
@@ -176,26 +194,26 @@ $AutoMagic {
 $AutoMagic$SlideLeft {
     transform: translate(0px, 0px);
 
-    transition: var(--transition-opacity), var(--transition-transform);
+    transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Transform};
 
     @starting-style {
-        transform: var(--slide-left-initial);
+        transform: ${SlideLeftInitial};
     }
 }
 
 $AutoMagic$SlideUp {
     transform: translate(0px, 0px);
 
-    transition: var(--transition-opacity), var(--transition-transform);
+    transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Transform};
 
     @starting-style {
-        transform: var(--slide-up-initial);
+        transform: ${SlideUpInitial};
     }
 }
 
 $AutoMagic$Scale {
     transform: scale(1);
-    transition: var(--transition-opacity), var(--transition-transform-bounce);
+    transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.TransformBounce};
 
     @starting-style {
         transform: scale($InitialScale);
@@ -233,7 +251,7 @@ $IsBusy::after {
 $TransitionNameMatchElement { view-transition-name: match-element; }
 
 $FadeIn {
-    transition: var(--transition-opacity);
+    transition: ${MagicStyle.Transition.Opacity};
 
     @starting-style {
         opacity: 0;
@@ -241,16 +259,16 @@ $FadeIn {
 }
 
 $FocusInSlow {
-    transition: var(--transition-filter-slow), var(--transition-opacity-slow);
+    transition: ${MagicStyle.Transition.FilterSlow}, ${MagicStyle.Transition.OpacitySlow};
 
     @starting-style {
-        filter: var(--magic-blur);
+        filter: ${MagicBlur};
         opacity: 0;
     }
 }
 
 $FadeOut {
-    transition: var(--transition-opacity);
+    transition: ${MagicStyle.Transition.Opacity};
     opacity: 0;
 
     @starting-style {
@@ -259,7 +277,7 @@ $FadeOut {
 }
 
 $ScaleOut {
-    transition: var(--transition-transform);
+    transition: ${MagicStyle.Transition.Transform};
     transform: scale($InitialScale);
 
     @starting-style {
@@ -268,7 +286,7 @@ $ScaleOut {
 }
 
 $ScaleIn {
-    transition: var(--transition-transform-bounce);
+    transition: ${MagicStyle.Transition.TransformBounce};
     transform: scale(1);
 
     @starting-style {

@@ -4,6 +4,8 @@ import koala.modifier.Class
 import koala.modifier.Reveal
 import koala.modifier.Units
 import koala.modifier.KoalaVar
+import koala.modifier.MagicStyle
+import koala.modifier.Curves
 
 object DialogStyle {
     val Class = Class("dialog")
@@ -22,7 +24,7 @@ $Class {
     border: none;
     outline: none;
     width: calc(100% - var(--unit-2));
-    max-width: var(--content-panel-width);
+    max-width: ${CONTENT_PANEL_WIDTH_PX}px;
     background-color: transparent;
     scrollbar-width: none;
     
@@ -43,7 +45,7 @@ $Class[open] {
     
     opacity: 0;
     transform: translateY(10px);
-    transition: var(--transition-opacity), var(--transition-transform);
+    transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Transform};
     
     &$Reveal {
         opacity: 1;
@@ -64,7 +66,7 @@ $Class[open]::backdrop {
     -webkit-backdrop-filter: blur(0px);
     
     background-color: rgba(${KoalaVar.Ink}, 0);
-    transition: var(--transition-background-color);
+    transition: ${MagicStyle.Transition.BackgroundColor};
 }
 
 $Class[open]$Reveal::backdrop {
@@ -74,7 +76,7 @@ $Class[open]$Reveal::backdrop {
 }
 
 $Card {
-    border-radius: calc(${KoalaVar.CurveUnit} * 2);
+    border-radius: ${Curves(2)};
     background-color: ${KoalaVar.DialogBg};
     padding: var(--unit-2);
     overflow-y: auto;

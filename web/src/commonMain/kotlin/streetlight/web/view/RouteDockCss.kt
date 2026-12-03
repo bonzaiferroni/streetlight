@@ -12,11 +12,11 @@ object RouteDockStyle {
 
 //language="CSS"
 val RouteDockCss get() = with(RouteDockStyle) { """
-$Container { transition: var(--transition-opacity), var(--transition-transform); }
+$Container { transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Transform}; }
 
 $Container$Hidden {
     opacity: 0;
-    transform: var(--slide-up-initial);
+    transform: ${MagicStyle.SlideUpInitial};
 }
 
 $Container$Hidden $Glass { pointer-events: none; }

@@ -153,10 +153,10 @@ $Viewport$Backward { view-transition-class: ${PrestoKey.Height} trans-tabs-backw
 ::view-transition-old(*.trans-tabs-backward) { animation-name: trans-tabs-out-right;  }
 ::view-transition-new(*.trans-tabs-backward) { animation-name: trans-tabs-in-left;    }
 
-@keyframes trans-tabs-out-left  { to   { opacity: 0; transform: var(--slide-right-initial); } }
-@keyframes trans-tabs-in-right  { from { opacity: 0; transform: var(--slide-left-initial);  } }
-@keyframes trans-tabs-out-right { to   { opacity: 0; transform: var(--slide-left-initial);  } }
-@keyframes trans-tabs-in-left   { from { opacity: 0; transform: var(--slide-right-initial); } }
+@keyframes trans-tabs-out-left  { to   { opacity: 0; transform: ${MagicStyle.SlideRightInitial}; } }
+@keyframes trans-tabs-in-right  { from { opacity: 0; transform: ${MagicStyle.SlideLeftInitial};  } }
+@keyframes trans-tabs-out-right { to   { opacity: 0; transform: ${MagicStyle.SlideLeftInitial};  } }
+@keyframes trans-tabs-in-left   { from { opacity: 0; transform: ${MagicStyle.SlideRightInitial}; } }
 
 /* a panel not shown is not rendered, so the names within it never meet those of the panel shown */
 $Panel:not(${TabsStyle.IsActive}) { display: none; }

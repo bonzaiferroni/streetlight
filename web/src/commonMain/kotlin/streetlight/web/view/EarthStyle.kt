@@ -4,6 +4,7 @@ package streetlight.web.view
 
 import koala.modifier.*
 import koala.page.Id
+import koala.model.MarkerStyle
 
 object EarthStyle {
     val Container = Id("earth")
@@ -39,7 +40,7 @@ ${EarthStyle.Container} .maplibregl-ctrl-top-right {
 }
 
 .maplibregl-canvas {
-    transition: var(--transition-filter);
+    transition: ${MagicStyle.Transition.Filter};
 }
 
 $DayTheme .maplibregl-canvas {
@@ -54,7 +55,7 @@ $Container {
     }
 
     $MoveDimmer {
-        transition: var(--transition-opacity);
+        transition: ${MagicStyle.Transition.Opacity};
         opacity: 1;
     }
     
@@ -85,7 +86,7 @@ $Grid {
     
     $ListDetail {
         width: 400px;
-        transition: var(--transition-width);
+        transition: ${MagicStyle.Transition.Width};
         overflow: hidden;
     }
     
@@ -118,7 +119,7 @@ $Unbounded {
 }
 
 $Header {
-    text-shadow: var(--map-text-shadow);
+    text-shadow: ${MarkerStyle.MapTextShadow};
     z-index: 1; /* not ideal */
 }
 

@@ -42,7 +42,7 @@ object CuratorMenu {
 //language="CSS"
 val CuratorMenuStyle get() = with(CuratorMenu) {"""
 $MarkButtonId {
-    transition: var(--transition-background-color);
+    transition: ${MagicStyle.Transition.BackgroundColor};
     
     &${Attribute.IsOn.to(true)} { 
         background-color: var(--system-bg) !important;

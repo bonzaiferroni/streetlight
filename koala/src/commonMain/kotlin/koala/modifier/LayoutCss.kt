@@ -48,7 +48,7 @@ $Card {
     flex-direction: column;
 
     gap: ${KoalaVar.Unit};
-    border-radius: calc(${KoalaVar.CurveUnit} * 2);
+    border-radius: ${Curves(2)};
     background-color: ${KoalaVar.CardBg};
     padding: ${KoalaVar.Unit};
 }

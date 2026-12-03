@@ -54,7 +54,7 @@ object ConnectPickerStyle {
 // language="CSS"
 val ConnectPickerCss get() = with(ConnectPickerStyle) { """
 $Option {
-    transition: var(--transition-background-color);
+    transition: ${MagicStyle.Transition.BackgroundColor};
 }
 
 /* the option of the type chosen on an ancestor */

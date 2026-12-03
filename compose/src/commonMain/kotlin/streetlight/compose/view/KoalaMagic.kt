@@ -18,9 +18,9 @@ class KoalaMagic(
     val bounce: Easing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f),
     val initialScale: Float = MagicStyle.InitialScale.toFloat(),
 ) {
-    /** A transition over the [interval] with the [easing], the web's `--magic-easing`. */
+    /** A transition over the [interval] with the [easing], the web's `MagicStyle.MagicEasing`. */
     fun <T> eased(): FiniteAnimationSpec<T> = tween(interval, easing = easing)
 
-    /** A transition over the [interval] that overshoots and settles, the web's `--magic-cubic-bounce`. */
+    /** A transition over the [interval] that overshoots and settles, the web's `MagicStyle.MagicCubicBounce`. */
     fun <T> bounced(): FiniteAnimationSpec<T> = tween(interval, easing = bounce)
 }

@@ -144,18 +144,18 @@ ${rootSwitchCss(FeedRowStyle.Mode, FeedMode.entries)}
 
 /* the strut of a selected option sets the line box, so the baseline holds while the options change size */
 $TypeMenu {
-    font-size: var(--heading-2-size);
+    font-size: ${TypographyStyle.Heading2Size};
     line-height: 1;
 }
 
 $TypeOption {
     display: inline-block;
-    font-size: var(--heading-5-size);
+    font-size: ${TypographyStyle.Heading5Size};
     font-weight: ${ButtonStyle.BtnFontWeight};
-    transition: font-size var(--magic-interval) var(--magic-easing);
+    transition: font-size ${MagicStyle.MagicInterval} ${MagicStyle.MagicEasing};
 
     &[aria-current="page"] {
-        font-size: var(--heading-2-size);
+        font-size: ${TypographyStyle.Heading2Size};
     }
 
     & + & { margin-inline-start: var(--unit); }

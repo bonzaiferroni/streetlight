@@ -163,7 +163,7 @@ $Switch {
     position: absolute;
     top: var(--unit);
     right: var(--unit);
-    transition: rotate var(--magic-interval) var(--magic-easing);
+    transition: rotate ${MagicStyle.MagicInterval} ${MagicStyle.MagicEasing};
 }
 
 @media (min-width: ${MenuMinWidth}px) {
@@ -184,11 +184,11 @@ $Switch {
     $Container:not($Toggle) $Switch      { rotate: 180deg; }
 
     $Container$Toggle $TableItem {
-        transition: var(--transition-opacity), var(--transition-transform);
+        transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Transform};
 
         @starting-style {
             opacity: 0;
-            transform: var(--slide-right-initial);
+            transform: ${MagicStyle.SlideRightInitial};
         }
     }
 }

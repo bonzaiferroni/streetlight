@@ -36,12 +36,12 @@ val TextCss get() = """
 $Bold      { font-weight: 600; }
 $Italic    { font-style:  italic; }
 $Strikethrough { text-decoration-line: line-through; }
-$TextSmall { font-size:   var(--text-small) !important; }
-$TextLarge { font-size:   var(--text-large) !important; }
-$MonoFont  { font-family: var(--mono-family); }
+$TextSmall { font-size:   ${TypographyStyle.SmallTextSize} !important; }
+$TextLarge { font-size:   ${TypographyStyle.LargeTextSize} !important; }
+$MonoFont  { font-family: ${TypographyStyle.MonoFamily}; }
 
 /* Line Height */
-$ParagraphLineHeight { line-height: var(--paragraph-line-height); }
+$ParagraphLineHeight { line-height: ${TypographyStyle.ParagraphLeading}; }
 
 /* Misc */
 $SingleLine {

@@ -7,16 +7,6 @@ const val RIGHT_PANEL_WIDTH_PX = 360
 const val SIDE_PANEL_WIDTH_PX = 192
 // language="CSS"
 val StylesCss get() = """
-:root {
-    --content-panel-width: ${CONTENT_PANEL_WIDTH_PX}px;
-    --right-panel-width: ${RIGHT_PANEL_WIDTH_PX}px;
-
-    --breakpoint-sm: 0px;
-    --breakpoint-md: 600px;
-    --breakpoint-lg: 760px;
-    --breakpoint-vlg: 1000px;
-}
-
 html {
     font-size: 100%;
 }
@@ -28,9 +18,9 @@ html {
 }
 
 body {
-    font-family: var(--font-family);
-    font-size: var(--paragraph-size);
-    line-height: var(--paragraph-line-height);
+    font-family: ${TypographyStyle.SansFamily};
+    font-size: ${TypographyStyle.ParagraphSize};
+    line-height: ${TypographyStyle.ParagraphLeading};
     color: ${KoalaVar.InkFg};
     -webkit-font-smoothing: antialiased;
 }
@@ -43,10 +33,10 @@ body {
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
-    animation-duration: var(--magic-interval);
-    animation-timing-function: var(--magic-easing);
+    animation-duration: ${MagicStyle.MagicInterval};
+    animation-timing-function: ${MagicStyle.MagicEasing};
 }
-@keyframes hueSpin {
+@keyframes ${MagicStyle.Keyframes.HueSpin} {
     to { filter: hue-rotate(360deg); }
 }
 
@@ -56,13 +46,13 @@ input[type="datetime-local"],
 input[type="time"],
 input[type="date"],
 textarea {
-    font-family: var(--font-family);
+    font-family: ${TypographyStyle.SansFamily};
     outline: none;
     padding: ${KoalaVar.Unit};
-    font-size: var(--paragraph-size);
+    font-size: ${TypographyStyle.ParagraphSize};
     background-color: ${KoalaVar.VoidBg};
     color: rgb(${KoalaVar.Ink});
-    line-height: var(--paragraph-line-height);
+    line-height: ${TypographyStyle.ParagraphLeading};
 
     border: 1px solid ${KoalaVar.VoidBorderColor};
     border-radius: ${KoalaVar.CurveUnit};
@@ -121,7 +111,7 @@ p a {
 
 a:hover {
     /*color: rgb(${KoalaVar.Accent});*/
-    animation: var(--glow-shadow-infinite);
+    animation: ${MagicStyle.Animation.GlowShadow};
 }
 
 label {

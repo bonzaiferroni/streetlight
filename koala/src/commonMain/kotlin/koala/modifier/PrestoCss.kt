@@ -45,7 +45,7 @@ $PrestoItems > * { view-transition-name: match-element; }
 
 /* the card's box animates with true corners, clipping snapshots kept at their natural size */
 ::view-transition-group(*.$Card) {
-    border-radius: calc(${KoalaVar.CurveUnit} * 2);
+    border-radius: ${Curves(2)};
     overflow: clip;
 }
 
@@ -73,8 +73,8 @@ $PrestoItems > * { view-transition-name: match-element; }
 }
 
 /* an element on one side of the change only, its snapshot alone in its pair, pops in or out */
-::view-transition-new(*.$Pop):only-child { animation: presto-pop-in var(--magic-interval) var(--magic-cubic-bounce); }
-::view-transition-old(*.$Pop):only-child { animation: presto-pop-out var(--magic-interval) var(--magic-easing) forwards; }
+::view-transition-new(*.$Pop):only-child { animation: presto-pop-in ${MagicStyle.MagicInterval} ${MagicStyle.MagicCubicBounce}; }
+::view-transition-old(*.$Pop):only-child { animation: presto-pop-out ${MagicStyle.MagicInterval} ${MagicStyle.MagicEasing} forwards; }
 
 @keyframes presto-pop-in  { from { opacity: 0; transform: scale(${MagicStyle.InitialScale}); } }
 @keyframes presto-pop-out { to   { opacity: 0; transform: scale(${MagicStyle.InitialScale}); } }

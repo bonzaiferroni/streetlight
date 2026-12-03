@@ -85,7 +85,7 @@ $Base {
 }
 
 $Title > h1 {
-    font-size: clamp(2.5rem, 10cqi, var(--heading-1-size));
+    font-size: clamp(2.5rem, 10cqi, ${TypographyStyle.Heading1Size});
     line-height: 1;
     text-align: center;
     text-wrap: balance;

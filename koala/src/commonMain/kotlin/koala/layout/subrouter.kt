@@ -37,7 +37,7 @@ $Panel {
     > a {
         padding: var(--unit-1) var(--unit-2);
         background: ${KoalaVar.CardBg};
-        transition: var(--transition-background-color);
+        transition: ${MagicStyle.Transition.BackgroundColor};
 
         &[aria-current="page"] { background: ${KoalaVar.PrimaryGradientBg}; }
     }

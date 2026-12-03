@@ -1,6 +1,7 @@
 package koala.markdown
 
 import koala.modifier.KoalaVar
+import koala.modifier.TypographyStyle
 
 
 // language="CSS"
@@ -8,7 +9,7 @@ val TableCss get() = """
 ${MarkdownStyle.Container} th,
 ${MarkdownStyle.Container} td {
     padding: .5rem 0.75rem;
-    font-size: var(--paragraph-size);
+    font-size: ${TypographyStyle.ParagraphSize};
 }
 
 /* a border rather than an outline, so the column lines end at its inner edge */

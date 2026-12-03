@@ -2,31 +2,35 @@
 
 package koala.modifier
 
+import kotlinx.css.FontWeight
+import kotlinx.css.rem
+
 val Prose = Class("prose")
 
-// language="CSS"
-val TypographyCss get() = """
-:root {
-    --heading-1-size: 4rem;
-    --heading-1-weight: 200;
-    --heading-2-size: 2.5rem;
-    --heading-2-weight: 200;
-    --heading-3-size: 2rem;
-    --heading-3-weight: 300;
-    --heading-4-size: 1.6rem;
-    --heading-4-weight: 300;
-    --heading-5-size: 1.3rem;
-    --heading-5-weight: 400;
-    --heading-6-size: .9rem;
-    --heading-6-weight: 400;
-    --paragraph-size: 1.1rem;
-    --paragraph-line-height: 1.4;
-    --text-small: .9rem;
-    --text-large: 1.4rem;
+object TypographyStyle {
+    val Heading1Size = 4.rem
+    val Heading1Weight = FontWeight.w200
+    val Heading2Size = 2.5.rem
+    val Heading2Weight = FontWeight.w200
+    val Heading3Size = 2.rem
+    val Heading3Weight = FontWeight.w300
+    val Heading4Size = 1.6.rem
+    val Heading4Weight = FontWeight.w300
+    val Heading5Size = 1.3.rem
+    val Heading5Weight = FontWeight.w400
+    val Heading6Size = .9.rem
+    val Heading6Weight = FontWeight.w400
+    val ParagraphSize = 1.1.rem
+    val ParagraphLeading = 1.4
+    val SmallTextSize = .9.rem
+    val LargeTextSize = 1.4.rem
 
-    --font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono-family: ui-monospace, Menlo, Consolas, monospace;
+    const val SansFamily = "\"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+    const val MonoFamily = "ui-monospace, Menlo, Consolas, monospace"
 }
+
+// language="CSS"
+val TypographyCss get() = with(TypographyStyle) { """
 
 span,
 p {
@@ -34,13 +38,13 @@ p {
 }
 
 h1 {
-    font-size: var(--heading-1-size);
-    font-weight: var(--heading-1-weight);
+    font-size: $Heading1Size;
+    font-weight: $Heading1Weight;
 }
 
 h2 {
-    font-size: var(--heading-2-size);
-    font-weight: var(--heading-2-weight);
+    font-size: $Heading2Size;
+    font-weight: $Heading2Weight;
 }
 
 h2$Bold {
@@ -48,8 +52,8 @@ h2$Bold {
 }
 
 h3 {
-    font-size: var(--heading-3-size);
-    font-weight: var(--heading-3-weight);
+    font-size: $Heading3Size;
+    font-weight: $Heading3Weight;
 }
 
 h3$Bold {
@@ -57,8 +61,8 @@ h3$Bold {
 }
 
 h4 {
-    font-size: var(--heading-4-size);
-    font-weight: var(--heading-4-weight);
+    font-size: $Heading4Size;
+    font-weight: $Heading4Weight;
 }
 
 h4$Bold {
@@ -66,13 +70,13 @@ h4$Bold {
 }
 
 h5 {
-    font-size: var(--heading-5-size);
-    font-weight: var(--heading-5-weight);
+    font-size: $Heading5Size;
+    font-weight: $Heading5Weight;
 }
 
 h6 {
-    font-size: var(--heading-6-size);
-    font-weight: var(--heading-6-weight);
+    font-size: $Heading6Size;
+    font-weight: $Heading6Weight;
     text-transform: uppercase;
 }
 
@@ -86,15 +90,15 @@ $Prose {
 
 @media (max-width: 600px) {
     h1$Shrinkable,
-    $Shrinkable h1 { font-size: calc(var(--heading-1-size) * 0.8); }
+    $Shrinkable h1 { font-size: calc($Heading1Size * 0.8); }
     h2$Shrinkable,
-    $Shrinkable h2 { font-size: calc(var(--heading-2-size) * 0.8); }
+    $Shrinkable h2 { font-size: calc($Heading2Size * 0.8); }
     h3$Shrinkable,
-    $Shrinkable h3 { font-size: calc(var(--heading-3-size) * 0.8); }
+    $Shrinkable h3 { font-size: calc($Heading3Size * 0.8); }
 }
 
 p {
     text-overflow: ellipsis;
 }
-"""
+"""}
 

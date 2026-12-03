@@ -86,7 +86,7 @@ $Stretch {
 }
 
 $Icon$Clickable {
-    /*  transition: background-color var(--magic-interval) var(--magic-easing); */
+    /*  transition: background-color ${MagicStyle.MagicInterval} ${MagicStyle.MagicEasing}; */
 }
 
 $Icon$Clickable:hover {

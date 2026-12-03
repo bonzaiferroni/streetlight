@@ -75,7 +75,7 @@ ${DialogStyle.Class}$Frame[open] {
 
     &$Reveal {
         transform: scale(1);
-        transition: var(--transition-opacity), var(--transition-transform-bounce);
+        transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.TransformBounce};
     }
 }
 

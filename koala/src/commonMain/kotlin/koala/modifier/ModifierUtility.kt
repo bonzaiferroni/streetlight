@@ -136,7 +136,7 @@ val BorderRadius3 = Css.BorderRadius.curve(3)
 val BorderRadius4 = Css.BorderRadius.curve(4)
 val BorderRadius50P = Css.BorderRadius(50.pct)
 val BorderRadiusPill = Css.BorderRadius(9999.px)
-val BorderRadiusPillLeft = Css.BorderRadius(LinearDimension("calc(${KoalaVar.CurveUnit} * 3.5) 0 0 calc(${KoalaVar.CurveUnit} * 3.5)"))
+val BorderRadiusPillLeft = Css.BorderRadius(LinearDimension("${Curves(3.5)} 0 0 ${Curves(3.5)}"))
 
 val MaxWidthTextBody = MaxWidth(108)
 

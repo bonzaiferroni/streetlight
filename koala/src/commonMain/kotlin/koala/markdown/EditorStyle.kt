@@ -6,6 +6,7 @@ import koala.modifier.intAttributeOf
 import koala.markdown.ContentBlock
 import koala.modifier.DisplayStyle
 import koala.modifier.KoalaVar
+import koala.modifier.TypographyStyle
 
 /** The classes and attributes of the markdown editor. */
 object EditorStyle {
@@ -41,10 +42,10 @@ $Container {
     display: flow-root;
     outline: none;
     padding: ${KoalaVar.Unit};
-    font-size: var(--paragraph-size);
+    font-size: ${TypographyStyle.ParagraphSize};
     background-color: ${KoalaVar.ZenBg};
     color: rgb(${KoalaVar.Ink});
-    line-height: var(--paragraph-line-height);
+    line-height: ${TypographyStyle.ParagraphLeading};
     white-space: pre-wrap;
 
     border: 2px solid ${KoalaVar.VoidBorderColor};
@@ -59,36 +60,36 @@ $Container {
         font-weight: bold;
         font-size: 2rem;
         text-align: center;
-        font-family: var(--font-family);
+        font-family: ${TypographyStyle.SansFamily};
         
         &${HeadingLevel.selector(1)} {
-            font-size: var(--heading-1-size);
-            font-weight: var(--heading-1-weight);
+            font-size: ${TypographyStyle.Heading1Size};
+            font-weight: ${TypographyStyle.Heading1Weight};
         }
         
         &${HeadingLevel.selector(2)} {
-            font-size: var(--heading-2-size);
-            font-weight: var(--heading-2-weight);
+            font-size: ${TypographyStyle.Heading2Size};
+            font-weight: ${TypographyStyle.Heading2Weight};
         }
         
         &${HeadingLevel.selector(3)} {
-            font-size: var(--heading-3-size);
-            font-weight: var(--heading-3-weight);
+            font-size: ${TypographyStyle.Heading3Size};
+            font-weight: ${TypographyStyle.Heading3Weight};
         }
         
         &${HeadingLevel.selector(4)} {
-            font-size: var(--heading-4-size);
-            font-weight: var(--heading-4-weight);
+            font-size: ${TypographyStyle.Heading4Size};
+            font-weight: ${TypographyStyle.Heading4Weight};
             text-transform: uppercase;
         }
         
         &${HeadingLevel.selector(5)} {
-            font-size: var(--heading-5-size);
-            font-weight: var(--heading-5-weight);
+            font-size: ${TypographyStyle.Heading5Size};
+            font-weight: ${TypographyStyle.Heading5Weight};
         }
         
         &${HeadingLevel.selector(6)} {
-            font-size: var(--paragraph-size);
+            font-size: ${TypographyStyle.ParagraphSize};
         }
         
         &$HeadingFiligree {
@@ -111,7 +112,7 @@ $Container {
     }
     
     ${BlockType.selector(ContentBlock.Code)} {
-        font-family: var(--mono-family);
+        font-family: ${TypographyStyle.MonoFamily};
         background: ${KoalaVar.ZenBg};
         border-radius: calc(2px * ${KoalaVar.Curve});
     }
@@ -135,7 +136,7 @@ $Container {
     }
     
     ${BlockType.selector(ContentBlock.Table)} {
-        font-family: var(--mono-family);
+        font-family: ${TypographyStyle.MonoFamily};
     }
     
     /* Inline styling */
@@ -149,7 +150,7 @@ $Container {
     }
     
     $InlineCode {
-        font-family: var(--mono-family);
+        font-family: ${TypographyStyle.MonoFamily};
         color: ${KoalaVar.GreenFg};
         border-radius: calc(2px * ${KoalaVar.Curve});
     }

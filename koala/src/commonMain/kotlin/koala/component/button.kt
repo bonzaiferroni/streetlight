@@ -93,7 +93,7 @@ object BtnStyle {
 val IconButtonCss get() = """
 ${BtnStyle.IconClass} {
     color: inherit;
-    transition: var(--transition-background-color);
+    transition: ${MagicStyle.Transition.BackgroundColor};
 }
 
 ${BtnStyle.IconClass}:hover {

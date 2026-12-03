@@ -212,7 +212,7 @@ private const val TopShare = 0.1f
 /** The share of the window a dialog may take in height, the web's `80vh`. */
 private const val HeightShare = 0.8f
 
-/** The widest a dialog runs, the web's `--content-panel-width`. */
+/** The widest a dialog runs, the web's `CONTENT_PANEL_WIDTH_PX`. */
 private val DialogMaxWidth = 1080.dp
 
 /** The share of the space a dialog's card may take in height, the web's `70vh` of a dialog held to `80vh`. */

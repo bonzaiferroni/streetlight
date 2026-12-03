@@ -47,7 +47,7 @@ ${CommentClass.HasNestedContent} > $Card {
 
 ${CommentClass.Content},
 ${CommentClass.Editor} {
-    transition: var(--transition-opacity);
+    transition: ${MagicStyle.Transition.Opacity};
 }
 
 ${CommentClass.Reply} {

@@ -140,7 +140,7 @@ $Header {
     border-radius: calc(24px * ${KoalaVar.Curve}) calc(24px * ${KoalaVar.Curve}) calc(12px * ${KoalaVar.Curve}) calc(12px * ${KoalaVar.Curve});
     width: 100%;
     text-transform: uppercase;
-    font-size: var(--text-small);
+    font-size: ${TypographyStyle.SmallTextSize};
 }
 
 $Button {
@@ -152,7 +152,7 @@ $Button {
     padding: 0.5rem 1rem;
     border-radius: calc(24px * ${KoalaVar.Curve}) calc(24px * ${KoalaVar.Curve}) calc(12px * ${KoalaVar.Curve}) calc(12px * ${KoalaVar.Curve});
     cursor: pointer;
-    transition: var(--transition-background-color);
+    transition: ${MagicStyle.Transition.BackgroundColor};
     text-align: center;
     user-select: none;
     text-overflow: ellipsis;
@@ -176,7 +176,7 @@ $Button {
 
 $Viewport {
     position: relative;
-    transition: var(--transition-height);
+    transition: ${MagicStyle.Transition.Height};
     width: 100%;
 }
 
@@ -186,7 +186,7 @@ $Panel {
     inline-size: 100%;
     visibility: hidden;
     opacity: 0;
-    transition: var(--transition-opacity), var(--transition-transform), var(--transition-visibility);
+    transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.Transform}, ${MagicStyle.Transition.Visibility};
 
     &:has(~ $IsActive) {
         transform: translateX(-20px);

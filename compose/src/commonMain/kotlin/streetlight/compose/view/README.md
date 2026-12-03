@@ -44,7 +44,7 @@ The app's theme, and the composables that take a model or the `Portal`: the view
 | `KoalaAppTheme` | `KoalaTheme`, and the stylesheets built from it |
 | `KoalaColors` | The color custom properties of `ThemeCss` |
 | `KoalaOpacity` | `--opacity-low`, `--opacity-half`, `--opacity-high` |
-| `KoalaMagic` | `MagicStyle` and the motion of `MagicCss`: `--magic-interval`, `--magic-easing`, `--magic-cubic-bounce` |
+| `KoalaMagic` | `MagicStyle` and the motion of `MagicCss`: `MagicInterval`, `MagicEasing`, `MagicCubicBounce` |
 | `KoalaTypography` | `TypographyCss` and the text classes, such as `TextSmall` |
 | `currentTheme.unit` | `--unit`, `KoalaTheme.spacingUnit` |
 | `currentTheme.line` | The 2px of `Gap2Px` and `--outline-mid` |

@@ -34,8 +34,8 @@ val ThemeCss get() = with(Koala) { """
 
 body {
     background-color: ${KoalaVar.BodyBg};
-    transition: --curve ${KoalaTheme.ThemeTransitionSeconds}s var(--magic-cubic-bounce),
-        var(--transition-background-color), var(--transition-color);
+    transition: --curve ${KoalaTheme.ThemeTransitionSeconds}s ${MagicStyle.MagicCubicBounce},
+        ${MagicStyle.Transition.BackgroundColor}, ${MagicStyle.Transition.Color};
 }
 
 body::before {
@@ -76,6 +76,6 @@ body::before {
         --beta-color, --beta-x, --beta-y, --beta-radius, --beta-focus,
         --gamma-color, --gamma-x, --gamma-y, --gamma-radius, --gamma-focus;
     transition-duration: ${KoalaTheme.ThemeTransitionSeconds}s;
-    transition-timing-function: var(--magic-cubic-bounce);
+    transition-timing-function: ${MagicStyle.MagicCubicBounce};
 }
 """ }

@@ -6,6 +6,9 @@ import kotlinx.css.LinearDimension
 import kotlinx.css.properties.BoxShadow
 import kotlinx.css.properties.BoxShadowInset
 import kotlinx.css.pct
+import kotlinx.css.properties.IterationCount
+import kotlinx.css.properties.Timing
+import kotlinx.css.properties.s
 import kotlinx.css.px
 import kotlinx.css.rem
 
@@ -158,7 +161,7 @@ private fun KoalaVar.setRootGlows(theme: KoalaTheme) = with(theme) {
 
 context(css: CssBuilder)
 private fun KoalaVar.setRootAnimations() {
-    ColorFlux.set("hueSpin 30s linear infinite")
+    ColorFlux.set(Animation(MagicStyle.Keyframes.HueSpin, 30.s, Timing.linear, IterationCount.infinite))
 }
 
 context(css: CssBuilder)

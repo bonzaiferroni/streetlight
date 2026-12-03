@@ -6,6 +6,7 @@ import koala.Asset
 import koala.modifier.*
 import koala.component.IconStyle
 import kotlinx.css.LinearDimension
+import kotlinx.css.px
 import kotlinx.css.properties.Angle
 
 object MarkerStyle {
@@ -21,18 +22,16 @@ object MarkerStyle {
     val BodySize = Var<LinearDimension>("body-size")
     val MarkerSvg = Var<Asset>("marker-svg")
     val MarkerBearing = Var<Angle>("marker-bearing")
+
     val MarkerBorder = Var<Rgb>("marker-border")
+
+    val MapTextShadow = listOf(TextShadow(Rgba(KoalaVar.Paper, .2), 1.px, 2.px), TextShadow(Rgb(KoalaVar.Paper), 0.px, 12.px)).joinToString()
 
     val LabelMod = modify(Bold, MaxWidth(28), TextOverflowEllipses, TextShadow)
 }
 
 // language="CSS"
 val MarkerSheet get() = with(MarkerStyle) { """
-    
-:root {
-    --map-text-shadow: 0 1px 2px rgba(${KoalaVar.Paper}, .2), 0 0 12px rgba(${KoalaVar.Paper}, 1);
-}
-    
 /* Focus Properties */
 $Root$Focus {
     z-index: 1;
@@ -56,8 +55,8 @@ $Base {
     width: 0;
     height: 0;
 
-    transition: var(--transition-transform);
-    text-shadow: var(--map-text-shadow);
+    transition: ${MagicStyle.Transition.Transform};
+    text-shadow: $MapTextShadow;
     
     > * {
         position: absolute;
@@ -73,13 +72,13 @@ $Base {
 /* Turns the marker to its bearing, its icon drawn pointing up */
 $Base$Bearing {
     rotate: $MarkerBearing;
-    transition: var(--transition-transform), rotate 1000ms ease-out;
+    transition: ${MagicStyle.Transition.Transform}, rotate 1000ms ease-out;
 }
 
 $Body {
     transform: translate(calc($BodySize / -2), calc($BodySize / -2));
     opacity: 1;
-    transition: var(--transition-opacity);
+    transition: ${MagicStyle.Transition.Opacity};
     font-size: 1rem;
     
    @starting-style {
@@ -106,14 +105,14 @@ $Thumb {
 
     border: 2px solid rgba($MarkerBorder, 0.6);
 
-    transition: var(--transition-opacity), var(--transition-border-radius);
+    transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.BorderRadius};
 }
 
 $Icon {
     width: $BodySize;
     height: $BodySize;
     
-    transition: var(--transition-opacity), var(--transition-border-radius);
+    transition: ${MagicStyle.Transition.Opacity}, ${MagicStyle.Transition.BorderRadius};
 }
 
 $Label {
@@ -127,7 +126,7 @@ $Label {
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    transition: var(--transition-opacity);
+    transition: ${MagicStyle.Transition.Opacity};
 }
 
 """ }

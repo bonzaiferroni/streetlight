@@ -31,6 +31,6 @@ $Indicator {
     background-color: ${KoalaVar.PrimaryButtonBg};
     width: calc($Progress * 100%);
     height: 100%;
-    transition: var(--transition-width);
+    transition: ${MagicStyle.Transition.Width};
 }
 """ }

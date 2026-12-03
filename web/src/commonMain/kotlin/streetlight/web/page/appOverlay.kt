@@ -53,14 +53,14 @@ $MediaVlgReveal {
     transform: translate(0px, 0px);
     
     transition: 
-        opacity var(--magic-interval),
-        transform var(--magic-interval),
-        visibility var(--magic-interval) allow-discrete;
+        opacity ${MagicStyle.MagicInterval},
+        transform ${MagicStyle.MagicInterval},
+        visibility ${MagicStyle.MagicInterval} allow-discrete;
 }
 
 @media (max-width: ${CONTENT_PANEL_WIDTH_PX + 100}px) {
     $MediaVlgReveal {
-        transform: var(--slide-up-initial);
+        transform: ${MagicStyle.SlideUpInitial};
         opacity: 0;         
         visibility: hidden;    
     }
@@ -69,7 +69,7 @@ $MediaVlgReveal {
 @starting-style {
     $MediaVlgReveal {
         opacity: 0;
-        transform: var(--slide-up-initial);
+        transform: ${MagicStyle.SlideUpInitial};
     }
 }
 

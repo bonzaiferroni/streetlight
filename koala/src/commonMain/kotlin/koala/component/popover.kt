@@ -113,7 +113,7 @@ ${Popover.Class}$Magic$SlideUp:popover-open {
     }
     
     ${Popover.Class}$Magic$Blur:popover-open {
-        filter: var(--magic-blur);
+        filter: ${MagicStyle.MagicBlur};
     }
     
     ${Popover.Class}$Magic$SlideUp:popover-open {

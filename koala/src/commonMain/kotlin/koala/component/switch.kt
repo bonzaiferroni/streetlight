@@ -17,7 +17,7 @@ $Class {
     align-self: start;
     min-width: 0;
 
-    border-radius: calc(${KoalaVar.CurveUnit} * 2.5);
+    border-radius: ${Curves(2.5)};
 
     background: color-mix(in srgb, ${KoalaVar.PrimaryButtonBg} 25%, transparent);
     /*box-shadow: 0 0 .8rem color-mix(in srgb, ${KoalaVar.PrimaryButtonBg} 35%, transparent);*/
@@ -32,11 +32,11 @@ $Pill {
     inset-block: 0;
     left: 0;
     right: 1rem;
-    transition: var(--transition-transform), var(--transition-background);
+    transition: ${MagicStyle.Transition.Transform}, ${MagicStyle.Transition.Background};
 
     padding: ${ButtonStyle.BtnPadding};
     border: none;
-    border-radius: calc(${KoalaVar.CurveUnit} * 2.5);
+    border-radius: ${Curves(2.5)};
     background: ${KoalaVar.GrayBg};
     color: white;
     font-size: ${ButtonStyle.BtnFontSize};

@@ -51,7 +51,7 @@ $Container {
     background: ${KoalaVar.ZenBg};
     outline: ${KoalaVar.OutlineMid};
     outline-offset: -2px;
-    transition: var(--transition-outline-color);
+    transition: ${MagicStyle.Transition.OutlineColor};
 
     &:focus-within { outline-color: rgb(${KoalaVar.Primary}); }
 

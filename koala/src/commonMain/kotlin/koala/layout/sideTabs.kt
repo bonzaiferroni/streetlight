@@ -32,7 +32,7 @@ $Tab {
     color: inherit;
     text-align: center;
     cursor: pointer;
-    transition: var(--transition-background-color);
+    transition: ${MagicStyle.Transition.BackgroundColor};
 
     &[aria-selected="true"] {
         background: ${KoalaVar.PrimaryGradientBg};

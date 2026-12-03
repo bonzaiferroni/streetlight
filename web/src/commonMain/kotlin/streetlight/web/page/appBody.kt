@@ -74,8 +74,8 @@ $PanelGrid {
     display: grid;
     min-height: 100dvh;
     gap: var(--unit-1);
-    grid-template-columns: minmax(auto, 1fr) minmax(0, var(--content-panel-width)) minmax(auto, 1fr);
-    /* grid-template-columns: auto minmax(0, var(--content-panel-width)) auto; */
+    grid-template-columns: minmax(auto, 1fr) minmax(0, ${CONTENT_PANEL_WIDTH_PX}px) minmax(auto, 1fr);
+    /* grid-template-columns: auto minmax(0, ${CONTENT_PANEL_WIDTH_PX}px) auto; */
     grid-template-areas: "left content right";
     justify-content: center;
 }
@@ -113,7 +113,7 @@ $LeftPanel {
 $RightPanel {
     grid-area: right;
     /* padding-right: var(--unit-1); */
-    /* width: var(--right-panel-width); */
+    /* width: ${RIGHT_PANEL_WIDTH_PX}px; */
 }
 
 $LeftPanel {
@@ -133,7 +133,7 @@ ${AppBody.FullScreen} {
     inset: 0;
     pointer-events: none;
     opacity: 0;
-    transition: var(--transition-opacity);
+    transition: ${MagicStyle.Transition.Opacity};
 }
 
 ${AppBody.FullScreen}$Reveal {
