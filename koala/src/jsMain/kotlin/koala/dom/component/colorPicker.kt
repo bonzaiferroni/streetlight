@@ -10,6 +10,7 @@ import web.html.HTMLInputElement
 import koala.dom.ViewScope
 import koala.dom.asWeb
 import koala.dom.launchEffect
+import kotlinx.css.Color
 
 /** A button labeled [text], filled with the color of [colorState], that opens the browser's color picker. */
 fun ViewScope.colorPicker(
@@ -26,7 +27,7 @@ fun ViewScope.colorPicker(
         currentColor = color
         val hex = color.toHex()
         inputElement.value = hex
-        buttonElement.setStyle(Css.BackgroundColor.of(hex))
+        buttonElement.setStyle(Css.BackgroundColor.of(Color(hex)))
     }
 
     box(modify(mod, BorderRadius25, MoonShadow)) {

@@ -13,6 +13,7 @@ import kotlinx.css.pct
 import kotlinx.html.BODY
 import streetlight.model.data.PageBackgroundMode
 import streetlight.model.data.PageTheme
+import koala.modifier.AnimationValue
 
 /** Sets the colors and gradients of [theme] as the body's custom properties. */
 fun BODY.applyTheme(theme: PageTheme) = setStyle(theme.toStyleSet())
@@ -43,7 +44,7 @@ fun PageTheme.toStyleSet() = styleOf(
     KoalaVar.BetaShineY.of(beta.position.shineAnchor().second.pct),
     KoalaVar.GammaShineY.of(gamma.position.shineAnchor().second.pct),
     KoalaVar.Curve.of(curve),
-    if (backgroundMode != PageBackgroundMode.Flux) KoalaVar.ColorFlux.of("none") else null
+    if (backgroundMode != PageBackgroundMode.Flux) KoalaVar.ColorFlux.of(AnimationValue.none) else null
 )
 
 /** The radius of [glow], or 0 when the page shows no lights. */

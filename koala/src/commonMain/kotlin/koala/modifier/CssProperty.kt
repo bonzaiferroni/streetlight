@@ -66,9 +66,7 @@ object Css {
     val AspectRatio = Property<Number>("aspect-ratio")
     val LineHeight = Property<Number>("line-height")
     val ListStyleType = Property<String>("list-style-type") { "\"$it \"" }
-    val BackgroundColor = Property<String>("background-color")
-    // td: replaces BackgroundColor once the shape is proven
-    val BackgroundColorProto = Property<Color>("background-color")
+    val BackgroundColor = Property<Color>("background-color")
     val Color = Property<Color>("color")
     val Top = Property<LinearDimension>("top")
     val Left = Property<LinearDimension>("left")

@@ -34,7 +34,7 @@ context(css: CssBuilder)
 fun Var<Number>.set(value: Number) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
-fun Var<String>.set(value: String) = css.put(identifier, value)
+fun Var<AnimationValue>.set(value: AnimationValue) = css.put(identifier, value.toString())
 
 context(css: CssBuilder)
 fun Var<BoxShadow>.set(vararg values: BoxShadow) = css.put(identifier, values.joinToString())

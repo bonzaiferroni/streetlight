@@ -63,6 +63,13 @@ fun DropShadow(color: Color, offsetY: LinearDimension, blur: LinearDimension) =
 /** A value of the `filter` property. */
 class Filter(value: String) : CssValue(value)
 
+/** A value of the `animation` property. */
+class AnimationValue(value: String) : CssValue(value) {
+    companion object {
+        val none = AnimationValue("none")
+    }
+}
+
 /** The custom property [this] read as a [Color]. */
 val Var<Color>.color get() = Color(toString())
 
@@ -92,7 +99,7 @@ fun Transition(property: String, duration: Time = MagicStyle.MagicInterval, timi
 
 /** An animation running [keyframes] over [duration] with [timing], repeated [iterations] times or once. */
 fun Animation(keyframes: String, duration: Time, timing: Timing, iterations: IterationCount? = null) =
-    listOfNotNull(keyframes, duration, timing, iterations).joinToString(" ")
+    AnimationValue(listOfNotNull(keyframes, duration, timing, iterations).joinToString(" "))
 
 /** A translation by [x] and [y]. */
 fun Translate(x: LinearDimension, y: LinearDimension) = "translate($x, $y)"

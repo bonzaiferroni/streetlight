@@ -99,7 +99,8 @@ object KoalaVar {
 
     val Accent = Var<Rgb>("accent")
     val Primary = Var<Rgb>("primary")
-    val ColorFlux = Var<String>("color-flux")
+    val ColorFlux = Var<AnimationValue>("color-flux")
+    /** The default theme's glow colors, which a page theme leaves as they are. */
     val RhoRgb = Var<Rgb>("rho-rgb")
     val BetaRgb = Var<Rgb>("beta-rgb")
     val GammaRgb = Var<Rgb>("gamma-rgb")

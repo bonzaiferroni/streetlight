@@ -6,6 +6,7 @@ import koala.modifier.Units
 import koala.modifier.KoalaVar
 import koala.modifier.MagicStyle
 import koala.modifier.Curves
+import koala.modifier.CONTENT_PANEL_WIDTH_PX
 
 object DialogStyle {
     val Class = Class("dialog")

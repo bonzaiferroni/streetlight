@@ -10,6 +10,7 @@ import kotlinx.css.pct
 import streetlight.model.data.PageBackgroundMode
 import streetlight.model.data.PageTheme
 import web.dom.document
+import koala.modifier.AnimationValue
 
 /** Sets [theme] on the body, or clears the page theme when `null`. */
 fun applyTheme(theme: PageTheme?) {
@@ -42,7 +43,7 @@ fun applyTheme(theme: PageTheme?) {
 
     when (theme?.backgroundMode) {
         null, PageBackgroundMode.Flux -> body.removeStyle(KoalaVar.ColorFlux)
-        else -> body.setStyle(KoalaVar.ColorFlux.of("none"))
+        else -> body.setStyle(KoalaVar.ColorFlux.of(AnimationValue.none))
     }
 }
 

@@ -98,7 +98,7 @@ select {
 
     outline: 1px solid ${KoalaVar.VoidBorderColor};
     border-radius: ${KoalaVar.CurveUnit};
-    box-shadow: ${ButtonStyle.BtnTextShadow};
+    box-shadow: ${KoalaVar.InputShadow};
 }
 
 a {

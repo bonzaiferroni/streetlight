@@ -25,7 +25,7 @@ val MarginTop get() = Css.MarginTop
 val Gap get() = Css.Gap
 val FlexBasis get() = Css.FlexBasis
 val FlexShrink get() = Css.FlexShrink
-val ColorBg get() = Css.BackgroundColorProto
+val ColorBg get() = Css.BackgroundColor
 val ColorFg get() = Css.Color
 
 val JustifyContentCenter = Css.JustifyContent.of(JustifyContent.center)
