@@ -1,6 +1,7 @@
 package streetlight.web.model
 
 import streetlight.model.music.Clip
+import streetlight.model.music.Mix
 import streetlight.model.music.Music
 import streetlight.model.music.Progress
 import streetlight.model.music.Song
@@ -14,7 +15,7 @@ import streetlight.web.idb.IdbDb
 
 /** The [StudioDb] kept in the browser database [name]. */
 class StudioIdbDb(name: String = STUDIO_DB_NAME) : StudioDb {
-    private val db = IdbDb(name, version = 3)
+    private val db = IdbDb(name, version = 4)
 
     private val songs = db.table("songs", Song.serializer()) { it.songId.toString() }
     private val musics = db.table("musics", Music.serializer()) { it.musicId.toString() }
@@ -29,6 +30,8 @@ class StudioIdbDb(name: String = STUDIO_DB_NAME) : StudioDb {
         .references(tracks) { it.trackId.toString() }
     private val progresses = db.table("progresses", Progress.serializer()) { keyOf(it.trackId, it.notationId) }
         .references(tracks) { it.trackId.toString() }
+    private val mixes = db.table("mixes", Mix.serializer()) { it.mixId.toString() }
+        .references(musics) { it.musicId.toString() }
 
     override val song = SongIdbDao(songs)
     override val music = MusicIdbDao(db, songs, musics, tracks, trackClips, studies)
@@ -37,6 +40,7 @@ class StudioIdbDb(name: String = STUDIO_DB_NAME) : StudioDb {
     override val clip = ClipIdbDao(clips)
     override val study = StudyIdbDao(studies, musics, tracks)
     override val progress = ProgressIdbDao(progresses)
+    override val mix = MixIdbDao(mixes)
 }
 
 /** The key of the clip bound to the notation [notationId] of the track [trackId], or the whole track when `null`. */
