@@ -28,12 +28,12 @@ val ThemeCss get() = with(Koala) { """
 @property --curve { syntax: '<number>'; inherits: true; initial-value: 1; }
 
 :root {
-    scrollbar-color: var(--ink-fg) var(--void-bg);
+    scrollbar-color: ${KoalaVar.InkFg} ${KoalaVar.VoidBg};
     scrollbar-width: thin;
 }
 
 body {
-    background-color: var(--body-bg);
+    background-color: ${KoalaVar.BodyBg};
     transition: --curve ${KoalaTheme.ThemeTransitionSeconds}s var(--magic-cubic-bounce),
         var(--transition-background-color), var(--transition-color);
 }
@@ -45,26 +45,26 @@ body::before {
     pointer-events: none;
     z-index: ${AppLayer.Backdrop.zIndex};
     background:
-    radial-gradient(circle calc(hypot(100vw, 100vh) * var(--rho-radius) / 100) at var(--rho-x) var(--rho-y),
-        var(--rho-color) var(--rho-focus),
-        color-mix(in oklab, var(--rho-color), transparent 45%) calc(var(--rho-focus) + (100% - var(--rho-focus)) * 0.30),
-        color-mix(in oklab, var(--rho-color), transparent 72%) calc(var(--rho-focus) + (100% - var(--rho-focus)) * 0.55),
-        color-mix(in oklab, var(--rho-color), transparent 88%) calc(var(--rho-focus) + (100% - var(--rho-focus)) * 0.75),
-        color-mix(in oklab, var(--rho-color), transparent 96%) calc(var(--rho-focus) + (100% - var(--rho-focus)) * 0.90),
+    radial-gradient(circle calc(hypot(100vw, 100vh) * ${KoalaVar.RhoRadius} / 100) at ${KoalaVar.RhoX} ${KoalaVar.RhoY},
+        ${KoalaVar.RhoColor} ${KoalaVar.RhoFocus},
+        color-mix(in oklab, ${KoalaVar.RhoColor}, transparent 45%) calc(${KoalaVar.RhoFocus} + (100% - ${KoalaVar.RhoFocus}) * 0.30),
+        color-mix(in oklab, ${KoalaVar.RhoColor}, transparent 72%) calc(${KoalaVar.RhoFocus} + (100% - ${KoalaVar.RhoFocus}) * 0.55),
+        color-mix(in oklab, ${KoalaVar.RhoColor}, transparent 88%) calc(${KoalaVar.RhoFocus} + (100% - ${KoalaVar.RhoFocus}) * 0.75),
+        color-mix(in oklab, ${KoalaVar.RhoColor}, transparent 96%) calc(${KoalaVar.RhoFocus} + (100% - ${KoalaVar.RhoFocus}) * 0.90),
         transparent 100%),
-    radial-gradient(circle calc(hypot(100vw, 100vh) * var(--beta-radius) / 100) at var(--beta-x) var(--beta-y),
-        var(--beta-color) var(--beta-focus),
-        color-mix(in oklab, var(--beta-color), transparent 45%) calc(var(--beta-focus) + (100% - var(--beta-focus)) * 0.30),
-        color-mix(in oklab, var(--beta-color), transparent 72%) calc(var(--beta-focus) + (100% - var(--beta-focus)) * 0.55),
-        color-mix(in oklab, var(--beta-color), transparent 88%) calc(var(--beta-focus) + (100% - var(--beta-focus)) * 0.75),
-        color-mix(in oklab, var(--beta-color), transparent 96%) calc(var(--beta-focus) + (100% - var(--beta-focus)) * 0.90),
+    radial-gradient(circle calc(hypot(100vw, 100vh) * ${KoalaVar.BetaRadius} / 100) at ${KoalaVar.BetaX} ${KoalaVar.BetaY},
+        ${KoalaVar.BetaColor} ${KoalaVar.BetaFocus},
+        color-mix(in oklab, ${KoalaVar.BetaColor}, transparent 45%) calc(${KoalaVar.BetaFocus} + (100% - ${KoalaVar.BetaFocus}) * 0.30),
+        color-mix(in oklab, ${KoalaVar.BetaColor}, transparent 72%) calc(${KoalaVar.BetaFocus} + (100% - ${KoalaVar.BetaFocus}) * 0.55),
+        color-mix(in oklab, ${KoalaVar.BetaColor}, transparent 88%) calc(${KoalaVar.BetaFocus} + (100% - ${KoalaVar.BetaFocus}) * 0.75),
+        color-mix(in oklab, ${KoalaVar.BetaColor}, transparent 96%) calc(${KoalaVar.BetaFocus} + (100% - ${KoalaVar.BetaFocus}) * 0.90),
         transparent 100%),
-    radial-gradient(circle calc(hypot(100vw, 100vh) * var(--gamma-radius) / 100) at var(--gamma-x) var(--gamma-y),
-        var(--gamma-color) var(--gamma-focus),
-        color-mix(in oklab, var(--gamma-color), transparent 45%) calc(var(--gamma-focus) + (100% - var(--gamma-focus)) * 0.30),
-        color-mix(in oklab, var(--gamma-color), transparent 72%) calc(var(--gamma-focus) + (100% - var(--gamma-focus)) * 0.55),
-        color-mix(in oklab, var(--gamma-color), transparent 88%) calc(var(--gamma-focus) + (100% - var(--gamma-focus)) * 0.75),
-        color-mix(in oklab, var(--gamma-color), transparent 96%) calc(var(--gamma-focus) + (100% - var(--gamma-focus)) * 0.90),
+    radial-gradient(circle calc(hypot(100vw, 100vh) * ${KoalaVar.GammaRadius} / 100) at ${KoalaVar.GammaX} ${KoalaVar.GammaY},
+        ${KoalaVar.GammaColor} ${KoalaVar.GammaFocus},
+        color-mix(in oklab, ${KoalaVar.GammaColor}, transparent 45%) calc(${KoalaVar.GammaFocus} + (100% - ${KoalaVar.GammaFocus}) * 0.30),
+        color-mix(in oklab, ${KoalaVar.GammaColor}, transparent 72%) calc(${KoalaVar.GammaFocus} + (100% - ${KoalaVar.GammaFocus}) * 0.55),
+        color-mix(in oklab, ${KoalaVar.GammaColor}, transparent 88%) calc(${KoalaVar.GammaFocus} + (100% - ${KoalaVar.GammaFocus}) * 0.75),
+        color-mix(in oklab, ${KoalaVar.GammaColor}, transparent 96%) calc(${KoalaVar.GammaFocus} + (100% - ${KoalaVar.GammaFocus}) * 0.90),
         transparent 100%);
     animation: ${KoalaVar.ColorFlux};
     will-change: filter;

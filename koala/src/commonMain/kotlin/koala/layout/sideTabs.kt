@@ -26,7 +26,7 @@ $Rail {
 }
 
 $Tab {
-    padding: var(--unit-1) var(--unit-2);
+    padding: ${KoalaVar.Unit} ${Units(2)};
     border: none;
     background: var(--card-bg);
     color: inherit;

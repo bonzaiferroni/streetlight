@@ -3,6 +3,8 @@ package koala.markdown
 import koala.modifier.Class
 import koala.component.LottieClass
 import koala.modifier.DisplayStyle
+import koala.modifier.KoalaVar
+import koala.modifier.Units
 
 /** The classes of rendered markdown. */
 object MarkdownStyle {
@@ -46,18 +48,18 @@ $FloatLeft {
 }
 
 $Block > * + * {
-    margin-top: var(--unit-1);
+    margin-top: ${KoalaVar.Unit};
 }
 
 /* after the block spacing, so a heading's wider margin wins */
 $Heading {
-    margin-top: var(--unit-3);
+    margin-top: ${Units(3)};
     text-align: center;
     opacity: ${DisplayStyle.HighOpacity};
 }
 
 $OrderedList {
-    padding-inline-start: var(--unit-3);
+    padding-inline-start: ${Units(3)};
 }
 
 $UnorderedList {

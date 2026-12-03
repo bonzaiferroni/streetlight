@@ -18,7 +18,7 @@ $Image {
 $Gallery {
     display: grid;
     grid-template-columns: repeat(var(${Css.ColumnCount.identifier}), minmax(0, 1fr));
-    gap: var(--unit-1);
+    gap: ${KoalaVar.Unit};
 }
 
 $TopSectionHeading {

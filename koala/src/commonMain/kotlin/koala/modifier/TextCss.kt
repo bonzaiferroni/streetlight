@@ -51,7 +51,7 @@ $SingleLine {
 }
 
 $TextOverflowEllipses { overflow:       hidden; text-overflow: ellipsis; }
-$TextShadow           { text-shadow:    var(--text-shadow); }
+$TextShadow           { text-shadow:    ${KoalaVar.TextShadow}; }
 $WhiteSpaceNoWrap     { white-space:    nowrap; }
 $WhiteSpacePreLine    { white-space:    pre-line; }
 $UserSelectNone       { user-select:    none; }

@@ -32,9 +32,9 @@ ${CommentClass.HasNestedContent} > div > ${CommentClass.NestedContent}::before {
     position: absolute;
     top: 0;
     left: 0;
-    width: var(--unit-2);
-    height: var(--unit-2);
-    background: radial-gradient(circle at 100% 100%, transparent var(--unit-2), var(--zen-bg) var(--unit-2));
+    width: ${Units(2)};
+    height: ${Units(2)};
+    background: radial-gradient(circle at 100% 100%, transparent ${Units(2)}, var(--zen-bg) ${Units(2)});
 }
 
 ${CommentClass.HasNestedContent} > div > ${CommentClass.NestedContent} {

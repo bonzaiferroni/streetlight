@@ -31,7 +31,7 @@ body {
     font-family: var(--font-family);
     font-size: var(--paragraph-size);
     line-height: var(--paragraph-line-height);
-    color: var(--ink-fg);
+    color: ${KoalaVar.InkFg};
     -webkit-font-smoothing: antialiased;
 }
 
@@ -58,30 +58,30 @@ input[type="date"],
 textarea {
     font-family: var(--font-family);
     outline: none;
-    padding: var(--unit);
+    padding: ${KoalaVar.Unit};
     font-size: var(--paragraph-size);
-    background-color: var(--void-bg);
-    color: rgb(var(--ink));
+    background-color: ${KoalaVar.VoidBg};
+    color: rgb(${KoalaVar.Ink});
     line-height: var(--paragraph-line-height);
 
-    border: 1px solid var(--void-border-color);
-    border-radius: var(--curve-unit);
-    box-shadow: var(--input-shadow);
+    border: 1px solid ${KoalaVar.VoidBorderColor};
+    border-radius: ${KoalaVar.CurveUnit};
+    box-shadow: ${KoalaVar.InputShadow};
 }
 
 input[type="checkbox"] {
     appearance: none;
     -webkit-appearance: none;
 
-    background-color: var(--void-bg);
+    background-color: ${KoalaVar.VoidBg};
     width: 1.5rem;
     height: 1.5rem;
     display: inline-grid;
     place-items: center;
 
-    border: 1px solid var(--void-border-color);
-    border-radius: calc(0.25rem * var(--curve));
-    box-shadow: var(--input-shadow);
+    border: 1px solid ${KoalaVar.VoidBorderColor};
+    border-radius: calc(0.25rem * ${KoalaVar.Curve});
+    box-shadow: ${KoalaVar.InputShadow};
 }
 
 input[type="checkbox"]::before {
@@ -101,13 +101,13 @@ input[type="checkbox"]:checked::before {
 
 select {
     border: none;
-    padding: var(--unit);
+    padding: ${KoalaVar.Unit};
     font-size: 1rem;
-    background-color: var(--void-bg);
-    color: rgb(var(--ink));
+    background-color: ${KoalaVar.VoidBg};
+    color: rgb(${KoalaVar.Ink});
 
-    outline: 1px solid var(--void-border-color);
-    border-radius: var(--curve-unit);
+    outline: 1px solid ${KoalaVar.VoidBorderColor};
+    border-radius: ${KoalaVar.CurveUnit};
     box-shadow: ${ButtonStyle.BtnTextShadow};
 }
 
@@ -116,18 +116,18 @@ a {
 }
 
 p a {
-    color: var(--primary-fg);
+    color: ${KoalaVar.PrimaryFg};
 }
 
 a:hover {
-    /*color: rgb(var(--accent));*/
+    /*color: rgb(${KoalaVar.Accent});*/
     animation: var(--glow-shadow-infinite);
 }
 
 label {
     display: inline-flex;
     align-items: start;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 }
 
 img {

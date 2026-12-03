@@ -73,7 +73,7 @@ $Viewport {
 $PanelGrid {
     display: grid;
     min-height: 100dvh;
-    gap: var(--unit-1);
+    gap: ${KoalaVar.Unit};
     grid-template-columns: minmax(auto, 1fr) minmax(0, var(--content-panel-width)) minmax(auto, 1fr);
     /* grid-template-columns: auto minmax(0, var(--content-panel-width)) auto; */
     grid-template-areas: "left content right";
@@ -112,12 +112,12 @@ $LeftPanel {
 
 $RightPanel {
     grid-area: right;
-    /* padding-right: var(--unit-1); */
+    /* padding-right: ${KoalaVar.Unit}; */
     /* width: var(--right-panel-width); */
 }
 
 $LeftPanel {
-    /* padding-left: var(--unit-1); */
+    /* padding-left: ${KoalaVar.Unit}; */
 }
 
 ${KoalaBody.PortalMount},

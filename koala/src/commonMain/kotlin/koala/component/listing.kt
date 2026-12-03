@@ -14,6 +14,7 @@ import kotlinx.html.ol
 import kotlinx.html.ul
 import koala.page.TagConfig
 import koala.page.plus
+import koala.modifier.Units
 
 /** An ordered list laid out along [axis]. */
 fun FlowContent.olist(
@@ -83,7 +84,7 @@ ul {
 }
 
 ol {
-    padding-left: var(--unit-3);
+    padding-left: ${Units(3)};
 }
 
 /* a marker takes only color, so the opacity rides in its alpha */

@@ -80,7 +80,7 @@ $Prose {
     line-height: 1.7;
     
     $FlexColumn {
-        gap: var(--unit-2);
+        gap: ${Units(2)};
     }
 }
 

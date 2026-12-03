@@ -17,7 +17,7 @@ $FullscreenBox {
     border-radius: 0;
 
     box-sizing: border-box;
-    background: var(--paper-bg);
-    color: rgb(var(--ink));
+    background: ${KoalaVar.PaperBg};
+    color: rgb(${KoalaVar.Ink});
 }
 """

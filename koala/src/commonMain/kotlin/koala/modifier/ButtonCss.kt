@@ -22,7 +22,7 @@ val ButtonCss get() = with(ButtonStyle) {"""
 ${BtnStyle.Class} {
     display: grid;
     grid-template-rows: 1lh;
-    column-gap: var(--unit);
+    column-gap: ${KoalaVar.Unit};
     align-items: center;
     justify-items: center;
     padding: $BtnPadding;
@@ -35,19 +35,19 @@ ${BtnStyle.Class} {
     line-height: 1rem;
     cursor: pointer;
     transition: background 0.2s ease;
-    box-shadow: var(--primary-shadow);
+    box-shadow: ${KoalaVar.PrimaryShadow};
     text-transform: uppercase;
     text-shadow: $BtnTextShadow;
     white-space: nowrap;
-    min-width: calc(var(--unit) * 16);
+    min-width: calc(${KoalaVar.Unit} * 16);
 
     &:has(> ${BtnStyle.Flair}) { grid-template-columns: auto 1fr; }
     > ${BtnStyle.Flair} { opacity: .75; }
     
     &$Editor {
         box-shadow: none;
-        background: var(--system-bg);
-        outline: var(--outline-mid);
+        background: ${KoalaVar.SystemBg};
+        outline: ${KoalaVar.OutlineMid};
         outline-offset: -2px;
     }
 }
@@ -61,46 +61,46 @@ $ButtonText {
 }
 
 ${BtnStyle.Class}$Accent {
-    box-shadow: var(--accent-shadow);
-    background: var(--accent-button-bg);
+    box-shadow: ${KoalaVar.AccentShadow};
+    background: ${KoalaVar.AccentButtonBg};
 }
 
 ${BtnStyle.Class}$Secondary {
     box-shadow: none;
-    background: var(--secondary-button-bg);
+    background: ${KoalaVar.SecondaryButtonBg};
 }
 
 ${BtnStyle.Class}$Zen {
-    color: var(--ink-fg);
-    background: var(--zen-bg);
+    color: ${KoalaVar.InkFg};
+    background: ${KoalaVar.ZenBg};
     box-shadow: none;
     text-shadow: none;
-    outline: var(--outline-mid);
+    outline: ${KoalaVar.OutlineMid};
     outline-offset: -2px;
 
     &$PrimaryBg {
-        background: var(--primary-card-bg);
+        background: ${KoalaVar.PrimaryCardBg};
     }
 }
 
 $DayTheme {
     ${BtnStyle.Class} {
         box-shadow: $BtnOutline;
-        background: var(--primary-button-day-bg);
+        background: ${KoalaVar.PrimaryButtonDayBg};
     }
 
     ${BtnStyle.Class}$Secondary {
         box-shadow: none;
-        background: var(--secondary-button-bg);
+        background: ${KoalaVar.SecondaryButtonBg};
     }
 
     ${BtnStyle.Class}$Accent {
         box-shadow: $BtnOutline;
-        background: var(--accent-button-day-bg);
+        background: ${KoalaVar.AccentButtonDayBg};
     }
 
     ${BtnStyle.Class}$Zen {
-        background: var(--zen-button-day);
+        background: ${KoalaVar.ZenButtonDay};
     }
 }
 
@@ -120,7 +120,7 @@ ${BtnStyle.Class}$BackgroundImage {
     position: relative;
     overflow: hidden;
     z-index: 0;
-    box-shadow: 0 0 .8rem rgba(var(--ink), .2);
+    box-shadow: 0 0 .8rem rgba(${KoalaVar.Ink}, .2);
 }
 
 ${BtnStyle.Class}$BackgroundImage::before {
@@ -139,8 +139,8 @@ ${BtnStyle.Class}$BackgroundImage::before {
 }
 
 ${BtnStyle.Class}[disabled] {
-    background: var(--gray-bg);
-    color: var(--ink-disabled);
+    background: ${KoalaVar.GrayBg};
+    color: ${KoalaVar.InkDisabled};
     cursor: not-allowed;
     box-shadow: none;
 }
@@ -159,7 +159,7 @@ ${BtnStyle.ElementClass}, [onclick], $Clickable {
 }
 
 ${BtnStyle.ElementClass}:hover, [onclick]:hover, $Clickable:hover {
-    color: var(--accent-fg);
+    color: ${KoalaVar.AccentFg};
 }
 
 $HoverBg {
@@ -168,12 +168,12 @@ $HoverBg {
 }
 
 $HoverBg:hover {
-    box-shadow: inset 0 0 80px rgba(var(--ink), 0.2);
+    box-shadow: inset 0 0 80px rgba(${KoalaVar.Ink}, 0.2);
 }
 
 $Selected {
-    outline: 2px solid rgb(var(--primary));
+    outline: 2px solid rgb(${KoalaVar.Primary});
     outline-offset: -2px;
-    border-radius: var(--curve-unit);
+    border-radius: ${KoalaVar.CurveUnit};
 }
 """}

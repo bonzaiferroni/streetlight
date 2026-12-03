@@ -54,14 +54,14 @@ $Description { grid-area: description; max-width: 800px; }
 $Links {
     grid-area: links;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(var(--unit-16), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(${Units(16)}, 1fr));
     justify-items: center;
     align-content: start;
     gap: var(--unit);
 
     > * {
         width: 100%;
-        max-width: var(--unit-32);
+        max-width: ${Units(32)};
     }
 }
 """ }

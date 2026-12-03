@@ -87,59 +87,59 @@ $GlowBackground {
 }
 
 @keyframes glow-shadow {
-    0%   { filter: drop-shadow(0 0 2px rgb(var(--rho-rgb))); }
-    25%  { filter: drop-shadow(0 -1px 3px rgb(var(--beta-rgb))); }
-    40%  { filter: drop-shadow(1px 0 1px rgb(var(--rho-rgb))); }
-    65%  { filter: drop-shadow(0 -1px 2px rgb(var(--gamma-rgb))); }
-    80%  { filter: drop-shadow(-1px 0 1px rgb(var(--beta-rgb))); }
-    100% { filter: drop-shadow(0 0 2px rgb(var(--rho-rgb))); }
+    0%   { filter: drop-shadow(0 0 2px rgb(${KoalaVar.RhoRgb})); }
+    25%  { filter: drop-shadow(0 -1px 3px rgb(${KoalaVar.BetaRgb})); }
+    40%  { filter: drop-shadow(1px 0 1px rgb(${KoalaVar.RhoRgb})); }
+    65%  { filter: drop-shadow(0 -1px 2px rgb(${KoalaVar.GammaRgb})); }
+    80%  { filter: drop-shadow(-1px 0 1px rgb(${KoalaVar.BetaRgb})); }
+    100% { filter: drop-shadow(0 0 2px rgb(${KoalaVar.RhoRgb})); }
 }
 
 @keyframes glow-background {
-    0%   { background-color: rgb(var(--rho-rgb)); }
-    25%  { background-color: rgb(var(--beta-rgb)); }
-    40%  { background-color: rgb(var(--rho-rgb)); }
-    65%  { background-color: rgb(var(--gamma-rgb)); }
-    80%  { background-color: rgb(var(--beta-rgb)); }
-    100% { background-color: rgb(var(--rho-rgb)); }
+    0%   { background-color: rgb(${KoalaVar.RhoRgb}); }
+    25%  { background-color: rgb(${KoalaVar.BetaRgb}); }
+    40%  { background-color: rgb(${KoalaVar.RhoRgb}); }
+    65%  { background-color: rgb(${KoalaVar.GammaRgb}); }
+    80%  { background-color: rgb(${KoalaVar.BetaRgb}); }
+    100% { background-color: rgb(${KoalaVar.RhoRgb}); }
 }
 
 @keyframes glow-flash {
     0%   {
         box-shadow:
-                inset 0 0 20px rgba(var(--gamma-rgb), 0),
-                inset 0 0 20px rgba(var(--beta-rgb), 0),
-                inset 0 0 20px rgba(var(--rho-rgb), 0);
+                inset 0 0 20px rgba(${KoalaVar.GammaRgb}, 0),
+                inset 0 0 20px rgba(${KoalaVar.BetaRgb}, 0),
+                inset 0 0 20px rgba(${KoalaVar.RhoRgb}, 0);
     }
     20%  {
         box-shadow:
-                inset -15px -10px 30px rgba(var(--gamma-rgb), .3),
-                inset 20px 5px 25px rgba(var(--beta-rgb), .2),
-                inset -5px 15px 20px rgba(var(--rho-rgb), .1);
+                inset -15px -10px 30px rgba(${KoalaVar.GammaRgb}, .3),
+                inset 20px 5px 25px rgba(${KoalaVar.BetaRgb}, .2),
+                inset -5px 15px 20px rgba(${KoalaVar.RhoRgb}, .1);
     }
     45%  {
         box-shadow:
-                inset -30px 15px 50px rgba(var(--gamma-rgb), .5),
-                inset 35px -20px 45px rgba(var(--beta-rgb), .45),
-                inset 10px 30px 40px rgba(var(--rho-rgb), .35);
+                inset -30px 15px 50px rgba(${KoalaVar.GammaRgb}, .5),
+                inset 35px -20px 45px rgba(${KoalaVar.BetaRgb}, .45),
+                inset 10px 30px 40px rgba(${KoalaVar.RhoRgb}, .35);
     }
     65%  {
         box-shadow:
-                inset 20px 25px 45px rgba(var(--gamma-rgb), .35),
-                inset -25px -30px 50px rgba(var(--beta-rgb), .4),
-                inset -20px 10px 45px rgba(var(--rho-rgb), .5);
+                inset 20px 25px 45px rgba(${KoalaVar.GammaRgb}, .35),
+                inset -25px -30px 50px rgba(${KoalaVar.BetaRgb}, .4),
+                inset -20px 10px 45px rgba(${KoalaVar.RhoRgb}, .5);
     }
     85%  {
         box-shadow:
-                inset 10px -15px 30px rgba(var(--gamma-rgb), .15),
-                inset -10px 20px 25px rgba(var(--beta-rgb), .2),
-                inset 15px -5px 30px rgba(var(--rho-rgb), .15);
+                inset 10px -15px 30px rgba(${KoalaVar.GammaRgb}, .15),
+                inset -10px 20px 25px rgba(${KoalaVar.BetaRgb}, .2),
+                inset 15px -5px 30px rgba(${KoalaVar.RhoRgb}, .15);
     }
     100% {
         box-shadow:
-                inset 0 0 20px rgba(var(--gamma-rgb), 0),
-                inset 0 0 20px rgba(var(--beta-rgb), 0),
-                inset 0 0 20px rgba(var(--rho-rgb), 0);
+                inset 0 0 20px rgba(${KoalaVar.GammaRgb}, 0),
+                inset 0 0 20px rgba(${KoalaVar.BetaRgb}, 0),
+                inset 0 0 20px rgba(${KoalaVar.RhoRgb}, 0);
     }
 }
 

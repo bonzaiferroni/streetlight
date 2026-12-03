@@ -168,12 +168,12 @@ $Switch {
 
 @media (min-width: ${MenuMinWidth}px) {
     $Container {
-        grid-template-columns: var(--unit-32) minmax(0, 1fr);
+        grid-template-columns: ${Units(32)} minmax(0, 1fr);
         align-items: start;
     }
     $Menu {
         position: sticky;
-        top: var(--unit-8);
+        top: ${Units(8)};
     }
     $Switch { display: none; }
 }

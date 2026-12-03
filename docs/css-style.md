@@ -47,7 +47,7 @@ Brevity also decides. A single rule in the component's stylesheet takes the plac
 
 ## Sizing Children
 
-A container sizes its direct children through a child rule in its stylesheet, as `CellGrid.Base` does with `> * { flex: 1; min-width: var(--unit-16); }`. An element is not wrapped only to size it.
+A container sizes its direct children through a child rule in its stylesheet, as `CellGrid.Base` does with `> * { flex: 1; min-width: ${Units(16)}; }`. An element is not wrapped only to size it.
 
 A flex item sized by its container has an explicit `min-width`.
 

@@ -23,14 +23,14 @@ val LaneCss get() = with(LaneStyle) { """
 $Row { display: grid; grid-template-columns: minmax(0, 1fr); }
 
 $Meta {
-    padding: var(--unit-1) var(--unit-1) 0;
+    padding: ${KoalaVar.Unit} ${KoalaVar.Unit} 0;
     text-align: center;
 }
 
 $Toggles {
     display: flex;
     justify-content: center;
-    gap: var(--unit-1);
+    gap: ${KoalaVar.Unit};
 }
 
 $Content {
@@ -42,7 +42,7 @@ $Content {
 
 /* the outline is painted with the background, so the staff draws over it and it takes no room from the timeline's scale */
 $Lane {
-    border-radius: var(--unit-2);
+    border-radius: ${Units(2)};
     box-shadow: inset 0 0 0 1px rgba(var(--ink), ${DisplayStyle.GhostOpacity});
 }
 
@@ -61,19 +61,19 @@ $Selected ${MeasureStyle.Grabbable} {
 $Section {
     grid-area: 1 / 1;
     position: relative;
-    padding-block-start: var(--unit-1);
+    padding-block-start: ${KoalaVar.Unit};
 }
 
 /* below the height of the labels, level with the measures of the sections */
 $LeadIn {
     position: absolute;
-    inset-block: var(--unit-3) 0;
+    inset-block: ${Units(3)} 0;
 }
 
 $SectionLabel {
-    height: var(--unit-2);
+    height: ${Units(2)};
     line-height: 1;
-    padding-inline: var(--unit-1);
+    padding-inline: ${KoalaVar.Unit};
     overflow: clip;
     white-space: nowrap;
     text-transform: uppercase;
@@ -100,17 +100,17 @@ $CursorOverlay {
 /* the meta panel moves beside the lane where there is room for it */
 @media (min-width: 600px) {
     $Row {
-        grid-template-columns: var(--unit-16) minmax(0, 1fr);
-        column-gap: var(--unit-1);
+        grid-template-columns: ${Units(16)} minmax(0, 1fr);
+        column-gap: ${KoalaVar.Unit};
     }
 
     $Meta {
-        padding: var(--unit-1);
+        padding: ${KoalaVar.Unit};
         text-align: start;
     }
 
     $Toggles { justify-content: start; }
 
-    $CursorOverlay { inset-inline-start: calc(var(--unit-16) + var(--unit-1)); }
+    $CursorOverlay { inset-inline-start: calc(${Units(16)} + ${KoalaVar.Unit}); }
 }
 """}

@@ -45,7 +45,7 @@ $PrestoItems > * { view-transition-name: match-element; }
 
 /* the card's box animates with true corners, clipping snapshots kept at their natural size */
 ::view-transition-group(*.$Card) {
-    border-radius: calc(var(--curve-unit) * 2);
+    border-radius: calc(${KoalaVar.CurveUnit} * 2);
     overflow: clip;
 }
 

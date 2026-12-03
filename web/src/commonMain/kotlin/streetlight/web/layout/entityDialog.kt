@@ -80,6 +80,6 @@ ${DialogStyle.Class}$Frame[open] {
 }
 
 /* tall enough to show its backdrop, and short enough that more content shows below it */
-$Image { min-height: var(--unit-32); }
+$Image { min-height: ${Units(32)}; }
 $Image ${ContainImage.NativeClass} { max-height: 50vh; }
 """ }

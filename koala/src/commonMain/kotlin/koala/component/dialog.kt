@@ -2,6 +2,7 @@ package koala.component
 
 import koala.modifier.Class
 import koala.modifier.Reveal
+import koala.modifier.Units
 
 object DialogStyle {
     val Class = Class("dialog")
@@ -15,11 +16,11 @@ $Class {
     position: fixed;
     inset: 0;
 
-    margin: var(--unit-8) auto;
+    margin: ${Units(8)} auto;
     color: rgb(var(--ink));
     border: none;
     outline: none;
-    width: calc(100% - var(--unit-2));
+    width: calc(100% - ${Units(2)});
     max-width: var(--content-panel-width);
     background-color: transparent;
     scrollbar-width: none;
@@ -74,7 +75,7 @@ $Class[open]$Reveal::backdrop {
 $Card {
     border-radius: calc(var(--curve-unit) * 2);
     background-color: var(--dialog-bg);
-    padding: var(--unit-2);
+    padding: ${Units(2)};
     overflow-y: auto;
     max-height: 70vh;
 }

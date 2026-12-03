@@ -155,17 +155,17 @@ $CircleShape {
 }
 
 /* Border Radius */
-$BorderDashed2Px     { border:        2px dashed var(--outline-mid-fg); }
-$BorderSolid2Px      { border:        var(--outline-mid); }
-$BorderRadiusTop1    { border-radius: var(--curve-unit) var(--curve-unit) 0 0; }
-$BorderRadiusBottom1 { border-radius: 0 0 var(--curve-unit) var(--curve-unit); }
-$Outline             { outline:       var(--outline-mid); outline-offset: -2px; }
-$OutlineLow          { outline:       var(--outline-low); outline-offset: -2px; }
-$OutlineHigh         { outline:       var(--outline-high); outline-offset: -2px; }
-$OutlineEditorFg     { outline:       2px solid var(--system-fg); outline-offset: -2px; }
+$BorderDashed2Px     { border:        2px dashed ${KoalaVar.OutlineMidFg}; }
+$BorderSolid2Px      { border:        ${KoalaVar.OutlineMid}; }
+$BorderRadiusTop1    { border-radius: ${KoalaVar.CurveUnit} ${KoalaVar.CurveUnit} 0 0; }
+$BorderRadiusBottom1 { border-radius: 0 0 ${KoalaVar.CurveUnit} ${KoalaVar.CurveUnit}; }
+$Outline             { outline:       ${KoalaVar.OutlineMid}; outline-offset: -2px; }
+$OutlineLow          { outline:       ${KoalaVar.OutlineLow}; outline-offset: -2px; }
+$OutlineHigh         { outline:       ${KoalaVar.OutlineHigh}; outline-offset: -2px; }
+$OutlineEditorFg     { outline:       2px solid ${KoalaVar.SystemFg}; outline-offset: -2px; }
 
 $Chopped {
-    --chop: var(--unit-8);
+    --chop: ${Units(8)};
     clip-path: polygon(var(--chop) 0, 100% 0, 100% calc(100% - var(--chop)), calc(100% - var(--chop)) 100%, 0 100%, 0 var(--chop));
 }
 
@@ -174,26 +174,26 @@ $SideBorder { border-left: ${KoalaVar.OutlineLow}; border-right: ${KoalaVar.Outl
 $BorderBottom2Px { border-bottom: 2px solid color-mix(in srgb, currentColor 25%, transparent); }
 
 /* Color */
-$AccentFg        { color:            var(--accent-fg); }
-$PrimaryFg       { color:            var(--primary-fg); }
-$PrimaryLightFg  { color:            var(--primary-light-fg); }
+$AccentFg        { color:            ${KoalaVar.AccentFg}; }
+$PrimaryFg       { color:            ${KoalaVar.PrimaryFg}; }
+$PrimaryLightFg  { color:            ${KoalaVar.PrimaryLightFg}; }
 $WhiteFg         { color:            white; }
-$SystemFg        { color:            var(--system-fg); }
-$ErrorFg         { color:            var(--error-fg); }
-$CautionFg       { color:            var(--caution-fg); }
-$ValidFg         { color:            var(--valid-fg); }
-$SeaGreenFg      { color:            var(--sea-green-fg); }
-$GoldFg          { color:            var(--gold-fg); }
-$CyanFg          { color:            var(--cyan-fg); }
-$MagentaFg       { color:            var(--magenta-fg); }
-$InkDimFg        { color:            rgba(var(--ink), 0.6); }
+$SystemFg        { color:            ${KoalaVar.SystemFg}; }
+$ErrorFg         { color:            ${KoalaVar.ErrorFg}; }
+$CautionFg       { color:            ${KoalaVar.CautionFg}; }
+$ValidFg         { color:            ${KoalaVar.ValidFg}; }
+$SeaGreenFg      { color:            ${KoalaVar.SeaGreenFg}; }
+$GoldFg          { color:            ${KoalaVar.GoldFg}; }
+$CyanFg          { color:            ${KoalaVar.CyanFg}; }
+$MagentaFg       { color:            ${KoalaVar.MagentaFg}; }
+$InkDimFg        { color:            rgba(${KoalaVar.Ink}, 0.6); }
 $ColorSchemeFg   { color:            ${KoalaVar.ColorScheme}; }
 $ColorSchemeBg   { background-color: ${KoalaVar.ColorScheme}; }
 $PaperGradientBg { background:       ${fadeRight(Rgba(KoalaVar.Paper, .8), 0, 100)}; }
 $CardGradientBg  { background:       ${fadeRight(KoalaVar.CardBg.color, 0, 100)}; }
 
-$LightedBg       { background:       var(--gold-gradient-bg); }
-$AccentBg        { background:       var(--accent-gradient-bg); }
+$LightedBg       { background:       ${KoalaVar.GoldGradientBg}; }
+$AccentBg        { background:       ${KoalaVar.AccentGradientBg}; }
 
 $SchemeBg {
     background: ${cardGradientBg(KoalaVar.ColorScheme)};
@@ -205,12 +205,12 @@ $InkGradientBg {
 }
 
 $AccentPrimaryGradientFg {
-    background-image: linear-gradient(to right, var(--accent-fg), var(--primary-fg));
+    background-image: linear-gradient(to right, ${KoalaVar.AccentFg}, ${KoalaVar.PrimaryFg});
     background-clip: text;
     color: transparent;
 }
 
-$NightInk { color: var(--white-fg); }
+$NightInk { color: ${KoalaVar.WhiteFg}; }
 
 /* Overflow */
 $OverflowHidden            { overflow:            hidden; }
@@ -223,23 +223,23 @@ $OverscrollBehaviorContain { overscroll-behavior: contain; }
 $ScrollbarWidthNone        { scrollbar-width:     none; }
 
 /* Background */
-$PrimaryBg     { background:       var(--primary-gradient-bg); }
-$PrimaryCardBg { background-color: var(--primary-card-bg); }
-$MagentaCardBg { background-color: var(--magenta-card-bg); }
-$CyanCardBg    { background-color: var(--cyan-card-bg); }
-$GoldCardBg    { background-color: var(--gold-card-bg); }
-$SeaGreenCardBg { background-color: var(--sea-green-card-bg); }
-$SystemBg      { background-color: var(--system-bg); }
-$InkBg         { background-color: var(--ink-bg); }
-$PaperBg       { background-color: var(--paper-bg); }
-$ZenBg         { background:       var(--zen-bg); }
-$CardBg        { background:       var(--card-bg); }
-$VoidBg        { background:       var(--void-bg); }
-$CardStaticBg  { background:       rgba(var(--black), .4); }
-$HeavyCardBg   { background:       rgba(var(--paper), .8); }
+$PrimaryBg     { background:       ${KoalaVar.PrimaryGradientBg}; }
+$PrimaryCardBg { background-color: ${KoalaVar.PrimaryCardBg}; }
+$MagentaCardBg { background-color: ${KoalaVar.MagentaCardBg}; }
+$CyanCardBg    { background-color: ${KoalaVar.CyanCardBg}; }
+$GoldCardBg    { background-color: ${KoalaVar.GoldCardBg}; }
+$SeaGreenCardBg { background-color: ${KoalaVar.SeaGreenCardBg}; }
+$SystemBg      { background-color: ${KoalaVar.SystemBg}; }
+$InkBg         { background-color: ${KoalaVar.InkBg}; }
+$PaperBg       { background-color: ${KoalaVar.PaperBg}; }
+$ZenBg         { background:       ${KoalaVar.ZenBg}; }
+$CardBg        { background:       ${KoalaVar.CardBg}; }
+$VoidBg        { background:       ${KoalaVar.VoidBg}; }
+$CardStaticBg  { background:       rgba(${KoalaVar.Black}, .4); }
+$HeavyCardBg   { background:       rgba(${KoalaVar.Paper}, .8); }
 
 $ZenGrid       { gap: 2px; }
-$ZenGrid > *   { background: var(--zen-bg); }
+$ZenGrid > *   { background: ${KoalaVar.ZenBg}; }
 
 $BlurBackdrop {
     backdrop-filter: ${StrongBlur};
@@ -255,7 +255,7 @@ $BlurBackdropBig {
 $ShineBg {
     position: relative;
     isolation: isolate;
-    background-color: color-mix(in srgb, var(--ink-fg) 10%, var(--paper-bg));
+    background-color: color-mix(in srgb, ${KoalaVar.InkFg} 10%, ${KoalaVar.PaperBg});
 }
 
 $ShineBg::before {
@@ -278,10 +278,10 @@ $ShineBg::before {
 $FlipX { transform: scaleX(-1); }
 
 /* Shadow */
-$MoonShadow     { box-shadow:  var(--moon-shadow); }
-$MoonShadowText { text-shadow: var(--moon-shadow-text); }
-$MoonDropShadow { filter:      var(--moon-drop-shadow); }
-$AccentHalo     { box-shadow:  0 0 1rem 0 color-mix(in srgb, var(--accent-fg) 10%, transparent); }
+$MoonShadow     { box-shadow:  ${KoalaVar.MoonShadow}; }
+$MoonShadowText { text-shadow: ${KoalaVar.MoonShadowText}; }
+$MoonDropShadow { filter:      ${KoalaVar.MoonDropShadow}; }
+$AccentHalo     { box-shadow:  0 0 1rem 0 color-mix(in srgb, ${KoalaVar.AccentFg} 10%, transparent); }
 
 /* Button */
 $ButtonPadding      { padding:       ${ButtonStyle.BtnPadding}; }
@@ -303,7 +303,7 @@ $VignetteOver::after {
     content: "";
     position: absolute;
     inset: 0;
-    box-shadow: var(--vignette-shadow);
+    box-shadow: ${KoalaVar.VignetteShadow};
     pointer-events: none;
 }
 

@@ -23,6 +23,7 @@ import streetlight.model.music.ui.midiChordOf
 import streetlight.model.music.ui.noteValueOf
 import streetlight.model.music.ui.staffStepOf
 import web.html.HTMLElement
+import koala.modifier.Units
 
 /**
  * Renders [event] with [mod] [onset] across its measure, within [window] in [key]: its heads, with any bars of its value
@@ -45,7 +46,7 @@ fun ViewScope.note(event: NotationEvent, onset: Double, window: StaffWindow, key
     val place = modify(
         Css.Left.of((onset * 100).pct),
         Css.Bottom.of(LinearDimension("calc(var(--unit) * ${STAFF_STEP_UNITS * window.stepOf(lowest)} - var(--unit))")),
-        Css.Height.of(LinearDimension("calc(var(--unit-2) + var(--unit) * ${STAFF_STEP_UNITS * (staffSteps.max() - lowest)})")),
+        Css.Height.of(LinearDimension("calc(${Units(2)} + var(--unit) * ${STAFF_STEP_UNITS * (staffSteps.max() - lowest)})")),
     )
     return div(modify(mod, MeasureStyle.Note, value?.shapeMod, place)) {
         staffSteps.forEach { step ->

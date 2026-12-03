@@ -76,3 +76,6 @@ val Padding.value get() = "$top $right $bottom $left"
 
 /** Sets the color scheme of an element and its children to [fg]. */
 fun ColorScheme(fg: Var<Color>) = KoalaVar.ColorScheme.of(fg.color)
+
+/** [count] spacing units. */
+fun Units(count: Number) = LinearDimension("calc(${KoalaVar.Unit} * $count)")

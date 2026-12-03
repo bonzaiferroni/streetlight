@@ -79,14 +79,14 @@ $PickupMeasure {
 $Note {
     position: absolute;
     width: calc(var(--unit) * $HEAD_WIDTH_UNITS);
-    height: var(--unit-2);
+    height: ${Units(2)};
     translate: -50% 0;
 }
 
 $Head {
     position: absolute;
     inset-inline: 0;
-    height: var(--unit-2);
+    height: ${Units(2)};
     border-radius: 50%;
     background: var(--note-ink, rgb(var(--ink)));
 }
@@ -99,7 +99,7 @@ $CrossHead::before, $CrossHead::after {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: calc(var(--unit-2) * 1.414);
+    width: calc(${Units(2)} * 1.414);
     height: 2px;
     translate: -50% -50%;
     rotate: 45deg;
@@ -163,13 +163,13 @@ $Ledger {
 $ControlNote {
     position: relative;
     translate: none;
-    margin: var(--unit-1) var(--unit-2);
+    margin: ${KoalaVar.Unit} ${Units(2)};
 }
 
 $Accidental {
     position: absolute;
     inset-inline-end: 100%;
-    bottom: var(--unit-1);
+    bottom: ${KoalaVar.Unit};
     translate: 0 50%;
     line-height: 1;
     color: var(--note-ink, rgb(var(--ink)));
@@ -198,8 +198,8 @@ $Slur {
 
 $Dot {
     position: absolute;
-    inset-inline-start: calc(100% + var(--unit-1) / 2);
-    bottom: var(--unit-1);
+    inset-inline-start: calc(100% + ${KoalaVar.Unit} / 2);
+    bottom: ${KoalaVar.Unit};
     width: 6px;
     aspect-ratio: 1;
     translate: 0 50%;

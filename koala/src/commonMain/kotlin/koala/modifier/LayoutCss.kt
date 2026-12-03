@@ -16,21 +16,10 @@ val ContainerMdMarginTop0 = Class("container-md-margin-top-0")
 
 // language="CSS"
 val LayoutCss get() = """
-:root {
-    --unit-1:  var(--unit);
-    --unit-2:  calc(var(--unit) * 2);
-    --unit-3:  calc(var(--unit) * 3);
-    --unit-4:  calc(var(--unit) * 4);
-    --unit-8:  calc(var(--unit) * 8);
-    --unit-16: calc(var(--unit) * 16);
-    --unit-32: calc(var(--unit) * 32);
-    --unit-64: calc(var(--unit) * 64);
-}
-
 $FlexColumn, $FlexRow {
     display: flex;
     min-width: 0;
-    gap: var(--unit);
+    gap: ${KoalaVar.Unit};
 }
 
 $FlexColumn {
@@ -53,10 +42,10 @@ $Card {
     display: flex;
     flex-direction: column;
 
-    gap: var(--unit);
-    border-radius: calc(var(--curve-unit) * 2);
-    background-color: var(--card-bg);
-    padding: var(--unit);
+    gap: ${KoalaVar.Unit};
+    border-radius: calc(${KoalaVar.CurveUnit} * 2);
+    background-color: ${KoalaVar.CardBg};
+    padding: ${KoalaVar.Unit};
 }
 
 $Box {

@@ -20,7 +20,7 @@ $Cards {
 /* a place for a clip, which keeps its height while it holds none */
 $Slot {
     width: 100%;
-    min-height: var(--unit-4);
+    min-height: ${Units(4)};
     text-align: start;
 }
 """}
