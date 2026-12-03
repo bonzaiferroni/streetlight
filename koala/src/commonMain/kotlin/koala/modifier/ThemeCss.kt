@@ -5,25 +5,6 @@ package koala.modifier
 // language="CSS"
 val ThemeCss get() = with(Koala) { """
 :root {
-    --vignette-gradient: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.3) 100%);
-    
-    --primary: $primary;
-    --secondary-button: var(--gray-bg);
-    
-    --accent: $accent;
-    
-    --selection-overlay: rgba(var(--purple), .2);
-    
-    --paper-gradient2-bg: linear-gradient(to right, var(--card-bg) 50%, transparent 95%);
-    --paper-gradient-bg: linear-gradient(to right, rgba(var(--paper), .8) 0%, transparent 100%);
-    --card-gradient-bg: linear-gradient(to right, var(--card-bg) 0%, transparent 100%);
-    --ink-gradient-bg: linear-gradient(to right, rgba(var(--ink), .3) 0%, transparent 75%);
-
-    --unit: 0.5rem;
-    
-    --strong-blur: blur(10px);
-    --stronger-blur: blur(18px);
-    --ghost-border: 2px solid rgba(var(--ink), .1);
     --color-scheme: var(--ink-fg);
 
     --rho-rgb: ${rho.color};
@@ -94,22 +75,6 @@ body {
     transition: --curve ${KoalaTheme.ThemeTransitionSeconds}s var(--magic-cubic-bounce),
         var(--transition-background-color), var(--transition-color);
 
-    --primary-button-bg: oklch(from rgb(var(--primary)) calc(l * 0.93) calc(c * 0.8) h);
-    --primary-fg: color-mix(in srgb, rgb(var(--primary)) 50%, rgb(var(--ink)));
-    --primary-light-fg: color-mix(in srgb, rgb(var(--primary)) 25%, rgb(var(--ink)));
-    --primary-gradient-bg: radial-gradient(circle farthest-side,
-        color-mix(in srgb, var(--primary-fg) 25%, var(--paper-bg)), 70%,
-        color-mix(in srgb, var(--primary-fg) 15%, var(--paper-bg)));
-    --primary-button-day: color-mix(in srgb, var(--primary-button-bg) 80%, black);
-    --primary-card-bg: color-mix(in srgb, rgba(var(--primary), .2) 50%, var(--card-bg));
-    
-    --accent-button: oklch(from rgb(var(--accent)) calc(l * 0.93) calc(c * 0.8) h);
-    --accent-fg: color-mix(in srgb, rgb(var(--accent)) 50%, rgb(var(--ink)));
-    --accent-gradient-bg: radial-gradient(circle farthest-side,
-        color-mix(in srgb, var(--accent-fg) 25%, var(--paper-bg)), 70%,
-        color-mix(in srgb, var(--accent-fg) 15%, var(--paper-bg)));
-    --accent-button-day: color-mix(in srgb, var(--accent-button) 80%, black);
-    
     --rho-bg: rgb(var(--rho-rgb));
     --beta-bg: rgb(var(--beta-rgb));
     --gamma-bg: rgb(var(--gamma-rgb));

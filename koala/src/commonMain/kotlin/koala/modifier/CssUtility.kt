@@ -49,6 +49,9 @@ fun TextShadow(color: Color, offsetY: LinearDimension, blur: LinearDimension): T
         override val value = "0 $offsetY $blur $color"
     }
 
+/** A `blur()` filter of [radius]. */
+fun Blur(radius: LinearDimension) = Filter("blur($radius)")
+
 /** A `drop-shadow()` filter of [color], dropped [offsetY] and blurred by [blur]. */
 fun DropShadow(color: Color, offsetY: LinearDimension, blur: LinearDimension) =
     Filter("drop-shadow(0 $offsetY $blur $color)")

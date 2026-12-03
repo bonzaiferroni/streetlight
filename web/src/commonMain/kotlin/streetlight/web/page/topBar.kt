@@ -80,6 +80,6 @@ $Container::before {
     inset-inline: -100vw;
     z-index: -1;
     background-color: rgba(var(--paper), .6);
-    /* backdrop-filter: var(--strong-blur); test: no blur */
+    /* backdrop-filter: ${KoalaValue.StrongBlur}; test: no blur */
 }
 """ }

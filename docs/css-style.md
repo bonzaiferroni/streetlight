@@ -27,7 +27,7 @@ A comment inside the stylesheet string is a CSS comment, `/* ... */`, never a Ko
 
 ### Theme Variables
 
-Every theme custom property is declared in `KoalaVar` and set in `setKoalaVars`, on `:root` or `body`. A stylesheet consumes theme variables and never sets them. It reads one by interpolating the val with its object, as `${KoalaVar.PrimaryButton}`, never with `with(KoalaVar)`, whose names can shadow `Class` vals. A custom property local to one stylesheet stays in that stylesheet.
+Every theme custom property is declared in `KoalaVar` and set in `setKoalaVars`, on `:root` or `body`. A stylesheet consumes theme variables and never sets them. It reads one by interpolating the val with its object, as `${KoalaVar.PrimaryButton}`, never with `with(KoalaVar)`, whose names can shadow `Class` vals. A custom property local to one stylesheet stays in that stylesheet. A value shared across stylesheets that never changes with the theme or sky is a Kotlin val in `KoalaValue`, read as `${KoalaValue.StrongBlur}`, not a custom property.
 
 ## Layout of Rules
 

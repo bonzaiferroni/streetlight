@@ -158,7 +158,7 @@ $Chopped {
 }
 
 /* Border */
-$SideBorder { border-left: var(--ghost-border); border-right: var(--ghost-border); }
+$SideBorder { border-left: ${KoalaVar.OutlineLow}; border-right: ${KoalaVar.OutlineLow}; }
 $BorderBottom2Px { border-bottom: 2px solid color-mix(in srgb, currentColor 25%, transparent); }
 
 /* Color */
@@ -177,8 +177,8 @@ $MagentaFg       { color:            var(--magenta-fg); }
 $InkDimFg        { color:            rgba(var(--ink), 0.6); }
 $ColorSchemeFg   { color:            var(--color-scheme, currentColor); }
 $ColorSchemeBg   { background-color: var(--color-scheme, currentColor); }
-$PaperGradientBg { background:       var(--paper-gradient-bg); }
-$CardGradientBg  { background:       var(--card-gradient-bg); }
+$PaperGradientBg { background:       ${fadeRight(Rgba(KoalaVar.Paper, .8), 0, 100)}; }
+$CardGradientBg  { background:       ${fadeRight(KoalaVar.CardBg.color, 0, 100)}; }
 
 $LightedBg       { background:       var(--gold-gradient-bg); }
 $AccentBg        { background:       var(--accent-gradient-bg); }
@@ -191,7 +191,7 @@ $SchemeBg {
 
 $InkGradientBg {
     background: color-mix(in srgb, currentColor 50%, transparent);
-    mask-image: var(--ink-gradient-bg);
+    mask-image: ${fadeRight(Rgba(KoalaVar.Ink, .3), 0, 75)};
 }
 
 $AccentPrimaryGradientFg {
@@ -232,13 +232,13 @@ $ZenGrid       { gap: 2px; }
 $ZenGrid > *   { background: var(--zen-bg); }
 
 $BlurBackdrop {
-    backdrop-filter: var(--strong-blur);
-    -webkit-backdrop-filter: var(--strong-blur);
+    backdrop-filter: ${KoalaValue.StrongBlur};
+    -webkit-backdrop-filter: ${KoalaValue.StrongBlur};
 }
 
 $BlurBackdropBig {
-    backdrop-filter: var(--stronger-blur);
-    -webkit-backdrop-filter: var(--stronger-blur);
+    backdrop-filter: ${KoalaValue.StrongerBlur};
+    -webkit-backdrop-filter: ${KoalaValue.StrongerBlur};
 }
 
 /* the lights paint a layer behind the content, so the flux turns their hue alone */

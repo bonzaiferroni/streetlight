@@ -1,5 +1,6 @@
 package koala.modifier
 
+import kotlinx.css.Color
 import kotlinx.css.CssBuilder
 import kotlinx.css.LinearDimension
 import kotlinx.css.Padding
@@ -10,6 +11,7 @@ import kotlinx.css.rem
 
 fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
     root {
+        setRootSpacing(theme)
         setRootRgbs(theme)
         setRootForegrounds()
         setRootBackgrounds()
@@ -21,6 +23,11 @@ fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
         setBodyThemeVars()
         setBodyButtonVars()
     }
+}
+
+context(css: CssBuilder)
+private fun KoalaVar.setRootSpacing(theme: KoalaTheme) {
+    Unit.set(theme.spacingUnit)
 }
 
 context(css: CssBuilder)
@@ -38,6 +45,8 @@ private fun KoalaVar.setRootRgbs(theme: KoalaTheme) {
     Gold.set(theme.gold)
     Cyan.set(theme.cyan)
     Magenta.set(theme.magenta)
+    Primary.set(theme.primary)
+    Accent.set(theme.accent)
 }
 
 context(css: CssBuilder)
@@ -78,6 +87,7 @@ private fun KoalaVar.setRootBackgrounds() {
     ZenBg.set(Rgba(Paper, .25))
     TabsBg.set(Rgba(Paper, .5))
     GrayBg.set(ColorMix(GrayFg, 50, PaperBg))
+    SecondaryButtonBg.set(GrayBg)
     VoidBg.set(ColorMix(PaperBg, 89, InkFg))
     DangerBg.set(ColorMix(Rgb(Red), 75, Rgb(Paper)))
     ErrorBg.set(ColorMix(Rgb(Red), 25, Rgb(Paper)))
@@ -120,6 +130,17 @@ private fun KoalaVar.setRootShadows() {
 
 context(css: CssBuilder)
 private fun KoalaVar.setBodyThemeVars() {
+    PrimaryButtonBg.set(buttonBg(Primary))
+    PrimaryFg.set(ColorMix(Rgb(Primary), 50, Rgb(Ink)))
+    PrimaryLightFg.set(ColorMix(Rgb(Primary), 25, Rgb(Ink)))
+    PrimaryGradientBg.set(cardGradientBg(PrimaryFg))
+    PrimaryButtonDayBg.set(ColorMix(PrimaryButtonBg.color, 80, Color.black))
+    PrimaryCardBg.set(ColorMix(Rgba(Primary, .2), 50, CardBg.color))
+
+    AccentButtonBg.set(buttonBg(Accent))
+    AccentFg.set(ColorMix(Rgb(Accent), 50, Rgb(Ink)))
+    AccentGradientBg.set(cardGradientBg(AccentFg))
+    AccentButtonDayBg.set(ColorMix(AccentButtonBg.color, 80, Color.black))
 }
 
 context(css: CssBuilder)
@@ -130,6 +151,6 @@ private fun KoalaVar.setBodyButtonVars() {
     BtnPadding.set(Padding(.72.rem, 1.rem, .78.rem))
     BtnBorderRadius.set(LinearDimension("calc($CurveUnit * 2.5)"))
     ZenButtonDay.set(Rgba(Paper, .5))
-    AccentShadow.set(BoxShadow(AccentButton.color, blurRadius = .8.rem), BtnOutline.shadow)
+    AccentShadow.set(BoxShadow(AccentButtonBg.color, blurRadius = .8.rem), BtnOutline.shadow)
     PrimaryShadow.set(BoxShadow(PrimaryButtonBg.color, blurRadius = .8.rem), BtnOutline.shadow)
 }

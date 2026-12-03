@@ -14,7 +14,7 @@ body {
 
     --zen-button-day: rgba(var(--paper), .5);
 
-    --accent-shadow: 0 0 .8rem var(--accent-button), var(--btn-outline);
+    --accent-shadow: 0 0 .8rem var(--accent-button-bg), var(--btn-outline);
     --primary-shadow: 0 0 .8rem var(--primary-button-bg), var(--btn-outline);
     --danger-shadow: 0 0 .8rem rgb(var(--danger)), var(--btn-outline);
 }
@@ -62,12 +62,12 @@ $ButtonText {
 
 ${ButtonStyle.Class}$Accent {
     box-shadow: var(--accent-shadow);
-    background: var(--accent-button);
+    background: var(--accent-button-bg);
 }
 
 ${ButtonStyle.Class}$Secondary {
     box-shadow: none;
-    background: var(--secondary-button);
+    background: var(--secondary-button-bg);
 }
 
 ${ButtonStyle.Class}$Zen {
@@ -86,17 +86,17 @@ ${ButtonStyle.Class}$Zen {
 $DayTheme {
     ${ButtonStyle.Class} {
         box-shadow: var(--btn-outline);
-        background: var(--primary-button-day);
+        background: var(--primary-button-day-bg);
     }
 
     ${ButtonStyle.Class}$Secondary {
         box-shadow: none;
-        background: var(--secondary-button);
+        background: var(--secondary-button-bg);
     }
 
     ${ButtonStyle.Class}$Accent {
         box-shadow: var(--btn-outline);
-        background: var(--accent-button-day);
+        background: var(--accent-button-day-bg);
     }
 
     ${ButtonStyle.Class}$Zen {

@@ -73,7 +73,7 @@ $Label {
 
 /* the day light matches the day button: darker, without the glow */
 $DayTheme $Light {
-    background: var(--primary-button-day);
+    background: var(--primary-button-day-bg);
     box-shadow: var(--btn-outline);
 }
 """ }

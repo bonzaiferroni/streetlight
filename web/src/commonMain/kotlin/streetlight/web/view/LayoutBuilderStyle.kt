@@ -1,6 +1,6 @@
 package streetlight.web.view
 
-import koala.modifier.Class
+import koala.modifier.*
 
 object LayoutBuilderStyle {
     val blockOverlay = Class("builder-block-overlay")
@@ -15,7 +15,7 @@ $blockOverlay {
             content: "";
             position: absolute;
             inset: 0;
-            background-color: var(--selection-overlay);
+            background-color: ${Rgba(KoalaVar.Purple, .2)};
         }
     }
 }
