@@ -7,6 +7,9 @@ import kotlinx.coroutines.CoroutineScope
 import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Music
+import streetlight.model.music.NotationId
+import streetlight.model.music.emptyNotationOf
+import streetlight.model.music.withNotation
 import streetlight.model.music.Section
 import streetlight.model.music.SectionId
 import streetlight.model.music.Track
@@ -53,6 +56,20 @@ class MusicEditor(
         val freeName = base?.let { tracks.filter { it.trackId != trackId }.newTrackName(it) } ?: trackNow.name
         val track = trackNow.copyTrack(name = freeName, capo = capo).let { (it as? MelodyTrack)?.copy(lyricsId = lyrics) ?: it }
         host.update(track)
+    }
+
+    /**
+     * Adds an empty notation to the track [trackId] and opens it, unnamed while the track has no unnamed notation, else
+     * named as the next free part.
+     */
+    fun addNotation(trackId: TrackId) {
+        val track = readTrack(trackId) ?: return
+        val names = track.notations.mapNotNullTo(mutableSetOf()) { it.name }
+        val name = if (track.notations.none { it.name == null }) null
+            else generateSequence(2) { it + 1 }.map { "Part $it" }.first { it !in names }
+        val notation = track.emptyNotationOf(NotationId.random(), name)
+        host.update(track.withNotation(notation))
+        state.update { it.copy(focus = NotationFocus(trackId, notation.notationId)) }
     }
 
     fun removeTrack(trackId: TrackId) {

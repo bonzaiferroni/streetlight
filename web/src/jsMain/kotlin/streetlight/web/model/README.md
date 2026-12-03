@@ -36,7 +36,7 @@ A clip's audio is encoded once, as mono Opus at 48 kHz and 96 kbps, beyond which
 
 A form model, named `FooForm`, holds the properties of a record apart from it, seeded from the record, until a save reads them back. It is what an edit popover binds its fields to, so the record changes once, on save. A form that would carry no functions is not a model: its popover declares the stores itself with `storeOf`.
 
-A notation's text is its measures alone. Its name, the sections it plays and the arrangements that hold it are set through the UI. A section belongs to the music and is created there with its measures. A notation is created by an action that names it, and plays the section of its name when the track plays nothing there.
+A notation's text is its measures alone. Its name, the sections it plays and the arrangements that hold it are set through the UI. A section belongs to the music and is created there with its measures. A notation is created by the plus on its track's row: unnamed while the track has no unnamed notation, and otherwise named as the next free part, as `Part 2`, renamed in its card. It plays the section of its name when the track plays nothing there, and otherwise plays nowhere until a section or arrangement takes it.
 
 A music sits upstream of what is built on it and knows nothing of it. `MusicEditor` holds no clips; `ClipMenuEditor` and `ClipMic` read its sheet. A track removed takes its track clips and studies with it when the removal is saved, and what still names it, such as a focus, skips a track the music no longer holds. A rename needs no following, since a track keeps its id.
 

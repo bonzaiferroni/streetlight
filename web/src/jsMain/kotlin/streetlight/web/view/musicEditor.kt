@@ -1,5 +1,8 @@
 package streetlight.web.view
 
+import streetlight.model.music.TrackId
+import koala.dom.component.revealPopover
+import web.dom.document
 import streetlight.web.dom.component.confirmPopover
 
 import kampfire.model.Tap
@@ -43,6 +46,7 @@ import streetlight.web.model.toaster
 import kampfire.model.toDataOr
 import koala.component.IconStyle
 import koala.component.heading5
+import koala.dom.getElementById
 import koala.dom.layout.OrderHandle
 import koala.dom.layout.itemsBlock
 import koala.dom.layout.orderColumn
@@ -148,7 +152,8 @@ private fun ViewScope.trackRow(track: Track) {
 }
 
 /**
- * Renders the row of [track] itself, with its grip, and icons that play it, remove it once confirmed, and open [nameId].
+ * Renders the row of [track] itself, with its grip, and icons that add a notation to it, play it, remove it once
+ * confirmed, and open [nameId].
  */
 context(handle: OrderHandle, model: MusicEditor, waveShelf: WaveShelf, player: MusicPlayer)
 private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
@@ -175,11 +180,33 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
                 }
             }
         }.takeIf { track !is LyricTrack }
+        val addId = Id(Uuid.random().toString())
+        notationAddPopover(addId, trackId)
+        // a track with nothing to arrange takes its first notation at once
+        val add = IconAction(SvgFile.Plus.small, "Add", config = { addModifiers(Css.AnchorName.of(addId.toPositionAnchor())) }) {
+            if (model.readTrack(trackId)?.notations.isNullOrEmpty()) model.addNotation(trackId)
+            else document.getElementById(addId).revealPopover()
+        }
         val removeId = Id(Uuid.random().toString())
         confirmPopover(removeId, "Remove ${track.name}?", "Remove") { model.removeTrack(trackId) }
         val remove = IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }
         val edit = IconAction(SvgFile.Gear.small, "Edit", config = { setPopoverTarget(nameId, true) }) { }
-        iconActionsRow(listOfNotNull(play, remove, edit), SmallIconHeight)
+        iconActionsRow(listOfNotNull(add, play, remove, edit), SmallIconHeight)
+    }
+}
+
+/** A popover with [id] offering a new notation of notes for the track [trackId], or an arrangement, not yet built. */
+context(model: MusicEditor)
+private fun ViewScope.notationAddPopover(id: Id, trackId: TrackId) {
+    popover(id) { popover ->
+        actionMenu(listOf(
+            MenuAction("Notes") {
+                popover.close()
+                model.addNotation(trackId)
+            },
+            // td: build an arrangement of the track's notations
+            MenuAction("Arrangement") { popover.close() },
+        ))
     }
 }
 
