@@ -27,7 +27,7 @@ import streetlight.web.component.textLogo
 /** The site menu as a popover from the helm button. */
 fun FlowContent.siteHelmPopover() {
     popover(SiteHelm.popoverId, SiteHelm.PopoverClass, SiteHelm.PositionAnchor) {
-        card(modify(SiteHelm.Container, HeavyCardBg, BlurBackdrop, PointerEventsAuto)) {
+        card(modify(SiteHelm.Container, HeavyCardBg, BlurBackdrop, InkShadow, PointerEventsAuto)) {
             column(PaddingRight(1)) {
                 row(AlignItemsCenter) {
                     button(SvgFile.Helm, modify(HelmBar.IconMod, SpinLoop, BorderDashed2Px, BorderRadius50P)) {

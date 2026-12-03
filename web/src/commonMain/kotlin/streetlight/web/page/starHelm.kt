@@ -14,7 +14,7 @@ import kotlinx.html.onClick
 /** The star menu as a popover from the helm button. */
 fun FlowContent.starHelmPopover() {
     popover(StarHelm.PopoverId, StarHelm.PopoverClass) {
-        card(modify(StarHelm.PopoverCardClass, HeavyCardBg, BlurBackdrop, OverflowClip, PointerEventsAuto)) {
+        card(modify(StarHelm.PopoverCardClass, HeavyCardBg, BlurBackdrop, InkShadow, OverflowClip, PointerEventsAuto)) {
             setId(StarHelm.StarBarHelm)
             button(SvgFile.Loader.small, modify(Height(5), FadeLoop)) {
                 onClick = StarHelm.ClosePopover.block

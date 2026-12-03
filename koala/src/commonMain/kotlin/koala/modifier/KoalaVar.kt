@@ -74,6 +74,7 @@ object KoalaVar {
     val SkyFg = Var<Color>("sky-fg")
 
     val MoonShadow = Var<BoxShadow>("moon-shadow")
+    val InkShadow = Var<BoxShadow>("ink-shadow")
     val VignetteShadow = Var<BoxShadow>("vignette-shadow")
     val InputShadow = Var<BoxShadow>("input-shadow")
     val MoonShadowText = Var<TextShadow>("moon-shadow-text")

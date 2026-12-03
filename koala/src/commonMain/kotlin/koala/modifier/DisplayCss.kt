@@ -108,6 +108,7 @@ val FlipX = Class("flip-x")
 
 // Shadow
 val MoonShadow = Class("moon-shadow")
+val InkShadow = Class("ink-shadow")
 val MoonShadowText = Class("moon-shadow-text")
 val MoonDropShadow = Class("moon-drop-shadow")
 val AccentHalo = Class("accent-halo")
@@ -279,6 +280,7 @@ $FlipX { transform: scaleX(-1); }
 
 /* Shadow */
 $MoonShadow     { box-shadow:  ${KoalaVar.MoonShadow}; }
+$InkShadow      { box-shadow:  ${KoalaVar.InkShadow}; }
 $MoonShadowText { text-shadow: ${KoalaVar.MoonShadowText}; }
 $MoonDropShadow { filter:      ${KoalaVar.MoonDropShadow}; }
 $AccentHalo     { box-shadow:  0 0 1rem 0 color-mix(in srgb, ${KoalaVar.AccentFg} 10%, transparent); }

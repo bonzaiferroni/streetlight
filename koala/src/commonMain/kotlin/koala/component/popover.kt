@@ -82,6 +82,8 @@ ${Popover.Class} {
     border: none;
     background: none;
     color: inherit;
+    /* the browser's auto never scrolls a popover sized to its content, it only clips the shadows of what it holds */
+    overflow: visible;
 }
 
 ${Popover.Class}$Magic {

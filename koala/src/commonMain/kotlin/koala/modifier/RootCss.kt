@@ -171,6 +171,12 @@ private fun KoalaVar.setRootAnimations() {
 context(css: CssBuilder)
 private fun KoalaVar.setRootShadows() {
     MoonShadow.set(BoxShadow(.05, 4.px), BoxShadow(.05, 12.px))
+    // a glow of ink at night and a shadow by day, its blurs overlapping, without spread, so it falls off with no edge
+    InkShadow.set(
+        BoxShadow(Rgba(Ink, .03), 0.px, 0.px, 8.px),
+        BoxShadow(Rgba(Ink, .03), 0.px, 0.px, 24.px),
+        BoxShadow(Rgba(Ink, .03), 0.px, 0.px, 48.px),
+    )
     VignetteShadow.set(BoxShadowInset(Black(.4), blurRadius = 100.px))
     InputShadow.set(BoxShadow(Black(.4), offsetY = 1.px, blurRadius = 2.px), BoxShadow(.3, 6.px))
     MoonShadowText.set(TextShadow(PaperBg.color, 2.px, 4.px), TextShadow(PaperBg.color, 2.px, 8.px))
