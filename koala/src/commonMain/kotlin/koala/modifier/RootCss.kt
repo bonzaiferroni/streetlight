@@ -37,9 +37,12 @@ private fun KoalaVar.setKoalaVars(theme: KoalaTheme) = CssBuilder().apply {
 
 context(css: CssBuilder)
 private fun KoalaVar.setDayVars(theme: KoalaTheme) {
-    Paper.set(theme.ink)
+    // paper a step deeper and warmer than the body, which keeps the light ink, so surfaces drawn from paper stand out
+    Paper.set(theme.ink.mix(theme.gold, .1f))
+    BodyBg.set(Color("rgb(${theme.ink})"))
     Ink.set(theme.paper * 2)
     SkyLightness.set(.82)
+    SkyFg.set(Rgba(Gold, .45))
 }
 
 context(css: CssBuilder)

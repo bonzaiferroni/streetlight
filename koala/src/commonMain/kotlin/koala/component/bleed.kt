@@ -55,10 +55,10 @@ $Bleed::before {
     content: "";
     position: absolute;
     inset: 0;
-    /* broad, brighter rings at --shimmer-a and a fainter, narrower one at --shimmer-b, over the sky's color */
+    /* broad rings of the sky's color at --shimmer-a and a fainter, narrower one at --shimmer-b, over the sky's color */
     background:
-        radial-gradient(closest-side, transparent calc(var(--shimmer-a) - 50%), rgba(${KoalaVar.Ink}, .12) var(--shimmer-a), transparent calc(var(--shimmer-a) + 50%)),
-        radial-gradient(closest-side, transparent calc(var(--shimmer-b) - 35%), rgba(${KoalaVar.Ink}, .09) var(--shimmer-b), transparent calc(var(--shimmer-b) + 35%)),
+        radial-gradient(closest-side, transparent calc(var(--shimmer-a) - 50%), rgb(from ${KoalaVar.SkyFg} r g b / calc(alpha * .8)) var(--shimmer-a), transparent calc(var(--shimmer-a) + 50%)),
+        radial-gradient(closest-side, transparent calc(var(--shimmer-b) - 35%), rgb(from ${KoalaVar.SkyFg} r g b / calc(alpha * .6)) var(--shimmer-b), transparent calc(var(--shimmer-b) + 35%)),
         ${KoalaVar.SkyFg};
     --cut-gap: 2px;
     mask-image: url(${svgOf("guilloche-weave")}), radial-gradient(closest-side, transparent 10%, black 35%), var(--cut-images);
