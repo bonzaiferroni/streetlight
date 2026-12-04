@@ -37,6 +37,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.Section
 import streetlight.web.model.WaveShelf
 import streetlight.web.model.NotationFocus
+import streetlight.web.model.ListenFocus
 import streetlight.web.dom.layout.cardExpandKey
 import streetlight.web.model.TrackFocus
 import streetlight.model.studio.StudioDb
@@ -85,6 +86,7 @@ fun ViewScope.musicEditor() {
                     trackEditor(focus, model::setFocus)
                 }
                 is NotationFocus -> notationEditor(focus, model::setFocus)
+                ListenFocus -> listenEditor(model::setFocus)
             }
         }
     }
@@ -272,7 +274,8 @@ private fun ViewScope.musicSection() {
     arrangementAddPopover(addId)
     val add = IconAction(SvgFile.Plus.small, "Add", config = { setPopoverTarget(addId, true) }) { }
     val edit = IconAction(SvgFile.Gear.small, "Edit", config = { setPopoverTarget(editId, true) }) { }
-    actionSection("Arrangement", level = HeadingLevel.H4, icons = listOf(add, edit)) {
+    val listen = IconAction(SvgFile.Headphones.small, "Listen") { model.setFocus(ListenFocus) }
+    actionSection("Arrangement", level = HeadingLevel.H4, icons = listOf(listen, add, edit)) {
         flowBlock(model.musicState) { music -> textBlock(music.summary, modify(TextSmall, InkDimFg)) }
         flowBlock(model.arrangementState, FlexColumn) { sections ->
             val sectionIds = sections.map { it.sectionId }

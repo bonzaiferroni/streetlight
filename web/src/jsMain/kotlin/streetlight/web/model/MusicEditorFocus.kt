@@ -6,7 +6,13 @@ import streetlight.model.music.TrackId
 
 /** What the music editor shows in place of its overview, seeded with the track as it stood when focused. */
 sealed interface MusicEditorFocus {
-    val trackId: TrackId
+    /** The track in focus, or `null` for a focus on the whole music. */
+    val trackId: TrackId?
+}
+
+/** The music listened to, with its clips recorded to analyze. */
+data object ListenFocus : MusicEditorFocus {
+    override val trackId: TrackId? get() = null
 }
 
 data class TrackFocus(
