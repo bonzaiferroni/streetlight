@@ -46,6 +46,7 @@ import kampfire.model.toDataOr
 import koala.dom.layout.lazyTabs
 import koala.dom.layout.lazyTransTabs
 import koala.dom.layout.transTabs
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import streetlight.model.music.MusicSheet
 import streetlight.model.studio.StudioDb
@@ -70,10 +71,12 @@ fun ViewScope.musicStudioScreen() {
     // onDispose { applyTheme(null) }
     // a change of music keeps the view, so the routes that follow reach it here
     launchEffect("musicStudioScreen > route") {
-        portal.routeFlowOf<MusicStudioRoute>().collect { next ->
-            model.setFocus(next)
-            document.setTitle(next)
-        }
+        portal.routeFlowOf<MusicStudioRoute>()
+            .distinctUntilChangedBy { it.historyKey }
+            .collect { next ->
+                model.setFocus(next)
+                document.setTitle(next)
+            }
     }
     context(model, player, config, db, waveShelf) {
         mainBody("Music", "Studio", "musicStudioScreen.kt", MusicStudioIndexRoute) {
