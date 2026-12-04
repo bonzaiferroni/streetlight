@@ -4,7 +4,7 @@
 
 The domain model of music: songs, their tracks, and the sections and notes those hold. It is the source of truth that storage keeps and playback reads.
 
-Notation is the written representation of music. Its forms live in the subpackages: `streetlight.model.music.text` reads and writes music as text, and `streetlight.model.music.ui` lays it out for a UI to draw. This package depends on neither.
+Notation is the written representation of music. Its forms live in the subpackages: `streetlight.model.music.text` reads and writes music as text, and `streetlight.model.music.ui` lays it out for a UI to draw. This package depends on neither. `streetlight.model.music.analysis` reads musical properties from features of a recording.
 
 ## Dependencies
 

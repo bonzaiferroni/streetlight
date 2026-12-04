@@ -31,6 +31,10 @@ class MusicAnalyzer(
     val onsets: List<Double>
         field = mutableListOf<Double>()
 
+    /** The rise of the spectrum into each frame, its onset strength, one for each of [frames]. */
+    val fluxes: List<Double>
+        field = mutableListOf<Double>()
+
     /** The seconds between the starts of two frames. */
     val hopSeconds get() = HOP_SIZE.toDouble() / sampleRate
 
@@ -64,8 +68,8 @@ class MusicAnalyzer(
 
     // the running sum of each frame's chroma, one ahead of the frames, so an average over any span is two reads
     private val chromaSums = mutableListOf(DoubleArray(PITCH_CLASSES))
+    private val loudChroma = DoubleArray(PITCH_CLASSES)
     private var lastSpectrum: DoubleArray? = null
-    private val fluxes = mutableListOf<Double>()
 
     override fun add(block: Array<FloatArray>) {
         val samples = block.firstOrNull() ?: return
@@ -85,8 +89,10 @@ class MusicAnalyzer(
         val imaginary = DoubleArray(FFT_SIZE)
         transformFourier(real, imaginary)
         val spectrum = DoubleArray(FFT_SIZE / 2) { sqrt(real[it] * real[it] + imaginary[it] * imaginary[it]) }
-        frames.add(pitchFrameOf(seconds, real, imaginary))
+        val frame = pitchFrameOf(seconds, real, imaginary)
+        frames.add(frame)
         val chroma = chromaOf(spectrum)
+        for (pitchClass in chroma.indices) loudChroma[pitchClass] += chroma[pitchClass] * frame.rms
         val sums = chromaSums.last()
         chromaSums.add(DoubleArray(PITCH_CLASSES) { sums[it] + chroma[it] })
         readOnset(seconds, spectrum)
@@ -103,6 +109,9 @@ class MusicAnalyzer(
         val to = minOf(frames.size, index + half + 1)
         return unitOf(DoubleArray(PITCH_CLASSES) { chromaSums[to][it] - chromaSums[from][it] })
     }
+
+    /** The chroma of the whole capture so far, each frame weighted by its loudness, of unit length. */
+    val clipChroma: DoubleArray get() = unitOf(loudChroma.copyOf())
 
     /** The YIN reading of the frame, from its spectrum [real] and [imaginary]. */
     private fun pitchFrameOf(seconds: Double, real: DoubleArray, imaginary: DoubleArray): PitchFrame {
