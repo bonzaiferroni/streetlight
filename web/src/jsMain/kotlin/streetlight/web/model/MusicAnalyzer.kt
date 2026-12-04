@@ -92,7 +92,8 @@ class MusicAnalyzer(
         val frame = pitchFrameOf(seconds, real, imaginary)
         frames.add(frame)
         val chroma = chromaOf(spectrum)
-        for (pitchClass in chroma.indices) loudChroma[pitchClass] += chroma[pitchClass] * frame.rms
+        val fundamentalChroma = chromaOf(fundamentalsOf(spectrum))
+        for (pitchClass in chroma.indices) loudChroma[pitchClass] += fundamentalChroma[pitchClass] * frame.rms
         val sums = chromaSums.last()
         chromaSums.add(DoubleArray(PITCH_CLASSES) { sums[it] + chroma[it] })
         readOnset(seconds, spectrum)
@@ -110,7 +111,10 @@ class MusicAnalyzer(
         return unitOf(DoubleArray(PITCH_CLASSES) { chromaSums[to][it] - chromaSums[from][it] })
     }
 
-    /** The chroma of the whole capture so far, each frame weighted by its loudness, of unit length. */
+    /**
+     * The chroma of the whole capture so far, its harmonics thinned so each note counts as its pitch rather than also as
+     * the fifth and third above it, each frame weighted by its loudness, of unit length.
+     */
     val clipChroma: DoubleArray get() = unitOf(loudChroma.copyOf())
 
     /** The YIN reading of the frame, from its spectrum [real] and [imaginary]. */
@@ -168,6 +172,24 @@ class MusicAnalyzer(
         return unitOf(chroma)
     }
 
+    /**
+     * The magnitude [spectrum] with the harmonics of each bin thinned: from the lowest bin up, each takes from the bins
+     * at its whole multiples the share a harmonic of that number usually carries.
+     */
+    private fun fundamentalsOf(spectrum: DoubleArray): DoubleArray {
+        val residual = spectrum.copyOf()
+        for (bin in 1 until residual.size) {
+            val energy = residual[bin]
+            if (energy <= 0) continue
+            for (harmonic in 2..THINNED_HARMONICS) {
+                val at = bin * harmonic
+                if (at >= residual.size) break
+                residual[at] = max(0.0, residual[at] - energy * HARMONIC_SHARE / harmonic)
+            }
+        }
+        return residual
+    }
+
     /** Notes an attack where the rise of the magnitude [spectrum] peaks above the flux of the frames before it. */
     private fun readOnset(seconds: Double, spectrum: DoubleArray) {
         val flux = lastSpectrum?.let { last -> spectrum.indices.sumOf { max(spectrum[it] - last[it], 0.0) } } ?: 0.0
@@ -217,6 +239,12 @@ private const val YIN_THRESHOLD = 0.15
 private const val MIN_CHROMA_HERTZ = 150.0
 private const val MAX_CHROMA_HERTZ = 4000.0
 private const val PITCH_CLASSES = 12
+
+// the harmonics thinned from each bin, the third and fifth being those that lean a chroma off its key
+private const val THINNED_HARMONICS = 5
+
+// the share of a bin's energy its harmonic of number n is taken to carry, divided by n
+private const val HARMONIC_SHARE = 0.8
 // the share of a take's frames that count as playing out
 private const val LOUD_SHARE = 0.1
 // about a second of frames
