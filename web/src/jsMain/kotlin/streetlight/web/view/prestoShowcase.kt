@@ -26,7 +26,9 @@ import koala.modifier.Transitioner
 import koala.modifier.Width
 import koala.modifier.invoke
 import koala.modifier.modify
+import koala.modifier.expand
 import koala.modifier.transition
+import koala.modifier.travel
 import koala.modifier.KoalaVar
 import koala.modifier.Rgb
 
@@ -46,18 +48,19 @@ fun ViewScope.prestoShowcase() {
         }
 
         val isOpenState = storeOf(false)
+        // the card expands and its parts travel
         flowBlock(isOpenState, modify(Transitioner)) { isOpen ->
             when (isOpen) {
-                false -> card(modify(FlexRow, AlignItemsCenter, transition("morph-card"), Presto.Card)) {
-                    icon(SvgFile.Magic.filled, modify(Height(4), transition("morph-icon")))
-                    textBlock("Presto", transition("morph-title"))
-                    button("Open", isOpenState::toggle, transition("morph-button"))
+                false -> card(modify(FlexRow, AlignItemsCenter, expand("morph-card"))) {
+                    icon(SvgFile.Magic.filled, modify(Height(4), travel("morph-icon")))
+                    textBlock("Presto", travel("morph-title"))
+                    button("Open", isOpenState::toggle, travel("morph-button"))
                 }
-                true -> card(modify(FlexColumn, AlignItemsCenter, Width(32), transition("morph-card"), Presto.Card)) {
-                    icon(SvgFile.Magic.filled, modify(Height(16), transition("morph-icon")))
-                    textBlock("Presto", transition("morph-title"))
+                true -> card(modify(FlexColumn, AlignItemsCenter, Width(32), expand("morph-card"))) {
+                    icon(SvgFile.Magic.filled, modify(Height(16), travel("morph-icon")))
+                    textBlock("Presto", travel("morph-title"))
                     textBlock("The icon grows, the title moves, and the card stretches to its new shape.")
-                    button("Close", isOpenState::toggle, transition("morph-button"))
+                    button("Close", isOpenState::toggle, travel("morph-button"))
                 }
             }
         }
@@ -70,7 +73,7 @@ fun ViewScope.prestoShowcase() {
         flowBlock(crewState, modify(Transitioner)) { crew ->
             column {
                 crew.forEach { name ->
-                    card(transition("crew-$name")) {
+                    card(expand("crew-$name")) {
                         +name
                     }
                 }
@@ -85,7 +88,7 @@ fun ViewScope.prestoShowcase() {
                     column(Gap(0)) {
                         button(tab, { tabState.set { index } })
                         if (index == selected) {
-                            box(modify(Height2Px, Css.BackgroundColor.of(Rgb(KoalaVar.Primary)), transition("tab-indicator")))
+                            box(modify(Height2Px, Css.BackgroundColor.of(Rgb(KoalaVar.Primary)), expand("tab-indicator")))
                         }
                     }
                 }

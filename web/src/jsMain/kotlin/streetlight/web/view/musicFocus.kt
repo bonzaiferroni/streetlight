@@ -5,7 +5,7 @@ import koala.dom.ViewScope
 import koala.dom.layout.lazyTransTabs
 import koala.model.IconAction
 import koala.modifier.setPopoverTarget
-import koala.modifier.transition
+import koala.modifier.travel
 import koala.page.Id
 import streetlight.model.music.MusicId
 import streetlight.model.music.MusicSheet
@@ -34,7 +34,7 @@ fun ViewScope.musicFocus(initialSheet: MusicSheet, initialStudies: List<Study>) 
         topSection(
             label = host.musicState.now.name,
             onBack = { portal.go(MusicStudioIndexRoute) },
-            headingMod = musicNameTransition(host.musicState.now.musicId),
+            headingMod = travel(musicTravelKey(host.musicState.now.musicId)),
             icon = IconAction(SvgFile.Gear.large, "Settings", config = { setPopoverTarget(settingsId, true) }) { },
         ) {
             lazyTransTabs(paramKey = MusicEditorRoute.tabParam.key) {

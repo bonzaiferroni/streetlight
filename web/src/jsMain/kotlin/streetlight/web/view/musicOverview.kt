@@ -6,7 +6,6 @@ import koala.dom.layout.flowBlock
 import koala.model.HeadingLevel
 import koala.modifier.*
 import kotlinx.css.Flex
-import web.html.HTMLElement
 import streetlight.model.music.Track
 import streetlight.model.music.TrackType
 import streetlight.model.music.ui.NotationCell
@@ -95,7 +94,7 @@ private fun ViewScope.lineCells(
         val passMeasures = minOf(pass.measures, measures - drawn).takeIf { it > 0 } ?: return@forEach
         drawn += passMeasures
         val onClick = onPass?.let { { it(pass) } }
-        overviewCell(pass.name, passMeasures, ColorBg(trackType.pigment), onClick, transition("card-${pass.notationId}"))
+        overviewCell(pass.name, passMeasures, ColorBg(trackType.pigment), onClick)
     }
     val space = measures - drawn
     if (space > 0) overviewCell(NO_BREAK_SPACE, space, spaceMod)
@@ -103,26 +102,20 @@ private fun ViewScope.lineCells(
 
 /**
  * Renders a cell [measures] long, showing its [name] on a ground drawn with [groundMod], which runs [onClick] when
- * clicked. A clicked cell takes [transitionMod] as it runs it, so the card it opens grows out of it alone, however
- * many cells play the same notation.
+ * clicked.
  */
 private fun ViewScope.overviewCell(
     name: String,
     measures: Double,
     groundMod: Modifier?,
     onClick: (() -> Unit)? = null,
-    transitionMod: Modifier? = null,
 ) {
     val cellMod = modify(OverviewStyle.Cell, groundMod, Css.Flex.of(Flex(measures)))
     if (onClick == null) {
         div(cellMod) { textBlock(name, modify(TextSmall, SingleLine)) }
         return
     }
-    lateinit var element: HTMLElement
-    element = button({
-        transitionMod?.let { element.modify(it) }
-        onClick()
-    }, cellMod) {
+    button(onClick, cellMod) {
         textBlock(name, modify(TextSmall, SingleLine))
     }
 }

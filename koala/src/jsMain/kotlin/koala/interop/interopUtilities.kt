@@ -63,7 +63,7 @@ private fun transitionRoot(update: () -> Unit) {
     val root = document.documentElement
     rootTransitionCount++
     root.modify(TransitioningRoot)
-    document.viewTransition(update).finished.then {
+    document.viewTransition(updateCallback = update).finished.then {
         rootTransitionCount--
         if (rootTransitionCount == 0) root.unmodify(TransitioningRoot)
         null

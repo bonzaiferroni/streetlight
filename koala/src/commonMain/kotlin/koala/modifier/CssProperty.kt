@@ -55,6 +55,7 @@ object Css {
     val MarginBottom = Property<LinearDimension>("margin-bottom")
     val MarginLeft = Property<LinearDimension>("margin-left")
     val MarginTop = Property<LinearDimension>("margin-top")
+    val MarginInline = Property<LinearDimension>("margin-inline")
     val Gap = Property<LinearDimension>("gap")
     val BorderRadius = Property<LinearDimension>("border-radius")
     val AnchorName = Property<PositionAnchor>("anchor-name")

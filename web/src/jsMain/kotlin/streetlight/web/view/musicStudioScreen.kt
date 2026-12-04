@@ -151,8 +151,8 @@ fun ViewScope.musicExportMenu(popover: PopoverHandle, readSheet: () -> MusicShee
     ))
 }
 
-/** The view transition name of the name of the music [musicId], shared by its row and its heading. */
-fun musicNameTransition(musicId: MusicId) = transition("music-$musicId")
+/** The traveler key of the name of the music [musicId], shared by its row and its heading. */
+fun musicTravelKey(musicId: MusicId) = "music-$musicId"
 
 context(model: MusicStudio)
 private fun ViewScope.musicList() {
@@ -172,7 +172,7 @@ private fun ViewScope.musicList() {
                 actions = listOf(
                     MenuAction("Remove", config = { setPopoverTarget(removeId, true) }) { },
                 ),
-                labelMod = musicNameTransition(musicId),
+                labelMod = travel(musicTravelKey(musicId)),
             )
         }
         textBlock("No songs yet.", modify(TextAlignCenter, Italic, TextSmall, OpacityHigh))
@@ -187,7 +187,7 @@ private fun ViewScope.studyList() {
             actionRow(
                 label = study.label,
                 route = MusicStudyRoute(study.study.trackId, study.study.notationId),
-                labelMod = studyLabelTransition(study.study),
+                labelMod = travel(studyTravelKey(study.study)),
             )
         }
     }

@@ -68,6 +68,18 @@ val ZIndex3 = Css.ZIndex.of(3)
 fun transition(name: String) = Css.ViewTransitionName.of(name)
 fun transition(uuid: Uuid) = transition("id-${uuid}")
 
+/**
+ * Names the element [key] as a traveler: in a view transition, it moves and scales from where the element named [key]
+ * was to where it is, shown only in its new state.
+ */
+fun travel(key: String) = modify(PrestoTravel, transition(key))
+
+/**
+ * Names the element [key] as an expander: in a view transition, its box grows or shrinks from the element named [key]
+ * before, both states shown at their natural size, the new over the old.
+ */
+fun expand(key: String) = modify(PrestoExpand, transition(key))
+
 val ContainerTypeInlineSize =Css.ContainerType.of(ContainerType.inlineSize)
 
 val Top0 = Css.Top.of(0.px)
@@ -103,6 +115,7 @@ val PlaceContentEnd = Css.PlaceContent.of(JustifyContent.end)
 
 val Margin1 = Margin(1)
 val MarginAuto = Margin(LinearDimension.auto)
+val MarginInlineAuto = Css.MarginInline.of(LinearDimension.auto)
 
 val Height2Px = Height.of(2.px)
 

@@ -22,7 +22,7 @@ fun ViewScope.clipFocus(clip: Clip, sheet: MusicSheet) {
     context(model) {
         topSection(
             label = clip.name,
-            headingMod = clipNameTransition(clip.clipId),
+            headingMod = travel(clipTravelKey(clip.clipId)),
             onBack = { portal.go(clip.trackId?.let { MusicStudyRoute(it, clip.notationId) } ?: MusicStudioIndexRoute) },
         ) {
             clip.drift?.let { textBlock(it.text, modify(TextAlignCenter, TextSmall)) }
@@ -56,5 +56,5 @@ private fun ViewScope.clipPitch() {
     }
 }
 
-/** The view transition name of the name of the clip [clipId], shared by its row and its heading. */
-fun clipNameTransition(clipId: ClipId) = transition("clip-$clipId")
+/** The traveler key of the name of the clip [clipId], shared by its row and its heading. */
+fun clipTravelKey(clipId: ClipId) = "clip-$clipId"

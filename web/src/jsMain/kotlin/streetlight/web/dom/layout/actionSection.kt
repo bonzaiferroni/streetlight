@@ -15,8 +15,7 @@ import koala.model.WebRoute
 
 /**
  * A section headed by [label] at [level], modified by [headingMod], with [leadIcon] and [svg] before it, and its
- * [actions] at the end of that row, then its [icons], above its [content]. A [key] names its heading for view
- * transitions, as [actionHeading] does.
+ * [actions] at the end of that row, then its [icons], above its [content].
  */
 fun AppendScope.actionSection(
     label: String,
@@ -25,11 +24,10 @@ fun AppendScope.actionSection(
     svg: Svg? = null,
     leadIcon: IconAction? = null,
     headingMod: Modifier? = null,
-    key: String? = null,
     icons: List<IconAction>? = null,
     content: AppendScope.() -> Unit,
 ) = section {
-    actionHeading(label, actions, BorderBottom2Px, level, svg, leadIcon, headingMod, key, icons)
+    actionHeading(label, actions, BorderBottom2Px, level, svg, leadIcon, headingMod, icons)
     content()
 }
 
@@ -38,8 +36,7 @@ fun AppendScope.actionSection(
  * at its end, then its [icons] and its [trailIcon].
  *
  * The row is as tall as its level, and its [leadIcon], [svg] and [trailIcon] fill that height. Its [icons] keep the
- * default size of an icon. A [key], unique on the page and free of spaces, names the heading `heading-` and the key
- * for view transitions.
+ * default size of an icon.
  */
 fun AppendScope.actionHeading(
     label: String,
@@ -49,13 +46,12 @@ fun AppendScope.actionHeading(
     svg: Svg? = null,
     leadIcon: IconAction? = null,
     headingMod: Modifier? = null,
-    key: String? = null,
     icons: List<IconAction>? = null,
     trailIcon: IconAction? = null,
 ) = row(modify(mod, AlignItemsCenter, Height(level.rowUnits))) {
     leadIcon?.let { iconActionButton(it) }
     svg?.let { icon(it, Height100Pct) }
-    heading(level, label, modify(level.headingMod, headingMod, key?.let { transition("heading-$it") }))
+    heading(level, label, modify(level.headingMod, headingMod))
     menuActionsRow(actions)
     iconActionsRow(icons, SmallIconHeight)
     trailIcon?.let { iconActionButton(it) }
@@ -68,7 +64,6 @@ fun AppendScope.actionSection(
     actions: List<MenuAction>? = null,
     level: HeadingLevel = HeadingLevel.H3,
     headingMod: Modifier? = null,
-    key: String? = null,
     icons: List<IconAction>? = null,
     content: AppendScope.() -> Unit,
 ) = actionSection(
@@ -77,7 +72,6 @@ fun AppendScope.actionSection(
     level = level,
     leadIcon = IconAction(SvgFile.ArrowLeft.large, "Back", onClick = onBack),
     headingMod = headingMod,
-    key = key,
     icons = icons,
     content = content,
 )

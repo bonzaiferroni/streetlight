@@ -50,7 +50,7 @@ fun ViewScope.studyFocus(study: MusicStudy, initialClips: List<Clip>) {
     topSection(
         label = study.label,
         onBack = { portal.go(MusicStudioIndexRoute) },
-        headingMod = studyLabelTransition(study.study),
+        headingMod = travel(studyTravelKey(study.study)),
         icon = IconAction(SvgFile.Gear.large, "Settings", config = { setPopoverTarget(settingsId, true) }) { },
     ) {
         studyControls(session)
@@ -184,7 +184,7 @@ private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, isLive: Boo
         actionRow(
             label = clip.name,
             route = MusicClipRoute(clipId).takeIf { !isLive },
-            labelMod = clipNameTransition(clipId),
+            labelMod = travel(clipTravelKey(clipId)),
             subtitle = clip.drift?.text,
             icons = listOfNotNull(
                 IconAction(SvgFile.DeviceFloppy.small, "Save") { session.saveLiveClip() }.takeIf { isLive },
@@ -224,4 +224,5 @@ private fun ViewScope.clipPitch(session: StudySession, clipId: ClipId) {
     }
 }
 
-fun studyLabelTransition(study: Study) = transition("study-${study.trackId}-${study.notationId ?: "track"}")
+/** The traveler key of the label of [study], shared by its rows and its heading. */
+fun studyTravelKey(study: Study) = "study-${study.trackId}-${study.notationId ?: "track"}"

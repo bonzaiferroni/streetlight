@@ -37,6 +37,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.Section
 import streetlight.web.model.WaveShelf
 import streetlight.web.model.NotationFocus
+import streetlight.web.dom.layout.cardExpandKey
 import streetlight.web.model.TrackFocus
 import streetlight.model.studio.StudioDb
 import streetlight.web.model.MusicConfig
@@ -100,7 +101,6 @@ private fun ViewScope.studyList() {
             actionRow(
                 label = label,
                 route = MusicStudyRoute(study.trackId, study.notationId),
-                labelMod = studyLabelTransition(study),
                 // td: a toast offering to remove the study's latest take as well
                 icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
             )
@@ -159,8 +159,7 @@ context(handle: OrderHandle, model: MusicEditor, waveShelf: WaveShelf, player: M
 private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
     val trackId = track.trackId
     val key = trackId.toString()
-    // named apart from its item, so it pops in with the tab as its item would, and pairs with its focus card
-    row(modify(AlignItemsCenter, ColorBg(track.trackType.pigment), Padding(1), transition("card-$key"), Presto.Pop)) {
+    row(modify(AlignItemsCenter, ColorBg(track.trackType.pigment), Padding(1), expand(cardExpandKey(key)))) {
         handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
         button({ model.readTrack(trackId)?.let { model.setFocus(TrackFocus(trackId)) } }, Flex1) {
             row(AlignItemsCenter) {
@@ -223,14 +222,10 @@ private fun ViewScope.notationRows(track: Track) {
         confirmPopover(removeId, "Remove $name?", "Remove") { model.removeNotation(track.trackId, notationId) }
         actionRow(
             label = name,
-            // named only as it opens, as the overview's cells for the same notation may be named the same way
-            onClick = { element ->
-                element.modify(transition("card-$notationId"))
-                model.setFocus(NotationFocus(track.trackId, notationId))
-            },
+            onClick = { model.setFocus(NotationFocus(track.trackId, notationId)) },
             labelMod = TextSmall,
             icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
-            background = ColorBg(track.trackType.pigment, 50),
+            background = modify(ColorBg(track.trackType.pigment, 50), expand(cardExpandKey(notationId.toString()))),
         )
     }
 }

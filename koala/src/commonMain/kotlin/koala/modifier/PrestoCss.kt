@@ -4,6 +4,8 @@ package koala.modifier
 
 val PrestoSelf = Class("presto-self")
 val PrestoItems = Class("presto-items")
+val PrestoTravel = Class("presto-travel")
+val PrestoExpand = Class("presto-expand")
 
 /** On the root while a change to the root runs as a view transition, so a stylesheet names what moves only then. */
 val TransitioningRoot = Class("transitioning-root")
@@ -23,6 +25,8 @@ object PrestoKey {
     const val Pill = "presto-pill"
     const val Pop = "presto-pop"
     const val Raised = "presto-raised"
+    const val Travel = "presto-travel"
+    const val Expand = "presto-expand"
 }
 
 //language="CSS"
@@ -30,6 +34,37 @@ val PrestoCss get() = with(PrestoKey) { """
 
 /* an element that survives a change, paired with itself */
 $PrestoSelf { view-transition-name: match-element; }
+
+/* a traveler sized to its content, so its snapshot holds only what travels */
+$PrestoTravel {
+    width: fit-content;
+    view-transition-class: $Travel;
+}
+
+/* a traveler shows its new state alone, scaled from box to box, and a traveler on one side only shows no motion */
+::view-transition-old(*.$Travel) { display: none; }
+::view-transition-new(*.$Travel) {
+    animation: none;
+    width: 100%;
+    height: 100%;
+}
+
+$PrestoExpand { view-transition-class: $Expand; }
+
+/* an expander's states both show at their natural size, the new over the old, clipped by the box that grows or shrinks
+   between them; one on one side only shows no motion */
+::view-transition-group(*.$Expand) { overflow: clip; }
+
+::view-transition-old(*.$Expand),
+::view-transition-new(*.$Expand) {
+    animation: none;
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: top left;
+}
+
+::view-transition-old(*.$Expand):only-child { display: none; }
 
 /* each direct child that survives a change, paired with itself, so items move as their siblings change size */
 $PrestoItems > * { view-transition-name: match-element; }
