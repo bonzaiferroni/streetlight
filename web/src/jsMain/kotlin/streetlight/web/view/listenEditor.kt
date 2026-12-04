@@ -23,7 +23,8 @@ import streetlight.web.model.getListenEditor
 
 /**
  * Renders the music listened to, in a card that releases the focus with [setFocus]: a button that records a clip, one
- * that analyzes the latest, and the likeliest keys and tempos it finds, each applied to the music by its icon.
+ * that plays the latest, one that analyzes it, and the likeliest keys and tempos it finds, each applied to the music by
+ * its icon.
  */
 context(host: MusicHost)
 fun ViewScope.listenEditor(setFocus: (MusicEditorFocus?) -> Unit) {
@@ -41,6 +42,9 @@ fun ViewScope.listenEditor(setFocus: (MusicEditorFocus?) -> Unit) {
                     else -> "Record"
                 }
                 button(recordLabel, { model.toggleRecording() })
+                flowBlock(model.isPlayingState) { isPlaying ->
+                    button(if (isPlaying) "Stop" else "Play", { model.togglePlayback() })
+                }
                 button(if (phase == ListenPhase.Analyzing) "Analyzing" else "Analyze", { model.analyze() })
             }
         }

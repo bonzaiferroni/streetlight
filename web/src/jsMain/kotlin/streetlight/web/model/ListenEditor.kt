@@ -44,6 +44,8 @@ class ListenEditor(
     /** Every tempo weighed by the last analysis, most certain first, or none before one. */
     val tempoGuessesState = state.tapOf { it.tempoGuesses }
 
+    val isPlayingState = audio.player.isPlayingState
+
     init {
         scope.launch {
             db.listenClip.flowListenClips(host.musicState.now.musicId).collect { clips ->
@@ -61,14 +63,22 @@ class ListenEditor(
         }
     }
 
+    /** Plays the latest clip, or stops it while it plays. */
+    fun togglePlayback() {
+        if (isPlayingState.now) return audio.player.stop()
+        scope.launch {
+            val wave = readLatestWave() ?: return@launch
+            audio.player.play(listOf(PlacedPcm(wave, 0.0)), 0.0)
+        }
+    }
+
     /** Reads the key and tempo of the latest clip. */
     fun analyze() {
-        val clipId = state.now.clipId ?: return messenger.deliver(ListenProblem.noClip)
         if (state.now.phase != ListenPhase.Idle) return
         scope.launch {
             state.update { it.copy(phase = ListenPhase.Analyzing) }
             try {
-                val wave = clipLibrary.readWave(clipId) ?: return@launch messenger.deliver(ListenProblem.noAudio)
+                val wave = readLatestWave() ?: return@launch
                 val analyzer = MusicAnalyzer(wave.sampleRate)
                 analyzer.add(wave.channels.toTypedArray())
                 val keyGuesses = keyGuessesOf(analyzer.clipChroma)
@@ -118,6 +128,12 @@ class ListenEditor(
         }
     }
 
+    /** The audio of the latest clip, or `null` after telling the user why there is none. */
+    private suspend fun readLatestWave(): Wave? {
+        val clipId = state.now.clipId ?: return null.also { messenger.deliver(ListenProblem.noClip) }
+        return clipLibrary.readWave(clipId) ?: null.also { messenger.deliver(ListenProblem.noAudio) }
+    }
+
     /** The name of [music] with the first number from 1 that no kept clip holds. */
     private suspend fun nextName(music: Music): String {
         val names = clipLibrary.readClips().mapTo(mutableSetOf()) { it.name }
@@ -136,6 +152,6 @@ data class ListenState(
 enum class ListenPhase { Idle, Recording, Saving, Analyzing }
 
 object ListenProblem {
-    val noClip = Problem("Record a clip to analyze first")
+    val noClip = Problem("Record a clip first")
     val noAudio = Problem("The clip's audio could not be read")
 }
