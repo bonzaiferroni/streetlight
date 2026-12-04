@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import streetlight.model.music.Clip
+import streetlight.model.music.ClipType
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackClip
@@ -57,7 +58,7 @@ class ClipMenuEditor(
             val sheet = sheetState.now
             val boundId = state.now.clip?.clipId
             val clips = db.clip.flowClips().first()
-                .filter { it.clipId == boundId || fitsSheet(it, sheet) }
+                .filter { it.clipId == boundId || (it.type == ClipType.Take && fitsSheet(it, sheet)) }
                 .sortedBy { it.name }
             state.update { it.copy(clips = clips) }
         }

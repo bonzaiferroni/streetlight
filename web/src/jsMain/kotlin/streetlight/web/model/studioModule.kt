@@ -41,6 +41,10 @@ fun AppContainer.getClipMic(scope: CoroutineScope, sheetState: Tap<MusicSheet>, 
         koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
     )
 
+/** The [ListenEditor] of the music of [host]. */
+fun AppContainer.getListenEditor(scope: CoroutineScope, host: MusicHost) =
+    ListenEditor(scope, host, koin.get(), koin.get(), koin.get(), koin.get())
+
 /** The session of [study], with the settings of [config]. */
 fun AppContainer.getStudySession(scope: CoroutineScope, study: MusicStudy, initialClips: List<Clip>, config: MusicConfig) =
     StudySession(
