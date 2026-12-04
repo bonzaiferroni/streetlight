@@ -117,12 +117,12 @@ class Portal(
     /**
      * Navigates to [route], remembering the current one and its scroll position.
      *
-     * A [route] with the [WebRoute.screenKey] of the current one takes its place, in the backstack and in the browser's
+     * A [route] with the [WebRoute.historyKey] of the current one takes its place, in the backstack and in the browser's
      * history.
      */
     fun go(route: WebRoute) {
         val navigation = Navigation(route, 0.0)
-        when (route.screenKey != stateNow.route.screenKey) {
+        when (route.historyKey != stateNow.route.historyKey) {
             true -> go(navigation, backstack + Navigation(stateNow.route, window.scrollY), true)
             false -> go(navigation, backstack, false)
         }

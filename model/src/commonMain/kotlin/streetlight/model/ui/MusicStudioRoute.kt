@@ -16,6 +16,7 @@ sealed interface MusicStudioRoute: StreetlightRoute {
     override val screen get() = Screen.MusicStudio
     // a change of route is a change within the view
     override val screenKey: Any get() = Screen.MusicStudio
+    override val historyKey: Any get() = this
 }
 
 data object MusicStudioIndexRoute: MusicStudioRoute {
@@ -31,6 +32,7 @@ data class MusicEditorRoute(
     }
 
     override val title get() = "Song"
+    override val historyKey get() = musicId
     override fun toRelativePath() = buildRelativePath(listOf(MUSIC_NODE, musicId.toString())) {
         writeParam(tabParam, tab)
     }
@@ -70,6 +72,7 @@ data class MusicMixRoute(
     }
 
     override val title get() = "Mix"
+    override val historyKey get() = mixId
     override fun toRelativePath() = buildRelativePath(listOf(MIX_NODE, mixId.toString())) {
         writeParam(tabParam, tab)
     }

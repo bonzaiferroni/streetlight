@@ -20,6 +20,9 @@ interface WebRoute {
     /** The identity of the view this route shows: a change between routes with one key keeps the view. */
     val screenKey: Any get() = this
 
+    /** The identity of the route's history entry: a change between routes with one key replaces the entry. */
+    val historyKey: Any get() = screenKey
+
     companion object {
         /**
          * The route [path] and its raw [query] lead to, parsed by the [AppScreen] whose path root it starts with,

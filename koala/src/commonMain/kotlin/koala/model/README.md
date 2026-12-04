@@ -19,7 +19,7 @@ An `WebRoute` carries no label. A link that shows a route as text takes a `Label
 
 ## History
 
-`Portal.go` replaces the current entry, in its backstack and in the browser's history, when the new route has the current route's `screenKey`, and adds one otherwise.
+`Portal.go` replaces the current entry, in its backstack and in the browser's history, when the new route has the current route's `historyKey`, and adds one otherwise. `historyKey` defaults to `screenKey`; a set of routes sharing one view overrides it to keep their own history entries.
 
 `Portal` intercepts a click on a same-host link only when the link parses to a route of its screens. Any other link is left to the browser, which loads it from the server.
 
