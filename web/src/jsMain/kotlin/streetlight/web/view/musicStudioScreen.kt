@@ -57,6 +57,7 @@ import streetlight.web.model.WaveShelf
 import streetlight.web.model.toaster
 import streetlight.web.utility.pickFile
 import web.blob.text
+import web.window.window
 
 /** Renders the music studio: the music the route names, or the kept musics when it names none that is kept. */
 context(route: MusicStudioRoute)
@@ -92,6 +93,9 @@ fun ViewScope.musicStudioScreen() {
                     is MusicStudioFocus.Clip -> clipFocus(focus.clip, focus.sheet)
                     is MusicStudioFocus.Mix -> mixFocus(focus.mix, focus.sheet)
                 }
+                // a focus is a route of its own, so it lands where the route was left
+                val state = portal.stateNow
+                if (!state.isInitialRoute) window.scrollTo(0.0, state.initialScrollY)
             }
         }
     }

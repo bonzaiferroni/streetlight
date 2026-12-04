@@ -121,10 +121,9 @@ class Portal(
      * history.
      */
     fun go(route: WebRoute) {
-        val navigation = Navigation(route, 0.0)
         when (route.historyKey != stateNow.route.historyKey) {
-            true -> go(navigation, backstack + Navigation(stateNow.route, window.scrollY), true)
-            false -> go(navigation, backstack, false)
+            true -> go(Navigation(route, 0.0), backstack + Navigation(stateNow.route, window.scrollY), true)
+            false -> go(Navigation(route, window.scrollY), backstack, false)
         }
     }
 
