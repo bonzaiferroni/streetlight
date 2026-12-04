@@ -20,6 +20,7 @@ import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
 import streetlight.web.model.TONIC_NAMES
 import streetlight.web.model.getListenEditor
+import kotlin.math.roundToInt
 
 /**
  * Renders the music listened to, in a card that releases the focus with [setFocus]: a button that records a clip, one
@@ -59,7 +60,7 @@ fun ViewScope.listenEditor(setFocus: (MusicEditorFocus?) -> Unit) {
             if (guesses.isEmpty()) return@flowBlock
             column(Gap(1)) {
                 textBlock("Tempo", modify(TextSmall, InkDimFg))
-                guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow("${guess.bpm} bpm", guess.certainty) { model.apply(guess) } }
+                guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow("${guess.bpm.roundToInt()} bpm", guess.certainty) { model.apply(guess) } }
             }
         }
     }

@@ -5,11 +5,12 @@ import kotlin.math.floor
 import kotlin.math.log2
 
 /** A tempo of [bpm] proposed for a recording, with the [certainty] from 0 to 1 that it is the one, the guesses summing to 1. */
-data class TempoGuess(val bpm: Int, val certainty: Double)
+data class TempoGuess(val bpm: Double, val certainty: Double)
 
 /**
- * The whole tempos from [MIN_BPM] to [MAX_BPM], most certain first, by how strongly [fluxes], the onset strength of a
- * recording in frames [hopSeconds] apart, repeats at each tempo's beat, weighed gently toward [CENTER_BPM].
+ * The tempos from [MIN_BPM] to [MAX_BPM] at which [fluxes], the onset strength of a recording in frames [hopSeconds]
+ * apart, repeats most strongly at the beat, weighed gently toward [CENTER_BPM], most certain first. Each is a peak of
+ * that strength across tempos, so neighbors of one tempo count as one guess.
  */
 fun tempoGuessesOf(fluxes: List<Double>, hopSeconds: Double): List<TempoGuess> {
     val mean = fluxes.average().takeIf { !it.isNaN() } ?: 0.0
@@ -19,12 +20,28 @@ fun tempoGuessesOf(fluxes: List<Double>, hopSeconds: Double): List<TempoGuess> {
         val lag = 60.0 / bpm / hopSeconds
         val repetition = if (energy > 0) correlationAt(strengths, lag) / energy else 0.0
         val distance = log2(bpm / CENTER_BPM) / PRIOR_OCTAVES
-        bpm to repetition * exp(-0.5 * distance * distance)
+        repetition * exp(-0.5 * distance * distance)
     }
-    val weights = fits.map { (_, fit) -> exp(fit / CERTAINTY_TEMPERATURE) }
+    val peaks = peaksOf(fits)
+    val weights = peaks.map { (_, fit) -> exp(fit / CERTAINTY_TEMPERATURE) }
     val total = weights.sum()
-    return fits.zip(weights) { (bpm, _), weight -> TempoGuess(bpm, weight / total) }
+    return peaks.zip(weights) { (index, _), weight -> TempoGuess(MIN_BPM + index, weight / total) }
         .sortedByDescending { it.certainty }
+}
+
+/**
+ * The local maxima of [fits], each as its index refined between whole indices by a parabola through its neighbors,
+ * with the fit at that refined index.
+ */
+private fun peaksOf(fits: List<Double>): List<Pair<Double, Double>> = fits.indices.mapNotNull { index ->
+    val before = fits.getOrNull(index - 1)
+    val after = fits.getOrNull(index + 1)
+    val at = fits[index]
+    if ((before != null && before >= at) || (after != null && after > at)) return@mapNotNull null
+    if (before == null || after == null) return@mapNotNull index.toDouble() to at
+    val denominator = before - 2 * at + after
+    val shift = if (denominator == 0.0) 0.0 else 0.5 * (before - after) / denominator
+    index + shift to at - 0.25 * (before - after) * shift
 }
 
 /** The mean product of [values] with themselves [lag] frames later, reading between frames by a straight line. */

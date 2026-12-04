@@ -17,6 +17,7 @@ import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.keyGuessesOf
 import streetlight.model.music.analysis.tempoGuessesOf
 import streetlight.model.studio.StudioDb
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 
 /**
@@ -94,7 +95,7 @@ class ListenEditor(
     fun apply(guess: KeyGuess) = host.update(host.musicState.now.copy(key = guess.key))
 
     /** Sets the music's tempo to the one [guess] proposes. */
-    fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm))
+    fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm.roundToInt()))
 
     private suspend fun start() {
         try {

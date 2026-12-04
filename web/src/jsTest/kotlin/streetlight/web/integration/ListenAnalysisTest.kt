@@ -10,6 +10,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,11 +43,12 @@ class ListenAnalysisTest {
         val analyzer = analyzerOf(chordsOf(G_MAJOR_PROGRESSION, bars = 4), bpm = 100.0)
 
         val guesses = tempoGuessesOf(analyzer.fluxes, analyzer.hopSeconds)
-        val certaintyOf = { bpm: Int -> guesses.first { it.bpm == bpm }.certainty }
+        val best = guesses.first()
+        val certaintyNear = { bpm: Double -> guesses.firstOrNull { abs(it.bpm - bpm) < 2 }?.certainty ?: 0.0 }
 
-        assertEquals(100, guesses.first().bpm)
-        assertTrue(certaintyOf(100) > certaintyOf(50), "100 bpm should outrank half its tempo")
-        assertTrue(certaintyOf(100) > certaintyOf(200), "100 bpm should outrank double its tempo")
+        assertEquals(100, best.bpm.roundToInt())
+        assertTrue(best.certainty > certaintyNear(50.0), "100 bpm should outrank half its tempo")
+        assertTrue(best.certainty > certaintyNear(200.0), "100 bpm should outrank double its tempo")
     }
 
     @Test
