@@ -9,7 +9,7 @@ data class TempoGuess(val bpm: Double, val certainty: Double)
 
 /**
  * The tempos from [MIN_BPM] to [MAX_BPM] at which [fluxes], the onset strength of a recording in frames [hopSeconds]
- * apart, repeats most strongly at the beat, weighed gently toward [CENTER_BPM], most certain first. Each is a peak of
+ * apart, repeats most strongly at the beat and across the bar, weighed gently toward [CENTER_BPM], most certain first. Each is a peak of
  * that strength across tempos, so neighbors of one tempo count as one guess.
  */
 fun tempoGuessesOf(fluxes: List<Double>, hopSeconds: Double): List<TempoGuess> {
@@ -18,7 +18,11 @@ fun tempoGuessesOf(fluxes: List<Double>, hopSeconds: Double): List<TempoGuess> {
     val energy = correlationAt(strengths, 0.0)
     val fits = (MIN_BPM..MAX_BPM).map { bpm ->
         val lag = 60.0 / bpm / hopSeconds
-        val repetition = if (energy > 0) correlationAt(strengths, lag) / energy else 0.0
+        // a true beat repeats across the bar as well, where a stray period rarely does
+        val repetition = if (energy > 0) {
+            BAR_WEIGHTS.entries.sumOf { (beats, weight) -> correlationAt(strengths, lag * beats) * weight } /
+                (BAR_WEIGHTS.values.sum() * energy)
+        } else 0.0
         val distance = log2(bpm / CENTER_BPM) / PRIOR_OCTAVES
         repetition * exp(-0.5 * distance * distance)
     }
@@ -57,6 +61,9 @@ private fun correlationAt(values: DoubleArray, lag: Double): Double {
     }
     return sum / count
 }
+
+// the weight of the repetition at each count of beats, one beat counting most
+private val BAR_WEIGHTS = mapOf(1 to 1.0, 2 to 0.5, 4 to 0.25)
 
 private const val MIN_BPM = 50
 private const val MAX_BPM = 200
