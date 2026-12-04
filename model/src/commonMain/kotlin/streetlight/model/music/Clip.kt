@@ -38,6 +38,13 @@ data class TrackClip(
     val clipId: ClipId,
 )
 
+/** Binds the clip [clipId] to the music [musicId] as a reference to listen to and analyze. */
+@Serializable
+data class ListenClip(
+    val musicId: MusicId,
+    val clipId: ClipId,
+)
+
 @JvmInline @Serializable
 value class ClipId(val value: Uuid) {
     override fun toString() = value.toString()
