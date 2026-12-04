@@ -51,7 +51,7 @@ fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?)
     actionCard(
         label = model.nameState.now,
         level = HeadingLevel.H3,
-        mod = modify(track.trackType.color.bg, OutlineLow),
+        mod = modify(ColorBg(track.trackType.pigment, 50), OutlineLow),
         svg = track.trackType.svg.large,
         key = focus.notationId.toString(),
         icons = listOf(IconAction(SvgFile.PlayerPlay.large, "Play") { model.play() }),

@@ -2,9 +2,7 @@ package koala.interop
 
 import koala.dom.getElementOrNullById
 import koala.dom.viewTransition
-import koala.modifier.TransitioningRoot
-import koala.modifier.modify
-import koala.modifier.unmodify
+import koala.modifier.PrestoType
 import web.cssom.ClassName
 import web.dom.document
 import web.scroll.ScrollBehavior
@@ -49,23 +47,13 @@ fun applyRootSwitch(name: String, value: String) {
     localStorage.setItem(name, value)
 }
 
-/** [toggleRootModifier] inside a view transition, with [TransitioningRoot] on the root until it is finished. */
+/** [toggleRootModifier] inside a view transition of type [PrestoType.Root]. */
 fun toggleRootModifierWithTransition(mod: String) = transitionRoot { toggleRootModifier(mod) }
 
-/** [applyRootSwitch] inside a view transition, with [TransitioningRoot] on the root until it is finished. */
+/** [applyRootSwitch] inside a view transition of type [PrestoType.Root]. */
 fun applyRootSwitchWithTransition(name: String, value: String) = transitionRoot { applyRootSwitch(name, value) }
 
-/** The root transitions under way, which keep [TransitioningRoot] on the root while any runs. */
-private var rootTransitionCount = 0
-
-/** Runs [update], a change to the root, inside a view transition with [TransitioningRoot] on the root until it is finished. */
+/** Runs [update], a change to the root, inside a view transition of type [PrestoType.Root]. */
 private fun transitionRoot(update: () -> Unit) {
-    val root = document.documentElement
-    rootTransitionCount++
-    root.modify(TransitioningRoot)
-    document.viewTransition(updateCallback = update).finished.then {
-        rootTransitionCount--
-        if (rootTransitionCount == 0) root.unmodify(TransitioningRoot)
-        null
-    }
+    document.viewTransition(setOf(PrestoType.Root), update)
 }

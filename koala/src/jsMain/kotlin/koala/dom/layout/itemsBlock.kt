@@ -72,7 +72,7 @@ fun <Item> ViewScope.itemsBlock(
             if (items == requestedItems) return@collect
             requestedItems = items
             when {
-                isTransitioner -> this@itemsBlock.viewTransition { display(items) }
+                isTransitioner -> this@itemsBlock.viewTransition(setOf(PrestoType.Items)) { display(items) }
                 else -> display(items)
             }
         }

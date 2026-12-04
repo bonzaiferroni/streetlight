@@ -151,7 +151,7 @@ $Base {
 
 /* only while the feed mode switches, the first rows of a feed pair with themselves and move to the new layout; the rest
    change in place, since each named element is a snapshot the renderer must draw */
-$TransitioningRoot $Feed > $Base:nth-child(-n + $SWITCHING_ROWS of $Base) {
+${activeTransition(PrestoType.Root)} $Feed > $Base:nth-child(-n + $SWITCHING_ROWS of $Base) {
     view-transition-name: match-element;
     view-transition-class: ${PrestoKey.Card};
 }

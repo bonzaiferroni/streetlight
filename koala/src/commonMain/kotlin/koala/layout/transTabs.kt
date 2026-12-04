@@ -104,8 +104,6 @@ object TransTabsStyle {
     val Container = Class("trans-tabs")
     val Initial = Container.withBemModifier("initial")
     val Viewport = Container.withBemElement("viewport")
-    val Forward = Viewport.withBemModifier("forward")
-    val Backward = Viewport.withBemModifier("backward")
     val Panel = Container.withBemElement("panel")
     val Light = Container.withBemElement("light")
     val Label = Container.withBemElement("label")
@@ -122,31 +120,33 @@ $Container ${TabsStyle.Button} {
     &${TabsStyle.IsActive} { background-color: transparent; }
 }
 
-/* moved between buttons and paired with itself, it slides to the tab chosen */
+/* moved between buttons, it draws the active button's background */
 $Light {
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
     background-color: rgb(${KoalaVar.Primary}, 0.4);
-    view-transition-name: match-element;
 }
 
-/* labels paired with themselves, drawn over the light while it travels */
-$Label {
+/* in a switch of tabs, the light pairs with itself and slides to the tab chosen */
+${activeTransition(PrestoType.Tabs)} $Light { view-transition-name: match-element; }
+
+/* in a switch of tabs, labels pair with themselves, drawn over the light while it travels */
+${activeTransition(PrestoType.Tabs)} $Label {
     view-transition-name: match-element;
     view-transition-class: ${PrestoKey.Raised};
 }
 
-/* paired with itself, its height eases between panels as they cross-fade */
-$Viewport {
+/* in a switch of tabs, the viewport pairs with itself, its height easing between panels as they cross-fade */
+${activeTransition(PrestoType.Tabs)} $Viewport {
     view-transition-name: match-element;
     view-transition-class: ${PrestoKey.Height};
 }
 
-/* the direction of the change, set before it starts, slides the panels the way the tabs moved */
-$Viewport$Forward  { view-transition-class: ${PrestoKey.Height} trans-tabs-forward;  }
-$Viewport$Backward { view-transition-class: ${PrestoKey.Height} trans-tabs-backward; }
+/* the direction of the switch slides the panels the way the tabs moved */
+${activeTransition(PrestoType.TabsForward)} $Viewport  { view-transition-class: ${PrestoKey.Height} trans-tabs-forward;  }
+${activeTransition(PrestoType.TabsBackward)} $Viewport { view-transition-class: ${PrestoKey.Height} trans-tabs-backward; }
 
 ::view-transition-old(*.trans-tabs-forward)  { animation-name: trans-tabs-out-left;   }
 ::view-transition-new(*.trans-tabs-forward)  { animation-name: trans-tabs-in-right;   }

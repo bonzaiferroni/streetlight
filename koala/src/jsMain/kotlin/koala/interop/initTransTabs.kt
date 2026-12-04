@@ -8,6 +8,7 @@ import koala.layout.TabsStyle
 import koala.layout.TransTabsStyle
 import koala.modifier.getAttribute
 import koala.modifier.isModified
+import koala.modifier.PrestoType
 import koala.modifier.modify
 import koala.modifier.requireAttribute
 import koala.modifier.setAttribute
@@ -36,7 +37,6 @@ fun initTransTabs(container: HTMLElement, onShow: ((Int) -> Unit)? = null) {
     val buttons = container.querySelectorAll("$header > ${TabsStyle.Button.selector}").asList()
     val panels = container.querySelectorAll(":scope > ${TransTabsStyle.Viewport.selector} > ${TransTabsStyle.Panel.selector}").asList()
     val light = container.querySelector("$header ${TransTabsStyle.Light.selector}")
-    val viewport = container.querySelector(":scope > ${TransTabsStyle.Viewport.selector}")
     val storageKey = container.getAttribute(TabsStyle.StorageKey)
     val param = container.getAttribute(TabsStyle.ParamKey)
     var shownIndex = container.requireAttribute(TabsStyle.Index)
@@ -55,22 +55,11 @@ fun initTransTabs(container: HTMLElement, onShow: ((Int) -> Unit)? = null) {
 
     fun select(index: Int) {
         if (index == requestedIndex || index !in panels.indices) return
-        // set before the transition starts, so both captures carry the direction
-        val isForward = index > requestedIndex
-        viewport?.modify(if (isForward) TransTabsStyle.Forward else TransTabsStyle.Backward)
-            ?.unmodify(if (isForward) TransTabsStyle.Backward else TransTabsStyle.Forward)
+        val direction = if (index > requestedIndex) PrestoType.TabsForward else PrestoType.TabsBackward
         requestedIndex = index
         storageKey?.let { writeStorageIndex(it, index) }
         param?.let { writeParamIndex(it, index) }
-        val transition = document.viewTransition { show(index) }
-        // the direction comes off once this change is done, so a later transition elsewhere does not slide the panels;
-        // a newer selection keeps its own
-        transition.finished.then {
-            if (requestedIndex == index) {
-                viewport?.unmodify(TransTabsStyle.Forward)?.unmodify(TransTabsStyle.Backward)
-            }
-            null
-        }
+        document.viewTransition(setOf(PrestoType.Tabs, direction)) { show(index) }
     }
 
     buttons.forEachIndexed { index, button ->

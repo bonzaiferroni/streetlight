@@ -52,7 +52,7 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
         label = track.name,
         level = HeadingLevel.H3,
         actions = clipActions(focus.trackId, null),
-        mod = modify(track.trackType.color.bg, OutlineLow),
+        mod = modify(ColorBg(track.trackType.pigment), OutlineLow),
         svg = track.trackType.svg.large,
         key = focus.trackId.toString(),
         onBack = { setFocus(null) },

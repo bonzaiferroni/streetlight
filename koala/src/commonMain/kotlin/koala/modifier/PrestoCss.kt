@@ -1,4 +1,4 @@
-@file:Suppress("CssInvalidHtmlTagReference")
+@file:Suppress("CssInvalidHtmlTagReference", "CssInvalidPropertyValue")
 
 package koala.modifier
 
@@ -7,8 +7,21 @@ val PrestoItems = Class("presto-items")
 val PrestoTravel = Class("presto-travel")
 val PrestoExpand = Class("presto-expand")
 
-/** On the root while a change to the root runs as a view transition, so a stylesheet names what moves only then. */
-val TransitioningRoot = Class("transitioning-root")
+/** The view transition name of a traveler or expander. */
+val PrestoName = Var<String>("presto-name")
+
+/** The view transition types koala's components start their changes with. */
+object PrestoType {
+    const val Root = "root"
+    const val Items = "items"
+    const val Order = "order"
+    const val Tabs = "tabs"
+    const val TabsForward = "tabs-forward"
+    const val TabsBackward = "tabs-backward"
+}
+
+/** The selector of the root while a view transition of any of [types] runs, so a stylesheet names what moves only then. */
+fun activeTransition(vararg types: String) = ":root:active-view-transition-type(${types.joinToString(", ")})"
 
 /** The view transition classes, each paired with a name from [PrestoSelf] or `transition(key)`. */
 object Presto {
@@ -34,6 +47,13 @@ val PrestoCss get() = with(PrestoKey) { """
 
 /* an element that survives a change, paired with itself */
 $PrestoSelf { view-transition-name: match-element; }
+
+$PrestoTravel, $PrestoExpand { view-transition-name: $PrestoName; }
+
+/* a component's own changes carry travelers and expanders in place, inside what holds them */
+${activeTransition(PrestoType.Items, PrestoType.Order, PrestoType.Tabs)} :is($PrestoTravel, $PrestoExpand) {
+    view-transition-name: none;
+}
 
 /* a traveler sized to its content, so its snapshot holds only what travels */
 $PrestoTravel {

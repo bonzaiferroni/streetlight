@@ -72,13 +72,13 @@ fun transition(uuid: Uuid) = transition("id-${uuid}")
  * Names the element [key] as a traveler: in a view transition, it moves and scales from where the element named [key]
  * was to where it is, shown only in its new state.
  */
-fun travel(key: String) = modify(PrestoTravel, transition(key))
+fun travel(key: String) = modify(PrestoTravel, PrestoName.of(key))
 
 /**
  * Names the element [key] as an expander: in a view transition, its box grows or shrinks from the element named [key]
  * before, both states shown at their natural size, the new over the old.
  */
-fun expand(key: String) = modify(PrestoExpand, transition(key))
+fun expand(key: String) = modify(PrestoExpand, PrestoName.of(key))
 
 val ContainerTypeInlineSize =Css.ContainerType.of(ContainerType.inlineSize)
 

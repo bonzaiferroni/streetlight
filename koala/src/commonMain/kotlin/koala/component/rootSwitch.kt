@@ -10,7 +10,7 @@ import kotlinx.html.onClick
  * Renders a row of buttons, one per value of the root setting [attribute].
  *
  * Each button applies its value to the root element and to `localStorage`, and [content] builds what it shows. With
- * [isTransition], the change runs inside a view transition with `TransitioningRoot` on the root. [rootSwitchCss] marks
+ * [isTransition], the change runs inside a view transition of type `PrestoType.Root`. [rootSwitchCss] marks
  * the selected button.
  */
 inline fun <reified T : Enum<T>> FlowContent.rootSwitch(

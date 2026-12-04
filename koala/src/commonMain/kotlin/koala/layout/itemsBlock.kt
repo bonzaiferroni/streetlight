@@ -16,8 +16,8 @@ $Class {
 
 $Class:empty { display: none; }
 
-/* each item pairs with itself, so items that stay move and items that arrive or leave pop */
-$Class$Transitioner > * {
+/* only in the block's own changes, each item pairs with itself, so items that stay move and items that arrive or leave pop */
+${activeTransition(PrestoType.Items)} $Class$Transitioner > * {
     view-transition-name: match-element;
     view-transition-class: ${PrestoKey.Pop};
 }
