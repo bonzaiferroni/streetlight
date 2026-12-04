@@ -74,8 +74,8 @@ class FeedbackHubTest: ViewTest() {
         mountWith { answerFeedback(onFeed = { CoreProblem.Something }) }
 
         awaitUntil("the problem to reach the toaster") {
-            app.get<Toaster>().stateNow.messages.any {
-                it.text == CoreProblem.Something.message && it.messageType == UIMessageType.Error
+            app.get<Toaster>().stateNow.toasts.any {
+                it.message.text == CoreProblem.Something.message && it.message.messageType == UIMessageType.Error
             }
         }
     }

@@ -1,18 +1,72 @@
 package streetlight.web.view
 
+import koala.SvgFile
 import koala.dom.ViewScope
+import koala.dom.component.button
+import koala.dom.component.column
+import koala.dom.component.row
 import koala.dom.component.textBlock
+import koala.dom.layout.flowBlock
 import koala.model.HeadingLevel
+import koala.model.IconAction
+import koala.modifier.*
+import streetlight.model.music.analysis.KeyGuess
+import streetlight.model.music.analysis.TempoGuess
 import streetlight.web.dom.layout.actionCard
+import streetlight.web.dom.layout.actionRow
+import streetlight.web.model.ListenEditor
+import streetlight.web.model.ListenPhase
 import streetlight.web.model.MusicEditorFocus
+import streetlight.web.model.MusicHost
+import streetlight.web.model.TONIC_NAMES
+import streetlight.web.model.getListenEditor
 
-/** Renders the music listened to, in a card that releases the focus with [setFocus]. */
+/**
+ * Renders the music listened to, in a card that releases the focus with [setFocus]: a button that records a clip, one
+ * that analyzes the latest, and the likeliest keys and tempos it finds, each applied to the music by its icon.
+ */
+context(host: MusicHost)
 fun ViewScope.listenEditor(setFocus: (MusicEditorFocus?) -> Unit) {
+    val model = app.getListenEditor(contentScope, host)
     actionCard(
         label = "Listen",
         level = HeadingLevel.H3,
         onBack = { setFocus(null) },
     ) {
-        textBlock("Record a clip of the music to analyze its key and tempo.")
+        flowBlock(model.phaseState) { phase ->
+            row(AlignItemsCenter) {
+                val recordLabel = when (phase) {
+                    ListenPhase.Recording -> "Stop"
+                    ListenPhase.Saving -> "Saving"
+                    else -> "Record"
+                }
+                button(recordLabel, { model.toggleRecording() })
+                button(if (phase == ListenPhase.Analyzing) "Analyzing" else "Analyze", { model.analyze() })
+            }
+        }
+        flowBlock(model.keyGuessesState) { guesses ->
+            if (guesses.isEmpty()) return@flowBlock
+            column(Gap(1)) {
+                textBlock("Key", modify(TextSmall, InkDimFg))
+                guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow(guess.label, guess.certainty) { model.apply(guess) } }
+            }
+        }
+        flowBlock(model.tempoGuessesState) { guesses ->
+            if (guesses.isEmpty()) return@flowBlock
+            column(Gap(1)) {
+                textBlock("Tempo", modify(TextSmall, InkDimFg))
+                guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow("${guess.bpm} bpm", guess.certainty) { model.apply(guess) } }
+            }
+        }
     }
 }
+
+/** A row showing a guess as [label] with its [certainty], and an icon that applies it with [onApply]. */
+private fun ViewScope.guessRow(label: String, certainty: Double, onApply: () -> Unit) = actionRow(
+    "$label · ${(certainty * 100).toInt()}%",
+    icons = listOf(IconAction(SvgFile.Check.small, "Apply") { onApply() }),
+)
+
+private val KeyGuess.label get() = "${TONIC_NAMES[key.tonic.value]} ${key.mode.name}"
+
+private const val SHOWN_GUESSES = 3
