@@ -74,6 +74,16 @@ class HeardMusicTest {
         val snare = groove.lanes.first { it.drum == Drum.Snare }
         assertEquals(listOf(4, 12, 20, 28), snare.beats.indices.filter { snare.beats[it].hit != null })
     }
+
+    @Test
+    fun `a section where no drum was heard is left out of the drum track, and silence makes none`() {
+        val silent = HeardGroove(16, emptyList(), emptyList(), emptyList())
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS.copy(grooves = listOf(BACKBEAT, silent, BACKBEAT)), NAMES)!!
+        val sectionB = heard.music.sections.first { it.name == "Section B" }
+
+        assertEquals(null, heard.drumTrack!!.sections[sectionB.sectionId])
+        assertEquals(null, heardMusicOf(G_MUSIC, ANALYSIS.copy(grooves = List(3) { silent }), NAMES)!!.drumTrack)
+    }
 }
 
 // kick on 1 and 3, snare on 2 and 4, eighths on the hi-hat

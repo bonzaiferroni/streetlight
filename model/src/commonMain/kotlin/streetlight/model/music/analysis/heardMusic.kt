@@ -41,7 +41,8 @@ class HeardTrackNames(val chords: String, val melody: String, val bass: String, 
 /**
  * [music] with the sections [analysis] heard in place of its sections and arrangement, and tracks named by [names]
  * playing the chords, the melody, the bass line and the drums heard in each, or `null` before the analysis hears
- * sections and chords. A section's drums are its groove, played through each of its bars. Repeats of a
+ * sections and chords. A section's drums are its groove, played through each of its bars. A section where a track
+ * heard nothing is left out of it, and a track that heard nothing anywhere is not made. Repeats of a
  * letter that last as many bars share a section, named `Section A` and so on; a repeat of another length is a section
  * of its own, as `Section B 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
  */
@@ -76,16 +77,16 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
         sections = progressions.entries.associate { (section, progression) -> section.sectionId to progression.notationId },
     )
     val lineTrackOf = { notes: List<HeardNote>, name: String, melodyType: MelodyType ->
-        notes.takeIf { it.isNotEmpty() }?.let {
-            val phrases = sections.associateWith { section ->
-                val first = firsts.getValue(section)
-                Phrase(
-                    notationId = NotationId.random(),
-                    name = section.name,
-                    notes = melodyNotesOf(notes, first.clip, music, grid),
-                    downbeat = grid.time.beat * first.pickupBeats,
-                )
-            }
+        val phrases = sections.associateWith { section ->
+            val first = firsts.getValue(section)
+            Phrase(
+                notationId = NotationId.random(),
+                name = section.name,
+                notes = melodyNotesOf(notes, first.clip, music, grid),
+                downbeat = grid.time.beat * first.pickupBeats,
+            )
+        }.filterValues { phrase -> phrase.notes.any { it.interval != null } }
+        phrases.takeIf { it.isNotEmpty() }?.let {
             MelodyTrack(
                 trackId = TrackId.random(),
                 musicId = music.musicId,
@@ -180,21 +181,23 @@ private fun drumTrackOf(
 ): DrumTrack? {
     if (analysis.grooves.size != analysis.sections.size) return null
     val step = Beats(grid.time.beat.ticks / 4)
-    val grooves = firsts.mapValues { (section, clip) ->
-        val heard = analysis.grooves[analysis.sections.indexOf(clip)]
-        val laneOf = { drum: Drum, steps: List<Int> ->
-            val bar = (0 until heard.stepsPerBar).map { DrumBeat(if (it in steps) DrumHit.Normal else null, step) }
-            DrumLane(drum, List(section.measures) { bar }.flatten())
+    val grooves = firsts.mapValues { (_, clip) -> analysis.grooves[analysis.sections.indexOf(clip)] }
+        .filterValues { it.kick.isNotEmpty() || it.snare.isNotEmpty() || it.hiHat.isNotEmpty() }
+        .mapValues { (section, heard) ->
+            val laneOf = { drum: Drum, steps: List<Int> ->
+                val bar = (0 until heard.stepsPerBar).map { DrumBeat(if (it in steps) DrumHit.Normal else null, step) }
+                DrumLane(drum, List(section.measures) { bar }.flatten())
+            }
+            val lanes = listOf(laneOf(Drum.Kick, heard.kick), laneOf(Drum.Snare, heard.snare), laneOf(Drum.HiHat, heard.hiHat))
+            Groove(
+                notationId = NotationId.random(),
+                name = section.name,
+                lanes = lanes,
+                slotsPerMeasure = heard.stepsPerBar,
+                measuresPerLine = MEASURES_PER_LINE,
+            )
         }
-        val lanes = listOf(laneOf(Drum.Kick, heard.kick), laneOf(Drum.Snare, heard.snare), laneOf(Drum.HiHat, heard.hiHat))
-        Groove(
-            notationId = NotationId.random(),
-            name = section.name,
-            lanes = lanes,
-            slotsPerMeasure = heard.stepsPerBar,
-            measuresPerLine = MEASURES_PER_LINE,
-        )
-    }
+    if (grooves.isEmpty()) return null
     return DrumTrack(
         trackId = TrackId.random(),
         musicId = music.musicId,
