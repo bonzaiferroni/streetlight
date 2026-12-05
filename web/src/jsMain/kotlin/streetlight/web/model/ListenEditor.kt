@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
 import streetlight.model.music.ClipType
@@ -169,6 +170,16 @@ class ListenEditor(
         }
     }
 
+    /** Hands the viewer the clip's analysis as a JSON file. */
+    fun exportAnalysis() {
+        scope.launch {
+            val clipId = state.now.clipId ?: return@launch messenger.deliver(ListenProblem.noClip)
+            val analysis = state.now.listenClip?.analysis ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+            val name = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
+            downloadFile(Json.encodeToString(analysis).encodeToByteArray(), "$name.analysis.json", JSON_TYPE)
+        }
+    }
+
     /**
      * Replaces the music's sections and arrangement with those the clip's analysis heard, and adds a chord track
      * playing the chords heard in each, a melody track singing the melody heard in each, and a bass track playing the
@@ -268,6 +279,8 @@ data class ListenState(
 )
 
 enum class ListenPhase { Idle, Recording, Saving, Analyzing }
+
+private const val JSON_TYPE = "application/json"
 
 object ListenProblem {
     val noClip = Problem("Record a clip first")
