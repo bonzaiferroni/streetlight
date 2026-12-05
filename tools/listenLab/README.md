@@ -33,5 +33,5 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 | `fieldviews.py` | Close views of one clip: per-beat chords and bass, bar chroma shares, repeats pooled by whole-bar alignment |
 | `letters.py`, `barsnap.py` | How many section letters, and moving bounds onto bar lines |
 | `voicenotes.py`, `voicerange.py` | Sung notes in a mix, and keeping the guitar out of them |
-| `bassline.py`, `basssplit.py`, `basslow.py`, `voicebass.py`, `voiceharm.py` | The bass line, its re-plucks, its octave, and staging it before the voice |
+| `bassline.py`, `basssplit.py`, `basslow.py`, `voicebass.py`, `voiceharm.py`, `voicebassguitar.py` | The bass line, its re-plucks, its octave, and staging it before the voice |
 | `score.py` | Scores |

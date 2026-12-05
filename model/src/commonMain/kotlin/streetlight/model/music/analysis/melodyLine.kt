@@ -15,7 +15,8 @@ class MelodyLine(val midis: DoubleArray, val timeline: FrameTimeline)
  * The [MelodyLine] of [samples] at [sampleRate], after Salamon and Gómez's Melodia: each candidate pitch weighed by the
  * spectral peaks at its harmonics, the line the path through those weights that moves least, and the voice heard
  * where the path is at least [VOICING_SHARE] as strong as along most of its length. Where [bassAt] gives a bass note
- * below the voice's range, its harmonics are quieted first, so the bass's octave does not pass for a sung note.
+ * at or below the floor of the voice's range, its harmonics are quieted first, so the bass's octave does not pass for
+ * a sung note.
  */
 fun melodyLineOf(samples: FloatArray, sampleRate: Int, bassAt: (Double) -> Int? = { null }): MelodyLine {
     val timeline = MELODY_FRAMING.timelineOf(sampleRate)
@@ -23,7 +24,7 @@ fun melodyLineOf(samples: FloatArray, sampleRate: Int, bassAt: (Double) -> Int? 
         IntArray(PITCH_BINS) { bin -> (harmonic * hertzOf(bin) * MELODY_FRAMING.fftSize / sampleRate).roundToInt() }
     }
     val saliences = magnitudeSpectraOf(samples, MELODY_FRAMING).mapIndexed { frame, spectrum ->
-        bassAt(timeline.secondsOf(frame))?.takeIf { it < LOWEST_MIDI }?.let { quietBass(spectrum, it, sampleRate) }
+        bassAt(timeline.secondsOf(frame))?.takeIf { it <= LOWEST_MIDI }?.let { quietBass(spectrum, it, sampleRate) }
         FrameSalience.of(salienceOf(spectrum, harmonicBins))
     }.toList()
     val path = smoothestPathOf(saliences)
