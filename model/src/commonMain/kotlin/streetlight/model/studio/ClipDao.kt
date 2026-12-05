@@ -14,7 +14,5 @@ interface ClipDao {
     /** The clips sung to the notation [notationId] of the track [trackId], or to the whole track when `null`. */
     suspend fun readClipsOf(trackId: TrackId, notationId: NotationId?): List<Clip>
     suspend fun saveClip(clip: Clip)
-
-    /** Removes the clip [clipId] and each binding of it to a section. */
     suspend fun removeClip(clipId: ClipId)
 }

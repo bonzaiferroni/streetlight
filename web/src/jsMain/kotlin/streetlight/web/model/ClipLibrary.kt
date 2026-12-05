@@ -73,9 +73,10 @@ class ClipLibrary(
         return Int8Array(handle.getFile().arrayBuffer()).toByteArray()
     }
 
-    /** Removes the clip [clipId], its bindings to sections, and its audio, if stored. */
+    /** Removes the clip [clipId], its binding to music as a reference, and its audio, if stored. */
     suspend fun removeClip(clipId: ClipId) {
         db.clip.removeClip(clipId)
+        db.listenClip.removeListenClip(clipId)
         if (readFileHandle(clipId.fileName) == null) return
         readDirectory().removeEntry(clipId.fileName)
     }

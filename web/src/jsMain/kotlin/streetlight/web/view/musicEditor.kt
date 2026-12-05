@@ -30,6 +30,7 @@ import streetlight.web.dom.layout.actionRow
 import streetlight.web.dom.layout.actionSection
 import streetlight.web.model.MODE_NAMES
 import streetlight.web.model.MusicEditor
+import streetlight.web.model.getMusicEditor
 import streetlight.web.model.MusicForm
 import streetlight.web.model.MusicFormProblem
 import streetlight.web.model.TONIC_NAMES
@@ -40,7 +41,6 @@ import streetlight.web.model.NotationFocus
 import streetlight.web.model.ListenFocus
 import streetlight.web.dom.layout.cardExpandKey
 import streetlight.web.model.TrackFocus
-import streetlight.model.studio.StudioDb
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicPlayer
 import streetlight.web.model.musicPlanOf
@@ -60,6 +60,7 @@ import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Track
 import streetlight.model.music.nameOf
 import streetlight.model.music.TrackType
+import streetlight.model.studio.StudioDb
 import streetlight.web.dom.layout.formRow
 import streetlight.web.dom.layout.iconActionsRow
 import streetlight.web.model.MusicHost
@@ -68,9 +69,9 @@ import kotlin.uuid.Uuid
 import web.html.HTMLElement
 
 /** Renders the song's arrangement beside its tracks, or the editor of the track or notation in focus alone. */
-context(config: MusicConfig, host: MusicHost, db: StudioDb, waveShelf: WaveShelf, player: MusicPlayer)
+context(config: MusicConfig, host: MusicHost, waveShelf: WaveShelf, player: MusicPlayer, db: StudioDb)
 fun ViewScope.musicEditor() {
-    val model = MusicEditor(contentScope, host, db)
+    val model = app.getMusicEditor(contentScope, host)
     context(model) {
         flowBlock(model.focusState, Transitioner) { focus ->
             when (focus) {
@@ -95,14 +96,20 @@ fun ViewScope.musicEditor() {
 
 /**
  * Renders the reference clips of the song under an action that records a new one, each a row that brings it into
- * focus to listen to and analyze.
+ * focus to listen to and analyze, with an action that removes it.
  */
 context(model: MusicEditor)
 private fun ViewScope.referenceClipList() {
     val record = IconAction(SvgFile.Plus.small, "New") { model.setFocus(ListenFocus(null)) }
     actionSection(label = "Reference Clips", level = HeadingLevel.H4, icons = listOf(record)) {
         itemsBlock(model.referenceClipsState, gapRems = null) { clip ->
-            actionRow(clip.name, { model.setFocus(ListenFocus(clip.clipId)) })
+            val removeId = Id(Uuid.random().toString())
+            confirmPopover(removeId, "Remove ${clip.name}?", "Remove") { model.removeReferenceClip(clip.clipId) }
+            actionRow(
+                label = clip.name,
+                onClick = { model.setFocus(ListenFocus(clip.clipId)) },
+                icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
+            )
         }
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import streetlight.model.music.Clip
+import streetlight.model.music.ClipId
 import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Music
@@ -29,6 +30,7 @@ class MusicEditor(
     private val scope: CoroutineScope,
     private val host: MusicHost,
     private val db: StudioDb,
+    private val clipLibrary: ClipLibrary,
 ) {
     private val state = storeOf(MusicEditorState())
 
@@ -56,6 +58,10 @@ class MusicEditor(
                 }
                 .collect { clips -> state.update { it.copy(referenceClips = clips) } }
         }
+    }
+
+    fun removeReferenceClip(clipId: ClipId) {
+        scope.launch { clipLibrary.removeClip(clipId) }
     }
 
     fun readTrack(trackId: TrackId) = tracksState.now.firstOrNull { it.trackId == trackId }
