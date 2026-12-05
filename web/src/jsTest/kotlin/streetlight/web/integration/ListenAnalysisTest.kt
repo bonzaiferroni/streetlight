@@ -4,10 +4,12 @@ import streetlight.model.music.Chroma
 import streetlight.model.music.Key
 import streetlight.model.music.Mode
 import streetlight.model.music.TimeSignature
+import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.keyGuessesOf
+import streetlight.model.music.analysis.noteActivationsOf
 import streetlight.model.music.analysis.onsetCurveOf
+import streetlight.model.music.analysis.recognizedChromaOf
 import streetlight.model.music.analysis.tempoGuessesOf
-import streetlight.web.model.MusicAnalyzer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -22,18 +24,18 @@ class ListenAnalysisTest {
 
     @Test
     fun `a progression in G major is guessed as G major`() {
-        val analyzer = analyzerOf(chordsOf(G_MAJOR_PROGRESSION, bars = 4), bpm = 100.0)
+        val samples = waveOf(chordsOf(G_MAJOR_PROGRESSION, bars = 4), bpm = 100.0)
 
-        val best = keyGuessesOf(analyzer.clipChroma).first()
+        val best = keyGuessesFor(samples).first()
 
         assertEquals(Key(Chroma.of(7), Mode.Major), best.key)
     }
 
     @Test
     fun `a progression in A minor ranks A minor above C major`() {
-        val analyzer = analyzerOf(chordsOf(A_MINOR_PROGRESSION, bars = 4), bpm = 100.0)
+        val samples = waveOf(chordsOf(A_MINOR_PROGRESSION, bars = 4), bpm = 100.0)
 
-        val guesses = keyGuessesOf(analyzer.clipChroma)
+        val guesses = keyGuessesFor(samples)
         val aMinor = guesses.indexOfFirst { it.key == Key(Chroma.of(9), Mode.Minor) }
         val cMajor = guesses.indexOfFirst { it.key == Key(Chroma.of(0), Mode.Major) }
 
@@ -66,10 +68,7 @@ class ListenAnalysisTest {
 
     @Test
     fun `silence gives every key the same certainty`() {
-        val analyzer = MusicAnalyzer(SAMPLE_RATE)
-        analyzer.add(arrayOf(FloatArray(SAMPLE_RATE * 4)))
-
-        val certainties = keyGuessesOf(analyzer.clipChroma).map { it.certainty }
+        val certainties = keyGuessesFor(FloatArray(SAMPLE_RATE * 4)).map { it.certainty }
 
         assertTrue(certainties.all { abs(it - 1.0 / 24) < 1e-9 }, "each of 24 keys should hold 1/24")
     }
@@ -79,11 +78,10 @@ class ListenAnalysisTest {
 private fun chordsOf(progression: List<List<Int>>, bars: Int, beatsPerBar: Int = 4) =
     (0 until bars).flatMap { bar -> List(beatsPerBar) { progression[bar % progression.size] } }
 
-/** A [MusicAnalyzer] that has heard [beats] struck at [bpm]. */
-private fun analyzerOf(beats: List<List<Int>>, bpm: Double): MusicAnalyzer {
-    val analyzer = MusicAnalyzer(SAMPLE_RATE)
-    analyzer.add(arrayOf(waveOf(beats, bpm)))
-    return analyzer
+/** The key guesses for [samples], read through the chords recognized in their note activations. */
+private fun keyGuessesFor(samples: FloatArray): List<KeyGuess> {
+    val notes = noteActivationsOf(samples, SAMPLE_RATE)
+    return keyGuessesOf(recognizedChromaOf(notes.chromaFrames(), notes.hopSeconds))
 }
 
 /**

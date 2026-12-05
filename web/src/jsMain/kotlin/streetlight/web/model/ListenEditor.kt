@@ -15,7 +15,9 @@ import streetlight.model.music.Music
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.keyGuessesOf
+import streetlight.model.music.analysis.noteActivationsOf
 import streetlight.model.music.analysis.onsetCurveOf
+import streetlight.model.music.analysis.recognizedChromaOf
 import streetlight.model.music.analysis.tempoGuessesOf
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.downloadFile
@@ -82,10 +84,10 @@ class ListenEditor(
             state.update { it.copy(phase = ListenPhase.Analyzing) }
             try {
                 val wave = readLatestWave() ?: return@launch
-                val analyzer = MusicAnalyzer(wave.sampleRate)
-                analyzer.add(wave.channels.toTypedArray())
-                val keyGuesses = keyGuessesOf(analyzer.clipChroma)
-                val tempoGuesses = tempoGuessesOf(onsetCurveOf(wave.channels.first(), wave.sampleRate))
+                val samples = wave.channels.first()
+                val notes = noteActivationsOf(samples, wave.sampleRate)
+                val keyGuesses = keyGuessesOf(recognizedChromaOf(notes.chromaFrames(), notes.hopSeconds))
+                val tempoGuesses = tempoGuessesOf(onsetCurveOf(samples, wave.sampleRate))
                 state.update { it.copy(keyGuesses = keyGuesses, tempoGuesses = tempoGuesses) }
             } finally {
                 state.update { it.copy(phase = ListenPhase.Idle) }
