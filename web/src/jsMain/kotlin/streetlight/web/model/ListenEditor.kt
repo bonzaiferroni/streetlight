@@ -15,6 +15,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.keyGuessesOf
+import streetlight.model.music.analysis.onsetCurveOf
 import streetlight.model.music.analysis.tempoGuessesOf
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.downloadFile
@@ -23,8 +24,8 @@ import kotlin.time.Clock
 
 /**
  * Records clips of the music of [host] to listen to: free takes with no lead-in or click, kept in [clipLibrary] and
- * bound in [db] to the music as a [ListenClip]. Analyzes the latest for guesses of its key and tempo, which apply to the
- * music.
+ * bound in [db] to the music as a [ListenClip]. Analyzes the latest for guesses of its key, and of its tempo and
+ * time, which apply to the music.
  */
 class ListenEditor(
     private val scope: CoroutineScope,
@@ -84,7 +85,7 @@ class ListenEditor(
                 val analyzer = MusicAnalyzer(wave.sampleRate)
                 analyzer.add(wave.channels.toTypedArray())
                 val keyGuesses = keyGuessesOf(analyzer.clipChroma)
-                val tempoGuesses = tempoGuessesOf(analyzer.fluxes, analyzer.hopSeconds)
+                val tempoGuesses = tempoGuessesOf(onsetCurveOf(wave.channels.first(), wave.sampleRate))
                 state.update { it.copy(keyGuesses = keyGuesses, tempoGuesses = tempoGuesses) }
             } finally {
                 state.update { it.copy(phase = ListenPhase.Idle) }
@@ -105,8 +106,8 @@ class ListenEditor(
     /** Sets the music's key to the one [guess] proposes. */
     fun apply(guess: KeyGuess) = host.update(host.musicState.now.copy(key = guess.key))
 
-    /** Sets the music's tempo to the one [guess] proposes. */
-    fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm.roundToInt()))
+    /** Sets the music's tempo and time to those [guess] proposes. */
+    fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm.roundToInt(), time = guess.time))
 
     private suspend fun start() {
         try {

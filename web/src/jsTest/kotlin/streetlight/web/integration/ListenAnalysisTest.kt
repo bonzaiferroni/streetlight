@@ -3,7 +3,9 @@ package streetlight.web.integration
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
 import streetlight.model.music.Mode
+import streetlight.model.music.TimeSignature
 import streetlight.model.music.analysis.keyGuessesOf
+import streetlight.model.music.analysis.onsetCurveOf
 import streetlight.model.music.analysis.tempoGuessesOf
 import streetlight.web.model.MusicAnalyzer
 import kotlin.math.PI
@@ -39,16 +41,27 @@ class ListenAnalysisTest {
     }
 
     @Test
-    fun `chords struck at 100 bpm are guessed as 100 bpm`() {
-        val analyzer = analyzerOf(chordsOf(G_MAJOR_PROGRESSION, bars = 4), bpm = 100.0)
+    fun `chords struck at 100 bpm are guessed as 100 bpm in 4-4`() {
+        val samples = waveOf(chordsOf(ALTERNATING_PROGRESSION, bars = 8), bpm = 100.0)
 
-        val guesses = tempoGuessesOf(analyzer.fluxes, analyzer.hopSeconds)
+        val guesses = tempoGuessesOf(onsetCurveOf(samples, SAMPLE_RATE))
         val best = guesses.first()
-        val certaintyNear = { bpm: Double -> guesses.firstOrNull { abs(it.bpm - bpm) < 2 }?.certainty ?: 0.0 }
+        val certaintyNear = { bpm: Double -> guesses.filter { abs(it.bpm - bpm) < 2 }.sumOf { it.certainty } }
 
         assertEquals(100, best.bpm.roundToInt())
+        assertEquals(TimeSignature(4, 4), best.time)
         assertTrue(best.certainty > certaintyNear(50.0), "100 bpm should outrank half its tempo")
         assertTrue(best.certainty > certaintyNear(200.0), "100 bpm should outrank double its tempo")
+    }
+
+    @Test
+    fun `chords changing every three beats are guessed in 3-4`() {
+        val samples = waveOf(chordsOf(ALTERNATING_PROGRESSION, bars = 8, beatsPerBar = 3), bpm = 100.0)
+
+        val best = tempoGuessesOf(onsetCurveOf(samples, SAMPLE_RATE)).first()
+
+        assertEquals(100, best.bpm.roundToInt())
+        assertEquals(TimeSignature(3, 4), best.time)
     }
 
     @Test
@@ -62,9 +75,9 @@ class ListenAnalysisTest {
     }
 }
 
-/** A chord struck on each beat: the midi notes of [progression], one chord a bar of four beats, played [bars] bars. */
-private fun chordsOf(progression: List<List<Int>>, bars: Int) =
-    (0 until bars).flatMap { bar -> List(BEATS_PER_BAR) { progression[bar % progression.size] } }
+/** A chord struck on each beat: the midi notes of [progression], one chord a bar of [beatsPerBar], played [bars] bars. */
+private fun chordsOf(progression: List<List<Int>>, bars: Int, beatsPerBar: Int = 4) =
+    (0 until bars).flatMap { bar -> List(beatsPerBar) { progression[bar % progression.size] } }
 
 /** A [MusicAnalyzer] that has heard [beats] struck at [bpm]. */
 private fun analyzerOf(beats: List<List<Int>>, bpm: Double): MusicAnalyzer {
@@ -99,11 +112,13 @@ private fun waveOf(beats: List<List<Int>>, bpm: Double): FloatArray {
 // G, C, D, G
 private val G_MAJOR_PROGRESSION = listOf(listOf(55, 59, 62), listOf(60, 64, 67), listOf(62, 66, 69), listOf(55, 59, 62))
 
+// G, C: a chord that returns every two bars and never sooner, so only the bar repeats in time with the meter
+private val ALTERNATING_PROGRESSION = listOf(listOf(55, 59, 62), listOf(60, 64, 67))
+
 // Am, Dm, E, Am
 private val A_MINOR_PROGRESSION = listOf(listOf(57, 60, 64), listOf(62, 65, 69), listOf(64, 68, 71), listOf(57, 60, 64))
 
 private const val SAMPLE_RATE = 48000
-private const val BEATS_PER_BAR = 4
 private const val HARMONICS = 4
 private const val ATTACK_SECONDS = 0.005
 private const val DECAY_SECONDS = 0.25

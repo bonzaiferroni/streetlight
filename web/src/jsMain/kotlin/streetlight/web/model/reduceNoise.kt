@@ -1,5 +1,6 @@
 package streetlight.web.model
 
+import streetlight.model.music.analysis.transformFourier
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max

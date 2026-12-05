@@ -1,5 +1,6 @@
 package streetlight.web.model
 
+import streetlight.model.music.analysis.transformFourier
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.log2
@@ -31,9 +32,8 @@ class MusicAnalyzer(
     val onsets: List<Double>
         field = mutableListOf<Double>()
 
-    /** The rise of the spectrum into each frame, its onset strength, one for each of [frames]. */
-    val fluxes: List<Double>
-        field = mutableListOf<Double>()
+    // the rise of the spectrum into each frame, its onset strength, one for each of frames
+    private val fluxes = mutableListOf<Double>()
 
     /** The seconds between the starts of two frames. */
     val hopSeconds get() = HOP_SIZE.toDouble() / sampleRate

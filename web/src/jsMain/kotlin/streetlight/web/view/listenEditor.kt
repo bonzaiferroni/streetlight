@@ -61,7 +61,7 @@ fun ViewScope.listenEditor(setFocus: (MusicEditorFocus?) -> Unit) {
             if (guesses.isEmpty()) return@flowBlock
             column(Gap(1)) {
                 textBlock("Tempo", modify(TextSmall, InkDimFg))
-                guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow("${guess.bpm.roundToInt()} bpm", guess.certainty) { model.apply(guess) } }
+                guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow(guess.label, guess.certainty) { model.apply(guess) } }
             }
         }
     }
@@ -74,5 +74,7 @@ private fun ViewScope.guessRow(label: String, certainty: Double, onApply: () -> 
 )
 
 private val KeyGuess.label get() = "${TONIC_NAMES[key.tonic.value]} ${key.mode.name}"
+
+private val TempoGuess.label get() = "${bpm.roundToInt()} bpm in ${time.beats}/${time.beatUnit}"
 
 private const val SHOWN_GUESSES = 3

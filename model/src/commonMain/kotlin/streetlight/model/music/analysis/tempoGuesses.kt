@@ -1,51 +1,61 @@
 package streetlight.model.music.analysis
 
+import streetlight.model.music.TimeSignature
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.log2
 
-/** A tempo of [bpm] proposed for a recording, with the [certainty] from 0 to 1 that it is the one, the guesses summing to 1. */
-data class TempoGuess(val bpm: Double, val certainty: Double)
+/**
+ * A tempo of [bpm] in [time] proposed for a recording, with the [certainty] from 0 to 1 that it is the one, the guesses
+ * summing to 1.
+ */
+data class TempoGuess(val bpm: Double, val time: TimeSignature, val certainty: Double)
 
 /**
- * The tempos from [MIN_BPM] to [MAX_BPM] at which [fluxes], the onset strength of a recording in frames [hopSeconds]
- * apart, repeats most strongly at the beat and across the bar, weighed gently toward [CENTER_BPM], most certain first. Each is a peak of
- * that strength across tempos, so neighbors of one tempo count as one guess.
+ * The tempos from [MIN_BPM] to [MAX_BPM] at which [curve] repeats most strongly across the beats of a bar, weighed
+ * gently toward [CENTER_BPM], most certain first. Each time weighs the beats its bars repeat at, so a tempo is guessed
+ * once in each time and the bar that fits best names the time. Each guess is a peak of that strength across tempos,
+ * so neighbors of one tempo count as one guess.
  */
-fun tempoGuessesOf(fluxes: List<Double>, hopSeconds: Double): List<TempoGuess> {
-    val mean = fluxes.average().takeIf { !it.isNaN() } ?: 0.0
-    val strengths = DoubleArray(fluxes.size) { fluxes[it] - mean }
+fun tempoGuessesOf(curve: OnsetCurve): List<TempoGuess> {
+    val mean = curve.strengths.average().takeIf { !it.isNaN() } ?: 0.0
+    val strengths = DoubleArray(curve.strengths.size) { curve.strengths[it] - mean }
     val energy = correlationAt(strengths, 0.0)
-    val fits = (MIN_BPM..MAX_BPM).map { bpm ->
-        val lag = 60.0 / bpm / hopSeconds
-        // a true beat repeats across the bar as well, where a stray period rarely does
-        val repetition = if (energy > 0) {
-            BAR_WEIGHTS.entries.sumOf { (beats, weight) -> correlationAt(strengths, lag * beats) * weight } /
-                (BAR_WEIGHTS.values.sum() * energy)
-        } else 0.0
-        val distance = log2(bpm / CENTER_BPM) / PRIOR_OCTAVES
-        repetition * exp(-0.5 * distance * distance)
+    if (energy <= 0) return emptyList()
+    val candidates = BAR_REPEATS.flatMap { (time, beatCounts) ->
+        val fits = (MIN_BPM..MAX_BPM).map { bpm ->
+            val lag = 60.0 / bpm / curve.hopSeconds
+            val repetition = beatCounts.sumOf { correlationAt(strengths, lag * it) } / (beatCounts.size * energy)
+            val distance = log2(bpm / CENTER_BPM) / PRIOR_OCTAVES
+            repetition * exp(-0.5 * distance * distance)
+        }
+        peaksOf(fits).map { peak -> Candidate(MIN_BPM + peak.index, time, peak.fit) }
     }
-    val peaks = peaksOf(fits)
-    val weights = peaks.map { (_, fit) -> exp(fit / CERTAINTY_TEMPERATURE) }
+    val best = candidates.maxOfOrNull { it.fit } ?: return emptyList()
+    val weights = candidates.map { exp((it.fit - best) / CERTAINTY_TEMPERATURE) }
     val total = weights.sum()
-    return peaks.zip(weights) { (index, _), weight -> TempoGuess(MIN_BPM + index, weight / total) }
+    return candidates.zip(weights) { candidate, weight -> TempoGuess(candidate.bpm, candidate.time, weight / total) }
         .sortedByDescending { it.certainty }
 }
 
+/** A tempo of [bpm] in [time] with its [fit], before fits become certainties. */
+private data class Candidate(val bpm: Double, val time: TimeSignature, val fit: Double)
+
+/** A local maximum of fits at [index], refined between whole indices, with the [fit] there. */
+private data class Peak(val index: Double, val fit: Double)
+
 /**
- * The local maxima of [fits], each as its index refined between whole indices by a parabola through its neighbors,
- * with the fit at that refined index.
+ * The local maxima of [fits] with a neighbor on each side, each refined by a parabola through its neighbors. A
+ * maximum at either end is the edge of the range rather than a tempo.
  */
-private fun peaksOf(fits: List<Double>): List<Pair<Double, Double>> = fits.indices.mapNotNull { index ->
-    val before = fits.getOrNull(index - 1)
-    val after = fits.getOrNull(index + 1)
+private fun peaksOf(fits: List<Double>): List<Peak> = (1 until fits.size - 1).mapNotNull { index ->
+    val before = fits[index - 1]
+    val after = fits[index + 1]
     val at = fits[index]
-    if ((before != null && before >= at) || (after != null && after > at)) return@mapNotNull null
-    if (before == null || after == null) return@mapNotNull index.toDouble() to at
+    if (before >= at || after > at) return@mapNotNull null
     val denominator = before - 2 * at + after
     val shift = if (denominator == 0.0) 0.0 else 0.5 * (before - after) / denominator
-    index + shift to at - 0.25 * (before - after) * shift
+    Peak(index + shift, at - 0.25 * (before - after) * shift)
 }
 
 /** The mean product of [values] with themselves [lag] frames later, reading between frames by a straight line. */
@@ -62,15 +72,18 @@ private fun correlationAt(values: DoubleArray, lag: Double): Double {
     return sum / count
 }
 
-// the weight of the repetition at each count of beats, one beat counting most
-private val BAR_WEIGHTS = mapOf(1 to 1.0, 2 to 0.5, 4 to 0.25)
+// the counts of beats at which each time's bars repeat: half a bar, a bar and two in 4/4, a bar, two and four in 3/4
+private val BAR_REPEATS = mapOf(
+    TimeSignature(4, 4) to listOf(1, 2, 4, 8),
+    TimeSignature(3, 4) to listOf(1, 3, 6, 12),
+)
 
-private const val MIN_BPM = 50
-private const val MAX_BPM = 200
+private const val MIN_BPM = 40
+private const val MAX_BPM = 240
 private const val CENTER_BPM = 120.0
 
 // the spread of the prior in octaves, gentle enough that half and double the center stay in reach
-private const val PRIOR_OCTAVES = 1.0
+private const val PRIOR_OCTAVES = 0.75
 
 // the spread of fit that makes one tempo e times as certain as another
-private const val CERTAINTY_TEMPERATURE = 0.05
+private const val CERTAINTY_TEMPERATURE = 0.024
