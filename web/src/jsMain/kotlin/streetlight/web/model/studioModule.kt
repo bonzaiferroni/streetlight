@@ -1,6 +1,8 @@
 package streetlight.web.model
 
 import koala.dom.AppContainer
+import streetlight.web.utility.BackgroundWorker
+import streetlight.web.utility.bundleUrlOf
 import kotlinx.coroutines.CoroutineScope
 import streetlight.model.ui.MusicStudioRoute
 import org.koin.dsl.module
@@ -21,6 +23,7 @@ val studioModule = module {
     single { ToneSynth() }
     single { MusicPlayer(get(), get()) }
     single { TonePlayer(get(), get()) }
+    single { BackgroundWorker(bundleUrlOf(LISTEN_WORKER_FILE)) }
     single<StudioDb> { StudioIdbDb() }
     single { ClipLibrary(get(), get()) }
     single { WaveShelf(get(), get()) }
@@ -44,7 +47,7 @@ fun AppContainer.getClipMic(scope: CoroutineScope, sheetState: Tap<MusicSheet>, 
 
 /** The [ListenEditor] of the reference clip [clipId] of the music of [host], or of one yet to record when `null`. */
 fun AppContainer.getListenEditor(scope: CoroutineScope, host: MusicHost, clipId: ClipId?) =
-    ListenEditor(scope, host, clipId, koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
+    ListenEditor(scope, host, clipId, koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
 
 /** The session of [study], with the settings of [config]. */
 fun AppContainer.getStudySession(scope: CoroutineScope, study: MusicStudy, initialClips: List<Clip>, config: MusicConfig) =
