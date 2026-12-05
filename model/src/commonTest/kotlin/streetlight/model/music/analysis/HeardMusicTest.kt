@@ -1,0 +1,57 @@
+package streetlight.model.music.analysis
+
+import streetlight.model.music.ChordQuality
+import streetlight.model.music.Chroma
+import streetlight.model.music.Key
+import streetlight.model.music.Mode
+import streetlight.model.music.Music
+import streetlight.model.music.MusicId
+import streetlight.model.music.SongId
+import streetlight.model.music.TimeSignature
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class HeardMusicTest {
+
+    @Test
+    fun `sections heard A B A become two sections of the music played in that order`() {
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS, "Chords")!!
+
+        assertEquals(listOf("Section A" to 2, "Section B" to 2), heard.music.sections.map { it.name to it.measures })
+        val (a, b) = heard.music.sections.map { it.sectionId }
+        assertEquals(listOf(a, b, a), heard.music.arrangement)
+    }
+
+    @Test
+    fun `chords are held as notes rooted from the key with a pushed chord moved onto its downbeat`() {
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS, "Chords")!!
+        val track = heard.chordTrack
+        val progressionOf = { name: String ->
+            val section = heard.music.sections.first { it.name == name }
+            track.notations.first { it.notationId == track.sections[section.sectionId] }
+        }
+        val beat = G_MUSIC.time.beat
+
+        // the pickup D, then G through the C pushed onto the last beat before section B
+        val a = progressionOf("Section A")
+        assertEquals(listOf(7 to beat * 1, 0 to beat * 8), a.notes.map { it.chord!!.root.value to it.beats })
+        assertEquals(beat * 1, a.downbeat)
+        val b = progressionOf("Section B")
+        assertEquals(listOf(5 to beat * 4, 7 to beat * 4), b.notes.map { it.chord!!.root.value to it.beats })
+    }
+}
+
+private fun chord(root: Int) = HeardChord(Chroma.of(root), ChordQuality.Major)
+
+private val G_MUSIC = Music(MusicId.random(), SongId.random(), "Test", Key(Chroma.of(7), Mode.Major), TimeSignature(4, 4))
+
+// a pickup beat of D, then A: G for two bars with C pushed onto the last beat; B: C, D; A again: G for two bars
+private val CHORDS = listOf(2) + List(7) { 7 } + listOf(0) + List(4) { 0 } + List(4) { 2 } + List(8) { 7 }
+
+private val ANALYSIS = ListenAnalysis(
+    keyGuesses = emptyList(),
+    tempoGuesses = emptyList(),
+    beatGrid = BeatGrid(List(CHORDS.size) { it * 0.5 }, TimeSignature(4, 4), downbeatPhase = 1),
+    sections = listOf(ClipSection(0, 9, "A"), ClipSection(9, 17, "B"), ClipSection(17, 25, "A")),
+    chords = CHORDS.map(::chord),
+)

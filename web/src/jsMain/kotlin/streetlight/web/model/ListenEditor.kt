@@ -25,6 +25,8 @@ import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.beatFeaturesOf
 import streetlight.model.music.analysis.beatChordsOf
+import streetlight.model.music.analysis.heardMusicOf
+import streetlight.model.music.freeTrackNameOf
 import streetlight.model.music.analysis.beatGridOf
 import streetlight.model.music.analysis.clipSectionsOf
 import streetlight.model.music.analysis.timbreOf
@@ -147,6 +149,25 @@ class ListenEditor(
         }
     }
 
+    /**
+     * Replaces the music's sections and arrangement with those the clip's analysis heard, and adds a chord track
+     * playing the chords heard in each.
+     */
+    fun applyToMusic() {
+        scope.launch {
+            val clipId = state.now.clipId ?: return@launch messenger.deliver(ListenProblem.noClip)
+            val analysis = state.now.listenClip?.analysis ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+            val clipName = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
+            val sheet = host.sheetState.now
+            val trackName = freeTrackNameOf("Chords from $clipName", sheet.tracks.mapTo(mutableSetOf()) { it.name })
+            val heard = heardMusicOf(sheet.music, analysis, trackName)
+                ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+            host.update(heard.music)
+            host.add(heard.chordTrack)
+            messenger.deliverSuccess("Applied $clipName")
+        }
+    }
+
     /** Sets the music's key to the one [guess] proposes. */
     fun apply(guess: KeyGuess) = host.update(host.musicState.now.copy(key = guess.key))
 
@@ -224,4 +245,5 @@ enum class ListenPhase { Idle, Recording, Saving, Analyzing }
 object ListenProblem {
     val noClip = Problem("Record a clip first")
     val noAudio = Problem("The clip's audio could not be read")
+    val noAnalysis = Problem("Analyze the clip first")
 }

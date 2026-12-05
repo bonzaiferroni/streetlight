@@ -10,6 +10,7 @@ import koala.dom.layout.flowBlock
 import koala.model.HeadingLevel
 import koala.model.IconAction
 import koala.modifier.*
+import koala.page.Id
 import streetlight.model.music.ChordQuality
 import streetlight.model.music.ClipId
 import streetlight.model.music.analysis.BeatGrid
@@ -17,6 +18,7 @@ import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.HeardChord
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
+import streetlight.web.dom.component.confirmPopover
 import streetlight.web.dom.layout.actionCard
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.model.ListenEditor
@@ -27,13 +29,14 @@ import streetlight.web.model.TONIC_NAMES
 import streetlight.web.model.getListenEditor
 import streetlight.web.utility.toDurationText
 import kotlin.math.roundToInt
+import kotlin.uuid.Uuid
 
 /**
  * Renders the reference clip [clipId], or one yet to record when `null`, in a card that releases the focus with
  * [setFocus]: a button that records a clip, one that plays it, one that plays it with a click on each beat its analysis
  * tracked, one that analyzes it, one that exports it, the likeliest keys and tempos its analysis found, each applied
  * to the music by its icon, and the sections it heard with the chords of their bars, each played from its start by a
- * click.
+ * click, under a button that applies them to the music.
  */
 context(host: MusicHost)
 fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
@@ -86,6 +89,11 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                 sections.forEach { section ->
                     actionRow(section.labelOn(grid), { model.play(section) }, subtitle = section.chartOf(chords, grid))
                 }
+                val applyId = Id(Uuid.random().toString())
+                confirmPopover(applyId, "Replace the music's sections and arrangement, and add a chord track?", "Apply") {
+                    model.applyToMusic()
+                }
+                button("Apply to Music", block = { setPopoverTarget(applyId, true) })
             }
         }
     }
