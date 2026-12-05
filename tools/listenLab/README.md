@@ -25,7 +25,7 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 | `sections.py`, `segment.py`, `laplacian.py`, `viz.py` | Sections |
 | `chordlab.py`, `chordfront.py` | Chords |
 | `melody.py`, `melodyrun.py`, `yinsweep.py`, `nnlsfine.py`, `mir1k.py`, `voicerun.py`, `salience.py`, `salrun.py`, `salscore.py` | Melody, lone line and voice over accompaniment |
-| `drums.py`, `drumrun.py`, `drumnmf.py`, `groove.py` | Drums and grooves |
+| `drums.py`, `drumrun.py`, `drumnmf.py`, `groove.py`, `drumgate.py`, `drumhpss.py`, `drumshare.py`, `drumstrum.py` | Drums and grooves, in a mix and when there are none |
 | `songsim.py` | The whole chain on assembled songs |
 | `chainsweep.py` | Chord HMM settings swept on the assembled songs |
 | `recpool.py` | Recurrence smoothing and the relative-by-bass rule (both ruled out) |

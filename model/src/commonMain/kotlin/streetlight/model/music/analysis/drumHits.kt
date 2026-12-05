@@ -10,9 +10,12 @@ class DrumHits(val kick: List<Double>, val snare: List<Double>, val hiHat: List<
 
 /**
  * The [DrumHits] of [samples] at [sampleRate], by non-negative matrix factorization against fixed templates: each
- * frame's spectrum, folded into [BANDS] bands spaced by pitch, explained as a sum of a kick's, a snare's and a hi-hat's,
- * each drum struck where its share peaks or leaps above the half second around it. The templates are learned from
- * isolated hits in the Groove MIDI Dataset (Gillick and others, 2019, CC BY 4.0).
+ * frame's spectrum, folded into [BANDS] bands spaced by pitch, explained as a sum of a kick's, a snare's, a hi-hat's
+ * and a few guitar strums', so a strum has somewhere to go but the snare. A drum is struck where its share peaks or
+ * leaps above the half second around it, and only where its template explains at least [LOUD_SHARES] of the frame:
+ * peaks are always found, drums or none, and this asks whether the drum is loud. The drum templates are learned from
+ * isolated hits in the Groove MIDI Dataset (Gillick and others, 2019, CC BY 4.0), the strums from GuitarSet (Xi and
+ * others, 2018, CC BY 4.0).
  */
 fun drumHitsOf(samples: FloatArray, sampleRate: Int): DrumHits {
     val bands = bandsOf(DRUM_FRAMING.fftSize, sampleRate)
@@ -25,7 +28,11 @@ fun drumHitsOf(samples: FloatArray, sampleRate: Int): DrumHits {
         val loudest = shares[drum].max().takeIf { it > 0 } ?: 1.0
         val curve = DoubleArray(shares[drum].size) { shares[drum][it] / loudest }
         val picked = if (!onRise) curve else DoubleArray(curve.size) { if (it == 0) 0.0 else max(0.0, curve[it] - curve[it - 1]) }
-        peaksOf(picked, spreads, timeline).map { timeline.secondsOf(it) }
+        // the drum's part of each frame, read at the peak or just after it, where the hit's body sits
+        val part = { frame: Int -> TEMPLATES[drum].sum() * shares[drum][frame] / (spectra[frame].sum() + EPSILON) }
+        peaksOf(picked, spreads, timeline)
+            .filter { maxOf(part(it), part(minOf(it + 2, spectra.size - 1))) >= LOUD_SHARES[drum] }
+            .map { timeline.secondsOf(it) }
     }
     return DrumHits(
         kick = hitsOf(KICK, false, 1.0),
@@ -35,8 +42,9 @@ fun drumHitsOf(samples: FloatArray, sampleRate: Int): DrumHits {
 }
 
 /**
- * How much each drum's template takes of each frame of [spectra], by Lee and Seung's multiplicative updates of the
- * Kullback–Leibler divergence over [NMF_ROUNDS] rounds, the templates held fixed: one row a drum, one column a frame.
+ * How much each template takes of each frame of [spectra], by Lee and Seung's multiplicative updates of the
+ * Kullback–Leibler divergence over [NMF_ROUNDS] rounds, the templates held fixed: one row a template, one column a
+ * frame.
  */
 private fun sharesOf(spectra: List<DoubleArray>): Array<DoubleArray> {
     val frames = spectra.size
@@ -49,9 +57,9 @@ private fun sharesOf(spectra: List<DoubleArray>): Array<DoubleArray> {
                 val modeled = TEMPLATES.indices.sumOf { TEMPLATES[it][band] * shares[it][frame] }
                 ratios[band] = spectra[frame][band] / (modeled + EPSILON)
             }
-            for (drum in TEMPLATES.indices) {
-                val reach = (0 until BANDS).sumOf { TEMPLATES[drum][it] * ratios[it] }
-                shares[drum][frame] *= reach / (weights[drum] + EPSILON)
+            for (template in TEMPLATES.indices) {
+                val reach = (0 until BANDS).sumOf { TEMPLATES[template][it] * ratios[it] }
+                shares[template][frame] *= reach / (weights[template] + EPSILON)
             }
         }
     }
@@ -108,6 +116,9 @@ private const val KICK = 0
 private const val SNARE = 1
 private const val HI_HAT = 2
 
+// the share of a frame each drum must explain at a hit: kick, snare, hi-hat
+private val LOUD_SHARES = doubleArrayOf(0.1, 0.2, 0.2)
+
 private val KICK_TEMPLATE = doubleArrayOf(
     0.00000, 0.00000, 0.00000, 0.00000, 0.09435, 0.12885, 0.00000, 0.00000, 0.00000, 0.00000,
     0.01954, 0.10615, 0.00000, 0.00000, 0.00000, 0.03780, 0.01515, 0.00000, 0.01797, 0.04950,
@@ -147,5 +158,61 @@ private val HI_HAT_TEMPLATE = doubleArrayOf(
     0.05085, 0.05707, 0.05668, 0.05432, 0.05181, 0.04879,
 )
 
-// one template a drum, each summing to 1 over the bands
-private val TEMPLATES = listOf(KICK_TEMPLATE, SNARE_TEMPLATE, HI_HAT_TEMPLATE)
+// strums of a guitar, k-means of the band spectra at GuitarSet's comp onsets
+private val STRUM_TEMPLATE_1 = doubleArrayOf(
+    0.00000, 0.00000, 0.00000, 0.00000, 0.00287, 0.00392, 0.00000, 0.00000, 0.00000, 0.00000,
+    0.00219, 0.01192, 0.00000, 0.00000, 0.00000, 0.04414, 0.01770, 0.00000, 0.02862, 0.07886,
+    0.00000, 0.03448, 0.04188, 0.00299, 0.04358, 0.00000, 0.05093, 0.01186, 0.05223, 0.03344,
+    0.02975, 0.03907, 0.01943, 0.01513, 0.01386, 0.01470, 0.01487, 0.01278, 0.01085, 0.01013,
+    0.00927, 0.00838, 0.00820, 0.00913, 0.00634, 0.00676, 0.00516, 0.00366, 0.00483, 0.00573,
+    0.00654, 0.00531, 0.00480, 0.00682, 0.00818, 0.00829, 0.00683, 0.00590, 0.00640, 0.00664,
+    0.00714, 0.00731, 0.00728, 0.00797, 0.00610, 0.00886, 0.00805, 0.00647, 0.00580, 0.00564,
+    0.00616, 0.00627, 0.00589, 0.00712, 0.00748, 0.00638, 0.00657, 0.00674, 0.00688, 0.00606,
+    0.00667, 0.00716, 0.00639, 0.00607, 0.00644, 0.00669, 0.00690, 0.00599, 0.00592, 0.00538,
+    0.00546, 0.00537, 0.00473, 0.00366, 0.00306, 0.00261,
+)
+
+private val STRUM_TEMPLATE_2 = doubleArrayOf(
+    0.00000, 0.00000, 0.00000, 0.00000, 0.00122, 0.00166, 0.00000, 0.00000, 0.00000, 0.00000,
+    0.00054, 0.00294, 0.00000, 0.00000, 0.00000, 0.01118, 0.00448, 0.00000, 0.00711, 0.01958,
+    0.00000, 0.00720, 0.00875, 0.00065, 0.00946, 0.00000, 0.01529, 0.00426, 0.01876, 0.01284,
+    0.01160, 0.01696, 0.00855, 0.00701, 0.00716, 0.00801, 0.00748, 0.00692, 0.00645, 0.00623,
+    0.00752, 0.00774, 0.00613, 0.00596, 0.00342, 0.00425, 0.00299, 0.00245, 0.00413, 0.00396,
+    0.00409, 0.00434, 0.00367, 0.00523, 0.00583, 0.00503, 0.00558, 0.00684, 0.01269, 0.01410,
+    0.01165, 0.01219, 0.01911, 0.02155, 0.02153, 0.03743, 0.03104, 0.05808, 0.03282, 0.01392,
+    0.01240, 0.01231, 0.01436, 0.01729, 0.01629, 0.02250, 0.02849, 0.05327, 0.05592, 0.01755,
+    0.01322, 0.01476, 0.01344, 0.01178, 0.01777, 0.01153, 0.01201, 0.00862, 0.01259, 0.01164,
+    0.00739, 0.00626, 0.00825, 0.00471, 0.00369, 0.00440,
+)
+
+private val STRUM_TEMPLATE_3 = doubleArrayOf(
+    0.00000, 0.00000, 0.00000, 0.00000, 0.00145, 0.00198, 0.00000, 0.00000, 0.00000, 0.00000,
+    0.00085, 0.00461, 0.00000, 0.00000, 0.00000, 0.01383, 0.00555, 0.00000, 0.00918, 0.02530,
+    0.00000, 0.01436, 0.01744, 0.00234, 0.03422, 0.00000, 0.04905, 0.01166, 0.05134, 0.03856,
+    0.03509, 0.05376, 0.02661, 0.02238, 0.02329, 0.02735, 0.02894, 0.02639, 0.02053, 0.01664,
+    0.01659, 0.01817, 0.01513, 0.01449, 0.01058, 0.01150, 0.00865, 0.00615, 0.00757, 0.00766,
+    0.01017, 0.00875, 0.00763, 0.00881, 0.01121, 0.01011, 0.00839, 0.00687, 0.00676, 0.00644,
+    0.00827, 0.00973, 0.01078, 0.01217, 0.00761, 0.01028, 0.01002, 0.00757, 0.00664, 0.00647,
+    0.00729, 0.00722, 0.00647, 0.00784, 0.00910, 0.00701, 0.00629, 0.00680, 0.00634, 0.00584,
+    0.00639, 0.00634, 0.00554, 0.00541, 0.00511, 0.00523, 0.00516, 0.00492, 0.00494, 0.00471,
+    0.00469, 0.00469, 0.00441, 0.00335, 0.00271, 0.00229,
+)
+
+private val STRUM_TEMPLATE_4 = doubleArrayOf(
+    0.00000, 0.00000, 0.00000, 0.00000, 0.00143, 0.00196, 0.00000, 0.00000, 0.00000, 0.00000,
+    0.00088, 0.00475, 0.00000, 0.00000, 0.00000, 0.01394, 0.00559, 0.00000, 0.00870, 0.02396,
+    0.00000, 0.01140, 0.01384, 0.00131, 0.01906, 0.00000, 0.02707, 0.00670, 0.02952, 0.01899,
+    0.01701, 0.02346, 0.01423, 0.01311, 0.01359, 0.01454, 0.01543, 0.01561, 0.01457, 0.01377,
+    0.01334, 0.01301, 0.01153, 0.01278, 0.00986, 0.01085, 0.00772, 0.00538, 0.00639, 0.00763,
+    0.01069, 0.00962, 0.00827, 0.01189, 0.01404, 0.01229, 0.01113, 0.00930, 0.01011, 0.00968,
+    0.01140, 0.01395, 0.01516, 0.01627, 0.01135, 0.01647, 0.01548, 0.01081, 0.01012, 0.00962,
+    0.01174, 0.01316, 0.01172, 0.01383, 0.01626, 0.01256, 0.01182, 0.01267, 0.01289, 0.01218,
+    0.01308, 0.01370, 0.01219, 0.01202, 0.01176, 0.01263, 0.01371, 0.01332, 0.01309, 0.01221,
+    0.01271, 0.01314, 0.01225, 0.00984, 0.00811, 0.00687,
+)
+
+// one template a drum, then the strums, each summing to 1 over the bands
+private val TEMPLATES = listOf(
+    KICK_TEMPLATE, SNARE_TEMPLATE, HI_HAT_TEMPLATE,
+    STRUM_TEMPLATE_1, STRUM_TEMPLATE_2, STRUM_TEMPLATE_3, STRUM_TEMPLATE_4,
+)

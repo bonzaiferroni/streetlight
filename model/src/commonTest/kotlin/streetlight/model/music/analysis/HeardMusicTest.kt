@@ -64,16 +64,15 @@ class HeardMusicTest {
     }
 
     @Test
-    fun `a groove heard in a section plays a bar repeated through the section`() {
+    fun `a groove heard in a section plays through each of its bars`() {
         val heard = heardMusicOf(G_MUSIC, ANALYSIS.copy(grooves = List(3) { BACKBEAT }), NAMES)!!
         val track = heard.drumTrack!!
         val section = heard.music.sections.first { it.name == "Section A" }
-        val arrangement = track.arrangements.first { it.notationId == track.sections[section.sectionId] }
-        val groove = track.notations.first { it.notationId == arrangement.notations.single() }
+        val groove = track.notations.first { it.notationId == track.sections[section.sectionId] }
 
-        assertEquals(2, arrangement.repeats)
+        assertEquals(G_MUSIC.time.measure * 2, groove.length)
         val snare = groove.lanes.first { it.drum == Drum.Snare }
-        assertEquals(listOf(4, 12), snare.beats.indices.filter { snare.beats[it].hit != null })
+        assertEquals(listOf(4, 12, 20, 28), snare.beats.indices.filter { snare.beats[it].hit != null })
     }
 }
 

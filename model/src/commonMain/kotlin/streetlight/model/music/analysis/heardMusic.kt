@@ -1,6 +1,5 @@
 package streetlight.model.music.analysis
 
-import streetlight.model.music.Arrangement
 import streetlight.model.music.Beats
 import streetlight.model.music.Chord
 import streetlight.model.music.ChordNote
@@ -42,7 +41,7 @@ class HeardTrackNames(val chords: String, val melody: String, val bass: String, 
 /**
  * [music] with the sections [analysis] heard in place of its sections and arrangement, and tracks named by [names]
  * playing the chords, the melody, the bass line and the drums heard in each, or `null` before the analysis hears
- * sections and chords. A section's drums are its groove, a bar long, repeated through its bars. Repeats of a
+ * sections and chords. A section's drums are its groove, played through each of its bars. Repeats of a
  * letter that last as many bars share a section, named `Section A` and so on; a repeat of another length is a section
  * of its own, as `Section B 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
  */
@@ -181,24 +180,28 @@ private fun drumTrackOf(
 ): DrumTrack? {
     if (analysis.grooves.size != analysis.sections.size) return null
     val step = Beats(grid.time.beat.ticks / 4)
-    val bars = firsts.mapValues { (section, clip) ->
+    val grooves = firsts.mapValues { (section, clip) ->
         val heard = analysis.grooves[analysis.sections.indexOf(clip)]
         val laneOf = { drum: Drum, steps: List<Int> ->
-            DrumLane(drum, (0 until heard.stepsPerBar).map { DrumBeat(if (it in steps) DrumHit.Normal else null, step) })
+            val bar = (0 until heard.stepsPerBar).map { DrumBeat(if (it in steps) DrumHit.Normal else null, step) }
+            DrumLane(drum, List(section.measures) { bar }.flatten())
         }
         val lanes = listOf(laneOf(Drum.Kick, heard.kick), laneOf(Drum.Snare, heard.snare), laneOf(Drum.HiHat, heard.hiHat))
-        Groove(NotationId.random(), section.name, lanes, slotsPerMeasure = heard.stepsPerBar)
-    }
-    val arrangements = bars.mapValues { (section, groove) ->
-        Arrangement(NotationId.random(), section.name, listOf(groove.notationId), repeats = section.measures)
+        Groove(
+            notationId = NotationId.random(),
+            name = section.name,
+            lanes = lanes,
+            slotsPerMeasure = heard.stepsPerBar,
+            measuresPerLine = MEASURES_PER_LINE,
+        )
     }
     return DrumTrack(
         trackId = TrackId.random(),
         musicId = music.musicId,
         name = name,
-        notations = bars.values.toList(),
-        arrangements = arrangements.values.toList(),
-        sections = arrangements.entries.associate { (section, arrangement) -> section.sectionId to arrangement.notationId },
+        notations = grooves.values.toList(),
+        arrangements = emptyList(),
+        sections = grooves.entries.associate { (section, groove) -> section.sectionId to groove.notationId },
     )
 }
 
@@ -212,3 +215,6 @@ private fun chordOf(heard: HeardChord, music: Music) = Chord(
     additions = emptySet(),
     bass = null,
 )
+
+// as many bars to a line as the other notations hold
+private const val MEASURES_PER_LINE = 4
