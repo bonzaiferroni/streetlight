@@ -24,12 +24,12 @@ import streetlight.model.music.SectionId
 import streetlight.model.music.TrackId
 
 /**
- * What a reference clip's analysis makes of a music: the [music] with the sections heard, its [chordTrack], and its
+ * What a reference clip's analysis makes of a music: the [music] with the sections heard, and its [chordTrack],
  * [melodyTrack], [bassTrack] and [drumTrack], each `null` when nothing of it was heard.
  */
 class HeardMusic(
     val music: Music,
-    val chordTrack: ChordTrack,
+    val chordTrack: ChordTrack?,
     val melodyTrack: MelodyTrack?,
     val bassTrack: MelodyTrack?,
     val drumTrack: DrumTrack?,
@@ -41,15 +41,14 @@ class HeardTrackNames(val chords: String, val melody: String, val bass: String, 
 /**
  * [music] with the sections [analysis] heard in place of its sections and arrangement, and tracks named by [names]
  * playing the chords, the melody, the bass line and the drums heard in each, or `null` before the analysis hears
- * sections and chords. A section's drums are its groove, played through each of its bars. A section where a track
+ * sections. A section's drums are its groove, played through each of its bars. A section where a track
  * heard nothing is left out of it, and a track that heard nothing anywhere is not made. Repeats of a
  * letter that last as many bars share a section, named `Section A` and so on; a repeat of another length is a section
  * of its own, as `Section B 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
  */
 fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames): HeardMusic? {
     val grid = analysis.beatGrid ?: return null
-    if (analysis.sections.isEmpty() || analysis.chords.size < grid.beatSeconds.size) return null
-    val chords = onDownbeats(analysis.chords, grid)
+    if (analysis.sections.isEmpty()) return null
     val heard = analysis.sections.map { HeardSection(it, grid) }
     val shapes = heard.map { it.shape }.distinct()
     val sections = shapes.map { shape ->
@@ -59,23 +58,26 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
     }
     val sectionOf = { section: HeardSection -> sections[shapes.indexOf(section.shape)] }
     val firsts = sections.associateWith { section -> heard.first { sectionOf(it) == section } }
-    val progressions = sections.associateWith { section ->
-        val first = firsts.getValue(section)
-        Progression(
-            notationId = NotationId.random(),
-            name = section.name,
-            notes = notesOf(chords.subList(first.clip.startBeat, first.clip.endBeat), music, grid),
-            downbeat = grid.time.beat * first.pickupBeats,
+    val chordTrack = if (analysis.chords.size < grid.beatSeconds.size) null else {
+        val chords = onDownbeats(analysis.chords, grid)
+        val progressions = sections.associateWith { section ->
+            val first = firsts.getValue(section)
+            Progression(
+                notationId = NotationId.random(),
+                name = section.name,
+                notes = notesOf(chords.subList(first.clip.startBeat, first.clip.endBeat), music, grid),
+                downbeat = grid.time.beat * first.pickupBeats,
+            )
+        }
+        ChordTrack(
+            trackId = TrackId.random(),
+            musicId = music.musicId,
+            name = names.chords,
+            notations = progressions.values.toList(),
+            arrangements = emptyList(),
+            sections = progressions.entries.associate { (section, progression) -> section.sectionId to progression.notationId },
         )
     }
-    val track = ChordTrack(
-        trackId = TrackId.random(),
-        musicId = music.musicId,
-        name = names.chords,
-        notations = progressions.values.toList(),
-        arrangements = emptyList(),
-        sections = progressions.entries.associate { (section, progression) -> section.sectionId to progression.notationId },
-    )
     val lineTrackOf = { notes: List<HeardNote>, name: String, melodyType: MelodyType ->
         val phrases = sections.associateWith { section ->
             val first = firsts.getValue(section)
@@ -101,7 +103,7 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
     val heardMusic = music.copy(sections = sections, arrangement = heard.map { sectionOf(it).sectionId })
     return HeardMusic(
         music = heardMusic,
-        chordTrack = track,
+        chordTrack = chordTrack,
         melodyTrack = lineTrackOf(analysis.melody, names.melody, MelodyType.Vocal),
         bassTrack = lineTrackOf(analysis.bass, names.bass, MelodyType.Bass),
         drumTrack = drumTrackOf(analysis, firsts.mapValues { it.value.clip }, music, grid, names.drums),

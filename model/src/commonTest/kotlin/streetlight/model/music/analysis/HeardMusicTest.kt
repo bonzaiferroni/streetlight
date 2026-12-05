@@ -27,7 +27,7 @@ class HeardMusicTest {
     @Test
     fun `chords are held as notes rooted from the key with a pushed chord moved onto its downbeat`() {
         val heard = heardMusicOf(G_MUSIC, ANALYSIS, NAMES)!!
-        val track = heard.chordTrack
+        val track = heard.chordTrack!!
         val progressionOf = { name: String ->
             val section = heard.music.sections.first { it.name == name }
             track.notations.first { it.notationId == track.sections[section.sectionId] }
@@ -83,6 +83,15 @@ class HeardMusicTest {
 
         assertEquals(null, heard.drumTrack!!.sections[sectionB.sectionId])
         assertEquals(null, heardMusicOf(G_MUSIC, ANALYSIS.copy(grooves = List(3) { silent }), NAMES)!!.drumTrack)
+    }
+
+    @Test
+    fun `an analysis without chords still gives its sections and melody, and no chord track`() {
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS.copy(chords = emptyList()), NAMES)!!
+
+        assertEquals(listOf("Section A", "Section B"), heard.music.sections.map { it.name })
+        assertEquals(null, heard.chordTrack)
+        assertEquals(true, heard.melodyTrack != null)
     }
 }
 

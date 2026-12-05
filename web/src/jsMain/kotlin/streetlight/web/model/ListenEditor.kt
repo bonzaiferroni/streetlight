@@ -3,7 +3,9 @@
 package streetlight.web.model
 
 import kampfire.model.Messenger
+import kampfire.model.MutableTap
 import kampfire.model.Problem
+import kampfire.model.handledTapOf
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kampfire.model.toDataOr
@@ -21,9 +23,9 @@ import streetlight.model.music.ClipType
 import streetlight.model.music.ListenClip
 import streetlight.model.music.Music
 import streetlight.model.music.analysis.KeyGuess
-import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.ClipSection
+import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.HeardTrackNames
 import streetlight.model.music.analysis.heardMusicOf
 import streetlight.model.music.freeTrackNameOf
@@ -37,8 +39,9 @@ import kotlin.time.Clock
 /**
  * Listens to the reference clip [clipId] of the music of [host], or records one when `null`: a free take with no
  * lead-in or click, kept in [clipLibrary] and bound in [db] to the music as a [ListenClip]. Its analysis, saved on the
- * [ListenClip] and worked out by [worker] off the page's thread, guesses its key, and its tempo and time, which apply
- * to the music, and tracks its beats, which [tones] can click along with it. A new recording becomes the clip.
+ * [ListenClip] and worked out by [worker] off the page's thread, listens for the tracks the user expects of it, guesses
+ * its key, and its tempo and time, which apply to the music, and tracks its beats, which [tones] can click along with
+ * it. A new recording becomes the clip.
  */
 class ListenEditor(
     private val scope: CoroutineScope,
@@ -75,8 +78,20 @@ class ListenEditor(
     /** The notes of the clip's bass line, or none before an analysis hears them. */
     val bassState = state.tapOf { it.listenClip?.analysis?.bass.orEmpty() }
 
-    /** The groove of the drums in each of the clip's sections, or none until they are heard. */
+    /** The groove of the drums in each of the clip's sections, or none before an analysis hears them. */
     val groovesState = state.tapOf { it.listenClip?.analysis?.grooves.orEmpty() }
+
+    /** Whether the user expects the clip to hold chords, for its analysis to listen for. */
+    val isChordsState = isTrackStateOf({ it.chords }) { copy(chords = it) }
+
+    /** Whether the user expects the clip to hold a melody, for its analysis to listen for. */
+    val isMelodyState = isTrackStateOf({ it.melody }) { copy(melody = it) }
+
+    /** Whether the user expects the clip to hold a bass line, for its analysis to listen for. */
+    val isBassState = isTrackStateOf({ it.bass }) { copy(bass = it) }
+
+    /** Whether the user expects the clip to hold drums, for its analysis to listen for. */
+    val isDrumsState = isTrackStateOf({ it.drums }) { copy(drums = it) }
 
     val isPlayingState = audio.player.isPlayingState
 
@@ -116,33 +131,20 @@ class ListenEditor(
     }
 
     /**
-     * Analyzes the clip for its key, its tempo and time, its beats, its sections, their chords, its melody and its
-     * bass line, in the background, and saves the analysis on it.
+     * Analyzes the clip for its key, its tempo and time, its beats and sections, and the chords, melody, bass line and
+     * drums the user expects of it, in the background, and saves the analysis on it.
      */
-    fun analyze() = runInBackground { _, wave ->
-        worker.run(listenAnalysisTask, ListenRequest(wave.sampleRate), wave.channels.first())
-    }
-
-    /** Hears the drums of the clip on its analyzed beats, a groove for each section, and saves them on the analysis. */
-    fun hearDrums() = runInBackground { listenClip, wave ->
-        val analysis = listenClip.analysis
-            ?: return@runInBackground null.also { messenger.deliver(ListenProblem.noAnalysis) }
-        worker.run(listenDrumsTask, DrumsRequest(wave.sampleRate, analysis), wave.channels.first())
-    }
-
-    /**
-     * Saves on the clip the analysis [work] makes of it and its audio in the background, unless it gives `null`, the
-     * editor analyzing the while.
-     */
-    private fun runInBackground(work: suspend (ListenClip, Wave) -> ListenAnalysis?) {
+    fun analyze() {
         if (state.now.phase != ListenPhase.Idle) return
         scope.launch {
             state.update { it.copy(phase = ListenPhase.Analyzing) }
             try {
                 val listenClip = state.now.listenClip ?: return@launch messenger.deliver(ListenProblem.noClip)
                 val wave = readWave() ?: return@launch
-                val analysis = work(listenClip, wave) ?: return@launch
-                db.listenClip.saveListenClip(listenClip.copy(analysis = analysis))
+                val request = ListenRequest(wave.sampleRate, listenClip.expectedTracks)
+                val analysis = worker.run(listenAnalysisTask, request, wave.channels.first())
+                // the clip as it is now, should the user have changed what they expect of it the while
+                db.listenClip.saveListenClip((state.now.listenClip ?: listenClip).copy(analysis = analysis))
             } catch (problem: BackgroundProblem) {
                 messenger.deliver(ListenProblem.analysisFailed(problem.message))
             } finally {
@@ -174,7 +176,7 @@ class ListenEditor(
     /**
      * Replaces the music's sections and arrangement with those the clip's analysis heard, and adds a chord track
      * playing the chords heard in each, a melody track singing the melody heard in each, a bass track playing the bass
-     * line heard in each, and a drum track playing the grooves heard in each, once the drums are heard.
+     * line heard in each, and a drum track playing the grooves heard in each, each when heard.
      */
     fun applyToMusic() {
         scope.launch {
@@ -191,12 +193,21 @@ class ListenEditor(
             )
             val heard = heardMusicOf(sheet.music, analysis, names) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             host.update(heard.music)
-            host.add(heard.chordTrack)
+            heard.chordTrack?.let { host.add(it) }
             heard.melodyTrack?.let { host.add(it) }
             heard.bassTrack?.let { host.add(it) }
             heard.drumTrack?.let { host.add(it) }
             messenger.deliverSuccess("Applied $clipName")
         }
+    }
+
+    /** The user's expectation of a track of the clip, read from its [ExpectedTracks] by [read] and set by [write]. */
+    private fun isTrackStateOf(
+        read: (ExpectedTracks) -> Boolean,
+        write: ExpectedTracks.(Boolean) -> ExpectedTracks,
+    ): MutableTap<Boolean> = state.handledTapOf({ read(it.listenClip?.expectedTracks ?: ExpectedTracks()) }) { expects ->
+        val listenClip = state.now.listenClip ?: return@handledTapOf
+        scope.launch { db.listenClip.saveListenClip(listenClip.copy(expectedTracks = listenClip.expectedTracks.write(expects))) }
     }
 
     /** Sets the music's key to the one [guess] proposes. */

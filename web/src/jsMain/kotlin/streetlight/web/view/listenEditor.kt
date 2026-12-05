@@ -3,6 +3,7 @@ package streetlight.web.view
 import koala.SvgFile
 import koala.dom.ViewScope
 import koala.dom.component.button
+import koala.dom.component.checkBox
 import koala.dom.component.column
 import koala.dom.component.row
 import koala.dom.component.textBlock
@@ -23,7 +24,6 @@ import streetlight.model.music.analysis.TempoGuess
 import streetlight.web.dom.component.confirmPopover
 import streetlight.web.dom.layout.actionCard
 import streetlight.web.dom.layout.actionRow
-import streetlight.web.model.ListenEditor
 import streetlight.web.model.ListenPhase
 import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
@@ -36,10 +36,10 @@ import kotlin.uuid.Uuid
 /**
  * Renders the reference clip [clipId], or one yet to record when `null`, in a card that releases the focus with
  * [setFocus]: a button that records a clip, one that plays it, one that plays it with a click on each beat its analysis
- * tracked, one that analyzes it, one that exports it, the likeliest keys and tempos its analysis found, each applied
- * to the music by its icon, and the sections it heard with the chords of their bars, each played from its start by a
- * click, the melody and bass line it heard, the drums when asked for, a button that applies them to the music, and one
- * that exports them.
+ * tracked, one that analyzes it, one that exports it, a box for each track the user expects it to hold, for the
+ * analysis to listen for, the likeliest keys and tempos its analysis found, each applied to the music by its icon, and
+ * the sections it heard with the chords of their bars, each played from its start by a click, the melody, bass line
+ * and drums it heard, a button that applies them to the music, and one that exports them.
  */
 context(host: MusicHost)
 fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
@@ -69,6 +69,12 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                 button("Export", { model.export() })
             }
         }
+        row(Gap(2)) {
+            checkBox(model.isChordsState, "Chords")
+            checkBox(model.isMelodyState, "Melody")
+            checkBox(model.isBassState, "Bass")
+            checkBox(model.isDrumsState, "Drums")
+        }
         flowBlock(model.keyGuessesState) { guesses ->
             if (guesses.isEmpty()) return@flowBlock
             column(Gap(1)) {
@@ -93,7 +99,7 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                     actionRow(section.labelOn(grid), { model.play(section) }, subtitle = section.chartOf(chords, grid))
                 }
                 val applyId = Id(Uuid.random().toString())
-                confirmPopover(applyId, "Replace the music's sections and arrangement, and add a chord track?", "Apply") {
+                confirmPopover(applyId, "Replace the music's sections and arrangement, and add the heard tracks?", "Apply") {
                     model.applyToMusic()
                 }
                 flowBlock(model.melodyState) { melody ->
@@ -107,7 +113,6 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                     textBlock("Drums · ${grooves.count { it.isHeard }} of ${grooves.size} sections", modify(TextSmall, InkDimFg))
                 }
                 row(Gap(1)) {
-                    button("Hear Drums", { model.hearDrums() })
                     button("Apply to Music", block = { setPopoverTarget(applyId, true) })
                     button("Export Analysis", { model.exportAnalysis() })
                 }
