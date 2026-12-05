@@ -25,6 +25,8 @@ import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.beatFeaturesOf
 import streetlight.model.music.analysis.beatChordsOf
+import streetlight.model.music.analysis.HeardTrackNames
+import streetlight.model.music.analysis.heardBassOf
 import streetlight.model.music.analysis.heardMusicOf
 import streetlight.model.music.analysis.heardNotesOf
 import streetlight.model.music.analysis.melodyLineOf
@@ -79,6 +81,9 @@ class ListenEditor(
     /** The notes of the clip's leading voice, or none before an analysis hears them. */
     val melodyState = state.tapOf { it.listenClip?.analysis?.melody.orEmpty() }
 
+    /** The notes of the clip's bass line, or none before an analysis hears them. */
+    val bassState = state.tapOf { it.listenClip?.analysis?.bass.orEmpty() }
+
     val isPlayingState = audio.player.isPlayingState
 
     init {
@@ -117,8 +122,8 @@ class ListenEditor(
     }
 
     /**
-     * Analyzes the clip for its key, its tempo and time, its beats, its sections, their chords and its melody, and
-     * saves the analysis on it.
+     * Analyzes the clip for its key, its tempo and time, its beats, its sections, their chords, its melody and its
+     * bass line, and saves the analysis on it.
      */
     fun analyze() {
         if (state.now.phase != ListenPhase.Idle) return
@@ -137,8 +142,15 @@ class ListenEditor(
                 val key = keyGuesses.first().key
                 val chords = beatGrid?.let { beatChordsOf(it, notes, sections.orEmpty(), key) }
                 val melody = beatGrid?.let { heardNotesOf(melodyLineOf(samples, wave.sampleRate), it) }
+                val bass = beatGrid?.let { heardBassOf(it, notes, chords.orEmpty()) }
                 val analysis = ListenAnalysis(
-                    keyGuesses, tempoGuesses, beatGrid, sections.orEmpty(), chords.orEmpty(), melody.orEmpty(),
+                    keyGuesses = keyGuesses,
+                    tempoGuesses = tempoGuesses,
+                    beatGrid = beatGrid,
+                    sections = sections.orEmpty(),
+                    chords = chords.orEmpty(),
+                    melody = melody.orEmpty(),
+                    bass = bass.orEmpty(),
                 )
                 db.listenClip.saveListenClip(listenClip.copy(analysis = analysis))
             } finally {
@@ -159,7 +171,8 @@ class ListenEditor(
 
     /**
      * Replaces the music's sections and arrangement with those the clip's analysis heard, and adds a chord track
-     * playing the chords heard in each and a melody track singing the melody heard in each.
+     * playing the chords heard in each, a melody track singing the melody heard in each, and a bass track playing the
+     * bass line heard in each.
      */
     fun applyToMusic() {
         scope.launch {
@@ -167,14 +180,17 @@ class ListenEditor(
             val analysis = state.now.listenClip?.analysis ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             val clipName = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
             val sheet = host.sheetState.now
-            val names = sheet.tracks.mapTo(mutableSetOf()) { it.name }
-            val chordTrackName = freeTrackNameOf("Chords from $clipName", names)
-            val melodyTrackName = freeTrackNameOf("Melody from $clipName", names)
-            val heard = heardMusicOf(sheet.music, analysis, chordTrackName, melodyTrackName)
-                ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+            val held = sheet.tracks.mapTo(mutableSetOf()) { it.name }
+            val names = HeardTrackNames(
+                chords = freeTrackNameOf("Chords from $clipName", held),
+                melody = freeTrackNameOf("Melody from $clipName", held),
+                bass = freeTrackNameOf("Bass from $clipName", held),
+            )
+            val heard = heardMusicOf(sheet.music, analysis, names) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             host.update(heard.music)
             host.add(heard.chordTrack)
             heard.melodyTrack?.let { host.add(it) }
+            heard.bassTrack?.let { host.add(it) }
             messenger.deliverSuccess("Applied $clipName")
         }
     }

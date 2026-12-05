@@ -3,6 +3,7 @@ package streetlight.model.music.analysis
 import streetlight.model.music.ChordQuality
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
+import streetlight.model.music.MelodyType
 import streetlight.model.music.Mode
 import streetlight.model.music.Music
 import streetlight.model.music.MusicId
@@ -15,7 +16,7 @@ class HeardMusicTest {
 
     @Test
     fun `sections heard A B A become two sections of the music played in that order`() {
-        val heard = heardMusicOf(G_MUSIC, ANALYSIS, "Chords", "Melody")!!
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS, NAMES)!!
 
         assertEquals(listOf("Section A" to 2, "Section B" to 2), heard.music.sections.map { it.name to it.measures })
         val (a, b) = heard.music.sections.map { it.sectionId }
@@ -24,7 +25,7 @@ class HeardMusicTest {
 
     @Test
     fun `chords are held as notes rooted from the key with a pushed chord moved onto its downbeat`() {
-        val heard = heardMusicOf(G_MUSIC, ANALYSIS, "Chords", "Melody")!!
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS, NAMES)!!
         val track = heard.chordTrack
         val progressionOf = { name: String ->
             val section = heard.music.sections.first { it.name == name }
@@ -42,7 +43,7 @@ class HeardMusicTest {
 
     @Test
     fun `a sung note is placed in its section with rests around it and pitched from the key`() {
-        val heard = heardMusicOf(G_MUSIC, ANALYSIS, "Chords", "Melody")!!
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS, NAMES)!!
         val track = heard.melodyTrack!!
         val section = heard.music.sections.first { it.name == "Section A" }
         val phrase = track.notations.first { it.notationId == track.sections[section.sectionId] }
@@ -51,7 +52,18 @@ class HeardMusicTest {
         // a rest of a beat, the G above middle C, the tonic, for two beats, then rests to the section's end
         assertEquals(listOf(null to beat * 1, 0 to beat * 2, null to beat * 6), phrase.notes.map { it.interval?.semitones to it.beats })
     }
+
+    @Test
+    fun `a bass line becomes a melody track of the bass type`() {
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS, NAMES)!!
+
+        assertEquals(MelodyType.Vocal, heard.melodyTrack!!.melodyType)
+        assertEquals(MelodyType.Bass, heard.bassTrack!!.melodyType)
+        assertEquals("Bass", heard.bassTrack!!.name)
+    }
 }
+
+private val NAMES = HeardTrackNames("Chords", "Melody", "Bass")
 
 private fun chord(root: Int) = HeardChord(Chroma.of(root), ChordQuality.Major)
 
@@ -67,4 +79,5 @@ private val ANALYSIS = ListenAnalysis(
     sections = listOf(ClipSection(0, 9, "A"), ClipSection(9, 17, "B"), ClipSection(17, 25, "A")),
     chords = CHORDS.map(::chord),
     melody = listOf(HeardNote(startHalfBeat = 2, halfBeats = 4, midi = 67)),
+    bass = listOf(HeardNote(startHalfBeat = 2, halfBeats = 16, midi = 43)),
 )
