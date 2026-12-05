@@ -14,20 +14,34 @@ class MelodyLine(val midis: DoubleArray, val timeline: FrameTimeline)
 /**
  * The [MelodyLine] of [samples] at [sampleRate], after Salamon and Gómez's Melodia: each candidate pitch weighed by the
  * spectral peaks at its harmonics, the line the path through those weights that moves least, and the voice heard
- * where the path is at least [VOICING_SHARE] as strong as along most of its length.
+ * where the path is at least [VOICING_SHARE] as strong as along most of its length. Where [bassAt] gives a bass note
+ * below the voice's range, its harmonics are quieted first, so the bass's octave does not pass for a sung note.
  */
-fun melodyLineOf(samples: FloatArray, sampleRate: Int): MelodyLine {
+fun melodyLineOf(samples: FloatArray, sampleRate: Int, bassAt: (Double) -> Int? = { null }): MelodyLine {
+    val timeline = MELODY_FRAMING.timelineOf(sampleRate)
     val harmonicBins = (1..HARMONICS).map { harmonic ->
         IntArray(PITCH_BINS) { bin -> (harmonic * hertzOf(bin) * MELODY_FRAMING.fftSize / sampleRate).roundToInt() }
     }
-    val saliences = magnitudeSpectraOf(samples, MELODY_FRAMING).map { FrameSalience.of(salienceOf(it, harmonicBins)) }.toList()
+    val saliences = magnitudeSpectraOf(samples, MELODY_FRAMING).mapIndexed { frame, spectrum ->
+        bassAt(timeline.secondsOf(frame))?.takeIf { it < LOWEST_MIDI }?.let { quietBass(spectrum, it, sampleRate) }
+        FrameSalience.of(salienceOf(spectrum, harmonicBins))
+    }.toList()
     val path = smoothestPathOf(saliences)
     val strengths = DoubleArray(path.size) { saliences[it].strengthAt(path[it]) }
     val typical = strengths.sorted().let { if (it.isEmpty()) 0.0 else it[it.size / 2] }
     val midis = DoubleArray(path.size) { frame ->
         if (strengths[frame] < VOICING_SHARE * typical) Double.NaN else LOWEST_MIDI + path[frame].toDouble() / BINS_PER_SEMITONE
     }
-    return MelodyLine(midis, MELODY_FRAMING.timelineOf(sampleRate))
+    return MelodyLine(midis, timeline)
+}
+
+/** [spectrum] with its bins at and beside each of the first [BASS_HARMONICS] harmonics of [bassMidi] scaled down. */
+private fun quietBass(spectrum: DoubleArray, bassMidi: Int, sampleRate: Int) {
+    val hertz = 440 * 2.0.pow((bassMidi - 69) / 12.0)
+    for (harmonic in 1..BASS_HARMONICS) {
+        val center = (harmonic * hertz * MELODY_FRAMING.fftSize / sampleRate).roundToInt()
+        for (bin in center - 1..center + 1) if (bin in spectrum.indices) spectrum[bin] *= BASS_KEPT
+    }
 }
 
 /**
@@ -119,3 +133,5 @@ private const val PEAK_FLOOR = 0.01
 private const val LOG_FLOOR = 1e-3
 private const val JUMP_COST = 0.05
 private const val VOICING_SHARE = 0.7
+private const val BASS_HARMONICS = 8
+private const val BASS_KEPT = 0.5

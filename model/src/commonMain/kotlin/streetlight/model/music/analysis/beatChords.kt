@@ -20,8 +20,8 @@ data class HeardChord(val root: Chroma, val quality: ChordQuality)
 fun beatChordsOf(grid: BeatGrid, notes: NoteActivations, sections: List<ClipSection>, key: Key): List<HeardChord> {
     if (grid.beatSeconds.isEmpty()) return emptyList()
     val edges = beatEdgesOf(grid.beatSeconds)
-    val treble = notes.chromaFrames(BASS_SPLIT..NoteActivations.NOTES.last).averagedBetween(edges, notes.timeline)
-    val bass = notes.chromaFrames(NoteActivations.NOTES.first until BASS_SPLIT).averagedBetween(edges, notes.timeline)
+    val treble = notes.chromaFrames(BASS_SPLIT..notes.notes.last).averagedBetween(edges, notes.timeline)
+    val bass = notes.chromaFrames(notes.notes.first until BASS_SPLIT).averagedBetween(edges, notes.timeline)
     val prior = keyPriorOf(key)
     val spans = sections.ifEmpty { listOf(ClipSection(0, grid.beatSeconds.size, "A")) }
     return spans.flatMap { section ->

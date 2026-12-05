@@ -56,7 +56,7 @@ private fun pitchRunsOf(line: MelodyLine): List<PitchRun> {
 }
 
 /** The beat of [grid] at [seconds], counting between beats in proportion, and before or after them at its median pace. */
-private fun beatPositionOf(seconds: Double, grid: BeatGrid): Double {
+internal fun beatPositionOf(seconds: Double, grid: BeatGrid): Double {
     val beats = grid.beatSeconds
     val period = beatPeriodOf(beats)
     if (seconds <= beats.first()) return (seconds - beats.first()) / period

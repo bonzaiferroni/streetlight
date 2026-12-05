@@ -26,7 +26,9 @@ import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.beatFeaturesOf
 import streetlight.model.music.analysis.beatChordsOf
+import streetlight.model.music.analysis.BASS_ONSET_HERTZ
 import streetlight.model.music.analysis.HeardTrackNames
+import streetlight.model.music.analysis.NoteReach
 import streetlight.model.music.analysis.heardBassOf
 import streetlight.model.music.analysis.heardMusicOf
 import streetlight.model.music.analysis.heardNotesOf
@@ -39,6 +41,8 @@ import streetlight.model.music.analysis.keyGuessesOf
 import streetlight.model.music.analysis.noteActivationsOf
 import streetlight.model.music.analysis.onsetCurveOf
 import streetlight.model.music.analysis.recognizedChromaOf
+import streetlight.model.music.analysis.soundingOn
+import streetlight.model.music.analysis.soundsBelowGuitar
 import streetlight.model.music.analysis.tempoGuessesOf
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.downloadFile
@@ -142,8 +146,14 @@ class ListenEditor(
                 val sections = beatGrid?.let { clipSectionsOf(it, beatFeaturesOf(it, notes, timbreOf(samples, wave.sampleRate))) }
                 val key = keyGuesses.first().key
                 val chords = beatGrid?.let { beatChordsOf(it, notes, sections.orEmpty(), key) }
-                val melody = beatGrid?.let { heardNotesOf(melodyLineOf(samples, wave.sampleRate), it) }
-                val bass = beatGrid?.let { heardBassOf(it, notes, chords.orEmpty()) }
+                val plucks = onsetCurveOf(samples, wave.sampleRate, BASS_ONSET_HERTZ).onsetSeconds()
+                val bassNotes = if (soundsBelowGuitar(samples, wave.sampleRate)) {
+                    noteActivationsOf(samples, wave.sampleRate, NoteReach.Bass)
+                } else notes
+                val bass = beatGrid?.let { heardBassOf(it, bassNotes, chords.orEmpty(), plucks) }
+                val melody = beatGrid?.let { grid ->
+                    heardNotesOf(melodyLineOf(samples, wave.sampleRate, bass.orEmpty().soundingOn(grid)), grid)
+                }
                 val analysis = ListenAnalysis(
                     keyGuesses = keyGuesses,
                     tempoGuesses = tempoGuesses,
