@@ -25,8 +25,9 @@ import kotlin.math.roundToInt
 
 /**
  * Renders the reference clip [clipId], or one yet to record when `null`, in a card that releases the focus with
- * [setFocus]: a button that records a clip, one that plays it, one that analyzes it, one that exports it, and the
- * likeliest keys and tempos its analysis found, each applied to the music by its icon.
+ * [setFocus]: a button that records a clip, one that plays it, one that plays it with a click on each beat its analysis
+ * tracked, one that analyzes it, one that exports it, and the likeliest keys and tempos its analysis found, each
+ * applied to the music by its icon.
  */
 context(host: MusicHost)
 fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
@@ -45,7 +46,12 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                 }
                 button(recordLabel, { model.toggleRecording() })
                 flowBlock(model.isPlayingState) { isPlaying ->
-                    button(if (isPlaying) "Stop" else "Play", { model.togglePlayback() })
+                    row(AlignItemsCenter) {
+                        button(if (isPlaying) "Stop" else "Play", { model.togglePlayback() })
+                        flowBlock(model.beatGridState) { grid ->
+                            if (grid != null && !isPlaying) button("Clicks", { model.togglePlayback(withClicks = true) })
+                        }
+                    }
                 }
                 button(if (phase == ListenPhase.Analyzing) "Analyzing" else "Analyze", { model.analyze() })
                 button("Export", { model.export() })

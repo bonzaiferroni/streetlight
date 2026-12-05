@@ -5,6 +5,7 @@ import streetlight.model.music.Key
 import streetlight.model.music.Mode
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.analysis.KeyGuess
+import streetlight.model.music.analysis.beatGridOf
 import streetlight.model.music.analysis.keyGuessesOf
 import streetlight.model.music.analysis.noteActivationsOf
 import streetlight.model.music.analysis.onsetCurveOf
@@ -67,6 +68,24 @@ class ListenAnalysisTest {
     }
 
     @Test
+    fun `chords struck at 100 bpm are tracked on each beat with downbeats on the bar lines`() {
+        val samples = waveOf(chordsOf(ALTERNATING_PROGRESSION, bars = 8), bpm = 100.0)
+        val curve = onsetCurveOf(samples, SAMPLE_RATE)
+
+        val grid = beatGridOf(curve, noteActivationsOf(samples, SAMPLE_RATE), tempoGuessesOf(curve).first())
+        val steps = grid.beatSeconds.zipWithNext { before, after -> after - before }
+        val downbeats = grid.beatSeconds.filterIndexed { index, _ -> grid.isDownbeat(index) }
+        val barSeconds = 4 * 60 / 100.0
+
+        assertTrue(steps.all { abs(it - 0.6) < 0.02 }, "each beat should follow 0.6 s after the last: $steps")
+        assertTrue(downbeats.isNotEmpty(), "some beats should fall on downbeats")
+        assertTrue(
+            downbeats.all { abs(it - (it / barSeconds).roundToInt() * barSeconds) < 0.05 },
+            "each downbeat should fall on a bar line: $downbeats",
+        )
+    }
+
+    @Test
     fun `silence gives every key the same certainty`() {
         val certainties = keyGuessesFor(FloatArray(SAMPLE_RATE * 4)).map { it.certainty }
 
@@ -81,7 +100,7 @@ private fun chordsOf(progression: List<List<Int>>, bars: Int, beatsPerBar: Int =
 /** The key guesses for [samples], read through the chords recognized in their note activations. */
 private fun keyGuessesFor(samples: FloatArray): List<KeyGuess> {
     val notes = noteActivationsOf(samples, SAMPLE_RATE)
-    return keyGuessesOf(recognizedChromaOf(notes.chromaFrames(), notes.hopSeconds))
+    return keyGuessesOf(recognizedChromaOf(notes))
 }
 
 /**

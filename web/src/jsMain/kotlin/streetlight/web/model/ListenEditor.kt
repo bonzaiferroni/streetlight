@@ -22,6 +22,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.TempoGuess
+import streetlight.model.music.analysis.beatGridOf
 import streetlight.model.music.analysis.keyGuessesOf
 import streetlight.model.music.analysis.noteActivationsOf
 import streetlight.model.music.analysis.onsetCurveOf
@@ -35,13 +36,15 @@ import kotlin.time.Clock
 /**
  * Listens to the reference clip [clipId] of the music of [host], or records one when `null`: a free take with no
  * lead-in or click, kept in [clipLibrary] and bound in [db] to the music as a [ListenClip]. Its analysis, saved on the
- * [ListenClip], guesses its key, and its tempo and time, which apply to the music. A new recording becomes the clip.
+ * [ListenClip], guesses its key, and its tempo and time, which apply to the music, and tracks its beats, which [tones]
+ * can click along with it. A new recording becomes the clip.
  */
 class ListenEditor(
     private val scope: CoroutineScope,
     private val host: MusicHost,
     clipId: ClipId?,
     private val audio: StudioAudio,
+    private val tones: TonePlayer,
     private val clipLibrary: ClipLibrary,
     private val db: StudioDb,
     private val messenger: Messenger,
@@ -54,6 +57,9 @@ class ListenEditor(
 
     /** Every tempo weighed by the clip's analysis, most certain first, or none before one. */
     val tempoGuessesState = state.tapOf { it.listenClip?.analysis?.tempoGuesses.orEmpty() }
+
+    /** The beats of the clip at its likeliest tempo, or `null` before an analysis tracks them. */
+    val beatGridState = state.tapOf { it.listenClip?.analysis?.beatGrid }
 
     val isPlayingState = audio.player.isPlayingState
 
@@ -75,16 +81,23 @@ class ListenEditor(
         }
     }
 
-    /** Plays the clip, or stops it while it plays. */
-    fun togglePlayback() {
-        if (isPlayingState.now) return audio.player.stop()
+    /**
+     * Plays the clip, clicking each beat of its grid when [withClicks], downbeats louder, or stops it while it plays.
+     */
+    fun togglePlayback(withClicks: Boolean = false) {
+        if (isPlayingState.now) {
+            tones.stop()
+            return audio.player.stop()
+        }
         scope.launch {
             val wave = readWave() ?: return@launch
-            audio.player.play(listOf(PlacedPcm(wave, 0.0)), 0.0)
+            val startClock = audio.player.play(listOf(PlacedPcm(wave, 0.0)), 0.0)
+            val grid = beatGridState.now?.takeIf { withClicks } ?: return@launch
+            grid.beatSeconds.forEachIndexed { index, seconds -> tones.click(startClock + seconds, grid.isDownbeat(index)) }
         }
     }
 
-    /** Analyzes the clip for its key, and its tempo and time, and saves the analysis on it. */
+    /** Analyzes the clip for its key, its tempo and time, and its beats, and saves the analysis on it. */
     fun analyze() {
         if (state.now.phase != ListenPhase.Idle) return
         scope.launch {
@@ -94,9 +107,11 @@ class ListenEditor(
                 val wave = readWave() ?: return@launch
                 val samples = wave.channels.first()
                 val notes = noteActivationsOf(samples, wave.sampleRate)
-                val keyGuesses = keyGuessesOf(recognizedChromaOf(notes.chromaFrames(), notes.hopSeconds))
-                val tempoGuesses = tempoGuessesOf(onsetCurveOf(samples, wave.sampleRate))
-                db.listenClip.saveListenClip(listenClip.copy(analysis = ListenAnalysis(keyGuesses, tempoGuesses)))
+                val keyGuesses = keyGuessesOf(recognizedChromaOf(notes))
+                val curve = onsetCurveOf(samples, wave.sampleRate)
+                val tempoGuesses = tempoGuessesOf(curve)
+                val beatGrid = tempoGuesses.firstOrNull()?.let { beatGridOf(curve, notes, it) }
+                db.listenClip.saveListenClip(listenClip.copy(analysis = ListenAnalysis(keyGuesses, tempoGuesses, beatGrid)))
             } finally {
                 state.update { it.copy(phase = ListenPhase.Idle) }
             }

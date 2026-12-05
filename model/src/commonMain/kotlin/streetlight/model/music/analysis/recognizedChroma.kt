@@ -3,14 +3,14 @@ package streetlight.model.music.analysis
 import kotlin.math.roundToInt
 
 /**
- * The pitch classes of the chords heard in [chromaFrames], frames [hopSeconds] apart, as a unit chroma: each second's
- * likeliest major or minor triad, counted as its three notes by that second's loudness. A key reads more surely from
- * the chords than from the notes, whose overtones lean toward the fifth above.
+ * The pitch classes of the chords heard in [notes], as a unit chroma: each second's likeliest major or minor triad,
+ * counted as its three notes by that second's loudness. A key reads more surely from the chords than from the notes,
+ * whose overtones lean toward the fifth above.
  */
-fun recognizedChromaOf(chromaFrames: List<DoubleArray>, hopSeconds: Double): DoubleArray {
-    val framesPerWindow = maxOf(1, (WINDOW_SECONDS / hopSeconds).roundToInt())
+fun recognizedChromaOf(notes: NoteActivations): DoubleArray {
+    val framesPerWindow = maxOf(1, (WINDOW_SECONDS / notes.timeline.hopSeconds).roundToInt())
     val total = DoubleArray(PITCH_CLASSES)
-    for (window in chromaFrames.chunked(framesPerWindow)) {
+    for (window in notes.chromaFrames().chunked(framesPerWindow)) {
         val chroma = DoubleArray(PITCH_CLASSES) { pitchClass -> window.sumOf { it[pitchClass] } }
         val loudness = lengthOf(chroma)
         if (loudness == 0.0) continue

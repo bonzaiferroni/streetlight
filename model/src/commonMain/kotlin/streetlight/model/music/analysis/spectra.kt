@@ -2,6 +2,7 @@ package streetlight.model.music.analysis
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -9,8 +10,17 @@ import kotlin.math.sqrt
  * padded to [fftSize], a power of two.
  */
 data class Framing(val frameSize: Int, val hopSize: Int, val fftSize: Int) {
-    /** The seconds between the starts of two frames of a recording at [sampleRate]. */
-    fun hopSeconds(sampleRate: Int) = hopSize.toDouble() / sampleRate
+    /** The [FrameTimeline] of the frames of a recording at [sampleRate]. */
+    fun timelineOf(sampleRate: Int) = FrameTimeline(hopSize.toDouble() / sampleRate, frameSize / 2.0 / sampleRate)
+}
+
+/** When the frames of a recording sound: [hopSeconds] apart, the first centered [centerSeconds] in. */
+data class FrameTimeline(val hopSeconds: Double, val centerSeconds: Double) {
+    /** The seconds at the center of frame [index]. */
+    fun secondsOf(index: Int) = centerSeconds + index * hopSeconds
+
+    /** The frame centered nearest [seconds], which may lie outside the recording. */
+    fun frameAt(seconds: Double) = ((seconds - centerSeconds) / hopSeconds).roundToInt()
 }
 
 /**

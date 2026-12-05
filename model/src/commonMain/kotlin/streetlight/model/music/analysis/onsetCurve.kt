@@ -3,8 +3,8 @@ package streetlight.model.music.analysis
 import kotlin.math.ln1p
 import kotlin.math.max
 
-/** The onset strength of a recording in frames [hopSeconds] apart: how sharply its spectrum rises into each frame. */
-class OnsetCurve(val strengths: DoubleArray, val hopSeconds: Double)
+/** The onset strength of a recording in frames along [timeline]: how sharply its spectrum rises into each frame. */
+class OnsetCurve(val strengths: DoubleArray, val timeline: FrameTimeline)
 
 /**
  * The [OnsetCurve] of [samples] at [sampleRate]: each frame's rise over the frame before, summed across its spectrum
@@ -18,7 +18,7 @@ fun onsetCurveOf(samples: FloatArray, sampleRate: Int): OnsetCurve {
         last = compressed
         rise
     }
-    return OnsetCurve(strengths.toList().toDoubleArray(), ONSET_FRAMING.hopSeconds(sampleRate))
+    return OnsetCurve(strengths.toList().toDoubleArray(), ONSET_FRAMING.timelineOf(sampleRate))
 }
 
 // about 10 ms between frames, each long enough to tell a strum from the ring before it

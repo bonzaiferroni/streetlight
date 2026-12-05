@@ -26,7 +26,7 @@ fun tempoGuessesOf(curve: OnsetCurve): List<TempoGuess> {
     if (energy <= 0) return emptyList()
     val candidates = BAR_REPEATS.flatMap { (time, beatCounts) ->
         val fits = (MIN_BPM..MAX_BPM).map { bpm ->
-            val lag = 60.0 / bpm / curve.hopSeconds
+            val lag = 60.0 / bpm / curve.timeline.hopSeconds
             val repetition = beatCounts.sumOf { correlationAt(strengths, lag * it) } / (beatCounts.size * energy)
             val distance = log2(bpm / CENTER_BPM) / PRIOR_OCTAVES
             repetition * exp(-0.5 * distance * distance)

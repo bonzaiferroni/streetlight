@@ -7,11 +7,11 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
- * How strongly each note of [NOTES] sounds in each of [frames], a recording's frames [hopSeconds] apart, after Mauch
+ * How strongly each note of [NOTES] sounds in each of [frames], a recording's frames along [timeline], after Mauch
  * and Dixon's NNLS chroma: each frame's spectrum explained as a sum of notes whose harmonics fade one after another,
  * so a note's overtones count toward the note rather than toward the pitches they fall on.
  */
-class NoteActivations(val frames: List<DoubleArray>, val hopSeconds: Double) {
+class NoteActivations(val frames: List<DoubleArray>, val timeline: FrameTimeline) {
     /** Each frame's energy in each pitch class from C, summed over the notes of [notes]. */
     fun chromaFrames(notes: IntRange = NOTES): List<DoubleArray> = frames.map { frame ->
         DoubleArray(PITCH_CLASSES).also { chroma ->
@@ -32,7 +32,7 @@ fun noteActivationsOf(samples: FloatArray, sampleRate: Int): NoteActivations {
     val frames = magnitudeSpectraOf(samples, NOTE_FRAMING)
         .map { spectrum -> solver.solve(whitened(logSpectrumOf(spectrum, binHertz))) }
         .toList()
-    return NoteActivations(frames, NOTE_FRAMING.hopSeconds(sampleRate))
+    return NoteActivations(frames, NOTE_FRAMING.timelineOf(sampleRate))
 }
 
 /** The midi pitch of each bin of the log-frequency spectrum, [BINS_PER_SEMITONE] to a semitone. */
@@ -53,20 +53,11 @@ private fun logSpectrumOf(spectrum: DoubleArray, binHertz: Double) = DoubleArray
  * a peak stands out against the broadband sound around it. What falls below the mean is 0.
  */
 private fun whitened(logSpectrum: DoubleArray): DoubleArray {
-    val means = runningMeanOf(logSpectrum)
-    val deviations = runningMeanOf(DoubleArray(logSpectrum.size) { (logSpectrum[it] - means[it]).let { d -> d * d } })
+    val means = runningMeanOf(logSpectrum, WHITENING_BINS)
+    val squares = DoubleArray(logSpectrum.size) { (logSpectrum[it] - means[it]).let { deviation -> deviation * deviation } }
+    val deviations = runningMeanOf(squares, WHITENING_BINS)
     return DoubleArray(logSpectrum.size) {
         max(0.0, (logSpectrum[it] - means[it]) / sqrt(max(deviations[it], 1e-12)))
-    }
-}
-
-/** The mean of [values] over [WHITENING_BINS] around each, counting values past either end as 0. */
-private fun runningMeanOf(values: DoubleArray): DoubleArray {
-    val before = WHITENING_BINS / 2
-    return DoubleArray(values.size) { index ->
-        var sum = 0.0
-        for (other in index - before until index - before + WHITENING_BINS) if (other in values.indices) sum += values[other]
-        sum / WHITENING_BINS
     }
 }
 
