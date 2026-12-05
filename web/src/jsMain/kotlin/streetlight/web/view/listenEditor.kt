@@ -16,6 +16,7 @@ import streetlight.model.music.ClipId
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.HeardChord
+import streetlight.model.music.analysis.HeardNote
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.web.dom.component.confirmPopover
@@ -36,7 +37,7 @@ import kotlin.uuid.Uuid
  * [setFocus]: a button that records a clip, one that plays it, one that plays it with a click on each beat its analysis
  * tracked, one that analyzes it, one that exports it, the likeliest keys and tempos its analysis found, each applied
  * to the music by its icon, and the sections it heard with the chords of their bars, each played from its start by a
- * click, under a button that applies them to the music.
+ * click, the melody it heard, and a button that applies them to the music.
  */
 context(host: MusicHost)
 fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
@@ -93,6 +94,9 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                 confirmPopover(applyId, "Replace the music's sections and arrangement, and add a chord track?", "Apply") {
                     model.applyToMusic()
                 }
+                flowBlock(model.melodyState) { melody ->
+                    if (melody.isNotEmpty()) textBlock(melody.summary, modify(TextSmall, InkDimFg))
+                }
                 button("Apply to Music", block = { setPopoverTarget(applyId, true) })
             }
         }
@@ -123,6 +127,13 @@ private fun ClipSection.chartOf(chords: List<HeardChord>, grid: BeatGrid): Strin
         chords.subList(barStart, minOf(barStart + grid.time.beats, endBeat)).map { it.name }.distinct().joinToString("/")
     }
 }
+
+/** How many notes the melody holds and the range they span, as `Melody · 214 notes · E3–A4`. */
+private val List<HeardNote>.summary get() =
+    "Melody · $size ${if (size == 1) "note" else "notes"} · ${minOf { it.midi }.noteName}–${maxOf { it.midi }.noteName}"
+
+/** This midi number as a note name with its octave, middle C being C4. */
+private val Int.noteName get() = TONIC_NAMES[mod(12)] + (this / 12 - 1)
 
 private val HeardChord.name get() = TONIC_NAMES[root.value] + if (quality == ChordQuality.Minor) "m" else ""
 

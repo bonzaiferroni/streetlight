@@ -1,26 +1,35 @@
 package streetlight.model.music.analysis
 
+import streetlight.model.music.Beats
 import streetlight.model.music.Chord
 import streetlight.model.music.ChordNote
 import streetlight.model.music.ChordTrack
 import streetlight.model.music.Chroma
+import streetlight.model.music.Interval
+import streetlight.model.music.MelodyNote
+import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Music
 import streetlight.model.music.NotationId
+import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
 import streetlight.model.music.Section
 import streetlight.model.music.SectionId
 import streetlight.model.music.TrackId
 
-/** What a reference clip's analysis makes of a music: the [music] with the sections heard, and its [chordTrack]. */
-class HeardMusic(val music: Music, val chordTrack: ChordTrack)
+/**
+ * What a reference clip's analysis makes of a music: the [music] with the sections heard, its [chordTrack], and its
+ * [melodyTrack], or `null` when no melody was heard.
+ */
+class HeardMusic(val music: Music, val chordTrack: ChordTrack, val melodyTrack: MelodyTrack?)
 
 /**
- * [music] with the sections [analysis] heard in place of its sections and arrangement, and a chord track named
- * [trackName] playing the chords heard in each, or `null` before the analysis hears sections and chords. Repeats of a
+ * [music] with the sections [analysis] heard in place of its sections and arrangement, a chord track named
+ * [chordTrackName] playing the chords heard in each, and a melody track named [melodyTrackName] singing the melody
+ * heard in each, or `null` before the analysis hears sections and chords. Repeats of a
  * letter that last as many bars share a section, named `Section A` and so on; a repeat of another length is a section
  * of its own, as `Section B 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
  */
-fun heardMusicOf(music: Music, analysis: ListenAnalysis, trackName: String): HeardMusic? {
+fun heardMusicOf(music: Music, analysis: ListenAnalysis, chordTrackName: String, melodyTrackName: String): HeardMusic? {
     val grid = analysis.beatGrid ?: return null
     if (analysis.sections.isEmpty() || analysis.chords.size < grid.beatSeconds.size) return null
     val chords = onDownbeats(analysis.chords, grid)
@@ -32,8 +41,9 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, trackName: String): Hea
         Section(SectionId.random(), name, shape.measures)
     }
     val sectionOf = { section: HeardSection -> sections[shapes.indexOf(section.shape)] }
+    val firsts = sections.associateWith { section -> heard.first { sectionOf(it) == section } }
     val progressions = sections.associateWith { section ->
-        val first = heard.first { sectionOf(it) == section }
+        val first = firsts.getValue(section)
         Progression(
             notationId = NotationId.random(),
             name = section.name,
@@ -44,13 +54,32 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, trackName: String): Hea
     val track = ChordTrack(
         trackId = TrackId.random(),
         musicId = music.musicId,
-        name = trackName,
+        name = chordTrackName,
         notations = progressions.values.toList(),
         arrangements = emptyList(),
         sections = progressions.entries.associate { (section, progression) -> section.sectionId to progression.notationId },
     )
+    val melodyTrack = analysis.melody.takeIf { it.isNotEmpty() }?.let { notes ->
+        val phrases = sections.associateWith { section ->
+            val first = firsts.getValue(section)
+            Phrase(
+                notationId = NotationId.random(),
+                name = section.name,
+                notes = melodyNotesOf(notes, first.clip, music, grid),
+                downbeat = grid.time.beat * first.pickupBeats,
+            )
+        }
+        MelodyTrack(
+            trackId = TrackId.random(),
+            musicId = music.musicId,
+            name = melodyTrackName,
+            notations = phrases.values.toList(),
+            arrangements = emptyList(),
+            sections = phrases.entries.associate { (section, phrase) -> section.sectionId to phrase.notationId },
+        )
+    }
     val heardMusic = music.copy(sections = sections, arrangement = heard.map { sectionOf(it).sectionId })
-    return HeardMusic(heardMusic, track)
+    return HeardMusic(heardMusic, track, melodyTrack)
 }
 
 /**
@@ -89,6 +118,28 @@ private fun notesOf(chords: List<HeardChord>, music: Music, grid: BeatGrid): Lis
         runStart = beat
     }
     return notes
+}
+
+/**
+ * The [notes] heard within [section] as notes of [music], each pitched from the key, with rests between them and to the
+ * section's end, a note crossing either edge cut there.
+ */
+private fun melodyNotesOf(notes: List<HeardNote>, section: ClipSection, music: Music, grid: BeatGrid): List<MelodyNote> {
+    val halfBeat = Beats(grid.time.beat.ticks / 2)
+    val from = section.startBeat * 2
+    val to = section.endBeat * 2
+    val out = mutableListOf<MelodyNote>()
+    var cursor = from
+    for (note in notes) {
+        val start = maxOf(note.startHalfBeat, cursor)
+        val end = minOf(note.startHalfBeat + note.halfBeats, to)
+        if (end <= start) continue
+        if (start > cursor) out.add(MelodyNote(null, halfBeat * (start - cursor)))
+        out.add(MelodyNote(Interval.ofMidi(note.midi, music.key), halfBeat * (end - start)))
+        cursor = end
+    }
+    if (to > cursor) out.add(MelodyNote(null, halfBeat * (to - cursor)))
+    return out
 }
 
 /** [heard] as a chord of [music], its root counted from the tonic of the music's key. */

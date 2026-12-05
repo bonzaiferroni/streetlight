@@ -32,4 +32,5 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 | `field.py` | The whole chain on one unlabeled clip, printed for checking by ear |
 | `fieldviews.py` | Close views of one clip: per-beat chords and bass, bar chroma shares, repeats pooled by whole-bar alignment |
 | `letters.py`, `barsnap.py` | How many section letters, and moving bounds onto bar lines |
+| `voicenotes.py`, `voicerange.py` | Sung notes in a mix, and keeping the guitar out of them |
 | `score.py` | Scores |
