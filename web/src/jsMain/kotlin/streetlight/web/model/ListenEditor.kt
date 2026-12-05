@@ -17,6 +17,7 @@ import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.keyGuessesOf
 import streetlight.model.music.analysis.tempoGuessesOf
 import streetlight.model.studio.StudioDb
+import streetlight.web.utility.downloadFile
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 
@@ -88,6 +89,16 @@ class ListenEditor(
             } finally {
                 state.update { it.copy(phase = ListenPhase.Idle) }
             }
+        }
+    }
+
+    /** Hands the viewer the latest clip as its Ogg Opus file. */
+    fun export() {
+        scope.launch {
+            val clipId = state.now.clipId ?: return@launch messenger.deliver(ListenProblem.noClip)
+            val bytes = clipLibrary.readBytes(clipId) ?: return@launch messenger.deliver(ListenProblem.noAudio)
+            val name = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
+            downloadFile(bytes, "$name.opus", OGG_TYPE)
         }
     }
 

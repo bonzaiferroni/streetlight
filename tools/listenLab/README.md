@@ -1,0 +1,34 @@
+# Listen Lab
+
+Python experiments behind `logs/bounty/music-analysis-lab.md`. `baseline.py` ports the shipped analysis; the other modules are variants scored against ground truth.
+
+## Setup
+
+Data and the venv live in `data/listen` (gitignored): `guitarset/` holds the parquet shards of the taohu/guitarset Hugging Face mirror with their decoded cache and features, `salami/` the salami-data-public-master annotations, audio and features, `venv/` the Python. Run with `../../data/listen/venv/bin/python`. `LISTEN_DATA` and `SALAMI_DATA` override the paths. To rebuild from nothing:
+
+```sh
+python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install numpy scipy soundfile pyarrow matplotlib
+./venv/bin/python guitarset.py           # decode audio and labels
+./venv/bin/python features.py && ./venv/bin/python nnls.py && ./venv/bin/python meter.py
+./venv/bin/python salami.py 150 && ./venv/bin/python sections.py
+```
+
+`ffmpeg` decodes SALAMI's mp3s. MIR-1K unzips into `data/listen/mir1k/MIR-1K` (Hugging Face `AnhP/Mir-1k-use-DJCM-training`), Groove into `data/listen/groove/groove` (`storage.googleapis.com/magentadata/datasets/groove/groove-v1.0.0.zip`); `pip install mido` reads Groove's MIDI.
+
+| Module | Holds |
+|---|---|
+| `baseline.py` | The shipped analysis, ported |
+| `guitarset.py`, `salami.py` | Datasets and their labels |
+| `features.py`, `nnls.py` | Cached chroma and onset front ends |
+| `sweep.py`, `keylab.py`, `chordkey.py`, `chords.py` | Key |
+| `tempolab.py`, `jointmeter.py`, `beats.py`, `meter.py` | Tempo, beats, downbeats, meter |
+| `sections.py`, `segment.py`, `laplacian.py`, `viz.py` | Sections |
+| `chordlab.py`, `chordfront.py` | Chords |
+| `melody.py`, `melodyrun.py`, `yinsweep.py`, `nnlsfine.py`, `mir1k.py`, `voicerun.py`, `salience.py`, `salrun.py`, `salscore.py` | Melody, lone line and voice over accompaniment |
+| `drums.py`, `drumrun.py`, `drumnmf.py`, `groove.py` | Drums and grooves |
+| `songsim.py` | The whole chain on assembled songs |
+| `chainsweep.py` | Chord HMM settings swept on the assembled songs |
+| `recpool.py` | Recurrence smoothing and the relative-by-bass rule (both ruled out) |
+| `field.py` | The whole chain on one unlabeled clip, printed for checking by ear |
+| `fieldviews.py` | Close views of one clip: per-beat chords and bass, bar chroma shares, repeats pooled by whole-bar alignment |
+| `score.py` | Scores |

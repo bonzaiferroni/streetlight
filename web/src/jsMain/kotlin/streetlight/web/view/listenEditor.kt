@@ -47,6 +47,7 @@ fun ViewScope.listenEditor(setFocus: (MusicEditorFocus?) -> Unit) {
                     button(if (isPlaying) "Stop" else "Play", { model.togglePlayback() })
                 }
                 button(if (phase == ListenPhase.Analyzing) "Analyzing" else "Analyze", { model.analyze() })
+                button("Export", { model.export() })
             }
         }
         flowBlock(model.keyGuessesState) { guesses ->

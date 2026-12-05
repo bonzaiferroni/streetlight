@@ -22,4 +22,4 @@ suspend fun exportOgg(player: MusicPlayer, sheet: MusicSheet, musicWaves: Map<Tr
     return Ok(Unit)
 }
 
-private const val OGG_TYPE = "audio/ogg"
+internal const val OGG_TYPE = "audio/ogg"
