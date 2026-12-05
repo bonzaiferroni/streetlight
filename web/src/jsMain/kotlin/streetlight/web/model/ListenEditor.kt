@@ -22,7 +22,11 @@ import streetlight.model.music.Music
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.TempoGuess
+import streetlight.model.music.analysis.ClipSection
+import streetlight.model.music.analysis.beatFeaturesOf
 import streetlight.model.music.analysis.beatGridOf
+import streetlight.model.music.analysis.clipSectionsOf
+import streetlight.model.music.analysis.timbreOf
 import streetlight.model.music.analysis.keyGuessesOf
 import streetlight.model.music.analysis.noteActivationsOf
 import streetlight.model.music.analysis.onsetCurveOf
@@ -61,6 +65,9 @@ class ListenEditor(
     /** The beats of the clip at its likeliest tempo, or `null` before an analysis tracks them. */
     val beatGridState = state.tapOf { it.listenClip?.analysis?.beatGrid }
 
+    /** The sections heard on the clip's beats, in order, or none before an analysis hears them. */
+    val sectionsState = state.tapOf { it.listenClip?.analysis?.sections.orEmpty() }
+
     val isPlayingState = audio.player.isPlayingState
 
     init {
@@ -89,15 +96,16 @@ class ListenEditor(
             tones.stop()
             return audio.player.stop()
         }
-        scope.launch {
-            val wave = readWave() ?: return@launch
-            val startClock = audio.player.play(listOf(PlacedPcm(wave, 0.0)), 0.0)
-            val grid = beatGridState.now?.takeIf { withClicks } ?: return@launch
-            grid.beatSeconds.forEachIndexed { index, seconds -> tones.click(startClock + seconds, grid.isDownbeat(index)) }
-        }
+        play(fromSeconds = 0.0, withClicks)
     }
 
-    /** Analyzes the clip for its key, its tempo and time, and its beats, and saves the analysis on it. */
+    /** Plays the clip from the start of [section], clicking its beats when [withClicks]. */
+    fun play(section: ClipSection, withClicks: Boolean = false) {
+        val grid = beatGridState.now ?: return
+        play(grid.beatSeconds.getOrNull(section.startBeat) ?: return, withClicks)
+    }
+
+    /** Analyzes the clip for its key, its tempo and time, its beats and its sections, and saves the analysis on it. */
     fun analyze() {
         if (state.now.phase != ListenPhase.Idle) return
         scope.launch {
@@ -111,7 +119,9 @@ class ListenEditor(
                 val curve = onsetCurveOf(samples, wave.sampleRate)
                 val tempoGuesses = tempoGuessesOf(curve)
                 val beatGrid = tempoGuesses.firstOrNull()?.let { beatGridOf(curve, notes, it) }
-                db.listenClip.saveListenClip(listenClip.copy(analysis = ListenAnalysis(keyGuesses, tempoGuesses, beatGrid)))
+                val sections = beatGrid?.let { clipSectionsOf(it, beatFeaturesOf(it, notes, timbreOf(samples, wave.sampleRate))) }
+                val analysis = ListenAnalysis(keyGuesses, tempoGuesses, beatGrid, sections.orEmpty())
+                db.listenClip.saveListenClip(listenClip.copy(analysis = analysis))
             } finally {
                 state.update { it.copy(phase = ListenPhase.Idle) }
             }
@@ -133,6 +143,19 @@ class ListenEditor(
 
     /** Sets the music's tempo and time to those [guess] proposes. */
     fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm.roundToInt(), time = guess.time))
+
+    /** Plays the clip from [fromSeconds], clicking each beat of its grid after it when [withClicks], downbeats louder. */
+    private fun play(fromSeconds: Double, withClicks: Boolean) {
+        tones.stop()
+        scope.launch {
+            val wave = readWave() ?: return@launch
+            val startClock = audio.player.play(listOf(PlacedPcm(wave, 0.0)), fromSeconds)
+            val grid = beatGridState.now?.takeIf { withClicks } ?: return@launch
+            grid.beatSeconds.forEachIndexed { index, seconds ->
+                if (seconds >= fromSeconds) tones.click(startClock + seconds - fromSeconds, grid.isDownbeat(index))
+            }
+        }
+    }
 
     private suspend fun start() {
         try {

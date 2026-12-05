@@ -85,15 +85,10 @@ private fun envelopeOf(curve: OnsetCurve): DoubleArray {
  * beat it leads into.
  */
 private fun downbeatPhaseOf(beatSeconds: List<Double>, notes: NoteActivations, beatsPerBar: Int): Int {
-    val chromas = notes.chromaFrames()
-    if (beatSeconds.size < beatsPerBar || chromas.isEmpty()) return 0
-    val period = beatSeconds.zipWithNext { a, b -> b - a }.sorted().let { it[it.size / 2] }
-    val starts = beatSeconds.map { max(0.0, it - period / 2) } + (beatSeconds.last() + period / 2)
-    val frames = starts.map { notes.timeline.frameAt(it).coerceIn(0, chromas.size - 1) }
-    val beatChromas = frames.zipWithNext { from, to ->
-        val span = chromas.subList(from, max(from + 1, to))
-        unitOf(DoubleArray(PITCH_CLASSES) { pitchClass -> span.sumOf { it[pitchClass] } })
-    }
+    if (beatSeconds.size < beatsPerBar || notes.frames.isEmpty()) return 0
+    val half = beatPeriodOf(beatSeconds) / 2
+    val edges = beatEdgesOf(beatSeconds).map { max(0.0, it - half) }
+    val beatChromas = notes.chromaFrames().averagedBetween(edges, notes.timeline).map { unitOf(it) }
     val changes = listOf(0.0) + beatChromas.zipWithNext { before, after -> 1 - dotOf(before, after) }
     return (0 until beatsPerBar).maxBy { phase ->
         changes.indices.filter { it % beatsPerBar == phase }.map { changes[it] }.average()

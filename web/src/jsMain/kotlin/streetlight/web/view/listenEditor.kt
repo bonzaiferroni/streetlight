@@ -11,6 +11,8 @@ import koala.model.HeadingLevel
 import koala.model.IconAction
 import koala.modifier.*
 import streetlight.model.music.ClipId
+import streetlight.model.music.analysis.BeatGrid
+import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.web.dom.layout.actionCard
@@ -21,13 +23,14 @@ import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
 import streetlight.web.model.TONIC_NAMES
 import streetlight.web.model.getListenEditor
+import streetlight.web.utility.toDurationText
 import kotlin.math.roundToInt
 
 /**
  * Renders the reference clip [clipId], or one yet to record when `null`, in a card that releases the focus with
  * [setFocus]: a button that records a clip, one that plays it, one that plays it with a click on each beat its analysis
- * tracked, one that analyzes it, one that exports it, and the likeliest keys and tempos its analysis found, each
- * applied to the music by its icon.
+ * tracked, one that analyzes it, one that exports it, the likeliest keys and tempos its analysis found, each applied
+ * to the music by its icon, and the sections it heard, each played from its start by a click.
  */
 context(host: MusicHost)
 fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
@@ -71,6 +74,14 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                 guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow(guess.label, guess.certainty) { model.apply(guess) } }
             }
         }
+        flowBlock(model.sectionsState) { sections ->
+            val grid = model.beatGridState.now
+            if (sections.isEmpty() || grid == null) return@flowBlock
+            column(Gap(1)) {
+                textBlock("Sections", modify(TextSmall, InkDimFg))
+                sections.forEach { section -> actionRow(section.labelOn(grid), { model.play(section) }) }
+            }
+        }
     }
 }
 
@@ -81,6 +92,12 @@ private fun ViewScope.guessRow(label: String, certainty: Double, onApply: () -> 
 )
 
 private val KeyGuess.label get() = "${TONIC_NAMES[key.tonic.value]} ${key.mode.name}"
+
+/** The section's letter, the time it starts on [grid] and the bars it lasts, as `Section B · 0:13.6 · 15 bars`. */
+private fun ClipSection.labelOn(grid: BeatGrid): String {
+    val bars = (endBeat - startBeat + grid.time.beats - 1) / grid.time.beats
+    return "Section $letter · ${grid.beatSeconds[startBeat].toDurationText()} · $bars ${if (bars == 1) "bar" else "bars"}"
+}
 
 private val TempoGuess.label get() = "${bpm.roundToInt()} bpm in ${time.beats}/${time.beatUnit}"
 

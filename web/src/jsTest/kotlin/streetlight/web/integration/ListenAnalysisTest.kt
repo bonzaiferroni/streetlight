@@ -5,12 +5,15 @@ import streetlight.model.music.Key
 import streetlight.model.music.Mode
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.analysis.KeyGuess
+import streetlight.model.music.analysis.beatFeaturesOf
 import streetlight.model.music.analysis.beatGridOf
+import streetlight.model.music.analysis.clipSectionsOf
 import streetlight.model.music.analysis.keyGuessesOf
 import streetlight.model.music.analysis.noteActivationsOf
 import streetlight.model.music.analysis.onsetCurveOf
 import streetlight.model.music.analysis.recognizedChromaOf
 import streetlight.model.music.analysis.tempoGuessesOf
+import streetlight.model.music.analysis.timbreOf
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -86,6 +89,24 @@ class ListenAnalysisTest {
     }
 
     @Test
+    fun `a passage that returns after another is heard as sections A B A on the bar lines`() {
+        val progression = List(12) { ALTERNATING_PROGRESSION } + List(12) { MINOR_PROGRESSION } + List(12) { ALTERNATING_PROGRESSION }
+        val beats = progression.flatMapIndexed { bar, chords -> List(4) { chords[bar % chords.size] } }
+        val samples = waveOf(beats, bpm = 100.0)
+        val curve = onsetCurveOf(samples, SAMPLE_RATE)
+        val notes = noteActivationsOf(samples, SAMPLE_RATE)
+        val grid = beatGridOf(curve, notes, tempoGuessesOf(curve).first())
+
+        val sections = clipSectionsOf(grid, beatFeaturesOf(grid, notes, timbreOf(samples, SAMPLE_RATE)))
+        val barSeconds = 4 * 60 / 100.0
+
+        assertEquals(listOf("A", "B", "A"), sections.map { it.letter })
+        sections.drop(1).zip(listOf(12, 24)) { section, bar ->
+            assertTrue(abs(grid.beatSeconds[section.startBeat] - bar * barSeconds) < 0.1, "a section should start at bar $bar")
+        }
+    }
+
+    @Test
     fun `silence gives every key the same certainty`() {
         val certainties = keyGuessesFor(FloatArray(SAMPLE_RATE * 4)).map { it.certainty }
 
@@ -131,6 +152,9 @@ private val G_MAJOR_PROGRESSION = listOf(listOf(55, 59, 62), listOf(60, 64, 67),
 
 // G, C: a chord that returns every two bars and never sooner, so only the bar repeats in time with the meter
 private val ALTERNATING_PROGRESSION = listOf(listOf(55, 59, 62), listOf(60, 64, 67))
+
+// Am, F: a second passage, alternating as the first does but on other chords
+private val MINOR_PROGRESSION = listOf(listOf(57, 60, 64), listOf(53, 57, 60))
 
 // Am, Dm, E, Am
 private val A_MINOR_PROGRESSION = listOf(listOf(57, 60, 64), listOf(62, 65, 69), listOf(64, 68, 71), listOf(57, 60, 64))

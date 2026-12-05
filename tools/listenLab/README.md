@@ -31,4 +31,5 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 | `recpool.py` | Recurrence smoothing and the relative-by-bass rule (both ruled out) |
 | `field.py` | The whole chain on one unlabeled clip, printed for checking by ear |
 | `fieldviews.py` | Close views of one clip: per-beat chords and bass, bar chroma shares, repeats pooled by whole-bar alignment |
+| `letters.py`, `barsnap.py` | How many section letters, and moving bounds onto bar lines |
 | `score.py` | Scores |
