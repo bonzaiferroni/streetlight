@@ -29,7 +29,9 @@ import streetlight.model.music.analysis.beatChordsOf
 import streetlight.model.music.analysis.BASS_ONSET_HERTZ
 import streetlight.model.music.analysis.HeardTrackNames
 import streetlight.model.music.analysis.NoteReach
+import streetlight.model.music.analysis.drumHitsOf
 import streetlight.model.music.analysis.heardBassOf
+import streetlight.model.music.analysis.heardGroovesOf
 import streetlight.model.music.analysis.heardMusicOf
 import streetlight.model.music.analysis.heardNotesOf
 import streetlight.model.music.analysis.melodyLineOf
@@ -88,6 +90,9 @@ class ListenEditor(
 
     /** The notes of the clip's bass line, or none before an analysis hears them. */
     val bassState = state.tapOf { it.listenClip?.analysis?.bass.orEmpty() }
+
+    /** The groove of the drums in each of the clip's sections, or none until they are heard. */
+    val groovesState = state.tapOf { it.listenClip?.analysis?.grooves.orEmpty() }
 
     val isPlayingState = audio.player.isPlayingState
 
@@ -180,6 +185,25 @@ class ListenEditor(
         }
     }
 
+    /** Hears the drums of the clip on its analyzed beats, a groove for each section, and saves them on the analysis. */
+    fun hearDrums() {
+        if (state.now.phase != ListenPhase.Idle) return
+        scope.launch {
+            state.update { it.copy(phase = ListenPhase.Analyzing) }
+            try {
+                val listenClip = state.now.listenClip ?: return@launch messenger.deliver(ListenProblem.noClip)
+                val analysis = listenClip.analysis ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+                val grid = analysis.beatGrid ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+                val wave = readWave() ?: return@launch
+                val hits = drumHitsOf(wave.channels.first(), wave.sampleRate)
+                val grooves = heardGroovesOf(hits, grid, analysis.sections)
+                db.listenClip.saveListenClip(listenClip.copy(analysis = analysis.copy(grooves = grooves)))
+            } finally {
+                state.update { it.copy(phase = ListenPhase.Idle) }
+            }
+        }
+    }
+
     /** Hands the viewer the clip's analysis as a JSON file. */
     fun exportAnalysis() {
         scope.launch {
@@ -192,8 +216,8 @@ class ListenEditor(
 
     /**
      * Replaces the music's sections and arrangement with those the clip's analysis heard, and adds a chord track
-     * playing the chords heard in each, a melody track singing the melody heard in each, and a bass track playing the
-     * bass line heard in each.
+     * playing the chords heard in each, a melody track singing the melody heard in each, a bass track playing the bass
+     * line heard in each, and a drum track playing the grooves heard in each, once the drums are heard.
      */
     fun applyToMusic() {
         scope.launch {
@@ -206,12 +230,14 @@ class ListenEditor(
                 chords = freeTrackNameOf("Chords from $clipName", held),
                 melody = freeTrackNameOf("Melody from $clipName", held),
                 bass = freeTrackNameOf("Bass from $clipName", held),
+                drums = freeTrackNameOf("Drums from $clipName", held),
             )
             val heard = heardMusicOf(sheet.music, analysis, names) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             host.update(heard.music)
             host.add(heard.chordTrack)
             heard.melodyTrack?.let { host.add(it) }
             heard.bassTrack?.let { host.add(it) }
+            heard.drumTrack?.let { host.add(it) }
             messenger.deliverSuccess("Applied $clipName")
         }
     }

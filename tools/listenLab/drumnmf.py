@@ -27,7 +27,7 @@ def isolated_spectra(row):
 
 
 def learn(rows):
-    with mp.Pool(16) as pool:
+    with mp.Pool(12) as pool:
         parts = pool.map(isolated_spectra, rows)
     templates, labels = [], []
     for c in dr.CLASSES:
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     w, labels = learn(dr.pieces("train"))
     np.savez(CACHE, w=w, labels=labels)
     for free in (0, 4):
-        with mp.Pool(16) as pool:
+        with mp.Pool(12) as pool:
             res = pool.map(transcribe, [(r, w, labels, free) for r in dr.pieces("test")])
         best = {}
         for key in res[0]:

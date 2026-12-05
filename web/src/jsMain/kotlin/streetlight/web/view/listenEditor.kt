@@ -16,6 +16,7 @@ import streetlight.model.music.ClipId
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.HeardChord
+import streetlight.model.music.analysis.HeardGroove
 import streetlight.model.music.analysis.HeardNote
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
@@ -37,7 +38,8 @@ import kotlin.uuid.Uuid
  * [setFocus]: a button that records a clip, one that plays it, one that plays it with a click on each beat its analysis
  * tracked, one that analyzes it, one that exports it, the likeliest keys and tempos its analysis found, each applied
  * to the music by its icon, and the sections it heard with the chords of their bars, each played from its start by a
- * click, the melody and bass line it heard, a button that applies them to the music, and one that exports them.
+ * click, the melody and bass line it heard, the drums when asked for, a button that applies them to the music, and one
+ * that exports them.
  */
 context(host: MusicHost)
 fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
@@ -100,7 +102,12 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                 flowBlock(model.bassState) { bass ->
                     if (bass.isNotEmpty()) textBlock("Bass · ${bass.summary}", modify(TextSmall, InkDimFg))
                 }
+                flowBlock(model.groovesState) { grooves ->
+                    if (grooves.isEmpty()) return@flowBlock
+                    textBlock("Drums · ${grooves.count { it.isHeard }} of ${grooves.size} sections", modify(TextSmall, InkDimFg))
+                }
                 row(Gap(1)) {
+                    button("Hear Drums", { model.hearDrums() })
                     button("Apply to Music", block = { setPopoverTarget(applyId, true) })
                     button("Export Analysis", { model.exportAnalysis() })
                 }
@@ -140,6 +147,9 @@ private val List<HeardNote>.summary get() =
 
 /** This midi number as a note name with its octave, middle C being C4. */
 private val Int.noteName get() = TONIC_NAMES[mod(12)] + (this / 12 - 1)
+
+/** Whether any drum is struck in the groove. */
+private val HeardGroove.isHeard get() = kick.isNotEmpty() || snare.isNotEmpty() || hiHat.isNotEmpty()
 
 private val HeardChord.name get() = TONIC_NAMES[root.value] + if (quality == ChordQuality.Minor) "m" else ""
 

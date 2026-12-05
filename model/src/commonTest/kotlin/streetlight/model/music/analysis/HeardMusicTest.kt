@@ -2,6 +2,7 @@ package streetlight.model.music.analysis
 
 import streetlight.model.music.ChordQuality
 import streetlight.model.music.Chroma
+import streetlight.model.music.Drum
 import streetlight.model.music.Key
 import streetlight.model.music.MelodyType
 import streetlight.model.music.Mode
@@ -61,9 +62,25 @@ class HeardMusicTest {
         assertEquals(MelodyType.Bass, heard.bassTrack!!.melodyType)
         assertEquals("Bass", heard.bassTrack!!.name)
     }
+
+    @Test
+    fun `a groove heard in a section plays a bar repeated through the section`() {
+        val heard = heardMusicOf(G_MUSIC, ANALYSIS.copy(grooves = List(3) { BACKBEAT }), NAMES)!!
+        val track = heard.drumTrack!!
+        val section = heard.music.sections.first { it.name == "Section A" }
+        val arrangement = track.arrangements.first { it.notationId == track.sections[section.sectionId] }
+        val groove = track.notations.first { it.notationId == arrangement.notations.single() }
+
+        assertEquals(2, arrangement.repeats)
+        val snare = groove.lanes.first { it.drum == Drum.Snare }
+        assertEquals(listOf(4, 12), snare.beats.indices.filter { snare.beats[it].hit != null })
+    }
 }
 
-private val NAMES = HeardTrackNames("Chords", "Melody", "Bass")
+// kick on 1 and 3, snare on 2 and 4, eighths on the hi-hat
+private val BACKBEAT = HeardGroove(16, kick = listOf(0, 8), snare = listOf(4, 12), hiHat = (0 until 16 step 2).toList())
+
+private val NAMES = HeardTrackNames("Chords", "Melody", "Bass", "Drums")
 
 private fun chord(root: Int) = HeardChord(Chroma.of(root), ChordQuality.Major)
 

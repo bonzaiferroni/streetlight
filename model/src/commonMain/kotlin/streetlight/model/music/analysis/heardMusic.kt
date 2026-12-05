@@ -1,10 +1,17 @@
 package streetlight.model.music.analysis
 
+import streetlight.model.music.Arrangement
 import streetlight.model.music.Beats
 import streetlight.model.music.Chord
 import streetlight.model.music.ChordNote
 import streetlight.model.music.ChordTrack
 import streetlight.model.music.Chroma
+import streetlight.model.music.Drum
+import streetlight.model.music.DrumBeat
+import streetlight.model.music.DrumHit
+import streetlight.model.music.DrumLane
+import streetlight.model.music.DrumTrack
+import streetlight.model.music.Groove
 import streetlight.model.music.Interval
 import streetlight.model.music.MelodyNote
 import streetlight.model.music.MelodyTrack
@@ -19,17 +26,23 @@ import streetlight.model.music.TrackId
 
 /**
  * What a reference clip's analysis makes of a music: the [music] with the sections heard, its [chordTrack], and its
- * [melodyTrack] and [bassTrack], each `null` when nothing of it was heard.
+ * [melodyTrack], [bassTrack] and [drumTrack], each `null` when nothing of it was heard.
  */
-class HeardMusic(val music: Music, val chordTrack: ChordTrack, val melodyTrack: MelodyTrack?, val bassTrack: MelodyTrack?)
+class HeardMusic(
+    val music: Music,
+    val chordTrack: ChordTrack,
+    val melodyTrack: MelodyTrack?,
+    val bassTrack: MelodyTrack?,
+    val drumTrack: DrumTrack?,
+)
 
-/** The names of the tracks a [HeardMusic] adds: its [chords], [melody] and [bass]. */
-class HeardTrackNames(val chords: String, val melody: String, val bass: String)
+/** The names of the tracks a [HeardMusic] adds: its [chords], [melody], [bass] and [drums]. */
+class HeardTrackNames(val chords: String, val melody: String, val bass: String, val drums: String)
 
 /**
  * [music] with the sections [analysis] heard in place of its sections and arrangement, and tracks named by [names]
- * playing the chords, the melody and the bass line heard in each, or `null` before the analysis hears sections and
- * chords. Repeats of a
+ * playing the chords, the melody, the bass line and the drums heard in each, or `null` before the analysis hears
+ * sections and chords. A section's drums are its groove, a bar long, repeated through its bars. Repeats of a
  * letter that last as many bars share a section, named `Section A` and so on; a repeat of another length is a section
  * of its own, as `Section B 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
  */
@@ -91,6 +104,7 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
         chordTrack = track,
         melodyTrack = lineTrackOf(analysis.melody, names.melody, MelodyType.Vocal),
         bassTrack = lineTrackOf(analysis.bass, names.bass, MelodyType.Bass),
+        drumTrack = drumTrackOf(analysis, firsts.mapValues { it.value.clip }, music, grid, names.drums),
     )
 }
 
@@ -152,6 +166,40 @@ private fun melodyNotesOf(notes: List<HeardNote>, section: ClipSection, music: M
     }
     if (to > cursor) out.add(MelodyNote(null, halfBeat * (to - cursor)))
     return out
+}
+
+/**
+ * A drum track playing in each section of [firsts] the groove [analysis] heard in the first of its heard sections,
+ * named [name], or `null` when no grooves were heard.
+ */
+private fun drumTrackOf(
+    analysis: ListenAnalysis,
+    firsts: Map<Section, ClipSection>,
+    music: Music,
+    grid: BeatGrid,
+    name: String,
+): DrumTrack? {
+    if (analysis.grooves.size != analysis.sections.size) return null
+    val step = Beats(grid.time.beat.ticks / 4)
+    val bars = firsts.mapValues { (section, clip) ->
+        val heard = analysis.grooves[analysis.sections.indexOf(clip)]
+        val laneOf = { drum: Drum, steps: List<Int> ->
+            DrumLane(drum, (0 until heard.stepsPerBar).map { DrumBeat(if (it in steps) DrumHit.Normal else null, step) })
+        }
+        val lanes = listOf(laneOf(Drum.Kick, heard.kick), laneOf(Drum.Snare, heard.snare), laneOf(Drum.HiHat, heard.hiHat))
+        Groove(NotationId.random(), section.name, lanes, slotsPerMeasure = heard.stepsPerBar)
+    }
+    val arrangements = bars.mapValues { (section, groove) ->
+        Arrangement(NotationId.random(), section.name, listOf(groove.notationId), repeats = section.measures)
+    }
+    return DrumTrack(
+        trackId = TrackId.random(),
+        musicId = music.musicId,
+        name = name,
+        notations = bars.values.toList(),
+        arrangements = arrangements.values.toList(),
+        sections = arrangements.entries.associate { (section, arrangement) -> section.sectionId to arrangement.notationId },
+    )
 }
 
 /** [heard] as a chord of [music], its root counted from the tonic of the music's key. */
