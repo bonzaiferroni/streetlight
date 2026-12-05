@@ -6,6 +6,7 @@ import streetlight.model.ui.MusicStudioRoute
 import org.koin.dsl.module
 import kampfire.model.Tap
 import streetlight.model.music.Clip
+import streetlight.model.music.ClipId
 import streetlight.model.music.Mix
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
@@ -41,9 +42,9 @@ fun AppContainer.getClipMic(scope: CoroutineScope, sheetState: Tap<MusicSheet>, 
         koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
     )
 
-/** The [ListenEditor] of the music of [host]. */
-fun AppContainer.getListenEditor(scope: CoroutineScope, host: MusicHost) =
-    ListenEditor(scope, host, koin.get(), koin.get(), koin.get(), koin.get())
+/** The [ListenEditor] of the reference clip [clipId] of the music of [host], or of one yet to record when `null`. */
+fun AppContainer.getListenEditor(scope: CoroutineScope, host: MusicHost, clipId: ClipId?) =
+    ListenEditor(scope, host, clipId, koin.get(), koin.get(), koin.get(), koin.get())
 
 /** The session of [study], with the settings of [config]. */
 fun AppContainer.getStudySession(scope: CoroutineScope, study: MusicStudy, initialClips: List<Clip>, config: MusicConfig) =

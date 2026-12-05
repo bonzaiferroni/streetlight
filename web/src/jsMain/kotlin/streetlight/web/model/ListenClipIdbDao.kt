@@ -16,6 +16,8 @@ class ListenClipIdbDao internal constructor(
         .map { rows -> rows.filter { it.musicId == musicId } }
         .distinctUntilChanged()
 
+    override fun flowListenClip(clipId: ClipId) = listenClips.flowRow(clipId.toString())
+
     override suspend fun saveListenClip(listenClip: ListenClip) = listenClips.save(listenClip)
 
     override suspend fun removeListenClip(clipId: ClipId) = listenClips.remove(clipId.toString())

@@ -10,6 +10,7 @@ import koala.dom.layout.flowBlock
 import koala.model.HeadingLevel
 import koala.model.IconAction
 import koala.modifier.*
+import streetlight.model.music.ClipId
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.web.dom.layout.actionCard
@@ -23,15 +24,15 @@ import streetlight.web.model.getListenEditor
 import kotlin.math.roundToInt
 
 /**
- * Renders the music listened to, in a card that releases the focus with [setFocus]: a button that records a clip, one
- * that plays the latest, one that analyzes it, and the likeliest keys and tempos it finds, each applied to the music by
- * its icon.
+ * Renders the reference clip [clipId], or one yet to record when `null`, in a card that releases the focus with
+ * [setFocus]: a button that records a clip, one that plays it, one that analyzes it, one that exports it, and the
+ * likeliest keys and tempos its analysis found, each applied to the music by its icon.
  */
 context(host: MusicHost)
-fun ViewScope.listenEditor(setFocus: (MusicEditorFocus?) -> Unit) {
-    val model = app.getListenEditor(contentScope, host)
+fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
+    val model = app.getListenEditor(contentScope, host, clipId)
     actionCard(
-        label = "Listen",
+        label = "Reference Clip",
         level = HeadingLevel.H3,
         onBack = { setFocus(null) },
     ) {

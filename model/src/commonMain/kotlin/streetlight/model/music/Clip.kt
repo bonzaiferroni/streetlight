@@ -2,6 +2,7 @@ package streetlight.model.music
 
 import kampfire.model.Url
 import kotlinx.serialization.Serializable
+import streetlight.model.music.analysis.ListenAnalysis
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -44,12 +45,16 @@ data class TrackClip(
     val clipId: ClipId,
 )
 
-/** Binds the clip [clipId], recorded at [recordedAt], to the music [musicId] as a reference to listen to and analyze. */
+/**
+ * Binds the clip [clipId], recorded at [recordedAt], to the music [musicId] as a reference to listen to, with its
+ * latest [analysis], or `null` before the first.
+ */
 @Serializable
 data class ListenClip(
     val musicId: MusicId,
     val clipId: ClipId,
     val recordedAt: Instant,
+    val analysis: ListenAnalysis? = null,
 )
 
 @JvmInline @Serializable

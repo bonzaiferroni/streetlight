@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package streetlight.web.model
 
 import kampfire.model.Messenger
@@ -6,6 +8,11 @@ import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
@@ -13,6 +20,7 @@ import streetlight.model.music.ClipType
 import streetlight.model.music.ListenClip
 import streetlight.model.music.Music
 import streetlight.model.music.analysis.KeyGuess
+import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.keyGuessesOf
 import streetlight.model.music.analysis.noteActivationsOf
@@ -25,37 +33,36 @@ import kotlin.math.roundToInt
 import kotlin.time.Clock
 
 /**
- * Records clips of the music of [host] to listen to: free takes with no lead-in or click, kept in [clipLibrary] and
- * bound in [db] to the music as a [ListenClip]. Analyzes the latest for guesses of its key, and of its tempo and
- * time, which apply to the music.
+ * Listens to the reference clip [clipId] of the music of [host], or records one when `null`: a free take with no
+ * lead-in or click, kept in [clipLibrary] and bound in [db] to the music as a [ListenClip]. Its analysis, saved on the
+ * [ListenClip], guesses its key, and its tempo and time, which apply to the music. A new recording becomes the clip.
  */
 class ListenEditor(
     private val scope: CoroutineScope,
     private val host: MusicHost,
+    clipId: ClipId?,
     private val audio: StudioAudio,
     private val clipLibrary: ClipLibrary,
     private val db: StudioDb,
     private val messenger: Messenger,
 ) {
-    private val state = storeOf(ListenState())
+    private val state = storeOf(ListenState(clipId = clipId))
     val phaseState = state.tapOf { it.phase }
 
-    /** The clip recorded latest, or `null` before the first. */
-    val clipIdState = state.tapOf { it.clipId }
+    /** Every key weighed by the clip's analysis, most certain first, or none before one. */
+    val keyGuessesState = state.tapOf { it.listenClip?.analysis?.keyGuesses.orEmpty() }
 
-    /** Every key weighed by the last analysis, most certain first, or none before one. */
-    val keyGuessesState = state.tapOf { it.keyGuesses }
-
-    /** Every tempo weighed by the last analysis, most certain first, or none before one. */
-    val tempoGuessesState = state.tapOf { it.tempoGuesses }
+    /** Every tempo weighed by the clip's analysis, most certain first, or none before one. */
+    val tempoGuessesState = state.tapOf { it.listenClip?.analysis?.tempoGuesses.orEmpty() }
 
     val isPlayingState = audio.player.isPlayingState
 
     init {
         scope.launch {
-            db.listenClip.flowListenClips(host.musicState.now.musicId).collect { clips ->
-                state.update { it.copy(clipId = clips.maxByOrNull { clip -> clip.recordedAt }?.clipId) }
-            }
+            state.flow.map { it.clipId }
+                .distinctUntilChanged()
+                .flatMapLatest { id -> id?.let { db.listenClip.flowListenClip(it) } ?: flowOf(null) }
+                .collect { listenClip -> state.update { it.copy(listenClip = listenClip) } }
         }
     }
 
@@ -68,34 +75,35 @@ class ListenEditor(
         }
     }
 
-    /** Plays the latest clip, or stops it while it plays. */
+    /** Plays the clip, or stops it while it plays. */
     fun togglePlayback() {
         if (isPlayingState.now) return audio.player.stop()
         scope.launch {
-            val wave = readLatestWave() ?: return@launch
+            val wave = readWave() ?: return@launch
             audio.player.play(listOf(PlacedPcm(wave, 0.0)), 0.0)
         }
     }
 
-    /** Reads the key and tempo of the latest clip. */
+    /** Analyzes the clip for its key, and its tempo and time, and saves the analysis on it. */
     fun analyze() {
         if (state.now.phase != ListenPhase.Idle) return
         scope.launch {
             state.update { it.copy(phase = ListenPhase.Analyzing) }
             try {
-                val wave = readLatestWave() ?: return@launch
+                val listenClip = state.now.listenClip ?: return@launch messenger.deliver(ListenProblem.noClip)
+                val wave = readWave() ?: return@launch
                 val samples = wave.channels.first()
                 val notes = noteActivationsOf(samples, wave.sampleRate)
                 val keyGuesses = keyGuessesOf(recognizedChromaOf(notes.chromaFrames(), notes.hopSeconds))
                 val tempoGuesses = tempoGuessesOf(onsetCurveOf(samples, wave.sampleRate))
-                state.update { it.copy(keyGuesses = keyGuesses, tempoGuesses = tempoGuesses) }
+                db.listenClip.saveListenClip(listenClip.copy(analysis = ListenAnalysis(keyGuesses, tempoGuesses)))
             } finally {
                 state.update { it.copy(phase = ListenPhase.Idle) }
             }
         }
     }
 
-    /** Hands the viewer the latest clip as its Ogg Opus file. */
+    /** Hands the viewer the clip as its Ogg Opus file. */
     fun export() {
         scope.launch {
             val clipId = state.now.clipId ?: return@launch messenger.deliver(ListenProblem.noClip)
@@ -137,14 +145,15 @@ class ListenEditor(
             )
             clipLibrary.saveClip(clip, captured.pcm).toDataOr(messenger) { return }
             db.listenClip.saveListenClip(ListenClip(music.musicId, clip.clipId, Clock.System.now()))
+            state.update { it.copy(clipId = clip.clipId) }
             messenger.deliverSuccess("Saved ${clip.name}")
         } finally {
             state.update { it.copy(phase = ListenPhase.Idle) }
         }
     }
 
-    /** The audio of the latest clip, or `null` after telling the user why there is none. */
-    private suspend fun readLatestWave(): Wave? {
+    /** The audio of the clip, or `null` after telling the user why there is none. */
+    private suspend fun readWave(): Wave? {
         val clipId = state.now.clipId ?: return null.also { messenger.deliver(ListenProblem.noClip) }
         return clipLibrary.readWave(clipId) ?: null.also { messenger.deliver(ListenProblem.noAudio) }
     }
@@ -156,12 +165,11 @@ class ListenEditor(
     }
 }
 
-/** The [phase] of a [ListenEditor], with the clip [clipId] recorded latest and the guesses of the last analysis. */
+/** The [phase] of a [ListenEditor], with its clip [clipId], `null` before one is recorded, bound as [listenClip]. */
 data class ListenState(
     val phase: ListenPhase = ListenPhase.Idle,
     val clipId: ClipId? = null,
-    val keyGuesses: List<KeyGuess> = emptyList(),
-    val tempoGuesses: List<TempoGuess> = emptyList(),
+    val listenClip: ListenClip? = null,
 )
 
 enum class ListenPhase { Idle, Recording, Saving, Analyzing }

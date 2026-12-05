@@ -70,7 +70,7 @@ import web.html.HTMLElement
 /** Renders the song's arrangement beside its tracks, or the editor of the track or notation in focus alone. */
 context(config: MusicConfig, host: MusicHost, db: StudioDb, waveShelf: WaveShelf, player: MusicPlayer)
 fun ViewScope.musicEditor() {
-    val model = MusicEditor(contentScope, host)
+    val model = MusicEditor(contentScope, host, db)
     context(model) {
         flowBlock(model.focusState, Transitioner) { focus ->
             when (focus) {
@@ -79,6 +79,7 @@ fun ViewScope.musicEditor() {
                     formRow {
                         musicSection()
                         trackList()
+                        referenceClipList()
                         studyList()
                     }
                 }
@@ -86,8 +87,22 @@ fun ViewScope.musicEditor() {
                     trackEditor(focus, model::setFocus)
                 }
                 is NotationFocus -> notationEditor(focus, model::setFocus)
-                ListenFocus -> listenEditor(model::setFocus)
+                is ListenFocus -> listenEditor(focus.clipId, model::setFocus)
             }
+        }
+    }
+}
+
+/**
+ * Renders the reference clips of the song under an action that records a new one, each a row that brings it into
+ * focus to listen to and analyze.
+ */
+context(model: MusicEditor)
+private fun ViewScope.referenceClipList() {
+    val record = IconAction(SvgFile.Plus.small, "New") { model.setFocus(ListenFocus(null)) }
+    actionSection(label = "Reference Clips", level = HeadingLevel.H4, icons = listOf(record)) {
+        itemsBlock(model.referenceClipsState, gapRems = null) { clip ->
+            actionRow(clip.name, { model.setFocus(ListenFocus(clip.clipId)) })
         }
     }
 }
@@ -274,8 +289,7 @@ private fun ViewScope.musicSection() {
     arrangementAddPopover(addId)
     val add = IconAction(SvgFile.Plus.small, "Add", config = { setPopoverTarget(addId, true) }) { }
     val edit = IconAction(SvgFile.Gear.small, "Edit", config = { setPopoverTarget(editId, true) }) { }
-    val listen = IconAction(SvgFile.Headphones.small, "Listen") { model.setFocus(ListenFocus) }
-    actionSection("Arrangement", level = HeadingLevel.H4, icons = listOf(listen, add, edit)) {
+    actionSection("Arrangement", level = HeadingLevel.H4, icons = listOf(add, edit)) {
         flowBlock(model.musicState) { music -> textBlock(music.summary, modify(TextSmall, InkDimFg)) }
         flowBlock(model.arrangementState, FlexColumn) { sections ->
             val sectionIds = sections.map { it.sectionId }

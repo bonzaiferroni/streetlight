@@ -1,5 +1,6 @@
 package streetlight.web.model
 
+import streetlight.model.music.ClipId
 import streetlight.model.music.NotationId
 import streetlight.model.music.Track
 import streetlight.model.music.TrackId
@@ -10,8 +11,8 @@ sealed interface MusicEditorFocus {
     val trackId: TrackId?
 }
 
-/** The music listened to, with its clips recorded to analyze. */
-data object ListenFocus : MusicEditorFocus {
+/** The reference clip [clipId] of the music, listened to and analyzed, or one yet to record when `null`. */
+data class ListenFocus(val clipId: ClipId?) : MusicEditorFocus {
     override val trackId: TrackId? get() = null
 }
 

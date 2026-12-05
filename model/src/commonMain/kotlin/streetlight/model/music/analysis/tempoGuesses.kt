@@ -1,5 +1,6 @@
 package streetlight.model.music.analysis
 
+import kotlinx.serialization.Serializable
 import streetlight.model.music.TimeSignature
 import kotlin.math.exp
 import kotlin.math.floor
@@ -9,6 +10,7 @@ import kotlin.math.log2
  * A tempo of [bpm] in [time] proposed for a recording, with the [certainty] from 0 to 1 that it is the one, the guesses
  * summing to 1.
  */
+@Serializable
 data class TempoGuess(val bpm: Double, val time: TimeSignature, val certainty: Double)
 
 /**

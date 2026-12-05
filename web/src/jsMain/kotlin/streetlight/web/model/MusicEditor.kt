@@ -4,6 +4,9 @@ import kampfire.model.reactIn
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import streetlight.model.music.Clip
 import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Music
@@ -20,10 +23,12 @@ import streetlight.model.music.copyTrack
 import streetlight.model.music.emptyTrackOf
 import streetlight.model.music.freeTrackNameOf
 import streetlight.model.music.ui.getMusicTable
+import streetlight.model.studio.StudioDb
 
 class MusicEditor(
     private val scope: CoroutineScope,
     private val host: MusicHost,
+    private val db: StudioDb,
 ) {
     private val state = storeOf(MusicEditorState())
 
@@ -38,6 +43,20 @@ class MusicEditor(
     }
     val tracksState = sheetState.tapOf { it.tracks }
     val lyricTracksState = tracksState.tapOf { it.filterIsInstance<LyricTrack>() }
+
+    /** The clips bound to the music as references to listen to, oldest first. */
+    val referenceClipsState = state.tapOf { it.referenceClips }
+
+    init {
+        scope.launch {
+            db.listenClip.flowListenClips(musicState.now.musicId)
+                .combine(db.clip.flowClips()) { listenClips, clips ->
+                    val clipsById = clips.associateBy { it.clipId }
+                    listenClips.sortedBy { it.recordedAt }.mapNotNull { clipsById[it.clipId] }
+                }
+                .collect { clips -> state.update { it.copy(referenceClips = clips) } }
+        }
+    }
 
     fun readTrack(trackId: TrackId) = tracksState.now.firstOrNull { it.trackId == trackId }
 
@@ -126,6 +145,7 @@ class MusicEditor(
 
 data class MusicEditorState(
     val focus: MusicEditorFocus? = null,
+    val referenceClips: List<Clip> = emptyList(),
 )
 
 /** [base], or [base] with the first number from 2 that no track of these holds. */
