@@ -10,9 +10,11 @@ import koala.dom.layout.flowBlock
 import koala.model.HeadingLevel
 import koala.model.IconAction
 import koala.modifier.*
+import streetlight.model.music.ChordQuality
 import streetlight.model.music.ClipId
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
+import streetlight.model.music.analysis.HeardChord
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.web.dom.layout.actionCard
@@ -30,7 +32,8 @@ import kotlin.math.roundToInt
  * Renders the reference clip [clipId], or one yet to record when `null`, in a card that releases the focus with
  * [setFocus]: a button that records a clip, one that plays it, one that plays it with a click on each beat its analysis
  * tracked, one that analyzes it, one that exports it, the likeliest keys and tempos its analysis found, each applied
- * to the music by its icon, and the sections it heard, each played from its start by a click.
+ * to the music by its icon, and the sections it heard with the chords of their bars, each played from its start by a
+ * click.
  */
 context(host: MusicHost)
 fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
@@ -77,9 +80,12 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
         flowBlock(model.sectionsState) { sections ->
             val grid = model.beatGridState.now
             if (sections.isEmpty() || grid == null) return@flowBlock
+            val chords = model.chordsState.now
             column(Gap(1)) {
                 textBlock("Sections", modify(TextSmall, InkDimFg))
-                sections.forEach { section -> actionRow(section.labelOn(grid), { model.play(section) }) }
+                sections.forEach { section ->
+                    actionRow(section.labelOn(grid), { model.play(section) }, subtitle = section.chartOf(chords, grid))
+                }
             }
         }
     }
@@ -98,6 +104,19 @@ private fun ClipSection.labelOn(grid: BeatGrid): String {
     val bars = (endBeat - startBeat + grid.time.beats - 1) / grid.time.beats
     return "Section $letter · ${grid.beatSeconds[startBeat].toDurationText()} · $bars ${if (bars == 1) "bar" else "bars"}"
 }
+
+/**
+ * The bars of the section as heard in [chords] on [grid], a bar's chords in order joined by `/`, as `F | G/Em | C`,
+ * or `null` before chords are heard.
+ */
+private fun ClipSection.chartOf(chords: List<HeardChord>, grid: BeatGrid): String? {
+    if (chords.size < endBeat) return null
+    return (startBeat until endBeat step grid.time.beats).joinToString(" | ") { barStart ->
+        chords.subList(barStart, minOf(barStart + grid.time.beats, endBeat)).map { it.name }.distinct().joinToString("/")
+    }
+}
+
+private val HeardChord.name get() = TONIC_NAMES[root.value] + if (quality == ChordQuality.Minor) "m" else ""
 
 private val TempoGuess.label get() = "${bpm.roundToInt()} bpm in ${time.beats}/${time.beatUnit}"
 

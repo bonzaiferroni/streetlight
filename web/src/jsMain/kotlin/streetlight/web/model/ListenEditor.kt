@@ -24,6 +24,7 @@ import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.beatFeaturesOf
+import streetlight.model.music.analysis.beatChordsOf
 import streetlight.model.music.analysis.beatGridOf
 import streetlight.model.music.analysis.clipSectionsOf
 import streetlight.model.music.analysis.timbreOf
@@ -68,6 +69,9 @@ class ListenEditor(
     /** The sections heard on the clip's beats, in order, or none before an analysis hears them. */
     val sectionsState = state.tapOf { it.listenClip?.analysis?.sections.orEmpty() }
 
+    /** The chord heard on each of the clip's beats, or none before an analysis hears them. */
+    val chordsState = state.tapOf { it.listenClip?.analysis?.chords.orEmpty() }
+
     val isPlayingState = audio.player.isPlayingState
 
     init {
@@ -105,7 +109,10 @@ class ListenEditor(
         play(grid.beatSeconds.getOrNull(section.startBeat) ?: return, withClicks)
     }
 
-    /** Analyzes the clip for its key, its tempo and time, its beats and its sections, and saves the analysis on it. */
+    /**
+     * Analyzes the clip for its key, its tempo and time, its beats, its sections and their chords, and saves the
+     * analysis on it.
+     */
     fun analyze() {
         if (state.now.phase != ListenPhase.Idle) return
         scope.launch {
@@ -120,7 +127,9 @@ class ListenEditor(
                 val tempoGuesses = tempoGuessesOf(curve)
                 val beatGrid = tempoGuesses.firstOrNull()?.let { beatGridOf(curve, notes, it) }
                 val sections = beatGrid?.let { clipSectionsOf(it, beatFeaturesOf(it, notes, timbreOf(samples, wave.sampleRate))) }
-                val analysis = ListenAnalysis(keyGuesses, tempoGuesses, beatGrid, sections.orEmpty())
+                val key = keyGuesses.first().key
+                val chords = beatGrid?.let { beatChordsOf(it, notes, sections.orEmpty(), key) }
+                val analysis = ListenAnalysis(keyGuesses, tempoGuesses, beatGrid, sections.orEmpty(), chords.orEmpty())
                 db.listenClip.saveListenClip(listenClip.copy(analysis = analysis))
             } finally {
                 state.update { it.copy(phase = ListenPhase.Idle) }
