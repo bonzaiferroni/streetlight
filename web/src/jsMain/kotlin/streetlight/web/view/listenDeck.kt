@@ -1,6 +1,5 @@
 package streetlight.web.view
 
-import kampfire.model.Tap
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import koala.SvgFile
@@ -17,30 +16,15 @@ import koala.dom.launchEffect
 import koala.dom.layout.flowBlock
 import koala.layout.WizardStyle
 import koala.modifier.*
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.ListenStep
 import streetlight.web.model.ListenPhase
 import streetlight.web.model.Listener
 import kotlin.math.roundToInt
 
-/**
- * Renders what [block] builds for the [TakePhase] of [listener]'s take, its take heard for the tracks expected now
- * while [isHeard] holds, each change of phase run as a view transition.
- */
-internal fun ViewScope.takeBlock(listener: Listener, isHeard: Tap<Boolean>, block: ViewScope.(TakePhase) -> Unit) {
-    fun phaseNow() = takePhaseOf(listener.phaseState.now, listener.clipIdState.now != null, listener.micProblemState.now, isHeard.now)
-    val phases = combine(listener.phaseState.flow, listener.clipIdState.flow, listener.micProblemState.flow, isHeard.flow) {
-        phase, clipId, micProblem, heard -> takePhaseOf(phase, clipId != null, micProblem, heard)
-    }.distinctUntilChanged()
-    flowBlock(phaseNow(), phases, modify(Transitioner), block = block)
-}
-
 /** The tracks the hearing listens for, each a chip the user turns on or off, locked while it hears. */
 internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCenter, Gap(1), FlexWrap, transition("listen-for"))) {
-    val isOpen = listener.phaseState.tapOf { it != ListenPhase.Analyzing }
+    val isOpen = listener.phaseState.tapOf { it != ListenPhase.Hearing }
     textBlock("Listen for", modify(TextSmall, InkDimFg))
     checkChip(listener.isChordsState, "Chords", isOpen)
     checkChip(listener.isMelodyState, "Melody", isOpen)
@@ -52,12 +36,12 @@ internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCent
  * The deck of the take in [phase]: the mic alone, the take growing beside the stop button, or the take beside its play
  * button with its length. The button, the wave and the length keep their names across phases, so each becomes the next.
  */
-internal fun ViewScope.listenDeck(listener: Listener, phase: TakePhase) {
+internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
     when (phase) {
-        TakePhase.Idle, TakePhase.Blocked -> column(modify(ListenDeckStyle.Deck, ListenDeckStyle.Idle)) {
+        ListenPhase.Idle, ListenPhase.Blocked -> column(modify(ListenDeckStyle.Deck, ListenDeckStyle.Idle)) {
             orbButton(SvgFile.Microphone.large, listener::toggleRecording, mod = transition(ORB_KEY))
         }
-        TakePhase.Recording -> row(ListenDeckStyle.Row) {
+        ListenPhase.Recording -> row(ListenDeckStyle.Row) {
             val level = storeOf(0f)
             val seconds = storeOf(0.0)
             orbButton(SvgFile.PlayerStop.large, listener::toggleRecording, OrbSize.Small, level, transition(ORB_KEY))
@@ -65,13 +49,10 @@ internal fun ViewScope.listenDeck(listener: Listener, phase: TakePhase) {
             val time = textBlock("0:00", modify(ListenDeckStyle.Time, transition(TIME_KEY)))
             launchEffect("listenDeck > time") { seconds.flow.collect { time.textContent = it.timeText } }
         }
-        TakePhase.Captured, TakePhase.Heard, TakePhase.Hearing -> column(ListenDeckStyle.Deck) {
-            val isHearing = phase == TakePhase.Hearing
-            flowBlock(listener.takeState) { take ->
-                if (take == null) {
-                    contentScope.launch { listener.readTake() }
-                    return@flowBlock
-                }
+        ListenPhase.Recorded, ListenPhase.Heard, ListenPhase.Hearing -> column(ListenDeckStyle.Deck) {
+            val isHearing = phase == ListenPhase.Hearing
+            flowBlock(listener.waveState) { take ->
+                if (take == null) return@flowBlock
                 row(ListenDeckStyle.Row) {
                     if (isHearing) orbButton(SvgFile.PlayerPlay.large, null, OrbSize.Small, mod = transition(ORB_KEY))
                     else flowBlock(listener.isPlayingState) { isPlaying ->
@@ -110,23 +91,6 @@ internal fun ViewScope.findingsList(listener: Listener) = flowBlock(listener.pro
                 textBlock(if (isFound) progress?.analysis?.heardText(step) ?: "none heard" else "", ListenDeckStyle.Heard)
             }
         }
-    }
-}
-
-/** What the listen stage shows of its take. */
-internal enum class TakePhase { Idle, Blocked, Recording, Captured, Hearing, Heard }
-
-/**
- * The [TakePhase] of a listener in [phase], with a take when [hasTake], the mic's [micProblem] when it would not start,
- * and heard for the tracks expected now when [isHeard].
- */
-internal fun takePhaseOf(phase: ListenPhase, hasTake: Boolean, micProblem: String?, isHeard: Boolean) = when (phase) {
-    ListenPhase.Recording, ListenPhase.Saving -> TakePhase.Recording
-    ListenPhase.Analyzing -> TakePhase.Hearing
-    ListenPhase.Idle -> when {
-        !hasTake -> if (micProblem != null) TakePhase.Blocked else TakePhase.Idle
-        isHeard -> TakePhase.Heard
-        else -> TakePhase.Captured
     }
 }
 

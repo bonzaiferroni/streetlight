@@ -15,7 +15,6 @@ import streetlight.model.music.ClipId
 import streetlight.model.music.ClipType
 import streetlight.model.music.ListenClip
 import streetlight.model.music.Music
-import streetlight.model.music.analysis.HeardTrackNames
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.studio.StudioDb
@@ -26,8 +25,8 @@ import kotlin.time.Clock
 
 /**
  * Edits the reference clip [clipId] of the music of [host], or one yet to record when `null`, through its [listener]:
- * keeps each take in [clipLibrary], bound in [db] to the music as a [ListenClip], applies the key and tempo its analysis
- * guesses and what it heard to the music, and hands the viewer the clip and its analysis as files.
+ * keeps each recording in [clipLibrary], bound in [db] to the music as a [ListenClip], applies the key and tempo its
+ * analysis guesses and what it heard to the music, and hands the viewer the clip and its analysis as files.
  */
 class ListenEditor(
     private val scope: CoroutineScope,
@@ -49,8 +48,8 @@ class ListenEditor(
 
     val listener = Listener(
         scope = scope,
-        listenClipState = listenClipStore.handledTapOf({ it }) { keep(it) },
-        waveState = waveStore.handledTapOf({ it }) { take(it) },
+        listenClipState = listenClipStore.handledTapOf({ it }) { setClip(it) },
+        waveState = waveStore.handledTapOf({ it }) { setWave(it) },
         audio = audio,
         tones = tones,
         worker = worker,
@@ -92,20 +91,14 @@ class ListenEditor(
     }
 
     /**
-     * Applies what the clip was heard to hold to the music, through its [listener], its tracks named for the clip.
+     * Applies what the clip was heard to hold to the music, through its [listener].
      */
     fun applyToMusic() {
         // td: a box for each property and track the apply carries, so the user picks what changes
         scope.launch {
             val clipId = clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
             val clipName = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
-            val names = HeardTrackNames(
-                chords = "Chords from $clipName",
-                melody = "Melody from $clipName",
-                bass = "Bass from $clipName",
-                drums = "Drums from $clipName",
-            )
-            val sheet = listener.heardOf(host.musicState.now, names) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+            val sheet = listener.heardOf(host.musicState.now) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             host.sheetState.set(sheet)
             messenger.deliverSuccess("Applied $clipName")
         }
@@ -122,13 +115,14 @@ class ListenEditor(
         waveStore.set(clipLibrary.readWave(clipId) ?: return messenger.deliver(ListenProblem.noAudio))
     }
 
-    private fun keep(listenClip: ListenClip?) {
+    /** Sets [listenClip], saved to the db. */
+    private fun setClip(listenClip: ListenClip?) {
         listenClipStore.set(listenClip)
         listenClip?.let { scope.launch { db.listenClip.saveListenClip(it) } }
     }
 
-    /** Holds [wave] as the take, kept as a new clip in place of the last one, which is removed. */
-    private fun take(wave: Wave?) {
+    /** Sets [wave], kept as a new clip in place of the last one, which is removed. */
+    private fun setWave(wave: Wave?) {
         val last = clipIdStore.now
         waveStore.set(wave)
         listenClipStore.set(null)

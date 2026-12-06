@@ -59,6 +59,13 @@ data class ListenClip(
     val analysis: ListenAnalysis? = null,
 )
 
+/** Whether the clip's analysis listened for each track the user expects of it. */
+val ListenClip.isAnalyzed get() = analysis?.heardFor?.let { heard ->
+    with(expectedTracks) {
+        (!chords || heard.chords) && (!melody || heard.melody) && (!bass || heard.bass) && (!drums || heard.drums)
+    }
+} ?: false
+
 @JvmInline @Serializable
 value class ClipId(val value: Uuid) {
     override fun toString() = value.toString()

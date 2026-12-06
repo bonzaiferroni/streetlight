@@ -82,7 +82,7 @@ fun ViewScope.sectionsCard(listener: Listener) {
     val pick = listener.sectionPickState
     val analysis = listener.listenClipState.now?.analysis ?: return
     val grid = analysis.beatGrid ?: return
-    val take = listener.takeState.now ?: return
+    val take = listener.waveState.now ?: return
     val sections = analysis.sections
     column(modify(HeardCardStyle.Card, HeardCardStyle.Wide, unfold(heardKey(ListenStep.Sections)))) {
         row(HeardCardStyle.Head) {
@@ -127,18 +127,18 @@ private fun ViewScope.sectionDetail(listener: Listener, section: ClipSection, gr
     }.apply { style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.letter)})") }
 
 /**
- * Renders a card of the tracks the [listener]'s take was heard to hold, of those it listened for, each with what was
- * heard of it and a chip that adds it.
+ * Renders a card of the tracks the [listener]'s recording was heard to hold, of those it listened for, each with what
+ * was heard of it and a chip that keeps it expected, so it is added.
  */
 fun ViewScope.tracksCard(listener: Listener) {
     val listenClip = listener.listenClipState.now ?: return
     val analysis = listenClip.analysis ?: return
-    val expected = listenClip.expectedTracks
+    val heardFor = analysis.heardFor
     val adds = listOfNotNull(
-        TrackAdd(ListenStep.Chords, listener.isChordsAddedState).takeIf { expected.chords },
-        TrackAdd(ListenStep.Melody, listener.isMelodyAddedState).takeIf { expected.melody },
-        TrackAdd(ListenStep.Bass, listener.isBassAddedState).takeIf { expected.bass },
-        TrackAdd(ListenStep.Drums, listener.isDrumsAddedState).takeIf { expected.drums },
+        TrackAdd(ListenStep.Chords, listener.isChordsState).takeIf { heardFor.chords },
+        TrackAdd(ListenStep.Melody, listener.isMelodyState).takeIf { heardFor.melody },
+        TrackAdd(ListenStep.Bass, listener.isBassState).takeIf { heardFor.bass },
+        TrackAdd(ListenStep.Drums, listener.isDrumsState).takeIf { heardFor.drums },
     )
     val heard = adds.mapNotNull { add -> analysis.heardText(add.step)?.let { add to it } }
     if (heard.isEmpty()) return

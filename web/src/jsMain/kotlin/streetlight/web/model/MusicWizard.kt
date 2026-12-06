@@ -15,15 +15,13 @@ import streetlight.model.music.ListenClip
 import streetlight.model.music.MusicId
 import streetlight.model.music.Song
 import streetlight.model.music.SongId
-import streetlight.model.music.analysis.ExpectedTracks
-import streetlight.model.music.analysis.HeardTrackNames
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.BackgroundWorker
 import kotlin.time.Clock
 
 /**
- * Walks the user through making a music from a take of it: its name, then the take its [listener] records and hears,
- * kept in [db] and [clipLibrary] only once the music is built.
+ * Walks the user through making a music from a recording of it: its name, then the recording its [listener] makes
+ * and hears, kept in [db] and [clipLibrary] only once the music is built.
  */
 class MusicWizard(
     private val scope: CoroutineScope,
@@ -48,7 +46,7 @@ class MusicWizard(
     /** The name the user gives the music. */
     val nameState = storeOf("")
 
-    /** The take of the music, recorded and heard. */
+    /** The recording of the music, made and heard. */
     val listener = Listener(
         scope = scope,
         listenClipState = listenClipStore,
@@ -62,40 +60,30 @@ class MusicWizard(
         messenger = messenger,
     )
 
-    init {
-        scope.launch { listener.phaseState.flow.collect { phase -> state.update { it.copy(isWorking = phase != ListenPhase.Idle) } } }
-        scope.launch { listener.listenClipState.flow.collect { clip -> state.update { it.copy(expected = clip?.expectedTracks) } } }
-    }
-
-    /** Whether the take is being recorded or heard, while the wizard holds its stage. */
-    val isWorkingState = state.tapOf { it.isWorking }
-
-    /** Whether the take was heard for the tracks the user expects of it now. */
-    val isHeardAsExpectedState = state.tapOf { it.heardExpected != null && it.heardExpected == it.expected }
+    /** Whether the song is being recorded or heard, while the wizard holds its stage. */
+    val isWorkingState = listener.phaseState.tapOf { it == ListenPhase.Recording || it == ListenPhase.Hearing }
 
     fun setStage(stage: MusicWizardStage) = state.update { it.copy(stage = stage) }
 
-    /** Hears the take for the tracks the user expects of it, and moves on to the review once it is heard. */
+    /** Hears the recording for the tracks the user expects of it, and moves on to the review once it is heard. */
     fun hear() {
-        val expected = listener.listenClipState.now?.expectedTracks
         val hearing = listener.analyze() ?: return
         scope.launch {
             hearing.join()
             if (listener.listenClipState.now?.analysis == null) return@launch
-            state.update { it.copy(stage = MusicWizardStage.Review, heardExpected = expected) }
+            setStage(MusicWizardStage.Review)
         }
     }
 
     /**
-     * Keeps the music, named and holding what its [listener] heard, with its song and the take, in [db] and
-     * [clipLibrary]. Returns the music's id, or `null` before the take is heard.
+     * Keeps the music, named and holding what its [listener] heard, with its song and the recording, in [db] and
+     * [clipLibrary]. Returns the music's id, or `null` before the recording is heard.
      */
     suspend fun build(): MusicId? {
         val name = state.now.name ?: return null
         val listenClip = listenClipStore.now ?: return null
         val wave = waveStore.now ?: return null
-        val names = HeardTrackNames(chords = "Chords", melody = "Melody", bass = "Bass", drums = "Drums")
-        val sheet = listener.heardOf(music.copy(name = name), names) ?: return null.also { messenger.deliver(ListenProblem.noAnalysis) }
+        val sheet = listener.heardOf(music.copy(name = name)) ?: return null.also { messenger.deliver(ListenProblem.noAnalysis) }
         val clip = Clip(
             clipId = listenClip.clipId,
             name = name,
@@ -113,7 +101,7 @@ class MusicWizard(
         return music.musicId
     }
 
-    /** Names the music for [nameState] and moves on to the take, returning whether a name was given. */
+    /** Names the music for [nameState] and moves on to the recording, returning whether a name was given. */
     fun submitName(): Boolean {
         val name = nameState.now.trim().takeIf { it.isNotEmpty() } ?: return false
         state.update { it.copy(stage = MusicWizardStage.Listen, name = name) }
@@ -121,16 +109,10 @@ class MusicWizard(
     }
 }
 
-/**
- * The [stage] of a [MusicWizard], the [name] given its music, whether its take [isWorking], the tracks the user
- * [expected] of the take, and those it was last heard for, [heardExpected].
- */
+/** The [stage] of a [MusicWizard] and the [name] given its music. */
 data class MusicWizardState(
     val stage: MusicWizardStage,
     val name: String? = null,
-    val isWorking: Boolean = false,
-    val expected: ExpectedTracks? = null,
-    val heardExpected: ExpectedTracks? = null,
 )
 
 enum class MusicWizardStage : Labeled {

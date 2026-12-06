@@ -24,18 +24,15 @@ import streetlight.model.music.Section
 import streetlight.model.music.SectionId
 import streetlight.model.music.TrackId
 
-/** The names of the tracks [heardSheetOf] adds: its [chords], [melody], [bass] and [drums], each `null` to leave it out. */
-class HeardTrackNames(val chords: String?, val melody: String?, val bass: String?, val drums: String?)
-
 /**
- * A sheet of [music] with the sections [analysis] heard in place of its sections and arrangement, and tracks named by
- * [names] playing the chords, the melody, the bass line and the drums heard in each, or `null` before the analysis
- * hears sections. A section's drums are its groove, played through each of its bars. A section where a track
+ * A sheet of [music] with the sections [analysis] heard in place of its sections and arrangement, and a track for each
+ * of the chords, the melody, the bass line and the drums in [tracks], playing what was heard in each, or `null` before
+ * the analysis hears sections. A section's drums are its groove, played through each of its bars. A section where a track
  * heard nothing is left out of it, and a track that heard nothing anywhere is not made. Repeats of a
  * letter that last as many bars share a section, named `Section A` and so on; a repeat of another length is a section
  * of its own, as `Section B 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
  */
-fun heardSheetOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames): MusicSheet? {
+fun heardSheetOf(music: Music, analysis: ListenAnalysis, tracks: ExpectedTracks): MusicSheet? {
     val grid = analysis.beatGrid ?: return null
     if (analysis.sections.isEmpty()) return null
     val heard = analysis.sections.map { HeardSection(it, grid) }
@@ -47,7 +44,7 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
     }
     val sectionOf = { section: HeardSection -> sections[shapes.indexOf(section.shape)] }
     val firsts = sections.associateWith { section -> heard.first { sectionOf(it) == section } }
-    val chordTrack = names.chords?.takeIf { analysis.chords.size >= grid.beatSeconds.size }?.let { name ->
+    val chordTrack = if (!tracks.chords || analysis.chords.size < grid.beatSeconds.size) null else {
         val chords = onDownbeats(analysis.chords, grid)
         val progressions = sections.associateWith { section ->
             val first = firsts.getValue(section)
@@ -61,7 +58,7 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
         ChordTrack(
             trackId = TrackId.random(),
             musicId = music.musicId,
-            name = name,
+            name = "Chords",
             notations = progressions.values.toList(),
             arrangements = emptyList(),
             sections = progressions.entries.associate { (section, progression) -> section.sectionId to progression.notationId },
@@ -91,9 +88,9 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
     }
     val added = listOfNotNull(
         chordTrack,
-        names.melody?.let { lineTrackOf(analysis.melody, it, MelodyType.Vocal) },
-        names.bass?.let { lineTrackOf(analysis.bass, it, MelodyType.Bass) },
-        names.drums?.let { drumTrackOf(analysis, firsts.mapValues { first -> first.value.clip }, music, grid, it) },
+        if (tracks.melody) lineTrackOf(analysis.melody, "Melody", MelodyType.Vocal) else null,
+        if (tracks.bass) lineTrackOf(analysis.bass, "Bass", MelodyType.Bass) else null,
+        if (tracks.drums) drumTrackOf(analysis, firsts.mapValues { it.value.clip }, music, grid) else null,
     )
     return MusicSheet(
         music = music.copy(
@@ -167,14 +164,13 @@ private fun melodyNotesOf(notes: List<HeardNote>, section: ClipSection, music: M
 
 /**
  * A drum track playing in each section of [firsts] the groove [analysis] heard in the first of its heard sections,
- * named [name], or `null` when no grooves were heard.
+ * named Drums, or `null` when no grooves were heard.
  */
 private fun drumTrackOf(
     analysis: ListenAnalysis,
     firsts: Map<Section, ClipSection>,
     music: Music,
     grid: BeatGrid,
-    name: String,
 ): DrumTrack? {
     if (analysis.grooves.size != analysis.sections.size) return null
     val step = Beats(grid.time.beat.ticks / 4)
@@ -198,7 +194,7 @@ private fun drumTrackOf(
     return DrumTrack(
         trackId = TrackId.random(),
         musicId = music.musicId,
-        name = name,
+        name = "Drums",
         notations = grooves.values.toList(),
         arrangements = emptyList(),
         sections = grooves.entries.associate { (section, groove) -> section.sectionId to groove.notationId },

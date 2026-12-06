@@ -33,7 +33,7 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
         level = HeadingLevel.H3,
         onBack = { setFocus(null) },
     ) {
-        takeBlock(listener, listener.listenClipState.tapOf { it?.analysis != null }) { phase ->
+        flowBlock(listener.phaseState, modify(Transitioner)) { phase ->
             column(Gap(3)) {
                 listenFor(listener)
                 listenDeck(listener, phase)
@@ -41,7 +41,7 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
         }
         flowBlock(listener.phaseState) { phase ->
             row(Gap(1)) {
-                button(if (phase == ListenPhase.Analyzing) "Analyzing" else "Analyze", { listener.analyze() })
+                button(if (phase == ListenPhase.Hearing) "Analyzing" else "Analyze", { listener.analyze() })
                 button("Export", { model.export() }, Secondary)
             }
         }

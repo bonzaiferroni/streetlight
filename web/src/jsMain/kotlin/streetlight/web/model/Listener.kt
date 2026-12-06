@@ -2,20 +2,23 @@ package streetlight.web.model
 
 import kampfire.model.Messenger
 import kampfire.model.MutableTap
+import kampfire.model.Tap
 import kampfire.model.Problem
 import kampfire.model.mutableTapOf
 import kampfire.model.storeOf
+import kampfire.model.tapIn
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import streetlight.model.music.ListenClip
+import streetlight.model.music.isAnalyzed
 import streetlight.model.music.Music
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.ExpectedTracks
-import streetlight.model.music.analysis.HeardTrackNames
 import streetlight.model.music.analysis.heardSheetOf
 import kotlin.math.roundToInt
 import streetlight.model.music.analysis.ListenProgress
@@ -23,10 +26,10 @@ import streetlight.web.utility.BackgroundProblem
 import streetlight.web.utility.BackgroundWorker
 
 /**
- * Listens to the take in [waveState], or records one into it: a free take with no lead-in or click. Its analysis,
+ * Listens to the recording in [waveState], or records one into it, with no lead-in or click. Its analysis,
  * worked out by [worker] off the page's thread and written onto [listenClipState], listens for the tracks the user
  * expects of it, guesses its key, and its tempo and time, and tracks its beats, which [tones] can click along with
- * it. Where the take and its clip are kept is up to the owner of the two states.
+ * it. Where the wave and its clip are kept is up to the owner of the two states.
  */
 class Listener(
     private val scope: CoroutineScope,
@@ -38,13 +41,13 @@ class Listener(
     private val messenger: Messenger,
 ) {
     private val state = storeOf(ListenState())
-    val phaseState = state.tapOf { it.phase }
+
+    /** Where the listener stands with its microphone and wave. */
+    val phaseState: Tap<ListenPhase> = combine(state.flow, waveState.flow, listenClipState.flow, ::phaseOf)
+        .tapIn(scope, phaseOf(state.now, waveState.now, listenClipState.now))
 
     /** The step an analysis under way last ended, with what it has found so far, or `null` while none runs. */
     val progressState = state.tapOf { it.progress }
-
-    /** Why the microphone would not start the last time it was asked, or `null` once it starts. */
-    val micProblemState = state.tapOf { it.micProblem }
 
     // where the playing take began, on the context's clock and on the take
     private var playStartClock = 0.0
@@ -97,24 +100,12 @@ class Listener(
     /** The section of the clip the user looks at, by its place in the clip. */
     val sectionPickState = storeOf(0)
 
-    /** Whether applying what the clip was heard to hold adds its chords. */
-    val isChordsAddedState = storeOf(true)
-
-    /** Whether applying what the clip was heard to hold adds its melody. */
-    val isMelodyAddedState = storeOf(true)
-
-    /** Whether applying what the clip was heard to hold adds its bass line. */
-    val isBassAddedState = storeOf(true)
-
-    /** Whether applying what the clip was heard to hold adds its drums. */
-    val isDrumsAddedState = storeOf(true)
-
     /** Starts a recording, or stops the one under way and keeps it. */
     fun toggleRecording() {
-        when (state.now.phase) {
-            ListenPhase.Idle -> scope.launch { start() }
-            ListenPhase.Recording -> scope.launch { stop() }
-            ListenPhase.Saving, ListenPhase.Analyzing -> Unit
+        when (state.now.work) {
+            ListenWork.Idle -> scope.launch { start() }
+            ListenWork.Recording -> scope.launch { stop() }
+            ListenWork.Saving, ListenWork.Analyzing -> Unit
         }
     }
 
@@ -144,24 +135,19 @@ class Listener(
 
     /**
      * A sheet of [music] with what the clip was heard to hold: the key and the tempo and time picked, the sections and
-     * arrangement heard, and a track for each of the chords, melody, bass line and drums heard and added, named from
-     * [names]. `null` before the clip is heard.
+     * arrangement heard, and a track for each of the chords, melody, bass line and drums the user expects of it. `null`
+     * before the clip is heard.
      */
-    fun heardOf(music: Music, names: HeardTrackNames): MusicSheet? {
-        val analysis = listenClipState.now?.analysis ?: return null
+    fun heardOf(music: Music): MusicSheet? {
+        val listenClip = listenClipState.now ?: return null
+        val analysis = listenClip.analysis ?: return null
         val tempo = analysis.tempoGuesses.getOrNull(tempoPickState.now)
         val picked = music.copy(
             key = analysis.keyGuesses.getOrNull(keyPickState.now)?.key ?: music.key,
             bpm = tempo?.bpm?.roundToInt() ?: music.bpm,
             time = tempo?.time ?: music.time,
         )
-        val added = HeardTrackNames(
-            chords = names.chords?.takeIf { isChordsAddedState.now },
-            melody = names.melody?.takeIf { isMelodyAddedState.now },
-            bass = names.bass?.takeIf { isBassAddedState.now },
-            drums = names.drums?.takeIf { isDrumsAddedState.now },
-        )
-        return heardSheetOf(picked, analysis, added)
+        return heardSheetOf(picked, analysis, listenClip.expectedTracks)
     }
 
     /**
@@ -177,9 +163,9 @@ class Listener(
         return BeatGrid(beats, tempo.time, downbeatPhase = 0)
     }
 
-    /** Clears the take and records another in its place. */
+    /** Clears the recording and records another in its place. */
     fun recordAgain() {
-        if (state.now.phase != ListenPhase.Idle) return
+        if (state.now.work != ListenWork.Idle) return
         audio.player.stop()
         waveState.set(null)
         scope.launch { start() }
@@ -191,9 +177,9 @@ class Listener(
      * `null` while the listener is busy.
      */
     fun analyze(): Job? {
-        if (state.now.phase != ListenPhase.Idle) return null
+        if (state.now.work != ListenWork.Idle) return null
         return scope.launch {
-            state.update { it.copy(phase = ListenPhase.Analyzing) }
+            state.update { it.copy(work = ListenWork.Analyzing) }
             try {
                 val listenClip = listenClipState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
                 val wave = waveState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
@@ -202,11 +188,11 @@ class Listener(
                     state.update { it.copy(progress = progress) }
                 }
                 // onto the clip as it is now, should the user have changed what they expect of it the while
-                listenClipState.update { it?.copy(analysis = analysis) }
+                listenClipState.update { it?.copy(analysis = analysis.copy(heardFor = listenClip.expectedTracks)) }
             } catch (problem: BackgroundProblem) {
                 messenger.deliver(ListenProblem.analysisFailed(problem.message))
             } finally {
-                state.update { it.copy(phase = ListenPhase.Idle, progress = null) }
+                state.update { it.copy(work = ListenWork.Idle, progress = null) }
             }
         }
     }
@@ -244,30 +230,41 @@ class Listener(
             state.update { it.copy(micProblem = error.message ?: "") }
             return messenger.deliver(ClipMicProblem.micFailed(error.message))
         }
-        state.update { it.copy(phase = ListenPhase.Recording, micProblem = null) }
+        state.update { it.copy(work = ListenWork.Recording, micProblem = null) }
     }
 
     private suspend fun stop() {
-        state.update { it.copy(phase = ListenPhase.Saving) }
+        state.update { it.copy(work = ListenWork.Saving) }
         try {
             audio.recorder.stop()?.let { waveState.set(it.pcm) }
         } finally {
-            state.update { it.copy(phase = ListenPhase.Idle) }
+            state.update { it.copy(work = ListenWork.Idle) }
         }
     }
 }
 
-/**
- * The [phase] of a [Listener], the [progress] of an analysis under way, and why the microphone would not start,
- * [micProblem], when it would not.
- */
-data class ListenState(
-    val phase: ListenPhase = ListenPhase.Idle,
+/** The [work] of a [Listener] under way, the [progress] of an analysis, and why the mic would not start, [micProblem]. */
+private data class ListenState(
+    val work: ListenWork = ListenWork.Idle,
     val progress: ListenProgress? = null,
     val micProblem: String? = null,
 )
 
-enum class ListenPhase { Idle, Recording, Saving, Analyzing }
+private enum class ListenWork { Idle, Recording, Saving, Analyzing }
+
+/** Where a [Listener] stands: blocked from the mic, recording, holding a wave, hearing it, or holding it heard. */
+enum class ListenPhase { Idle, Blocked, Recording, Recorded, Hearing, Heard }
+
+/** The [ListenPhase] of a listener at [state], holding [wave] bound as [clip]. */
+private fun phaseOf(state: ListenState, wave: Wave?, clip: ListenClip?) = when (state.work) {
+    ListenWork.Recording, ListenWork.Saving -> ListenPhase.Recording
+    ListenWork.Analyzing -> ListenPhase.Hearing
+    ListenWork.Idle -> when {
+        wave == null -> if (state.micProblem != null) ListenPhase.Blocked else ListenPhase.Idle
+        clip?.isAnalyzed == true -> ListenPhase.Heard
+        else -> ListenPhase.Recorded
+    }
+}
 
 object ListenProblem {
     val noClip = Problem("Record a clip first")

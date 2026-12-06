@@ -4,6 +4,7 @@ import koala.dom.ViewScope
 import koala.dom.component.button
 import koala.dom.component.column
 import koala.dom.component.textField
+import koala.dom.layout.flowBlock
 import koala.dom.layout.wizardAsk
 import koala.dom.layout.wizardCard
 import koala.dom.layout.wizardFoot
@@ -11,19 +12,18 @@ import koala.layout.WizardStyle
 import koala.model.MenuAction
 import koala.modifier.*
 import kotlinx.coroutines.launch
-import streetlight.model.music.MusicSheet
 import streetlight.model.ui.MusicEditorRoute
 import streetlight.model.ui.MusicStudioIndexRoute
-import streetlight.model.ui.MusicWizardRoute
+import streetlight.web.model.ListenPhase
 import streetlight.web.model.Listener
 import streetlight.web.model.MusicWizard
 import streetlight.web.model.MusicWizardStage
 import streetlight.web.model.getMusicWizard
 import streetlight.web.model.portal
 
-/** Renders the wizard that makes a music from a take of it, on the music of [initialSheet], or one yet to name. */
-fun ViewScope.musicWizardFocus(initialSheet: MusicSheet?) {
-    val model = app.getMusicWizard(contentScope, initialSheet)
+/** Renders the wizard that makes a music from a recording of it. */
+fun ViewScope.musicWizardFocus() {
+    val model = app.getMusicWizard(contentScope)
     context(model) {
         wizardCard(
             stage = model.stageState,
@@ -46,23 +46,20 @@ fun ViewScope.musicWizardFocus(initialSheet: MusicSheet?) {
 /** Renders the stage that asks the music's name, which becomes the wizard's title once given. */
 context(model: MusicWizard)
 private fun ViewScope.nameStage() {
-    val submit = {
-        contentScope.launch { model.submitName()?.let { portal.go(MusicWizardRoute(it)) } }
-        Unit
-    }
+    val submit = { model.submitName(); Unit }
     wizardAsk("What's the song called?", "You can change it later.")
     textField(model.nameState, placeholder = "Song title", textMod = WizardStyle.Answer, onEnterSubmit = submit)
     wizardFoot(next = MenuAction("Next", onClick = submit))
 }
 
 /**
- * Renders the stage that records the take and hears it, its question, deck and next step following the [TakePhase]:
+ * Renders the stage that records the song and hears it, its question, deck and next step following the [ListenPhase]:
  * the mic, then the take growing as it records, then the take to play back, then what each step of the hearing finds.
  */
 context(model: MusicWizard)
 private fun ViewScope.listenStage() {
     val listener = model.listener
-    takeBlock(listener, model.isHeardAsExpectedState) { phase ->
+    flowBlock(listener.phaseState, modify(Transitioner)) { phase ->
         column(Gap(3)) {
             listenAsk(phase)
             listenFor(listener)
@@ -73,31 +70,31 @@ private fun ViewScope.listenStage() {
 }
 
 /** The question the listen stage asks in [phase], and its hint. */
-private fun ViewScope.listenAsk(phase: TakePhase) = when (phase) {
-    TakePhase.Idle -> wizardAsk(
+private fun ViewScope.listenAsk(phase: ListenPhase) = when (phase) {
+    ListenPhase.Idle -> wizardAsk(
         "Play it for me",
         "Play a recording near your mic, or perform it live. The whole song gives me the most to go on.",
     )
-    TakePhase.Blocked -> wizardAsk("I can't hear you", "Your browser blocked the mic. Allow it for this site, then try again.")
-    TakePhase.Recording -> wizardAsk("Listening", "Stop when the song ends.")
-    TakePhase.Captured -> wizardAsk("Got it", "Play it back to check it, or record it again.")
-    TakePhase.Hearing -> wizardAsk("Hearing it out", "This takes a few seconds.")
-    TakePhase.Heard -> wizardAsk("Got it", "Change what I listen for and I'll hear it again.")
+    ListenPhase.Blocked -> wizardAsk("I can't hear you", "Your browser blocked the mic. Allow it for this site, then try again.")
+    ListenPhase.Recording -> wizardAsk("Listening", "Stop when the song ends.")
+    ListenPhase.Recorded -> wizardAsk("Got it", "Play it back to check it, or record it again.")
+    ListenPhase.Hearing -> wizardAsk("Hearing it out", "This takes a few seconds.")
+    ListenPhase.Heard -> wizardAsk("Got it", "Change what I listen for and I'll hear it again.")
 }
 
 /** The way on from the listen stage in [phase]: the next step it names, and back to the name while nothing runs. */
 context(model: MusicWizard)
-private fun ViewScope.listenFoot(listener: Listener, phase: TakePhase) {
+private fun ViewScope.listenFoot(listener: Listener, phase: ListenPhase) {
     val back = MenuAction("Back") { model.setStage(MusicWizardStage.Name) }
     when (phase) {
-        TakePhase.Idle, TakePhase.Blocked -> wizardFoot(MenuAction("Start listening") { listener.toggleRecording() }, back)
-        TakePhase.Recording -> wizardFoot(MenuAction("Stop") { listener.toggleRecording() })
-        TakePhase.Captured -> {
+        ListenPhase.Idle, ListenPhase.Blocked -> wizardFoot(MenuAction("Start listening") { listener.toggleRecording() }, back)
+        ListenPhase.Recording -> wizardFoot(MenuAction("Stop") { listener.toggleRecording() })
+        ListenPhase.Recorded -> {
             val label = if (listener.listenClipState.now?.analysis == null) "Hear it" else "Hear it again"
             wizardFoot(MenuAction(label) { model.hear() }, back)
         }
-        TakePhase.Hearing -> wizardFoot(MenuAction("Hearing it") { }, isBusy = true)
-        TakePhase.Heard -> wizardFoot(MenuAction("Review") { model.setStage(MusicWizardStage.Review) }, back)
+        ListenPhase.Hearing -> wizardFoot(MenuAction("Hearing it") { }, isBusy = true)
+        ListenPhase.Heard -> wizardFoot(MenuAction("Review") { model.setStage(MusicWizardStage.Review) }, back)
     }
 }
 
