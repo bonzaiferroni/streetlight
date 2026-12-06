@@ -85,6 +85,7 @@ private val KtStyles = listOf(
     TabsCss,
     TransTabsCss,
     WizardCss,
+    CheckChipCss,
     PrestoCss,
 
     // web module

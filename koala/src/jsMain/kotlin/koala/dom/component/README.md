@@ -64,6 +64,7 @@ A container is a `div`. `box` is reserved for children stacked over one another.
 | [`textAreaEditor`](textAreaEditor.kt) | A plain text area bound to a field |
 | [`searchField`](searchField.kt) | A search input bound to a field |
 | [`checkBox`](checkBox.kt) | A checkbox bound to a field |
+| [`checkChip`](checkChip.kt) | A chip bound to a field, a check while on and a cross while off |
 | [`switch`](switch.kt) | A labeled on/off switch bound to a field |
 | [`slider`](slider.kt) | A range input bound to a field, its bounds fixed or following a state, with an optional icon |
 | [`dropMenu`](dropMenu.kt) | A select of options bound to a field |

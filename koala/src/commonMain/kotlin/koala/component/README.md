@@ -85,6 +85,7 @@ A container is a `div`. `box` is reserved for children stacked over one another.
 | [`checkBox`](checkBox.kt) | A checkbox with its label |
 | [`searchField`](searchField.kt) | A search input in a pill with a search icon |
 | [`textField`](textField.kt) | A text input labeled over its corner |
+| [`CheckChipStyle`](checkChip.kt) | The stylesheet of the `checkChip` in `koala.dom.component` |
 | [`SwitchStyle`](switch.kt) | The stylesheet of the `switch` in `koala.dom.component` |
 | [`SwitchMenuStyle`](switchMenu.kt) | The stylesheet of the `switchMenu` in `koala.dom.component` |
 | [`FilePickerKey`](filePicker.kt) | The stylesheet of the `filePicker` in `koala.dom.component` |

@@ -115,7 +115,7 @@ internal fun <Stage> ViewScope.wizardCardOf(
                 if (value == shown) return@collect drawRail(value, isRailLocked)
                 val direction = if (value.ordinal > shown.ordinal) PrestoType.WizardForward else PrestoType.WizardBackward
                 shown = value
-                viewTransition(setOf(PrestoType.Wizard, direction)) {
+                this@wizardCardOf.viewTransition(setOf(PrestoType.Wizard, direction)) {
                     drawRail(value, isRailLocked)
                     mountStage(value)
                 }
