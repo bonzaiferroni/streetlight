@@ -80,6 +80,18 @@ fun travel(key: String) = modify(PrestoTravel, PrestoName.of(key))
  */
 fun expand(key: String) = modify(PrestoExpand, PrestoName.of(key))
 
+/**
+ * Names the element [key] as an unfolder: in a view transition, it becomes the element named [key] on the other side,
+ * of another kind, its box carrying a fill as it grows or shrinks, the old state leaving before the new arrives.
+ */
+fun unfold(key: String) = modify(PrestoUnfold, PrestoName.of(key))
+
+/**
+ * Names the element [key] as a launcher: the control that the element named [key] opens out of and folds back into,
+ * kept at its natural size as the box shrinks onto it.
+ */
+fun launcher(key: String) = modify(PrestoLauncher, PrestoName.of(key))
+
 val ContainerTypeInlineSize =Css.ContainerType.of(ContainerType.inlineSize)
 
 val Top0 = Css.Top.of(0.px)

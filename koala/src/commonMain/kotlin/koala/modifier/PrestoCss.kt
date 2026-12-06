@@ -6,8 +6,10 @@ val PrestoSelf = Class("presto-self")
 val PrestoItems = Class("presto-items")
 val PrestoTravel = Class("presto-travel")
 val PrestoExpand = Class("presto-expand")
+val PrestoUnfold = Class("presto-unfold")
+val PrestoLauncher = Class("presto-launcher")
 
-/** The view transition name of a traveler or expander. */
+/** The view transition name of a traveler, expander, unfolder or launcher. */
 val PrestoName = Var<String>("presto-name")
 
 /** The view transition types koala's components start their changes with. */
@@ -40,6 +42,8 @@ object PrestoKey {
     const val Raised = "presto-raised"
     const val Travel = "presto-travel"
     const val Expand = "presto-expand"
+    const val Unfold = "presto-unfold"
+    const val Launcher = "presto-launcher"
 }
 
 //language="CSS"
@@ -48,10 +52,10 @@ val PrestoCss get() = with(PrestoKey) { """
 /* an element that survives a change, paired with itself */
 $PrestoSelf { view-transition-name: match-element; }
 
-$PrestoTravel, $PrestoExpand { view-transition-name: $PrestoName; }
+$PrestoTravel, $PrestoExpand, $PrestoUnfold, $PrestoLauncher { view-transition-name: $PrestoName; }
 
-/* a component's own changes carry travelers and expanders in place, inside what holds them */
-${activeTransition(PrestoType.Items, PrestoType.Order, PrestoType.Tabs)} :is($PrestoTravel, $PrestoExpand) {
+/* a component's own changes carry travelers, expanders, unfolders and launchers in place, inside what holds them */
+${activeTransition(PrestoType.Items, PrestoType.Order, PrestoType.Tabs)} :is($PrestoTravel, $PrestoExpand, $PrestoUnfold, $PrestoLauncher) {
     view-transition-name: none;
 }
 
@@ -85,6 +89,46 @@ $PrestoExpand { view-transition-class: $Expand; }
 }
 
 ::view-transition-old(*.$Expand):only-child { display: none; }
+
+$PrestoUnfold { view-transition-class: $Unfold; }
+
+/* an unfolder becomes an element of another kind, as a row its card: the box carries a fill and grows between them,
+   clipping both states at their natural size, and the old gives way before the new arrives, since translucent fills
+   would show both at once */
+::view-transition-group(*.$Unfold) {
+    animation-duration: ${MagicStyle.MagicIntervalLong};
+    border-radius: ${Curves(2)};
+    overflow: clip;
+    background: ${KoalaVar.ZenBg};
+}
+
+::view-transition-old(*.$Unfold),
+::view-transition-new(*.$Unfold) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: top left;
+}
+
+::view-transition-old(*.$Unfold) { animation: calc(${MagicStyle.MagicInterval} / 2) ${MagicStyle.MagicEasing} both presto-fade-out; }
+::view-transition-new(*.$Unfold) { animation: ${MagicStyle.MagicInterval} ${MagicStyle.MagicEasing} calc(${MagicStyle.MagicInterval} / 2) both presto-fade-in; }
+
+@keyframes presto-fade-out { to   { opacity: 0; } }
+@keyframes presto-fade-in  { from { opacity: 0; } }
+
+$PrestoLauncher { view-transition-class: $Launcher; }
+
+/* a launcher is the control a larger view opens out of and folds back into: shrunk onto, it keeps its size at the
+   center of the box, and the view it ends leaves quickly so its content never squeezes over it */
+::view-transition-old(*.$Launcher),
+::view-transition-new(*.$Launcher) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: center;
+}
+
+::view-transition-old(*.$Launcher) { animation: calc(${MagicStyle.MagicInterval} / 2) ${MagicStyle.MagicEasing} both presto-fade-out; }
 
 /* each direct child that survives a change, paired with itself, so items move as their siblings change size */
 $PrestoItems > * { view-transition-name: match-element; }

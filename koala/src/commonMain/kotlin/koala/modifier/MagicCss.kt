@@ -15,6 +15,7 @@ object MagicStyle {
     const val InitialScale = .8
 
     val MagicInterval = Interval.ms
+    val MagicIntervalLong = (Interval * 2).ms
     val MagicIntervalSlow = (Interval * 4).ms
     val MagicEasing = Timing.easeInOut
     val MagicCubicBounce = cubicBezier(0.34, 1.56, 0.64, 1.0)
