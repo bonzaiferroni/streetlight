@@ -15,7 +15,9 @@ import koala.dom.viewTransition
 import koala.layout.WizardStyle
 import koala.model.MenuAction
 import koala.modifier.*
+import koala.dom.component.heading
 import koala.dom.component.textBlock
+import koala.model.HeadingLevel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.html.span
@@ -123,6 +125,12 @@ internal fun <Stage> ViewScope.wizardCardOf(
     }
 
     return card
+}
+
+/** Renders the [question] a wizard's stage opens with, and its [hint] beneath when given. */
+fun ViewScope.wizardAsk(question: String, hint: String? = null) = column(WizardStyle.Ask) {
+    heading(HeadingLevel.H2, question, WizardStyle.Question)
+    hint?.let { textBlock(it, WizardStyle.Hint) }
 }
 
 /**

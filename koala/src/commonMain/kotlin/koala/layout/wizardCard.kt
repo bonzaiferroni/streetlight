@@ -18,6 +18,10 @@ object WizardStyle {
     val Foot = Card.withBemElement("foot")
     val Next = Card.withBemElement("next")
     val Spinner = Card.withBemElement("spinner")
+    val Ask = Card.withBemElement("ask")
+    val Question = Card.withBemElement("question")
+    val Hint = Card.withBemElement("hint")
+    val Answer = Card.withBemElement("answer")
 }
 
 // language="CSS"
@@ -40,8 +44,35 @@ $Head {
     gap: calc(${KoalaVar.Unit} * 2);
 }
 
-$Title { font-size: 1.5rem; font-weight: 500; }
-$Untitled { font-weight: 300; color: ${KoalaVar.InkDisabled}; }
+/* a title travels from the answer that named it, so it holds the name only once it has one */
+$Title     { font-size: 1.5rem; font-weight: 500; view-transition-name: wizard-title; }
+$Untitled  { font-weight: 300; color: ${KoalaVar.InkDisabled}; view-transition-name: none; }
+$Card:has($Answer) $Title { view-transition-name: none; }
+
+/* each stage opens with the question it asks, and a line of hint beneath it */
+$Question { margin: 0; font-size: 2rem; font-weight: 300; }
+$Hint     { margin: ${KoalaVar.Unit} 0 0; max-width: 34rem; color: ${KoalaVar.InkDim}; }
+
+/* a short answer typed large on a line, as a name */
+$Answer {
+    width: 100%;
+    padding: ${KoalaVar.Unit} 0;
+    border: none;
+    border-block-end: 2px solid rgb(${KoalaVar.Primary});
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 1.75rem;
+    view-transition-name: wizard-title;
+}
+
+/* the answer keeps its size as it rises into the title, the old fading under the new */
+::view-transition-old(wizard-title),
+::view-transition-new(wizard-title) {
+    height: 100%;
+    object-fit: none;
+    object-position: left center;
+}
 
 /* the stages as numbered dots on a line, filled up to the current one */
 $Rail { --dot: calc(${KoalaVar.Unit} * 3.5); }

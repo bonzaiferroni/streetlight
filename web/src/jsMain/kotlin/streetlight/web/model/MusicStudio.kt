@@ -100,13 +100,7 @@ class MusicStudio(
     }
 
     /** Stores a new song titled [title] with a music of the same name, returning the music's id. */
-    suspend fun create(title: String): MusicId {
-        val song = Song(SongId.random(), title, "")
-        val music = newMusicOf(song)
-        db.song.saveSong(song)
-        db.music.saveMusic(music)
-        return music.musicId
-    }
+    suspend fun create(title: String) = db.createSongMusic(title).musicId
 
     /**
      * Stores a new song and its music read from the markdown [text], titled for [fileName] when it names no title,
@@ -165,6 +159,15 @@ sealed interface MusicStudioFocus {
 
     /** The wizard, on the music of [sheet] once it is named, `null` before. */
     data class Wizard(val sheet: MusicSheet?) : MusicStudioFocus
+}
+
+/** Stores a new song titled [title] with a music of the same name, in C major and 4/4, returning the music. */
+suspend fun StudioDb.createSongMusic(title: String): Music {
+    val created = Song(SongId.random(), title, "")
+    val music = newMusicOf(created)
+    song.saveSong(created)
+    this.music.saveMusic(music)
+    return music
 }
 
 /** A music of [song] named for its title, in C major and 4/4. */

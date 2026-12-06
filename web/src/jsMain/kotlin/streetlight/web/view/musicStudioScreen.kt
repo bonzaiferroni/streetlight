@@ -93,6 +93,7 @@ fun ViewScope.musicStudioScreen() {
                     is MusicStudioFocus.Study -> studyFocus(focus.musicStudy, focus.clips)
                     is MusicStudioFocus.Clip -> clipFocus(focus.clip, focus.sheet)
                     is MusicStudioFocus.Mix -> mixFocus(focus.mix, focus.sheet)
+                    is MusicStudioFocus.Wizard -> musicWizardFocus(focus.sheet)
                 }
                 // a focus is a route of its own, so it lands where the route was left
                 val state = portal.stateNow
