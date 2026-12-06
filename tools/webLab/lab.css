@@ -1,0 +1,203 @@
+/* The ship's theme for web labs: koala's root vars as the site computes them, its backdrop and type. */
+@import url("https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap");
+
+:root {
+    --unit: 0.5rem;
+    --paper: 18, 26, 26;
+    --ink: 238, 230, 230;
+    --gray: 60, 62, 64;
+    --red: 255, 99, 132;
+    --green: 99, 255, 132;
+    --yellow: 255, 240, 32;
+    --purple: 158, 87, 200;
+    --sea-green: 58, 200, 158;
+    --gold: 200, 178, 87;
+    --cyan: 26, 188, 200;
+    --magenta: 236, 46, 106;
+
+    --ink-fg: rgb(var(--ink));
+    --ink-dim: rgba(var(--ink), 0.8);
+    --ink-faint: rgba(var(--ink), 0.55);
+    --ink-disabled: color-mix(in srgb, rgb(var(--ink)) 50%, rgb(var(--paper)));
+    --outline-low-fg: rgba(var(--ink), 0.1);
+    --outline-mid-fg: rgba(var(--ink), 0.2);
+    --outline-high-fg: rgba(var(--ink), 0.5);
+    --paper-bg: rgb(var(--paper));
+    --card-bg: rgba(var(--paper), 0.4);
+    --ink-bg: rgba(var(--ink), 0.05);
+    --dialog-bg: rgba(var(--paper), 0.8);
+    --zen-bg: rgba(var(--paper), 0.25);
+    --gray-bg: color-mix(in srgb, rgb(var(--gray)) 50%, rgb(var(--paper)));
+    --error-fg: color-mix(in srgb, rgb(var(--red)) 75%, rgb(var(--ink)));
+    --valid-fg: color-mix(in srgb, rgb(var(--green)) 75%, rgb(var(--ink)));
+    --gold-fg: color-mix(in srgb, rgb(var(--gold)) 75%, rgb(var(--ink)));
+    --cyan-fg: color-mix(in srgb, rgb(var(--cyan)) 75%, rgb(var(--ink)));
+    --magenta-fg: color-mix(in srgb, rgb(var(--magenta)) 75%, rgb(var(--ink)));
+    --sea-green-fg: color-mix(in srgb, rgb(var(--sea-green)) 50%, rgb(var(--ink)));
+    --outline-low: 2px solid var(--outline-low-fg);
+    --outline-mid: 2px solid var(--outline-mid-fg);
+    --outline-high: 2px solid var(--outline-high-fg);
+    --text-shadow: 0 1px 2px rgb(var(--paper)), 0 0 4px rgb(var(--paper));
+    --input-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 0 6px 0 rgba(0, 0, 0, 0.3);
+
+    /* lab: a multiplier on every duration, so motion can be studied slowly */
+    --speed: 1;
+
+    color-scheme: dark;
+    font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink-fg);
+    background: var(--paper-bg);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 18% 22%, rgba(var(--red), 0.25), transparent 39%),
+        radial-gradient(circle at 82% 20%, rgba(88, 164, 255, 0.25), transparent 39%),
+        radial-gradient(circle at 50% 65%, rgba(88, 255, 188, 0.2), transparent 36%),
+        var(--paper-bg);
+    background-attachment: fixed;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+}
+
+.icon {
+    width: 1.25em;
+    height: 1.25em;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    flex: none;
+}
+
+/* the panel of lab controls, outside what a prototype shows */
+.lab-panel {
+    position: fixed;
+    inset-inline-start: var(--unit);
+    inset-block-end: var(--unit);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px dashed var(--outline-mid-fg);
+    background: rgba(0, 0, 0, 0.55);
+    font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace;
+    color: var(--ink-faint);
+    view-transition-name: lab-panel;
+}
+
+.lab-panel[hidden] {
+    display: none;
+}
+
+.lab-panel summary {
+    cursor: pointer;
+}
+
+.lab-panel .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.lab-panel button {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--outline-mid-fg);
+    border-radius: 0.25rem;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.lab-panel button[aria-pressed="true"] {
+    border-color: var(--cyan-fg);
+    color: var(--cyan-fg);
+}
+
+/* the lab panel holds still while the prototype moves */
+::view-transition-group(lab-panel) {
+    animation: none;
+}
+
+/* ---------------------------------------------------------------- koala's view transition rules, ported */
+
+/* the page outside named elements changes in place during a view transition */
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+
+/* view transitions keep Magic's time and easing */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+    animation-duration: calc(var(--speed) * 222ms);
+    animation-timing-function: ease-in-out;
+}
+
+/* Presto's classes, by their view-transition-class: presto-travel, presto-expand, presto-card, presto-pill, presto-pop,
+   presto-raised; a traveler is sized to its content */
+::view-transition-old(*.presto-travel) { display: none; }
+::view-transition-new(*.presto-travel) {
+    animation: none;
+    width: 100%;
+    height: 100%;
+}
+
+::view-transition-group(*.presto-expand) { overflow: clip; }
+
+::view-transition-old(*.presto-expand),
+::view-transition-new(*.presto-expand) {
+    animation: none;
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: top left;
+}
+
+::view-transition-old(*.presto-expand):only-child { display: none; }
+
+::view-transition-group(*.presto-card) {
+    border-radius: 1rem;
+    overflow: clip;
+}
+
+::view-transition-old(*.presto-card),
+::view-transition-new(*.presto-card) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: top left;
+}
+
+::view-transition-group(*.presto-pill) {
+    border-radius: 9999px;
+    overflow: clip;
+}
+
+::view-transition-old(*.presto-pill),
+::view-transition-new(*.presto-pill) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: left;
+}
+
+::view-transition-new(*.presto-pop):only-child { animation: presto-pop-in calc(var(--speed) * 222ms) cubic-bezier(0.34, 1.56, 0.64, 1); }
+::view-transition-old(*.presto-pop):only-child { animation: presto-pop-out calc(var(--speed) * 222ms) ease-in-out forwards; }
+
+@keyframes presto-pop-in { from { opacity: 0; transform: scale(0.8); } }
+@keyframes presto-pop-out { to { opacity: 0; transform: scale(0.8); } }
+
+::view-transition-group(*.presto-raised) { z-index: 1; }
