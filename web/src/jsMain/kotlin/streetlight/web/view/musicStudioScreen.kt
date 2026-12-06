@@ -23,6 +23,7 @@ import streetlight.model.ui.MusicEditorRoute
 import streetlight.model.ui.MusicMixRoute
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicStudioRoute
+import streetlight.model.ui.MusicWizardRoute
 import streetlight.model.ui.MusicStudyRoute
 import streetlight.model.ui.MusicStudioTab
 import streetlight.web.dom.layout.actionMenu
@@ -237,7 +238,10 @@ private fun ViewScope.importSong() = pickFile(MARKDOWN_ACCEPT) { file ->
     }
 }
 
-/** A popover with [id] holding a field for a new song's title, a button that creates it, and one that imports a song instead. */
+/**
+ * A popover with [id] holding a field for a new song's title, a button that creates it, one that imports a song
+ * instead, and one that opens the wizard on it, or on a song yet to name.
+ */
 context(model: MusicStudio)
 private fun ViewScope.newSongPopover(id: Id) {
     popover(id) { popover ->
@@ -255,6 +259,12 @@ private fun ViewScope.newSongPopover(id: Id) {
                 popover.close()
                 importSong()
             })
+            button("Wizard", {
+                val title = titleState.now.takeIf { it.isNotBlank() }?.trim()
+                titleState.set("")
+                popover.close()
+                contentScope.launch { portal.go(MusicWizardRoute(title?.let { model.create(it) })) }
+            }, Gold, flair = SvgFile.Wand)
         }
     }
 }

@@ -65,6 +65,12 @@ ${BtnStyle.Class}$Accent {
     background: ${KoalaVar.AccentButtonBg};
 }
 
+/* gold marks the action that opens a wizard */
+${BtnStyle.Class}$Gold {
+    box-shadow: ${KoalaVar.GoldShadow};
+    background: ${KoalaVar.GoldButtonBg};
+}
+
 ${BtnStyle.Class}$Secondary {
     box-shadow: none;
     background: ${KoalaVar.SecondaryButtonBg};

@@ -200,11 +200,14 @@ private fun KoalaVar.setBodyThemeVars() {
     AccentFg.set(ColorMix(Rgb(Accent), 50, Rgb(Ink)))
     AccentGradientBg.set(cardGradientBg(AccentFg))
     AccentButtonDayBg.set(ColorMix(AccentButtonBg.color, 80, Color.black))
+
+    GoldButtonBg.set(buttonBg(Gold))
 }
 
 context(css: CssBuilder)
 private fun KoalaVar.setBodyButtonVars() {
     ZenButtonDay.set(Rgba(Paper, .5))
     AccentShadow.set(BoxShadow(AccentButtonBg.color, blurRadius = .8.rem), ButtonStyle.BtnOutline)
+    GoldShadow.set(BoxShadow(GoldButtonBg.color, blurRadius = .8.rem), ButtonStyle.BtnOutline)
     PrimaryShadow.set(BoxShadow(PrimaryButtonBg.color, blurRadius = .8.rem), ButtonStyle.BtnOutline)
 }

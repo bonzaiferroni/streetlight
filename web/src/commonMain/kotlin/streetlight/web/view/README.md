@@ -104,7 +104,7 @@ A section whose content opens with tabs is a `topSection`: a small heading cente
 
 ## Wizards
 
-A wizard walks the viewer through making something, one stage at a time, in a frame of its own: a head with the subject's title and a rail of the stages, the stage, and a foot holding Back and the primary action, which always names the next step. The action that opens a wizard is a button in gold with a wand icon.
+A wizard walks the viewer through making something, one stage at a time, in a frame of its own: a head with the subject's title and a rail of the stages, the stage, and a foot holding Back and the primary action, which always names the next step. The action that opens a wizard is a button modified with `Gold`, with `SvgFile.Wand` as its flair.
 
 A choice the viewer turns on or off is a check chip rather than a switch: a check when on, a cross when off, its width the same either way.
 

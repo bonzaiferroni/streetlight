@@ -31,6 +31,7 @@ import streetlight.model.ui.MusicMixRoute
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicStudioRoute
 import streetlight.model.ui.MusicStudyRoute
+import streetlight.model.ui.MusicWizardRoute
 
 /**
  * The musics kept in [db], each with its song, their studies and mixes, and the record in focus with what it opens.
@@ -83,6 +84,7 @@ class MusicStudio(
                 is MusicMixRoute -> db.mix.flowMix(route.mixId).first()?.let { mix ->
                     db.music.readMusicSheet(mix.musicId)?.let { MusicStudioFocus.Mix(mix, it) }
                 }
+                is MusicWizardRoute -> MusicStudioFocus.Wizard(route.musicId?.let { db.music.readMusicSheet(it) })
             }
             state.set { copy(focus = focus) }
         }
@@ -160,6 +162,9 @@ sealed interface MusicStudioFocus {
     data class Study(val musicStudy: MusicStudy, val clips: List<streetlight.model.music.Clip>) : MusicStudioFocus
     data class Clip(val clip: streetlight.model.music.Clip, val sheet: MusicSheet) : MusicStudioFocus
     data class Mix(val mix: streetlight.model.music.Mix, val sheet: MusicSheet) : MusicStudioFocus
+
+    /** The wizard, on the music of [sheet] once it is named, `null` before. */
+    data class Wizard(val sheet: MusicSheet?) : MusicStudioFocus
 }
 
 /** A music of [song] named for its title, in C major and 4/4. */
