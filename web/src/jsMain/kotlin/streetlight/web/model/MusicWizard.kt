@@ -6,8 +6,10 @@ import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import streetlight.model.music.MusicId
 import streetlight.model.music.MusicSheet
+import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.BackgroundWorker
 
@@ -44,9 +46,31 @@ class MusicWizard(
     }
 
     /** The take of the music, recorded and heard. */
-    val listener by lazy { Listener(scope, host, null, audio, tones, worker, clipLibrary, db, messenger) }
+    val listener by lazy {
+        Listener(scope, host, null, audio, tones, worker, clipLibrary, db, messenger).also { built ->
+            scope.launch { built.phaseState.flow.collect { phase -> state.update { it.copy(isWorking = phase != ListenPhase.Idle) } } }
+            scope.launch { built.listenClipState.flow.collect { clip -> state.update { it.copy(expected = clip?.expectedTracks) } } }
+        }
+    }
+
+    /** Whether the take is being recorded or heard, while the wizard holds its stage. */
+    val isWorkingState = state.tapOf { it.isWorking }
+
+    /** Whether the take was heard for the tracks the user expects of it now. */
+    val isHeardAsExpectedState = state.tapOf { it.heardExpected != null && it.heardExpected == it.expected }
 
     fun setStage(stage: MusicWizardStage) = state.update { it.copy(stage = stage) }
+
+    /** Hears the take for the tracks the user expects of it, and moves on to the review once it is heard. */
+    fun hear() {
+        val expected = listener.listenClipState.now?.expectedTracks
+        val hearing = listener.analyze() ?: return
+        scope.launch {
+            hearing.join()
+            if (listener.listenClipState.now?.analysis == null) return@launch
+            state.update { it.copy(stage = MusicWizardStage.Review, heardExpected = expected) }
+        }
+    }
 
     /**
      * Names the music for [nameState], creating it with its song the first time, and moves on to the take, returning
@@ -70,10 +94,16 @@ class MusicWizard(
     }
 }
 
-/** The [stage] of a [MusicWizard], on the music of [sheet] once it is named. */
+/**
+ * The [stage] of a [MusicWizard], on the music of [sheet] once it is named, whether its take [isWorking], the tracks
+ * the user [expected] of the take, and those it was last heard for, [heardExpected].
+ */
 data class MusicWizardState(
     val stage: MusicWizardStage,
     val sheet: MusicSheet?,
+    val isWorking: Boolean = false,
+    val expected: ExpectedTracks? = null,
+    val heardExpected: ExpectedTracks? = null,
 )
 
 enum class MusicWizardStage : Labeled {

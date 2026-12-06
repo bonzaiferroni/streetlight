@@ -11,6 +11,7 @@ import kampfire.model.tapOf
 import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -58,6 +59,16 @@ class Listener(
 
     /** The step an analysis under way last ended, with what it has found so far, or `null` while none runs. */
     val progressState = state.tapOf { it.progress }
+
+    /** The audio of the clip, once recorded or read, or `null` before. */
+    val takeState = state.tapOf { it.take }
+
+    /** Why the microphone would not start the last time it was asked, or `null` once it starts. */
+    val micProblemState = state.tapOf { it.micProblem }
+
+    // where the playing take began, on the context's clock and on the take
+    private var playStartClock = 0.0
+    private var playFromSeconds = 0.0
 
     /** Every key weighed by the clip's analysis, most certain first, or none before one. */
     val keyGuessesState = state.tapOf { it.listenClip?.analysis?.keyGuesses.orEmpty() }
@@ -132,23 +143,44 @@ class Listener(
         play(grid.beatSeconds.getOrNull(section.startBeat) ?: return, withClicks)
     }
 
+    /** The peaks of the take while it records, or `null` while none records. */
+    fun livePeaks() = audio.recorder.livePeaks
+
+    /** Where the playing take stands in seconds, or `null` while it is not playing. */
+    fun playheadSeconds() = if (isPlayingState.now) playFromSeconds + audio.clockSeconds - playStartClock else null
+
+    /** Removes the clip, its binding to the music and its audio, and records another in its place. */
+    fun recordAgain() {
+        if (state.now.phase != ListenPhase.Idle) return
+        audio.player.stop()
+        scope.launch {
+            state.now.clipId?.let { clipLibrary.removeClip(it) }
+            state.update { it.copy(clipId = null, listenClip = null, take = null) }
+            start()
+        }
+    }
+
     /**
      * Analyzes the clip for its key, its tempo and time, its beats and sections, and the chords, melody, bass line and
-     * drums the user expects of it, in the background, and saves the analysis on it.
+     * drums the user expects of it, in the background, and saves the analysis on it, returning the work under way, or
+     * `null` while the listener is busy.
      */
-    fun analyze() {
-        if (state.now.phase != ListenPhase.Idle) return
-        scope.launch {
+    fun analyze(): Job? {
+        if (state.now.phase != ListenPhase.Idle) return null
+        return scope.launch {
             state.update { it.copy(phase = ListenPhase.Analyzing) }
             try {
                 val listenClip = state.now.listenClip ?: return@launch messenger.deliver(ListenProblem.noClip)
-                val wave = readWave() ?: return@launch
+                val wave = readTake() ?: return@launch
                 val request = ListenRequest(wave.sampleRate, listenClip.expectedTracks)
                 val analysis = worker.run(listenAnalysisTask, request, wave.channels.first()) { progress ->
                     state.update { it.copy(progress = progress) }
                 }
-                // the clip as it is now, should the user have changed what they expect of it the while
-                db.listenClip.saveListenClip((state.now.listenClip ?: listenClip).copy(analysis = analysis))
+                // the clip as it is now, should the user have changed what they expect of it the while, held at once so
+                // the analysis reads as done when this ends
+                val analyzed = (state.now.listenClip ?: listenClip).copy(analysis = analysis)
+                state.update { it.copy(listenClip = analyzed) }
+                db.listenClip.saveListenClip(analyzed)
             } catch (problem: BackgroundProblem) {
                 messenger.deliver(ListenProblem.analysisFailed(problem.message))
             } finally {
@@ -167,11 +199,13 @@ class Listener(
     }
 
     /** Plays the clip from [fromSeconds], clicking each beat of its grid after it when [withClicks], downbeats louder. */
-    private fun play(fromSeconds: Double, withClicks: Boolean) {
+    fun play(fromSeconds: Double, withClicks: Boolean = false) {
         tones.stop()
         scope.launch {
-            val wave = readWave() ?: return@launch
+            val wave = readTake() ?: return@launch
             val startClock = audio.player.play(listOf(PlacedPcm(wave, 0.0)), fromSeconds)
+            playStartClock = startClock
+            playFromSeconds = fromSeconds
             val grid = beatGridState.now?.takeIf { withClicks } ?: return@launch
             grid.beatSeconds.forEachIndexed { index, seconds ->
                 if (seconds >= fromSeconds) tones.click(startClock + seconds - fromSeconds, grid.isDownbeat(index))
@@ -183,9 +217,10 @@ class Listener(
         try {
             audio.recorder.start()
         } catch (error: Throwable) {
+            state.update { it.copy(micProblem = error.message ?: "") }
             return messenger.deliver(ClipMicProblem.micFailed(error.message))
         }
-        state.update { it.copy(phase = ListenPhase.Recording) }
+        state.update { it.copy(phase = ListenPhase.Recording, micProblem = null) }
     }
 
     private suspend fun stop() {
@@ -205,17 +240,20 @@ class Listener(
             )
             clipLibrary.saveClip(clip, captured.pcm).toDataOr(messenger) { return }
             db.listenClip.saveListenClip(ListenClip(music.musicId, clip.clipId, Clock.System.now()))
-            state.update { it.copy(clipId = clip.clipId) }
+            state.update { it.copy(clipId = clip.clipId, take = captured.pcm) }
             messenger.deliverSuccess("Saved ${clip.name}")
         } finally {
             state.update { it.copy(phase = ListenPhase.Idle) }
         }
     }
 
-    /** The audio of the clip, or `null` after telling the user why there is none. */
-    private suspend fun readWave(): Wave? {
+    /** The audio of the clip, read once and kept, or `null` after telling the user why there is none. */
+    suspend fun readTake(): Wave? {
+        state.now.take?.let { return it }
         val clipId = state.now.clipId ?: return null.also { messenger.deliver(ListenProblem.noClip) }
-        return clipLibrary.readWave(clipId) ?: null.also { messenger.deliver(ListenProblem.noAudio) }
+        val take = clipLibrary.readWave(clipId) ?: return null.also { messenger.deliver(ListenProblem.noAudio) }
+        state.update { it.copy(take = take) }
+        return take
     }
 
     /** The name of [music] with the first number from 1 that no kept clip holds. */
@@ -227,13 +265,16 @@ class Listener(
 
 /**
  * The [phase] of a [Listener], with its clip [clipId], `null` before one is recorded, bound as [listenClip], and the
- * [progress] of an analysis under way.
+ * [progress] of an analysis under way, why the microphone would not start, [micProblem], when it would not, and the
+ * audio of the clip, [take], once recorded or read.
  */
 data class ListenState(
     val phase: ListenPhase = ListenPhase.Idle,
     val clipId: ClipId? = null,
     val listenClip: ListenClip? = null,
     val progress: ListenProgress? = null,
+    val micProblem: String? = null,
+    val take: Wave? = null,
 )
 
 enum class ListenPhase { Idle, Recording, Saving, Analyzing }
