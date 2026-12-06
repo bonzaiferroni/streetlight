@@ -44,7 +44,7 @@ fun ViewScope.colorPicker(
                 }
             }
         }.asWeb()
-        buttonElement = button(text, { inputElement.click() }, Secondary)
+        buttonElement = button(text, { inputElement.click() }, FillButton)
     }
 
     display(colorState.now)

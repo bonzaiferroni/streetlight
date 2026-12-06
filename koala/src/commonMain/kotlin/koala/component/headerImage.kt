@@ -75,7 +75,7 @@ $Class > h1 {
     padding: 1.25rem 1.5rem;
     text-align: center;
     z-index: 1;
-    color: white;
+    color: ${KoalaVar.WhiteFg};
     text-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.8);
 }
 """ }

@@ -38,7 +38,7 @@ $Pill {
     border: none;
     border-radius: ${Curves(2.5)};
     background: ${KoalaVar.GrayBg};
-    color: white;
+    color: ${KoalaVar.WhiteFg};
     font-size: ${ButtonStyle.BtnFontSize};
     font-weight: ${ButtonStyle.BtnFontWeight};
     line-height: 1rem;

@@ -84,11 +84,7 @@ object KoalaVar {
     val Unit = Var<LinearDimension>("unit")
     val CurveUnit = Var<LinearDimension>("curve-unit")
     val PrimaryButtonBg = Var<Color>("primary-button-bg")
-    val AccentButtonBg = Var<Color>("accent-button-bg")
-    val GoldButtonBg = Var<Color>("gold-button-bg")
-    val SecondaryButtonBg = Var<Color>("secondary-button-bg")
     val PrimaryButtonDayBg = Var<Color>("primary-button-day-bg")
-    val AccentButtonDayBg = Var<Color>("accent-button-day-bg")
     val PrimaryFg = Var<Color>("primary-fg")
     val PrimaryLightFg = Var<Color>("primary-light-fg")
     val AccentFg = Var<Color>("accent-fg")
@@ -97,8 +93,6 @@ object KoalaVar {
     val AccentGradientBg = Var<Image>("accent-gradient-bg")
 
     val ZenButtonDay = Var<Color>("zen-button-day")
-    val AccentShadow = Var<BoxShadow>("accent-shadow")
-    val GoldShadow = Var<BoxShadow>("gold-shadow")
     val PrimaryShadow = Var<BoxShadow>("primary-shadow")
 
     val Accent = Var<Rgb>("accent")

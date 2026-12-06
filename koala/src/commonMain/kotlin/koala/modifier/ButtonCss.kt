@@ -19,7 +19,9 @@ object ButtonStyle {
 
 // language="CSS"
 val ButtonCss get() = with(ButtonStyle) {"""
+/* a button takes its outline and fill from one tint, primary unless a variant names another */
 ${BtnStyle.Class} {
+    --btn-tint: rgb(${KoalaVar.Primary});
     display: grid;
     grid-template-rows: 1lh;
     column-gap: ${KoalaVar.Unit};
@@ -28,27 +30,27 @@ ${BtnStyle.Class} {
     padding: $BtnPadding;
     border: none;
     border-radius: $BtnBorderRadius;
-    background: ${KoalaVar.PrimaryButtonBg};
-    color: white;
+    outline: 2px solid var(--btn-tint);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--btn-tint) 22%, transparent);
+    color: ${KoalaVar.InkFg};
     font-size: $BtnFontSize;
     font-weight: $BtnFontWeight;
     line-height: 1rem;
     cursor: pointer;
     transition: background 0.2s ease;
-    box-shadow: ${KoalaVar.PrimaryShadow};
     text-transform: uppercase;
-    text-shadow: $BtnTextShadow;
     white-space: nowrap;
     min-width: calc(${KoalaVar.Unit} * 16);
 
     &:has(> ${BtnStyle.Flair}) { grid-template-columns: auto 1fr; }
     > ${BtnStyle.Flair} { opacity: .75; }
-    
+
+    &:hover { background: color-mix(in srgb, var(--btn-tint) 34%, transparent); }
+
     &$Editor {
-        box-shadow: none;
         background: ${KoalaVar.SystemBg};
         outline: ${KoalaVar.OutlineMid};
-        outline-offset: -2px;
     }
 }
 
@@ -60,66 +62,34 @@ $ButtonText {
     white-space: nowrap;
 }
 
-${BtnStyle.Class}$Accent {
-    box-shadow: ${KoalaVar.AccentShadow};
-    background: ${KoalaVar.AccentButtonBg};
-}
-
 /* gold marks the action that opens a wizard */
-${BtnStyle.Class}$Gold {
-    box-shadow: ${KoalaVar.GoldShadow};
-    background: ${KoalaVar.GoldButtonBg};
+${BtnStyle.Class}$Accent { --btn-tint: rgb(${KoalaVar.Accent}); }
+${BtnStyle.Class}$Gold   { --btn-tint: rgb(${KoalaVar.Gold});   }
+${BtnStyle.Class}$Danger { --btn-tint: ${KoalaVar.DangerBg};    }
+
+/* a fill button is painted solid in its tint and keeps white ink in both themes */
+${BtnStyle.Class}$FillButton, ${BtnStyle.Class}$Danger, ${BtnStyle.Class}$BackgroundImage {
+    outline: none;
+    background: var(--btn-tint);
+    color: ${KoalaVar.WhiteFg};
+    text-shadow: $BtnTextShadow;
 }
 
-${BtnStyle.Class}$Secondary {
-    box-shadow: none;
-    background: ${KoalaVar.SecondaryButtonBg};
-}
-
-${BtnStyle.Class}$Zen {
-    color: ${KoalaVar.InkFg};
-    background: ${KoalaVar.ZenBg};
-    box-shadow: none;
-    text-shadow: none;
+/* secondary borrows zen's presentation for now */
+${BtnStyle.Class}$Secondary, ${BtnStyle.Class}$Zen {
     outline: ${KoalaVar.OutlineMid};
-    outline-offset: -2px;
+    background: ${KoalaVar.ZenBg};
 
-    &$PrimaryBg {
-        background: ${KoalaVar.PrimaryCardBg};
-    }
+    &:hover { outline-color: ${KoalaVar.OutlineHighFg}; }
 }
 
-$DayTheme {
-    ${BtnStyle.Class} {
-        box-shadow: $BtnOutline;
-        background: ${KoalaVar.PrimaryButtonDayBg};
-    }
-
-    ${BtnStyle.Class}$Secondary {
-        box-shadow: none;
-        background: ${KoalaVar.SecondaryButtonBg};
-    }
-
-    ${BtnStyle.Class}$Accent {
-        box-shadow: $BtnOutline;
-        background: ${KoalaVar.AccentButtonDayBg};
-    }
-
-    ${BtnStyle.Class}$Zen {
-        background: ${KoalaVar.ZenButtonDay};
-    }
-}
+$DayTheme :is(${BtnStyle.Class}$Secondary, ${BtnStyle.Class}$Zen) { background: ${KoalaVar.ZenButtonDay}; }
 
 $IsBusy {
     &${BtnStyle.Class}, ${BtnStyle.Class} {
         pointer-events: none;
         opacity: .9;
     }
-}
-
-${BtnStyle.Class}$Danger {
-    background: ${KoalaVar.DangerBg};
-    box-shadow: ${BoxShadow(KoalaVar.DangerBg.color, blurRadius = .8.rem)}, $BtnOutline;
 }
 
 ${BtnStyle.Class}$BackgroundImage {
@@ -145,18 +115,10 @@ ${BtnStyle.Class}$BackgroundImage::before {
 }
 
 ${BtnStyle.Class}[disabled] {
+    outline: ${KoalaVar.OutlineMid};
     background: ${KoalaVar.GrayBg};
     color: ${KoalaVar.InkDisabled};
     cursor: not-allowed;
-    box-shadow: none;
-}
-
-${BtnStyle.Class}[disabled]:hover {
-    animation: none;
-}
-
-${BtnStyle.Class}:hover {
-    animation: glow-shadow 10s infinite linear;
 }
 
 ${BtnStyle.ElementClass}, [onclick], $Clickable {

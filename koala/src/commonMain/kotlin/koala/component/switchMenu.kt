@@ -30,7 +30,7 @@ $Option {
     padding: ${ButtonStyle.BtnPadding};
     border: none;
     background: none;
-    color: rgb(255 255 255 / .9);
+    color: rgb(${KoalaVar.White}, .9);
     text-shadow: ${ButtonStyle.BtnTextShadow};
     font-size: ${ButtonStyle.BtnFontSize};
     font-weight: ${ButtonStyle.BtnFontWeight};
@@ -42,7 +42,7 @@ $Option {
     -webkit-tap-highlight-color: transparent;
 
     &[aria-checked="true"] {
-        color: white;
+        color: ${KoalaVar.WhiteFg};
         cursor: default;
     }
 

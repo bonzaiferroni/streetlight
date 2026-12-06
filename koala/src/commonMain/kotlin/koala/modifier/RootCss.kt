@@ -105,7 +105,6 @@ private fun KoalaVar.setRootBackgrounds() {
     DialogBg.set(Rgba(Paper, .8))
     ZenBg.set(Rgba(Paper, .25))
     GrayBg.set(ColorMix(GrayFg, 50, PaperBg))
-    SecondaryButtonBg.set(GrayBg)
     VoidBg.set(ColorMix(PaperBg, 89, InkFg))
     DangerBg.set(ColorMix(Rgb(Red), 75, Rgb(Paper)))
     ErrorBg.set(ColorMix(Rgb(Red), 25, Rgb(Paper)))
@@ -196,18 +195,12 @@ private fun KoalaVar.setBodyThemeVars() {
     PrimaryButtonDayBg.set(ColorMix(PrimaryButtonBg.color, 80, Color.black))
     PrimaryCardBg.set(ColorMix(Rgba(Primary, .2), 50, CardBg.color))
 
-    AccentButtonBg.set(buttonBg(Accent))
     AccentFg.set(ColorMix(Rgb(Accent), 50, Rgb(Ink)))
     AccentGradientBg.set(cardGradientBg(AccentFg))
-    AccentButtonDayBg.set(ColorMix(AccentButtonBg.color, 80, Color.black))
-
-    GoldButtonBg.set(buttonBg(Gold))
 }
 
 context(css: CssBuilder)
 private fun KoalaVar.setBodyButtonVars() {
     ZenButtonDay.set(Rgba(Paper, .5))
-    AccentShadow.set(BoxShadow(AccentButtonBg.color, blurRadius = .8.rem), ButtonStyle.BtnOutline)
-    GoldShadow.set(BoxShadow(GoldButtonBg.color, blurRadius = .8.rem), ButtonStyle.BtnOutline)
     PrimaryShadow.set(BoxShadow(PrimaryButtonBg.color, blurRadius = .8.rem), ButtonStyle.BtnOutline)
 }
