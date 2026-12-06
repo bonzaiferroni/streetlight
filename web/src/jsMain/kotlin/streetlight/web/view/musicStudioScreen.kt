@@ -162,7 +162,8 @@ private fun ViewScope.musicList() {
     newSongPopover(newId)
     actionSection(
         label = "Songs",
-        icons = listOf(IconAction(SvgFile.Plus.small, "New", config = { setPopoverTarget(newId, true) }) { }),
+        // the wizard opens out of this button and folds back into it
+        icons = listOf(IconAction(SvgFile.Plus.small, "New", launcher(WIZARD_KEY), config = { setPopoverTarget(newId, true) }) { }),
     ) {
         itemsBlock(model.songsState, Transitioner, gapRems = null) { songMusic ->
             val musicId = songMusic.music.musicId

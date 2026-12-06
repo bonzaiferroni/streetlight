@@ -83,7 +83,7 @@ fun ViewScope.sectionsCard(listener: Listener, pick: MutableTap<Int>) {
                         button(section.letter, {
                             pick.set(at)
                             listener.play(section)
-                        }, modify(HeardCardStyle.Block, HeardCardStyle.Picked.takeIf { at == index })).apply {
+                        }, modify(HeardCardStyle.Block, HeardCardStyle.Picked.takeIf { at == index }, travel(sectionTravelKey(at)))).apply {
                             style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.letter)})")
                             style.setProperty("flex-grow", "${section.endBeat - section.startBeat}")
                         }

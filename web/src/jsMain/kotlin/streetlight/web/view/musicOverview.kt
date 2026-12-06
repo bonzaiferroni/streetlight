@@ -24,7 +24,8 @@ fun ViewScope.musicTable(setFocus: (MusicEditorFocus?) -> Unit) {
     actionSection("Overview", level = HeadingLevel.H4) {
         flowBlock(model.tableState, OverviewStyle.Grid) { overview ->
             // the grid's rows are its children, so the block that rebuilds them holds the grid
-            sectionRow(overview.sectionCells, null) { }
+            // a section heard by the wizard travels into its cell as the music opens
+            sectionRow(overview.sectionCells, null, cellMod = { travel(sectionTravelKey(it)) }) { }
             overview.trackCells.forEach { (track, cells) ->
                 sectionRow(cells, track.trackType, { pass -> setFocus(NotationFocus(track.trackId, pass.notationId)) }) { trackLabel(track) }
             }
@@ -35,18 +36,22 @@ fun ViewScope.musicTable(setFocus: (MusicEditorFocus?) -> Unit) {
 /**
  * Renders a row of an overview grid: [label] in the grid's first column, then a group for each of [cells] across the
  * second, as wide as its share of the song's measures, holding a line for each level of what the track plays there,
- * drawn in the color of [trackType]. A pass's cell hands it to [onPass] when clicked.
+ * drawn in the color of [trackType]. A pass's cell hands it to [onPass] when clicked. [cellMod] modifies the group of
+ * the section at each index.
  */
 fun ViewScope.sectionRow(
     cells: List<SectionCell>,
     trackType: TrackType?,
     onPass: ((NotationCell) -> Unit)? = null,
+    cellMod: ((Int) -> Modifier?)? = null,
     label: ViewScope.() -> Unit,
 ) {
     div(null) { label() }
     div(OverviewStyle.Cells) {
-        cells.forEach { cell ->
-            div(modify(OverviewStyle.Section, Css.Flex.of(Flex(cell.measures)))) { sectionCells(cell, trackType, onPass) }
+        cells.forEachIndexed { index, cell ->
+            div(modify(OverviewStyle.Section, Css.Flex.of(Flex(cell.measures)), cellMod?.invoke(index))) {
+                sectionCells(cell, trackType, onPass)
+            }
         }
     }
 }

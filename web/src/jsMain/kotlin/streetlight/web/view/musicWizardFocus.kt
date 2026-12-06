@@ -49,6 +49,7 @@ fun ViewScope.musicWizardFocus(initialSheet: MusicSheet?) {
             onStage = model::setStage,
             onClose = { portal.go(MusicStudioIndexRoute) },
             isLocked = model.isWorkingState,
+            mod = modify(transition(WIZARD_KEY), Presto.Card),
         ) { stage ->
             when (stage) {
                 MusicWizardStage.Name -> nameStage()
@@ -262,6 +263,12 @@ internal fun heardKey(step: ListenStep) = "heard-${step.name.lowercase()}"
 
 /** These seconds as minutes and seconds, as `2:53`. */
 private val Double.timeText get() = roundToInt().let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }
+
+/** The key of the wizard's card, which opens out of the button that launches it. */
+internal const val WIZARD_KEY = "music-wizard"
+
+/** The key that carries the section at [index] of a heard take into its place in the music's overview. */
+internal fun sectionTravelKey(index: Int) = "heard-section-$index"
 
 private const val SHOWN_GUESSES = 4
 private const val ORB_KEY = "listen-orb"
