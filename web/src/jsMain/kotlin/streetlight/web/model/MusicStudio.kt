@@ -171,7 +171,7 @@ suspend fun StudioDb.createSongMusic(title: String): Music {
 }
 
 /** A music of [song] named for its title, in C major and 4/4. */
-private fun newMusicOf(song: Song) = Music(
+internal fun newMusicOf(song: Song) = Music(
     musicId = MusicId.random(),
     songId = song.songId,
     name = song.title,
