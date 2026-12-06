@@ -9,7 +9,10 @@ import kotlinx.html.div
 import kotlinx.html.js.div
 import streetlight.web.model.BLOCK_FRAMES
 import streetlight.web.model.BlockPeaks
+import streetlight.model.music.analysis.BeatGrid
+import streetlight.model.music.analysis.ClipSection
 import streetlight.web.model.Wave
+import web.cssom.getComputedStyle
 import web.animations.awaitAnimationFrame
 import web.canvas.CanvasRenderingContext2D
 import web.canvas.ID
@@ -46,13 +49,15 @@ fun ViewScope.liveWave(
 }
 
 /**
- * Renders [wave], with a playhead at the seconds [position] gives each frame, or none while it gives `null`, and plays
- * from a click through [onSeek].
+ * Renders [wave], each of its [sections] on [grid] in its own color when given, with a playhead at the seconds
+ * [position] gives each frame, or none while it gives `null`, and plays from a click through [onSeek].
  */
 fun ViewScope.takeWave(
     wave: Wave,
     position: () -> Double?,
     onSeek: (Double) -> Unit,
+    sections: List<ClipSection>? = null,
+    grid: BeatGrid? = null,
 ): HTMLDivElement {
     val element = waveElement(ListenDeckStyle.Wave)
     val canvas = element.firstElementChild.unsafeCast<HTMLCanvasElement>()
@@ -62,7 +67,7 @@ fun ViewScope.takeWave(
     })
     launchEffect("takeWave") {
         awaitAnimationFrame()
-        canvas.drawWave(wave)
+        if (sections != null && grid != null) canvas.drawSections(wave, sections, grid) else canvas.drawWave(wave)
         while (true) {
             awaitAnimationFrame()
             val seconds = position()
@@ -78,6 +83,26 @@ private fun ViewScope.waveElement(mod: Modifier) = div {
     canvas(ListenDeckStyle.Canvas.identifier) { }
     div(ListenDeckStyle.Playhead.identifier) { }
 }.asWeb()
+
+/** Draws [wave] across this canvas, each column in the color of the section of [sections] on [grid] it falls in. */
+private fun HTMLCanvasElement.drawSections(wave: Wave, sections: List<ClipSection>, grid: BeatGrid) {
+    sizeToPixels()
+    val context = getContext(CanvasRenderingContext2D.ID) ?: return
+    val peaks = wave.readPeaks(0, wave.frameCount, width)
+    val styles = getComputedStyle(this)
+    val colors = sections.map { "rgb(${styles.getPropertyValue("--${sectionHueOf(it.letter)}")})" }
+    val ink = readColor()
+    val middle = height / 2.0
+    for (column in 0 until width) {
+        val seconds = column.toDouble() / width * wave.durationSeconds
+        val index = sections.indexOfFirst { seconds >= grid.secondsAt(it.startBeat) && seconds < grid.secondsAt(it.endBeat) }
+        context.fillStyle = if (index >= 0) colors[index].toJsString() else ink
+        context.drawPeak(column, peaks[column * 2], peaks[column * 2 + 1], middle)
+    }
+}
+
+/** The seconds of the beat at [index], or of the last beat past the end of the grid. */
+private fun BeatGrid.secondsAt(index: Int) = beatSeconds[index.coerceAtMost(beatSeconds.lastIndex)]
 
 /** Draws [peaks] across this canvas, over the longer of [MIN_LIVE_SECONDS] and their length. */
 private fun HTMLCanvasElement.drawLive(peaks: BlockPeaks) {

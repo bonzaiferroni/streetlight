@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.ListenStep
+import streetlight.model.ui.MusicEditorRoute
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicWizardRoute
 import streetlight.web.model.ListenPhase
@@ -52,6 +53,7 @@ fun ViewScope.musicWizardFocus(initialSheet: MusicSheet?) {
             when (stage) {
                 MusicWizardStage.Name -> nameStage()
                 MusicWizardStage.Listen -> listenStage()
+                MusicWizardStage.Review -> reviewStage()
             }
         }
     }
@@ -196,6 +198,39 @@ private fun ViewScope.listenFoot(listener: Listener, phase: TakePhase) {
     }
 }
 
+/**
+ * Renders the stage that reviews what the take was heard to hold: the key, with others to pick, the tempo, to check by
+ * ear, the sections, to play one by one, and the tracks, to add or leave out, then builds the music from them.
+ */
+context(model: MusicWizard)
+private fun ViewScope.reviewStage() {
+    val listener = model.listener
+    val back = MenuAction("Back") { model.setStage(MusicWizardStage.Listen) }
+    val analysis = listener.listenClipState.now?.analysis ?: run {
+        wizardFoot(MenuAction("Listen") { model.setStage(MusicWizardStage.Listen) })
+        return
+    }
+    wizardAsk("Here's what I heard", "Pick another guess where mine is off. Anything can change later in the editor.")
+    column(HeardCardStyle.Grid) {
+        guessCard("Key", analysis.keyGuesses.take(SHOWN_GUESSES).map { HeardGuess(it.heardText(), it.certainty) }, model.keyPickState, ListenStep.Key)
+        val tempos = analysis.tempoGuesses.take(SHOWN_GUESSES).map { HeardGuess(it.heardText(), it.certainty) }
+        if (tempos.isNotEmpty()) guessCard("Tempo", tempos, model.tempoPickState, ListenStep.Tempo) {
+            clicksCheck(listener, model::clickGrid)
+        }
+        sectionsCard(listener, model.sectionPickState)
+        val expected = listener.listenClipState.now?.expectedTracks ?: ExpectedTracks()
+        tracksCard(analysis, listOfNotNull(
+            TrackAdd(ListenStep.Chords, model.isAddChordsState).takeIf { expected.chords },
+            TrackAdd(ListenStep.Melody, model.isAddMelodyState).takeIf { expected.melody },
+            TrackAdd(ListenStep.Bass, model.isAddBassState).takeIf { expected.bass },
+            TrackAdd(ListenStep.Drums, model.isAddDrumsState).takeIf { expected.drums },
+        ))
+    }
+    wizardFoot(MenuAction("Build the song") {
+        contentScope.launch { model.build()?.let { portal.go(MusicEditorRoute(it)) } }
+    }, back)
+}
+
 /** What the listen stage shows of its take. */
 private enum class TakePhase { Idle, Blocked, Recording, Captured, Hearing, Heard }
 
@@ -228,6 +263,7 @@ internal fun heardKey(step: ListenStep) = "heard-${step.name.lowercase()}"
 /** These seconds as minutes and seconds, as `2:53`. */
 private val Double.timeText get() = roundToInt().let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }
 
+private const val SHOWN_GUESSES = 4
 private const val ORB_KEY = "listen-orb"
 private const val WAVE_KEY = "take-wave"
 private const val TIME_KEY = "listen-time"

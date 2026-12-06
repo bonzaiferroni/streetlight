@@ -22,6 +22,7 @@ import streetlight.model.music.ClipId
 import streetlight.model.music.ClipType
 import streetlight.model.music.ListenClip
 import streetlight.model.music.Music
+import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.ListenProgress
@@ -127,14 +128,15 @@ class Listener(
     }
 
     /**
-     * Plays the clip, clicking each beat of its grid when [withClicks], downbeats louder, or stops it while it plays.
+     * Plays the clip, clicking each beat of [grid] when [withClicks], downbeats louder, or stops it while it plays. The
+     * grid is the one its analysis tracked unless another is given.
      */
-    fun togglePlayback(withClicks: Boolean = false) {
+    fun togglePlayback(withClicks: Boolean = false, grid: BeatGrid? = beatGridState.now) {
         if (isPlayingState.now) {
             tones.stop()
             return audio.player.stop()
         }
-        play(fromSeconds = 0.0, withClicks)
+        play(fromSeconds = 0.0, withClicks, grid)
     }
 
     /** Plays the clip from the start of [section], clicking its beats when [withClicks]. */
@@ -198,17 +200,20 @@ class Listener(
         scope.launch { db.listenClip.saveListenClip(listenClip.copy(expectedTracks = listenClip.expectedTracks.write(expects))) }
     }
 
-    /** Plays the clip from [fromSeconds], clicking each beat of its grid after it when [withClicks], downbeats louder. */
-    fun play(fromSeconds: Double, withClicks: Boolean = false) {
+    /**
+     * Plays the clip from [fromSeconds], clicking each beat of [grid] after it when [withClicks], downbeats louder. The
+     * grid is the one its analysis tracked unless another is given.
+     */
+    fun play(fromSeconds: Double, withClicks: Boolean = false, grid: BeatGrid? = beatGridState.now) {
         tones.stop()
         scope.launch {
             val wave = readTake() ?: return@launch
             val startClock = audio.player.play(listOf(PlacedPcm(wave, 0.0)), fromSeconds)
             playStartClock = startClock
             playFromSeconds = fromSeconds
-            val grid = beatGridState.now?.takeIf { withClicks } ?: return@launch
-            grid.beatSeconds.forEachIndexed { index, seconds ->
-                if (seconds >= fromSeconds) tones.click(startClock + seconds - fromSeconds, grid.isDownbeat(index))
+            val clicks = grid?.takeIf { withClicks } ?: return@launch
+            clicks.beatSeconds.forEachIndexed { index, seconds ->
+                if (seconds >= fromSeconds) tones.click(startClock + seconds - fromSeconds, clicks.isDownbeat(index))
             }
         }
     }

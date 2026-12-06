@@ -1,0 +1,176 @@
+package streetlight.web.view
+
+import kampfire.model.MutableTap
+import koala.SvgFile
+import koala.dom.ViewScope
+import koala.dom.component.OrbSize
+import koala.dom.component.button
+import koala.dom.component.checkChip
+import koala.dom.component.column
+import koala.dom.component.orbButton
+import koala.dom.component.row
+import koala.dom.component.textBlock
+import koala.dom.launchEffect
+import koala.dom.layout.flowBlock
+import koala.modifier.*
+import streetlight.model.music.ChordQuality
+import streetlight.model.music.analysis.BeatGrid
+import streetlight.model.music.analysis.ClipSection
+import streetlight.model.music.analysis.HeardChord
+import streetlight.model.music.analysis.ListenAnalysis
+import streetlight.model.music.analysis.ListenStep
+import streetlight.web.model.Listener
+import streetlight.web.model.TONIC_NAMES
+import streetlight.web.utility.toDurationText
+import web.animations.awaitAnimationFrame
+
+/** A guess shown as [text], made with [certainty] from 0 to 1. */
+data class HeardGuess(val text: String, val certainty: Double)
+
+/** A track heard at [step], added to the music while [isAdded] holds. */
+class TrackAdd(val step: ListenStep, val isAdded: MutableTap<Boolean>)
+
+/**
+ * Renders a card of the [guesses] heard at [step] under [label]: the one [pick] holds, large, with how sure it is, and
+ * the others to pick instead, or the likeliest alone without [pick]. [check] adds a way to check it by ear.
+ */
+fun ViewScope.guessCard(
+    label: String,
+    guesses: List<HeardGuess>,
+    pick: MutableTap<Int>?,
+    step: ListenStep,
+    check: (ViewScope.() -> Unit)? = null,
+) = column(modify(HeardCardStyle.Card, unfold(heardKey(step)))) {
+    row(HeardCardStyle.Head) {
+        textBlock(label, HeardCardStyle.Label)
+        check?.invoke(this@guessCard)
+    }
+    fun ViewScope.guess(index: Int) {
+        val guess = guesses.getOrNull(index) ?: return
+        textBlock(guess.text, HeardCardStyle.Value)
+        textBlock(certaintyText(guess.certainty), HeardCardStyle.Certainty)
+            .style.setProperty(HeardCardStyle.CertaintyVar, guess.certainty.toString())
+        if (pick == null) return
+        row(HeardCardStyle.Others) {
+            guesses.forEachIndexed { other, otherGuess ->
+                if (other != index) button(otherGuess.text, { pick.set(other) }, Secondary)
+            }
+        }
+    }
+    if (pick == null) guess(0) else flowBlock(pick) { index -> column(Gap(1)) { guess(index) } }
+}
+
+/**
+ * Renders a card of the sections the [listener]'s take was heard to hold: its wave in their colors, a block for each,
+ * as wide as it is long, that [pick] selects and plays, and the start, bars and chords of the one picked.
+ */
+fun ViewScope.sectionsCard(listener: Listener, pick: MutableTap<Int>) {
+    val analysis = listener.listenClipState.now?.analysis ?: return
+    val grid = analysis.beatGrid ?: return
+    val take = listener.takeState.now ?: return
+    val sections = analysis.sections
+    column(modify(HeardCardStyle.Card, HeardCardStyle.Wide, unfold(heardKey(ListenStep.Sections)))) {
+        row(HeardCardStyle.Head) {
+            textBlock("Sections", HeardCardStyle.Label)
+            textBlock("${sections.size} in ${take.durationSeconds.toDurationText()}", HeardCardStyle.Note)
+        }
+        takeWave(take, listener::playheadSeconds, { listener.play(it) }, sections, grid)
+        flowBlock(pick) { index ->
+            val picked = sections.getOrNull(index) ?: return@flowBlock
+            column(Gap(1.5)) {
+                row(HeardCardStyle.Strip) {
+                    sections.forEachIndexed { at, section ->
+                        button(section.letter, {
+                            pick.set(at)
+                            listener.play(section)
+                        }, modify(HeardCardStyle.Block, HeardCardStyle.Picked.takeIf { at == index })).apply {
+                            style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.letter)})")
+                            style.setProperty("flex-grow", "${section.endBeat - section.startBeat}")
+                        }
+                    }
+                }
+                sectionDetail(listener, picked, grid, analysis.chords)
+            }
+        }
+    }
+}
+
+/** The start, bars and chords of [section] on [grid], with a button that plays it. */
+private fun ViewScope.sectionDetail(listener: Listener, section: ClipSection, grid: BeatGrid, chords: List<HeardChord>) =
+    column(HeardCardStyle.Detail) {
+        row(modify(AlignItemsCenter, Gap(1.25))) {
+            orbButton(SvgFile.PlayerPlay.large, { listener.play(section) }, OrbSize.Tiny)
+            textBlock("Section ${section.letter}")
+            textBlock(
+                "${grid.beatSeconds[section.startBeat].toDurationText()} · ${section.barsOn(grid)} bars",
+                HeardCardStyle.Note,
+            )
+        }
+        if (chords.size >= section.endBeat) row(HeardCardStyle.Chart) {
+            section.chartOf(chords, grid).forEach { bar -> textBlock(bar, HeardCardStyle.Bar) }
+        }
+    }.apply { style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.letter)})") }
+
+/** Renders a card of the tracks [analysis] heard, each with what was heard of it and a chip that adds it, by [adds]. */
+fun ViewScope.tracksCard(analysis: ListenAnalysis, adds: List<TrackAdd>) {
+    val heard = adds.mapNotNull { add -> analysis.heardText(add.step)?.let { add to it } }
+    if (heard.isEmpty()) return
+    column(modify(HeardCardStyle.Card, HeardCardStyle.Wide)) {
+        textBlock("Tracks", HeardCardStyle.Label)
+        heard.forEach { (add, text) ->
+            row(modify(HeardCardStyle.Track, unfold(heardKey(add.step)))) {
+                textBlock(add.step.name)
+                textBlock(text, InkDimFg)
+                checkChip(add.isAdded, "Add")
+            }
+        }
+    }
+}
+
+/**
+ * A button that plays the [listener]'s take with a click on each beat of the grid [grid] gives when pressed, and a dot
+ * that flashes with each beat, gold on the first of a bar.
+ */
+fun ViewScope.clicksCheck(listener: Listener, grid: () -> BeatGrid?) = row(modify(AlignItemsCenter, Gap(1))) {
+    val dot = row(HeardCardStyle.BeatDot) { }
+    var clicked: BeatGrid? = null
+    button("Play with clicks", {
+        clicked = grid()
+        listener.togglePlayback(withClicks = true, clicked)
+    }, Secondary)
+    launchEffect("clicksCheck") {
+        var shown = -1
+        while (true) {
+            awaitAnimationFrame()
+            val seconds = listener.playheadSeconds() ?: continue
+            val grid = clicked ?: continue
+            val beat = grid.beatSeconds.indexOfLast { it <= seconds }
+            if (beat == shown || beat < 0) continue
+            shown = beat
+            if (grid.isDownbeat(beat)) dot.modify(HeardCardStyle.Downbeat) else dot.unmodify(HeardCardStyle.Downbeat)
+            dot.trigger(HeardCardStyle.Beat)
+        }
+    }
+}
+
+/** The name of the theme color of the section lettered [letter], the colors repeating after six letters. */
+fun sectionHueOf(letter: String) = SECTION_HUES[(letter.firstOrNull()?.minus('A') ?: 0).mod(SECTION_HUES.size)]
+
+private val SECTION_HUES = listOf("gold", "cyan", "magenta", "sea-green", "purple", "red")
+
+private fun certaintyText(certainty: Double) = when {
+    certainty > 0.6 -> "Sure of it"
+    certainty > 0.3 -> "Fairly sure"
+    else -> "A guess"
+}
+
+/** The bars this section lasts on [grid]. */
+private fun ClipSection.barsOn(grid: BeatGrid) = (endBeat - startBeat + grid.time.beats - 1) / grid.time.beats
+
+/** The bars of the section heard in [chords] on [grid], a bar's chords in order joined by `/`, as `G/Em`. */
+private fun ClipSection.chartOf(chords: List<HeardChord>, grid: BeatGrid) =
+    (startBeat until endBeat step grid.time.beats).map { barStart ->
+        chords.subList(barStart, minOf(barStart + grid.time.beats, endBeat)).map { it.chordText }.distinct().joinToString("/")
+    }
+
+private val HeardChord.chordText get() = TONIC_NAMES[root.value] + if (quality == ChordQuality.Minor) "m" else ""

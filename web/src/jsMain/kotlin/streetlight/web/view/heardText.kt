@@ -2,6 +2,8 @@ package streetlight.web.view
 
 import streetlight.model.music.Mode
 import streetlight.model.music.analysis.HeardNote
+import streetlight.model.music.analysis.KeyGuess
+import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.ListenStep
 import streetlight.web.model.TONIC_NAMES
@@ -12,8 +14,8 @@ import kotlin.math.roundToInt
  * `6 sections, A B C B C A`, `5 chords`, `332 notes, C3–C#6` or `in 1 of 6 sections`, or `null` when it heard nothing.
  */
 fun ListenAnalysis.heardText(step: ListenStep): String? = when (step) {
-    ListenStep.Key -> keyGuesses.firstOrNull()?.let { "${TONIC_NAMES[it.key.tonic.value]} ${it.key.mode.text}" }
-    ListenStep.Tempo -> tempoGuesses.firstOrNull()?.let { "${it.bpm.roundToInt()} bpm in ${it.time.beats}/${it.time.beatUnit}" }
+    ListenStep.Key -> keyGuesses.firstOrNull()?.heardText()
+    ListenStep.Tempo -> tempoGuesses.firstOrNull()?.heardText()
     ListenStep.Sections -> sections.takeIf { it.isNotEmpty() }
         ?.let { "${it.size} ${plural(it.size, "section")}, ${it.joinToString(" ") { section -> section.letter }}" }
     ListenStep.Chords -> chords.map { it.root to it.quality }.distinct().size.takeIf { it > 0 }
@@ -23,6 +25,12 @@ fun ListenAnalysis.heardText(step: ListenStep): String? = when (step) {
     ListenStep.Drums -> grooves.count { it.kick.isNotEmpty() || it.snare.isNotEmpty() || it.hiHat.isNotEmpty() }
         .takeIf { it > 0 }?.let { "in $it of ${grooves.size} ${plural(grooves.size, "section")}" }
 }
+
+/** The key this guess proposes, as `C major`. */
+fun KeyGuess.heardText() = "${TONIC_NAMES[key.tonic.value]} ${key.mode.text}"
+
+/** The tempo and time this guess proposes, as `106 bpm in 4/4`. */
+fun TempoGuess.heardText() = "${bpm.roundToInt()} bpm in ${time.beats}/${time.beatUnit}"
 
 /** How many these notes are and the range they span, as `332 notes, C3–C#6`, or `null` when there are none. */
 private fun List<HeardNote>.notesText() = takeIf { it.isNotEmpty() }

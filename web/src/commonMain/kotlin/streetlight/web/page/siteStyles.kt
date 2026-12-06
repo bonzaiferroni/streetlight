@@ -12,6 +12,7 @@ import streetlight.web.layout.FeedSectionCss
 import streetlight.web.component.LogoCss
 import streetlight.web.view.EarthCss
 import streetlight.web.view.LaneCss
+import streetlight.web.view.HeardCardsCss
 import streetlight.web.view.ListenDeckCss
 import streetlight.web.view.OverviewCss
 import streetlight.web.view.MeasureCss
@@ -114,6 +115,7 @@ private val KtStyles = listOf(
     LaneCss,
     OverviewCss,
     ListenDeckCss,
+    HeardCardsCss,
     MeasureCss,
     MixCss,
     CuratorMenuStyle,
