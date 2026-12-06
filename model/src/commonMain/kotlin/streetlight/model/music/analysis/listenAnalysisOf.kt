@@ -3,31 +3,45 @@ package streetlight.model.music.analysis
 /**
  * The [ListenAnalysis] of [samples] at [sampleRate], listening for the tracks [expected]: notes and onsets, then key and
  * tempo, then beats and sections, then chords, the bass on them, the voice read around the bass, and the drums. A stage
- * a later one leans on runs unexpected, its finding left out.
+ * a later one leans on runs unexpected, its finding left out. [onStep] hears each step as it ends, with the analysis
+ * so far.
  */
-fun listenAnalysisOf(samples: FloatArray, sampleRate: Int, expected: ExpectedTracks): ListenAnalysis {
+fun listenAnalysisOf(
+    samples: FloatArray,
+    sampleRate: Int,
+    expected: ExpectedTracks,
+    onStep: (ListenProgress) -> Unit = {},
+): ListenAnalysis {
+    var found = ListenAnalysis(keyGuesses = emptyList(), tempoGuesses = emptyList())
+    fun report(step: ListenStep, change: (ListenAnalysis) -> ListenAnalysis) {
+        found = change(found)
+        onStep(ListenProgress(step, found))
+    }
+
     val notes = noteActivationsOf(samples, sampleRate)
     val keyGuesses = keyGuessesOf(recognizedChromaOf(notes))
+    report(ListenStep.Key) { it.copy(keyGuesses = keyGuesses) }
     val curve = onsetCurveOf(samples, sampleRate)
     val tempoGuesses = tempoGuessesOf(curve)
     val grid = tempoGuesses.firstOrNull()?.let { beatGridOf(curve, notes, it) }
-        ?: return ListenAnalysis(keyGuesses, tempoGuesses)
+    report(ListenStep.Tempo) { it.copy(tempoGuesses = tempoGuesses, beatGrid = grid) }
+    if (grid == null) return found
     val sections = clipSectionsOf(grid, beatFeaturesOf(grid, notes, timbreOf(samples, sampleRate)))
+    report(ListenStep.Sections) { it.copy(sections = sections) }
     val needsBass = expected.bass || expected.melody
     val chords = if (expected.chords || needsBass) beatChordsOf(grid, notes, sections, keyGuesses.first().key) else emptyList()
+    if (expected.chords) report(ListenStep.Chords) { it.copy(chords = chords) }
     val bass = if (needsBass) bassLineOf(samples, sampleRate, grid, notes, chords) else emptyList()
-    val melody = if (expected.melody) heardNotesOf(melodyLineOf(samples, sampleRate, bass.soundingOn(grid)), grid) else emptyList()
-    val grooves = if (expected.drums) heardGroovesOf(drumHitsOf(samples, sampleRate), grid, sections) else emptyList()
-    return ListenAnalysis(
-        keyGuesses = keyGuesses,
-        tempoGuesses = tempoGuesses,
-        beatGrid = grid,
-        sections = sections,
-        chords = if (expected.chords) chords else emptyList(),
-        melody = melody,
-        bass = if (expected.bass) bass else emptyList(),
-        grooves = grooves,
-    )
+    if (expected.bass) report(ListenStep.Bass) { it.copy(bass = bass) }
+    if (expected.melody) {
+        val melody = heardNotesOf(melodyLineOf(samples, sampleRate, bass.soundingOn(grid)), grid)
+        report(ListenStep.Melody) { it.copy(melody = melody) }
+    }
+    if (expected.drums) {
+        val grooves = heardGroovesOf(drumHitsOf(samples, sampleRate), grid, sections)
+        report(ListenStep.Drums) { it.copy(grooves = grooves) }
+    }
+    return found
 }
 
 /** The bass line of [samples] at [sampleRate] on [grid], read from [notes], or a bass guitar's own when one sounds. */
