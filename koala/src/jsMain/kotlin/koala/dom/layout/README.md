@@ -30,6 +30,10 @@ A layout that follows a flow builds its content from the state's value when it i
 
 `transTabs` or `lazyTransTabs` is used where a tab change should run as a view transition, and `tabs` or `lazyTabs` elsewhere. Firefox and Safari drop every `backdrop-filter` during a view transition, so tabs inside a modal dialog stay `tabs` or `lazyTabs`, keeping the dialog's blurred backdrop.
 
+## Wizards
+
+A `wizardCard` mounts each stage itself and starts the change of stage as a view transition of `PrestoType.Wizard` and its direction, so its stage slides only in its own changes. A stage ends with a `wizardFoot`, built inside the stage so that a stage can rename its primary action as it goes; the foot and the primary action keep their names across every transition, and the primary's label gives way before the next arrives. The rail, the stage, the foot and the primary action hold fixed names, so a page holds one wizard.
+
 ## Layouts
 
 ### Feedback
@@ -47,6 +51,7 @@ A layout that follows a flow builds its content from the state's value when it i
 | [`lazyColumn`](lazyColumn.kt) | A scrolling column that applies each change in place |
 | [`selectorBlock`, `selectorContainer`](selectorBlock.kt) | A column of items selected by click, and its scrolling container |
 | [`stageBlock`](stageBlock.kt) | Numbered stages of an enum over the content of the current one |
+| [`wizardCard`, `wizardFoot`](wizardCard.kt) | A card of a rail of an enum's stages over the current one, and the foot that ends each stage |
 
 ### Panels
 

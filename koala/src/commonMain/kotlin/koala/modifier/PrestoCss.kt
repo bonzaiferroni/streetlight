@@ -20,6 +20,9 @@ object PrestoType {
     const val Tabs = "tabs"
     const val TabsForward = "tabs-forward"
     const val TabsBackward = "tabs-backward"
+    const val Wizard = "wizard"
+    const val WizardForward = "wizard-forward"
+    const val WizardBackward = "wizard-backward"
 }
 
 /** The selector of the root while a view transition of any of [types] runs, so a stylesheet names what moves only then. */

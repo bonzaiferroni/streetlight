@@ -32,3 +32,4 @@ Layouts declared on `FlowContent`, which compose components in markup built with
 | [`FlowBlockStyle`](flowBlock.kt) | `flowBlock` |
 | [`ItemsBlockStyle`](itemsBlock.kt) | `itemsBlock` |
 | [`LazyColumnStyle`](LazyColumnStyle.kt) | `lazyColumn` |
+| [`WizardStyle`](wizardCard.kt) | `wizardCard` |

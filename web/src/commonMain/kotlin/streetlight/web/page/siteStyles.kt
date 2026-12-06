@@ -84,6 +84,7 @@ private val KtStyles = listOf(
     ProgressBarCss,
     TabsCss,
     TransTabsCss,
+    WizardCss,
     PrestoCss,
 
     // web module
