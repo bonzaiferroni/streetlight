@@ -1,0 +1,132 @@
+.review {
+    display: grid;
+    grid-template-columns: 16rem 1fr;
+    grid-template-rows: auto 1fr;
+    gap: calc(var(--unit) * 2);
+    padding: calc(var(--unit) * 3);
+    min-height: 100vh;
+}
+
+.review-head {
+    grid-column: 1 / -1;
+}
+
+.review-head h1 {
+    margin: 0;
+    font-weight: 500;
+}
+
+.review-head p {
+    margin: var(--unit) 0 0;
+    color: var(--ink-faint);
+}
+
+.takes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--unit);
+}
+
+.take {
+    padding: var(--unit) calc(var(--unit) * 1.5);
+    border-radius: var(--unit);
+    background: var(--card-bg);
+    border: var(--outline-low);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.take[aria-current="true"] {
+    border: var(--outline-high);
+}
+
+.take b {
+    font-weight: 500;
+}
+
+.take small {
+    display: block;
+    color: var(--ink-faint);
+}
+
+.stage {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--unit) * 1.5);
+    min-width: 0;
+}
+
+.transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--unit);
+}
+
+.transport button {
+    padding: calc(var(--unit) * 0.75) calc(var(--unit) * 1.5);
+    border-radius: var(--unit);
+    border: var(--outline-mid);
+    background: var(--ink-bg);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.transport button[aria-pressed="false"] {
+    color: var(--ink-disabled);
+    text-decoration: line-through;
+}
+
+.transport .time {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-faint);
+}
+
+.timeline {
+    overflow-x: auto;
+    border-radius: var(--unit);
+    background: var(--card-bg);
+    border: var(--outline-low);
+}
+
+.timeline canvas {
+    display: block;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--unit);
+}
+
+.chip {
+    padding: calc(var(--unit) * 0.5) var(--unit);
+    border-radius: var(--unit);
+    background: var(--ink-bg);
+    font-variant-numeric: tabular-nums;
+}
+
+.chip span {
+    color: var(--ink-faint);
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--unit) * 2);
+    color: var(--ink-faint);
+    font-size: 0.875rem;
+}
+
+.legend i {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-inline-end: calc(var(--unit) * 0.5);
+    border-radius: 2px;
+    vertical-align: -0.1rem;
+}

@@ -227,6 +227,25 @@ Change a file by editing its current contents. A write built from an older copy 
 
 The agent speaks aloud by writing a line to the Kokoro TTS server's pipe, as `echo "Message" > /tmp/kokoro-tts.fifo`. The navigator says when a voice message is wanted.
 
+## Lab
+
+This is a rough sketch of the idea, will be refined:
+
+We are going to start this feature with a lab, which is an
+approach we've used two times now, first with
+tools/webLab/wizard and tools/listenLab. The idea is this,
+you can start and test out ideas in an
+html/javascript/python sandbox. Ye have plenty of time and
+tokens to try out ideas and pick the ones you like best.
+Prepare a prototype with html, and we can review it
+together before we fold it in to the code base. When we
+finally do, we will break it up into stages and approach
+it as an item sweep. This is your opportunity to try out
+new ideas, both functional and UX. Ultimately, we want to
+integrate it into the codebase with shared components and
+utilities, but we can also break new ground. Use the parts
+that fit, break new ground where it is wanted.
+
 ## Session Reports
 
 As an LLM, you have a unique gift for tracking metrics and aggregating information that can inform the workflow. The navigator may ask for one or more of these as a part of your replies.
