@@ -102,6 +102,12 @@ The two are kept for navigation, and the arrow and its place say which kind. An 
 
 A section whose content opens with tabs is a `topSection`: a small heading centered between a back arrow over a guilloche field and one `IconAction`, with no rule beneath, since the tabs' own row divides it from its content. Its heading is kept slight so that what the tabs hold carries the hierarchy of headings.
 
+## Wizards
+
+A wizard walks the viewer through making something, one stage at a time, in a frame of its own: a head with the subject's title and a rail of the stages, the stage, and a foot holding Back and the primary action, which always names the next step. The action that opens a wizard is a button in gold with a wand icon.
+
+A choice the viewer turns on or off is a check chip rather than a switch: a check when on, a cross when off, its width the same either way.
+
 ## Rendering State
 
 `flowBlock` renders a value as HTML. It takes a `Tap` or a `Flow`, and its block is rebuilt as a child view whenever the value changes. The previous child view is disposed first.

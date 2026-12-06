@@ -543,7 +543,7 @@ function listenFor() {
             "aria-pressed": String(state.expects[track.id]),
             disabled: isLocked,
             onClick: () => toggleExpect(track.id),
-        }, state.expects[track.id] && icons.check(), track.label)),
+        }, state.expects[track.id] ? icons.check() : icons.close(), track.label)),
     );
 }
 
