@@ -49,66 +49,66 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
         level = HeadingLevel.H3,
         onBack = { setFocus(null) },
     ) {
-        flowBlock(model.phaseState) { phase ->
+        flowBlock(model.listener.phaseState) { phase ->
             row(AlignItemsCenter) {
                 val recordLabel = when (phase) {
                     ListenPhase.Recording -> "Stop"
                     ListenPhase.Saving -> "Saving"
                     else -> "Record"
                 }
-                button(recordLabel, { model.toggleRecording() })
-                flowBlock(model.isPlayingState) { isPlaying ->
+                button(recordLabel, { model.listener.toggleRecording() })
+                flowBlock(model.listener.isPlayingState) { isPlaying ->
                     row(AlignItemsCenter) {
-                        button(if (isPlaying) "Stop" else "Play", { model.togglePlayback() })
-                        flowBlock(model.beatGridState) { grid ->
-                            if (grid != null && !isPlaying) button("Clicks", { model.togglePlayback(withClicks = true) })
+                        button(if (isPlaying) "Stop" else "Play", { model.listener.togglePlayback() })
+                        flowBlock(model.listener.beatGridState) { grid ->
+                            if (grid != null && !isPlaying) button("Clicks", { model.listener.togglePlayback(withClicks = true) })
                         }
                     }
                 }
-                button(if (phase == ListenPhase.Analyzing) "Analyzing" else "Analyze", { model.analyze() })
+                button(if (phase == ListenPhase.Analyzing) "Analyzing" else "Analyze", { model.listener.analyze() })
                 button("Export", { model.export() })
             }
         }
         row(Gap(2)) {
-            checkBox(model.isChordsState, "Chords")
-            checkBox(model.isMelodyState, "Melody")
-            checkBox(model.isBassState, "Bass")
-            checkBox(model.isDrumsState, "Drums")
+            checkBox(model.listener.isChordsState, "Chords")
+            checkBox(model.listener.isMelodyState, "Melody")
+            checkBox(model.listener.isBassState, "Bass")
+            checkBox(model.listener.isDrumsState, "Drums")
         }
-        flowBlock(model.keyGuessesState) { guesses ->
+        flowBlock(model.listener.keyGuessesState) { guesses ->
             if (guesses.isEmpty()) return@flowBlock
             column(Gap(1)) {
                 textBlock("Key", modify(TextSmall, InkDimFg))
                 guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow(guess.label, guess.certainty) { model.apply(guess) } }
             }
         }
-        flowBlock(model.tempoGuessesState) { guesses ->
+        flowBlock(model.listener.tempoGuessesState) { guesses ->
             if (guesses.isEmpty()) return@flowBlock
             column(Gap(1)) {
                 textBlock("Tempo", modify(TextSmall, InkDimFg))
                 guesses.take(SHOWN_GUESSES).forEach { guess -> guessRow(guess.label, guess.certainty) { model.apply(guess) } }
             }
         }
-        flowBlock(model.sectionsState) { sections ->
-            val grid = model.beatGridState.now
+        flowBlock(model.listener.sectionsState) { sections ->
+            val grid = model.listener.beatGridState.now
             if (sections.isEmpty() || grid == null) return@flowBlock
-            val chords = model.chordsState.now
+            val chords = model.listener.chordsState.now
             column(Gap(1)) {
                 textBlock("Sections", modify(TextSmall, InkDimFg))
                 sections.forEach { section ->
-                    actionRow(section.labelOn(grid), { model.play(section) }, subtitle = section.chartOf(chords, grid))
+                    actionRow(section.labelOn(grid), { model.listener.play(section) }, subtitle = section.chartOf(chords, grid))
                 }
                 val applyId = Id(Uuid.random().toString())
                 confirmPopover(applyId, "Replace the music's sections and arrangement, and add the heard tracks?", "Apply") {
                     model.applyToMusic()
                 }
-                flowBlock(model.melodyState) { melody ->
+                flowBlock(model.listener.melodyState) { melody ->
                     if (melody.isNotEmpty()) textBlock("Melody · ${melody.summary}", modify(TextSmall, InkDimFg))
                 }
-                flowBlock(model.bassState) { bass ->
+                flowBlock(model.listener.bassState) { bass ->
                     if (bass.isNotEmpty()) textBlock("Bass · ${bass.summary}", modify(TextSmall, InkDimFg))
                 }
-                flowBlock(model.groovesState) { grooves ->
+                flowBlock(model.listener.groovesState) { grooves ->
                     if (grooves.isEmpty()) return@flowBlock
                     textBlock("Drums · ${grooves.count { it.isHeard }} of ${grooves.size} sections", modify(TextSmall, InkDimFg))
                 }
