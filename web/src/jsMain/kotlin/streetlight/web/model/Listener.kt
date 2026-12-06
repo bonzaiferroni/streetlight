@@ -25,6 +25,10 @@ import streetlight.model.music.Music
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.ExpectedTracks
+import streetlight.model.music.analysis.HeardTrackNames
+import streetlight.model.music.analysis.heardMusicOf
+import streetlight.model.music.freeTrackNameOf
+import kotlin.math.roundToInt
 import streetlight.model.music.analysis.ListenProgress
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.BackgroundProblem
@@ -109,6 +113,27 @@ class Listener(
 
     val isPlayingState = audio.player.isPlayingState
 
+    /** The key guess the user picks, by its place among the guesses, the likeliest first. */
+    val keyPickState = storeOf(0)
+
+    /** The tempo guess the user picks, by its place among the guesses, the likeliest first. */
+    val tempoPickState = storeOf(0)
+
+    /** The section of the clip the user looks at, by its place in the clip. */
+    val sectionPickState = storeOf(0)
+
+    /** Whether applying what the clip was heard to hold adds its chords. */
+    val isChordsAddedState = storeOf(true)
+
+    /** Whether applying what the clip was heard to hold adds its melody. */
+    val isMelodyAddedState = storeOf(true)
+
+    /** Whether applying what the clip was heard to hold adds its bass line. */
+    val isBassAddedState = storeOf(true)
+
+    /** Whether applying what the clip was heard to hold adds its drums. */
+    val isDrumsAddedState = storeOf(true)
+
     init {
         scope.launch {
             state.flow.map { it.clipId }
@@ -150,6 +175,50 @@ class Listener(
 
     /** Where the playing take stands in seconds, or `null` while it is not playing. */
     fun playheadSeconds() = if (isPlayingState.now) playFromSeconds + audio.clockSeconds - playStartClock else null
+
+    /**
+     * Applies what the clip was heard to hold to the music: the key and the tempo and time picked, the sections and
+     * arrangement heard in place of the music's own, and a track for each of the chords, melody, bass line and drums
+     * heard and added, named from [names], each kept free of the music's own names. Returns whether there was an
+     * analysis to apply, telling the user when there was not.
+     */
+    fun applyHeard(names: HeardTrackNames): Boolean {
+        val analysis = state.now.listenClip?.analysis ?: return false.also { messenger.deliver(ListenProblem.noAnalysis) }
+        val musicNow = host.musicState.now
+        val tempo = analysis.tempoGuesses.getOrNull(tempoPickState.now)
+        val music = musicNow.copy(
+            key = analysis.keyGuesses.getOrNull(keyPickState.now)?.key ?: musicNow.key,
+            bpm = tempo?.bpm?.roundToInt() ?: musicNow.bpm,
+            time = tempo?.time ?: musicNow.time,
+        )
+        val held = host.sheetState.now.tracks.mapTo(mutableSetOf()) { it.name }
+        val freeNames = HeardTrackNames(
+            chords = freeTrackNameOf(names.chords, held),
+            melody = freeTrackNameOf(names.melody, held),
+            bass = freeTrackNameOf(names.bass, held),
+            drums = freeTrackNameOf(names.drums, held),
+        )
+        val heard = heardMusicOf(music, analysis, freeNames) ?: return false.also { messenger.deliver(ListenProblem.noAnalysis) }
+        host.update(heard.music)
+        heard.chordTrack?.takeIf { isChordsAddedState.now }?.let { host.add(it) }
+        heard.melodyTrack?.takeIf { isMelodyAddedState.now }?.let { host.add(it) }
+        heard.bassTrack?.takeIf { isBassAddedState.now }?.let { host.add(it) }
+        heard.drumTrack?.takeIf { isDrumsAddedState.now }?.let { host.add(it) }
+        return true
+    }
+
+    /**
+     * The beats of the tempo guess at [tempoIndex], to click along with the take: the grid the analysis tracked for the
+     * likeliest, and for another, its beats laid evenly from the take's first beat. `null` before the take is heard.
+     */
+    fun clickGridOf(tempoIndex: Int): BeatGrid? {
+        val analysis = state.now.listenClip?.analysis ?: return null
+        val tracked = analysis.beatGrid ?: return null
+        val tempo = analysis.tempoGuesses.getOrNull(tempoIndex)?.takeIf { tempoIndex > 0 } ?: return tracked
+        val end = state.now.take?.durationSeconds ?: tracked.beatSeconds.last()
+        val beats = generateSequence(tracked.beatSeconds.first()) { it + 60.0 / tempo.bpm }.takeWhile { it < end }.toList()
+        return BeatGrid(beats, tempo.time, downbeatPhase = 0)
+    }
 
     /** Removes the clip, its binding to the music and its audio, and records another in its place. */
     fun recordAgain() {

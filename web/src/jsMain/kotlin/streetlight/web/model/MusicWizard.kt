@@ -9,12 +9,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import streetlight.model.music.MusicId
 import streetlight.model.music.MusicSheet
-import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.HeardTrackNames
-import streetlight.model.music.analysis.heardMusicOf
-import streetlight.model.music.freeTrackNameOf
-import kotlin.math.roundToInt
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.BackgroundWorker
 
@@ -58,27 +54,6 @@ class MusicWizard(
         }
     }
 
-    /** The key guess the user picks, by its place among the guesses, the likeliest first. */
-    val keyPickState = storeOf(0)
-
-    /** The tempo guess the user picks, by its place among the guesses, the likeliest first. */
-    val tempoPickState = storeOf(0)
-
-    /** The section of the take the user looks at, by its place in the take. */
-    val sectionPickState = storeOf(0)
-
-    /** Whether the music is built with the chords heard. */
-    val isAddChordsState = storeOf(true)
-
-    /** Whether the music is built with the melody heard. */
-    val isAddMelodyState = storeOf(true)
-
-    /** Whether the music is built with the bass line heard. */
-    val isAddBassState = storeOf(true)
-
-    /** Whether the music is built with the drums heard. */
-    val isAddDrumsState = storeOf(true)
-
     /** Whether the take is being recorded or heard, while the wizard holds its stage. */
     val isWorkingState = state.tapOf { it.isWorking }
 
@@ -99,50 +74,14 @@ class MusicWizard(
     }
 
     /**
-     * The beats of the tempo picked, to click along with the take: the grid the analysis tracked for the likeliest,
-     * and for another, its beats laid evenly from the take's first beat. `null` before the take is heard.
-     */
-    fun clickGrid(): BeatGrid? {
-        val analysis = listener.listenClipState.now?.analysis ?: return null
-        val tracked = analysis.beatGrid ?: return null
-        val pick = tempoPickState.now
-        val tempo = analysis.tempoGuesses.getOrNull(pick)?.takeIf { pick > 0 } ?: return tracked
-        val end = listener.takeState.now?.durationSeconds ?: tracked.beatSeconds.last()
-        val first = tracked.beatSeconds.first()
-        val beats = generateSequence(first) { it + 60.0 / tempo.bpm }.takeWhile { it < end }.toList()
-        return BeatGrid(beats, tempo.time, downbeatPhase = 0)
-    }
-
-    /**
-     * Builds the music from what the take was heard to hold: the key and tempo picked, the time heard with the tempo, the sections
-     * and arrangement heard, and a track for each of the chords, melody, bass line and drums the user adds, kept in
-     * [db] at once. Returns the music's id, or `null` before the take is heard.
+     * Builds the music from what its [listener] heard the take to hold, kept in [db] at once. Returns the music's id,
+     * or `null` before the take is heard.
      */
     suspend fun build(): MusicId? {
-        val analysis = listener.listenClipState.now?.analysis ?: return null
-        val musicNow = host.musicState.now
-        val tempo = analysis.tempoGuesses.getOrNull(tempoPickState.now)
-        val music = musicNow.copy(
-            key = analysis.keyGuesses.getOrNull(keyPickState.now)?.key ?: musicNow.key,
-            bpm = tempo?.bpm?.roundToInt() ?: musicNow.bpm,
-            time = tempo?.time ?: musicNow.time,
-        )
-        val held = host.sheetState.now.tracks.mapTo(mutableSetOf()) { it.name }
-        val names = HeardTrackNames(
-            chords = freeTrackNameOf("Chords", held),
-            melody = freeTrackNameOf("Melody", held),
-            bass = freeTrackNameOf("Bass", held),
-            drums = freeTrackNameOf("Drums", held),
-        )
-        val heard = heardMusicOf(music, analysis, names) ?: return null
-        host.update(heard.music)
-        heard.chordTrack?.takeIf { isAddChordsState.now }?.let { host.add(it) }
-        heard.melodyTrack?.takeIf { isAddMelodyState.now }?.let { host.add(it) }
-        heard.bassTrack?.takeIf { isAddBassState.now }?.let { host.add(it) }
-        heard.drumTrack?.takeIf { isAddDrumsState.now }?.let { host.add(it) }
+        if (!listener.applyHeard(HeardTrackNames(chords = "Chords", melody = "Melody", bass = "Bass", drums = "Drums"))) return null
         // kept before the wizard closes, since its host closes with it
         db.music.saveMusicSheet(host.sheetState.now)
-        return music.musicId
+        return host.musicState.now.musicId
     }
 
     /**

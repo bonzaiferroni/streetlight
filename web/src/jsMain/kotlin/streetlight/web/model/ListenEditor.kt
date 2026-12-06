@@ -2,14 +2,13 @@ package streetlight.web.model
 
 import kampfire.model.Messenger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import streetlight.model.music.ClipId
 import streetlight.model.music.analysis.HeardTrackNames
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
-import streetlight.model.music.analysis.heardMusicOf
-import streetlight.model.music.freeTrackNameOf
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.BackgroundWorker
 import streetlight.web.utility.downloadFile
@@ -33,6 +32,19 @@ class ListenEditor(
 ) {
     val listener = Listener(scope, host, clipId, audio, tones, worker, clipLibrary, db, messenger)
 
+    init {
+        scope.launch {
+            listener.keyPickState.flow.drop(1).collect { pick ->
+                listener.keyGuessesState.now.getOrNull(pick)?.let { apply(it) }
+            }
+        }
+        scope.launch {
+            listener.tempoPickState.flow.drop(1).collect { pick ->
+                listener.tempoGuessesState.now.getOrNull(pick)?.let { apply(it) }
+            }
+        }
+    }
+
     /** Hands the viewer the clip as its Ogg Opus file. */
     fun export() {
         scope.launch {
@@ -54,30 +66,20 @@ class ListenEditor(
     }
 
     /**
-     * Replaces the music's sections and arrangement with those the clip's analysis heard, and adds a chord track
-     * playing the chords heard in each, a melody track singing the melody heard in each, a bass track playing the bass
-     * line heard in each, and a drum track playing the grooves heard in each, each when heard.
+     * Applies what the clip was heard to hold to the music, through its [listener], its tracks named for the clip.
      */
     fun applyToMusic() {
+        // td: a box for each property and track the apply carries, so the user picks what changes
         scope.launch {
             val clipId = listener.clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
-            val analysis = listener.listenClipState.now?.analysis ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             val clipName = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
-            val sheet = host.sheetState.now
-            val held = sheet.tracks.mapTo(mutableSetOf()) { it.name }
             val names = HeardTrackNames(
-                chords = freeTrackNameOf("Chords from $clipName", held),
-                melody = freeTrackNameOf("Melody from $clipName", held),
-                bass = freeTrackNameOf("Bass from $clipName", held),
-                drums = freeTrackNameOf("Drums from $clipName", held),
+                chords = "Chords from $clipName",
+                melody = "Melody from $clipName",
+                bass = "Bass from $clipName",
+                drums = "Drums from $clipName",
             )
-            val heard = heardMusicOf(sheet.music, analysis, names) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
-            host.update(heard.music)
-            heard.chordTrack?.let { host.add(it) }
-            heard.melodyTrack?.let { host.add(it) }
-            heard.bassTrack?.let { host.add(it) }
-            heard.drumTrack?.let { host.add(it) }
-            messenger.deliverSuccess("Applied $clipName")
+            if (listener.applyHeard(names)) messenger.deliverSuccess("Applied $clipName")
         }
     }
 

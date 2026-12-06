@@ -17,7 +17,6 @@ import streetlight.model.music.ChordQuality
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.HeardChord
-import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.ListenStep
 import streetlight.web.model.Listener
 import streetlight.web.model.TONIC_NAMES
@@ -28,7 +27,7 @@ import web.animations.awaitAnimationFrame
 data class HeardGuess(val text: String, val certainty: Double)
 
 /** A track heard at [step], added to the music while [isAdded] holds. */
-class TrackAdd(val step: ListenStep, val isAdded: MutableTap<Boolean>)
+private class TrackAdd(val step: ListenStep, val isAdded: MutableTap<Boolean>)
 
 /**
  * Renders a card of the [guesses] heard at [step] under [label]: the one [pick] holds, large, with how sure it is, and
@@ -61,10 +60,26 @@ fun ViewScope.guessCard(
 }
 
 /**
- * Renders a card of the sections the [listener]'s take was heard to hold: its wave in their colors, a block for each,
- * as wide as it is long, that [pick] selects and plays, and the start, bars and chords of the one picked.
+ * Renders the cards of the key and the tempo the [listener]'s take was heard in, each with the other guesses to pick
+ * instead, the tempo with a way to check it by ear.
  */
-fun ViewScope.sectionsCard(listener: Listener, pick: MutableTap<Int>) {
+fun ViewScope.guessCards(listener: Listener) {
+    val analysis = listener.listenClipState.now?.analysis ?: return
+    val keys = analysis.keyGuesses.take(SHOWN_GUESSES).map { HeardGuess(it.heardText(), it.certainty) }
+    if (keys.isNotEmpty()) guessCard("Key", keys, listener.keyPickState, ListenStep.Key)
+    val tempos = analysis.tempoGuesses.take(SHOWN_GUESSES).map { HeardGuess(it.heardText(), it.certainty) }
+    if (tempos.isNotEmpty()) guessCard("Tempo", tempos, listener.tempoPickState, ListenStep.Tempo) {
+        clicksCheck(listener) { listener.clickGridOf(listener.tempoPickState.now) }
+    }
+}
+
+/**
+ * Renders a card of the sections the [listener]'s take was heard to hold: its wave in their colors, a block for each,
+ * as wide as it is long, that the listener's section pick selects and plays, and the start, bars and chords of the one
+ * picked.
+ */
+fun ViewScope.sectionsCard(listener: Listener) {
+    val pick = listener.sectionPickState
     val analysis = listener.listenClipState.now?.analysis ?: return
     val grid = analysis.beatGrid ?: return
     val take = listener.takeState.now ?: return
@@ -111,8 +126,20 @@ private fun ViewScope.sectionDetail(listener: Listener, section: ClipSection, gr
         }
     }.apply { style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.letter)})") }
 
-/** Renders a card of the tracks [analysis] heard, each with what was heard of it and a chip that adds it, by [adds]. */
-fun ViewScope.tracksCard(analysis: ListenAnalysis, adds: List<TrackAdd>) {
+/**
+ * Renders a card of the tracks the [listener]'s take was heard to hold, of those it listened for, each with what was
+ * heard of it and a chip that adds it.
+ */
+fun ViewScope.tracksCard(listener: Listener) {
+    val listenClip = listener.listenClipState.now ?: return
+    val analysis = listenClip.analysis ?: return
+    val expected = listenClip.expectedTracks
+    val adds = listOfNotNull(
+        TrackAdd(ListenStep.Chords, listener.isChordsAddedState).takeIf { expected.chords },
+        TrackAdd(ListenStep.Melody, listener.isMelodyAddedState).takeIf { expected.melody },
+        TrackAdd(ListenStep.Bass, listener.isBassAddedState).takeIf { expected.bass },
+        TrackAdd(ListenStep.Drums, listener.isDrumsAddedState).takeIf { expected.drums },
+    )
     val heard = adds.mapNotNull { add -> analysis.heardText(add.step)?.let { add to it } }
     if (heard.isEmpty()) return
     column(modify(HeardCardStyle.Card, HeardCardStyle.Wide)) {
@@ -155,6 +182,8 @@ fun ViewScope.clicksCheck(listener: Listener, grid: () -> BeatGrid?) = row(modif
 
 /** The name of the theme color of the section lettered [letter], the colors repeating after six letters. */
 fun sectionHueOf(letter: String) = SECTION_HUES[(letter.firstOrNull()?.minus('A') ?: 0).mod(SECTION_HUES.size)]
+
+private const val SHOWN_GUESSES = 4
 
 private val SECTION_HUES = listOf("gold", "cyan", "magenta", "sea-green", "purple", "red")
 
