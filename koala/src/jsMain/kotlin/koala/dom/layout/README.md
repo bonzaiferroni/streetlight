@@ -50,7 +50,6 @@ A `wizardCard` mounts each stage itself and starts the change of stage as a view
 | [`itemsBlock`, `indexedItemsBlock`](itemsBlock.kt) | A child view per item, keeping the views of items that stay |
 | [`lazyColumn`](lazyColumn.kt) | A scrolling column that applies each change in place |
 | [`selectorBlock`, `selectorContainer`](selectorBlock.kt) | A column of items selected by click, and its scrolling container |
-| [`stageBlock`](stageBlock.kt) | Numbered stages of an enum over the content of the current one |
 | [`wizardCard`, `wizardAsk`, `wizardFoot`](wizardCard.kt) | A card of a rail of an enum's stages over the current one, the question each stage opens with, and the foot that ends it |
 
 ### Panels

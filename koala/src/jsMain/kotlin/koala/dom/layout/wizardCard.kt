@@ -135,18 +135,21 @@ fun ViewScope.wizardAsk(question: String, hint: String? = null) = column(WizardS
 
 /**
  * Renders the foot of a wizard's stage: [back] when given, and the primary action [next], which names the next step,
- * disabled unless [isEnabled], and showing that it works while [isBusy].
+ * disabled while [isEnabled] is off, and showing that it works while [isBusy].
  */
 fun ViewScope.wizardFoot(
     next: MenuAction,
     back: MenuAction? = null,
-    isEnabled: Boolean = true,
+    isEnabled: Tap<Boolean>? = null,
     isBusy: Boolean = false,
 ) = row(WizardStyle.Foot) {
     if (back != null) button(back.label, back.onClick, back.mod ?: Secondary, flair = SvgFile.ArrowLeft)
     else row { }
-    button(next.label, next.onClick.takeIf { isEnabled && !isBusy }, modify(next.mod ?: Primary, WizardStyle.Next)) {
-        disabled = !isEnabled || isBusy
+    val button = button(next.label, { if (!isBusy && isEnabled?.now != false) next.onClick() }, modify(next.mod ?: Primary, WizardStyle.Next)) {
+        disabled = isBusy || isEnabled?.now == false
         if (isBusy) span(WizardStyle.Spinner.identifier) { }
+    }
+    if (!isBusy) isEnabled?.let {
+        launchEffect("wizardFoot > enabled") { it.flow.collect { isOn -> button.disabled = !isOn } }
     }
 }

@@ -20,7 +20,7 @@ import koala.dom.layout.*
 import streetlight.web.dom.layout.mainBody
 import streetlight.web.dom.component.configHeading
 import streetlight.web.dom.layout.feedRow
-import streetlight.web.dom.layout.formSubmit
+import kampfire.model.storeOf
 import streetlight.web.model.getLocationEditor
 import streetlight.web.model.getLocationScout
 
@@ -36,7 +36,7 @@ fun ViewScope.locationScoutScreen(galaxy: Galaxy?) {
     mainBody("Location", "Scout", "locationScoutScreen.kt") {
         configHeading(galaxy?.name ?: "Location", doneRoute)
 
-        stageBlock(model.stageState) { stage ->
+        wizardCard(model.stageState, storeOf<String?>(null), "New location", { model.stageState.set(it) }) { stage ->
             when (stage) {
                 LocationScoutStage.Search -> column {
                     context(model) {
@@ -50,11 +50,10 @@ fun ViewScope.locationScoutScreen(galaxy: Galaxy?) {
                     context(editor) {
                         locationEditFormBody()
                     }
-                    formSubmit(
-                        label = "Next",
-                        onClick = model::review,
-                        messenger = editor.messages,
-                        back = MenuAction("Back") { model.stageState.set(LocationScoutStage.Search) }
+                    messageBox(editor.messages)
+                    wizardFoot(
+                        next = MenuAction("Next") { model.review() },
+                        back = MenuAction("Back") { model.stageState.set(LocationScoutStage.Search) },
                     )
                 }
                 LocationScoutStage.Review -> column {
@@ -64,13 +63,12 @@ fun ViewScope.locationScoutScreen(galaxy: Galaxy?) {
 
                     column(AlignItemsEnd) {
                         dropMenu(model.postModeState)
-                        formSubmit(
-                            label = "Post",
-                            onClick = model::post,
-                            messenger = editor.messages,
-                            back = MenuAction("Edit") { model.stageState.set(LocationScoutStage.Edit) }
-                        )
                     }
+                    messageBox(editor.messages)
+                    wizardFoot(
+                        next = MenuAction("Post") { model.post() },
+                        back = MenuAction("Edit") { model.stageState.set(LocationScoutStage.Edit) },
+                    )
                 }
             }
         }

@@ -1,6 +1,5 @@
 package streetlight.web.view
 
-import koala.modifier.Accent
 import koala.dom.*
 import koala.utility.dedupNotNull
 import streetlight.model.data.EventEdit
@@ -23,7 +22,8 @@ import streetlight.web.dom.layout.mainBody
 import streetlight.web.dom.component.configHeading
 import streetlight.web.dom.layout.feedRow
 import streetlight.web.dom.layout.formBodyProto
-import streetlight.web.dom.layout.formSubmit
+import koala.model.MenuAction
+import kampfire.model.storeOf
 import streetlight.web.model.getEventEditor
 import streetlight.web.model.getEventScout
 import streetlight.web.model.getLocationEditor
@@ -47,7 +47,7 @@ fun ViewScope.eventScoutScreen(galaxy: Galaxy?) {
     mainBody("Event", "Scout", "eventScoutScreen.kt") {
         configHeading(galaxy?.name ?: "Event", doneRoute)
 
-        stageBlock(model.stage, isHeadingStage = ::isHeadingStage) { stage ->
+        wizardCard(model.stage, storeOf<String?>(null), "New event", { model.stage.set(it) }, isRailStage = ::isHeadingStage) { stage ->
             when (stage) {
                 EventScoutStage.LocationSearch -> formBodyProto {
                     column {
@@ -63,7 +63,8 @@ fun ViewScope.eventScoutScreen(galaxy: Galaxy?) {
                     context(locationEditor) {
                         locationEditFormBody()
                     }
-                    formSubmit("Next", model::submitLocation, locationEditor.messages, Accent)
+                    messageBox(locationEditor.messages)
+                    wizardFoot(MenuAction("Next") { model.submitLocation() })
                 }
                 EventScoutStage.EventSearch -> formBodyProto {
                     context(model) {
@@ -74,7 +75,8 @@ fun ViewScope.eventScoutScreen(galaxy: Galaxy?) {
                     context(editor) {
                         eventEditFormBody(star.isAdmin)
                     }
-                    formSubmit("Next", model::review, editor.message, Accent)
+                    messageBox(editor.message)
+                    wizardFoot(MenuAction("Next") { model.review() })
                 }
                 EventScoutStage.Post -> formBodyProto {
                     model.stateNow.event?.let {
@@ -85,8 +87,9 @@ fun ViewScope.eventScoutScreen(galaxy: Galaxy?) {
                     }
                     column(AlignItemsEnd) {
                         dropMenu(model.postModeState)
-                        formSubmit("Post", model::post, model.postMessage, Accent)
                     }
+                    messageBox(model.postMessage)
+                    wizardFoot(MenuAction("Post") { model.post() })
                 }
             }
         }
