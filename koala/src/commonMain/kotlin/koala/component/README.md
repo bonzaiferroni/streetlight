@@ -74,6 +74,7 @@ A container is a `div`. `box` is reserved for children stacked over one another.
 |---|---|
 | [`btn`](btn.kt) | A link styled as a button |
 | [`button`](button.kt) | A button with text, an icon or built content, styled as a `btn` |
+| [`OrbStyle`](orbButton.kt) | The stylesheet of the `orbButton` in `koala.dom.component` |
 | [`buttonPopover`](buttonPopover.kt) | A button that opens a popover |
 | [`navigation`](navigation.kt) | A link, with an optional flair before its content |
 | [`rootSwitch`](rootSwitch.kt) | A row of buttons, one per value of a root setting |
