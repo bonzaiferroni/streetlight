@@ -16,6 +16,7 @@ import streetlight.model.music.MelodyNote
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.MelodyType
 import streetlight.model.music.Music
+import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
@@ -23,30 +24,18 @@ import streetlight.model.music.Section
 import streetlight.model.music.SectionId
 import streetlight.model.music.TrackId
 
-/**
- * What a reference clip's analysis makes of a music: the [music] with the sections heard, and its [chordTrack],
- * [melodyTrack], [bassTrack] and [drumTrack], each `null` when nothing of it was heard.
- */
-class HeardMusic(
-    val music: Music,
-    val chordTrack: ChordTrack?,
-    val melodyTrack: MelodyTrack?,
-    val bassTrack: MelodyTrack?,
-    val drumTrack: DrumTrack?,
-)
-
-/** The names of the tracks a [HeardMusic] adds: its [chords], [melody], [bass] and [drums]. */
-class HeardTrackNames(val chords: String, val melody: String, val bass: String, val drums: String)
+/** The names of the tracks [heardSheetOf] adds: its [chords], [melody], [bass] and [drums], each `null` to leave it out. */
+class HeardTrackNames(val chords: String?, val melody: String?, val bass: String?, val drums: String?)
 
 /**
- * [music] with the sections [analysis] heard in place of its sections and arrangement, and tracks named by [names]
- * playing the chords, the melody, the bass line and the drums heard in each, or `null` before the analysis hears
- * sections. A section's drums are its groove, played through each of its bars. A section where a track
+ * A sheet of [music] with the sections [analysis] heard in place of its sections and arrangement, and tracks named by
+ * [names] playing the chords, the melody, the bass line and the drums heard in each, or `null` before the analysis
+ * hears sections. A section's drums are its groove, played through each of its bars. A section where a track
  * heard nothing is left out of it, and a track that heard nothing anywhere is not made. Repeats of a
  * letter that last as many bars share a section, named `Section A` and so on; a repeat of another length is a section
  * of its own, as `Section B 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
  */
-fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames): HeardMusic? {
+fun heardSheetOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames): MusicSheet? {
     val grid = analysis.beatGrid ?: return null
     if (analysis.sections.isEmpty()) return null
     val heard = analysis.sections.map { HeardSection(it, grid) }
@@ -58,7 +47,7 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
     }
     val sectionOf = { section: HeardSection -> sections[shapes.indexOf(section.shape)] }
     val firsts = sections.associateWith { section -> heard.first { sectionOf(it) == section } }
-    val chordTrack = if (analysis.chords.size < grid.beatSeconds.size) null else {
+    val chordTrack = names.chords?.takeIf { analysis.chords.size >= grid.beatSeconds.size }?.let { name ->
         val chords = onDownbeats(analysis.chords, grid)
         val progressions = sections.associateWith { section ->
             val first = firsts.getValue(section)
@@ -72,7 +61,7 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
         ChordTrack(
             trackId = TrackId.random(),
             musicId = music.musicId,
-            name = names.chords,
+            name = name,
             notations = progressions.values.toList(),
             arrangements = emptyList(),
             sections = progressions.entries.associate { (section, progression) -> section.sectionId to progression.notationId },
@@ -100,13 +89,19 @@ fun heardMusicOf(music: Music, analysis: ListenAnalysis, names: HeardTrackNames)
             )
         }
     }
-    val heardMusic = music.copy(sections = sections, arrangement = heard.map { sectionOf(it).sectionId })
-    return HeardMusic(
-        music = heardMusic,
-        chordTrack = chordTrack,
-        melodyTrack = lineTrackOf(analysis.melody, names.melody, MelodyType.Vocal),
-        bassTrack = lineTrackOf(analysis.bass, names.bass, MelodyType.Bass),
-        drumTrack = drumTrackOf(analysis, firsts.mapValues { it.value.clip }, music, grid, names.drums),
+    val added = listOfNotNull(
+        chordTrack,
+        names.melody?.let { lineTrackOf(analysis.melody, it, MelodyType.Vocal) },
+        names.bass?.let { lineTrackOf(analysis.bass, it, MelodyType.Bass) },
+        names.drums?.let { drumTrackOf(analysis, firsts.mapValues { first -> first.value.clip }, music, grid, it) },
+    )
+    return MusicSheet(
+        music = music.copy(
+            sections = sections,
+            arrangement = heard.map { sectionOf(it).sectionId },
+            trackOrder = added.map { it.trackId },
+        ),
+        tracks = added,
     )
 }
 

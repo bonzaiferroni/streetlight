@@ -1,11 +1,20 @@
 package streetlight.web.model
 
 import kampfire.model.Messenger
+import kampfire.model.Tap
+import kampfire.model.handledTapOf
+import kampfire.model.storeOf
+import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
+import streetlight.model.music.ClipType
+import streetlight.model.music.ListenClip
+import streetlight.model.music.Music
 import streetlight.model.music.analysis.HeardTrackNames
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.TempoGuess
@@ -13,11 +22,12 @@ import streetlight.model.studio.StudioDb
 import streetlight.web.utility.BackgroundWorker
 import streetlight.web.utility.downloadFile
 import kotlin.math.roundToInt
+import kotlin.time.Clock
 
 /**
  * Edits the reference clip [clipId] of the music of [host], or one yet to record when `null`, through its [listener]:
- * applies the key and tempo its analysis guesses and what it heard to the music, and hands the viewer the clip and its
- * analysis as files, read from [clipLibrary].
+ * keeps each take in [clipLibrary], bound in [db] to the music as a [ListenClip], applies the key and tempo its analysis
+ * guesses and what it heard to the music, and hands the viewer the clip and its analysis as files.
  */
 class ListenEditor(
     private val scope: CoroutineScope,
@@ -27,12 +37,28 @@ class ListenEditor(
     tones: TonePlayer,
     worker: BackgroundWorker,
     private val clipLibrary: ClipLibrary,
-    db: StudioDb,
+    private val db: StudioDb,
     private val messenger: Messenger,
 ) {
-    val listener = Listener(scope, host, clipId, audio, tones, worker, clipLibrary, db, messenger)
+    private val clipIdStore = storeOf(clipId)
+    private val listenClipStore = storeOf<ListenClip?>(null)
+    private val waveStore = storeOf<Wave?>(null)
+
+    /** The clip edited, or `null` before one is recorded. */
+    val clipIdState: Tap<ClipId?> = clipIdStore
+
+    val listener = Listener(
+        scope = scope,
+        listenClipState = listenClipStore.handledTapOf({ it }) { keep(it) },
+        waveState = waveStore.handledTapOf({ it }) { take(it) },
+        audio = audio,
+        tones = tones,
+        worker = worker,
+        messenger = messenger,
+    )
 
     init {
+        clipId?.let { scope.launch { load(it) } }
         scope.launch {
             listener.keyPickState.flow.drop(1).collect { pick ->
                 listener.keyGuessesState.now.getOrNull(pick)?.let { apply(it) }
@@ -48,7 +74,7 @@ class ListenEditor(
     /** Hands the viewer the clip as its Ogg Opus file. */
     fun export() {
         scope.launch {
-            val clipId = listener.clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
+            val clipId = clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
             val bytes = clipLibrary.readBytes(clipId) ?: return@launch messenger.deliver(ListenProblem.noAudio)
             val name = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
             downloadFile(bytes, "$name.opus", OGG_TYPE)
@@ -58,7 +84,7 @@ class ListenEditor(
     /** Hands the viewer the clip's analysis as a JSON file. */
     fun exportAnalysis() {
         scope.launch {
-            val clipId = listener.clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
+            val clipId = clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
             val analysis = listener.listenClipState.now?.analysis ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             val name = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
             downloadFile(Json.encodeToString(analysis).encodeToByteArray(), "$name.analysis.json", JSON_TYPE)
@@ -71,7 +97,7 @@ class ListenEditor(
     fun applyToMusic() {
         // td: a box for each property and track the apply carries, so the user picks what changes
         scope.launch {
-            val clipId = listener.clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
+            val clipId = clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
             val clipName = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
             val names = HeardTrackNames(
                 chords = "Chords from $clipName",
@@ -79,7 +105,9 @@ class ListenEditor(
                 bass = "Bass from $clipName",
                 drums = "Drums from $clipName",
             )
-            if (listener.applyHeard(names)) messenger.deliverSuccess("Applied $clipName")
+            val sheet = listener.heardOf(host.musicState.now, names) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+            host.sheetState.set(sheet)
+            messenger.deliverSuccess("Applied $clipName")
         }
     }
 
@@ -88,6 +116,54 @@ class ListenEditor(
 
     /** Sets the music's tempo and time to those [guess] proposes. */
     fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm.roundToInt(), time = guess.time))
+
+    private suspend fun load(clipId: ClipId) {
+        listenClipStore.set(db.listenClip.flowListenClip(clipId).first())
+        waveStore.set(clipLibrary.readWave(clipId) ?: return messenger.deliver(ListenProblem.noAudio))
+    }
+
+    private fun keep(listenClip: ListenClip?) {
+        listenClipStore.set(listenClip)
+        listenClip?.let { scope.launch { db.listenClip.saveListenClip(it) } }
+    }
+
+    /** Holds [wave] as the take, kept as a new clip in place of the last one, which is removed. */
+    private fun take(wave: Wave?) {
+        val last = clipIdStore.now
+        waveStore.set(wave)
+        listenClipStore.set(null)
+        clipIdStore.set(null)
+        scope.launch {
+            last?.let { clipLibrary.removeClip(it) }
+            wave?.let { save(it) }
+        }
+    }
+
+    private suspend fun save(wave: Wave) {
+        val music = host.musicState.now
+        val clip = Clip(
+            clipId = ClipId.random(),
+            name = nextName(music),
+            bpm = music.bpm,
+            time = music.time,
+            soundingKey = music.key,
+            bars = 0,
+            leadSeconds = 0.0,
+            type = ClipType.Listen,
+        )
+        clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return }
+        val listenClip = ListenClip(music.musicId, clip.clipId, Clock.System.now())
+        db.listenClip.saveListenClip(listenClip)
+        clipIdStore.set(clip.clipId)
+        listenClipStore.set(listenClip)
+        messenger.deliverSuccess("Saved ${clip.name}")
+    }
+
+    /** The name of [music] with the first number from 1 that no kept clip holds. */
+    private suspend fun nextName(music: Music): String {
+        val names = clipLibrary.readClips().mapTo(mutableSetOf()) { it.name }
+        return generateSequence(1) { it + 1 }.map { "${music.name} listen $it" }.first { it !in names }
+    }
 }
 
 private const val JSON_TYPE = "application/json"
