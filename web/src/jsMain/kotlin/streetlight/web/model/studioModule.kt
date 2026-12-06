@@ -47,9 +47,8 @@ fun AppContainer.getClipMic(scope: CoroutineScope, sheetState: Tap<MusicSheet>, 
 
 fun AppContainer.getMusicEditor(scope: CoroutineScope, host: MusicHost) = MusicEditor(scope, host, koin.get(), koin.get())
 
-/** The [MusicWizard] on the music of [initialSheet], or on one yet to name when `null`. */
-fun AppContainer.getMusicWizard(scope: CoroutineScope, initialSheet: MusicSheet?) =
-    MusicWizard(scope, initialSheet, koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
+fun AppContainer.getMusicWizard(scope: CoroutineScope) =
+    MusicWizard(scope, koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
 
 /** The [ListenEditor] of the reference clip [clipId] of the music of [host], or of one yet to record when `null`. */
 fun AppContainer.getListenEditor(scope: CoroutineScope, host: MusicHost, clipId: ClipId?) =

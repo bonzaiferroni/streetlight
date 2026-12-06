@@ -84,7 +84,7 @@ class MusicStudio(
                 is MusicMixRoute -> db.mix.flowMix(route.mixId).first()?.let { mix ->
                     db.music.readMusicSheet(mix.musicId)?.let { MusicStudioFocus.Mix(mix, it) }
                 }
-                is MusicWizardRoute -> MusicStudioFocus.Wizard(route.musicId?.let { db.music.readMusicSheet(it) })
+                MusicWizardRoute -> MusicStudioFocus.Wizard
             }
             state.set { copy(focus = focus) }
         }
@@ -157,8 +157,8 @@ sealed interface MusicStudioFocus {
     data class Clip(val clip: streetlight.model.music.Clip, val sheet: MusicSheet) : MusicStudioFocus
     data class Mix(val mix: streetlight.model.music.Mix, val sheet: MusicSheet) : MusicStudioFocus
 
-    /** The wizard, on the music of [sheet] once it is named, `null` before. */
-    data class Wizard(val sheet: MusicSheet?) : MusicStudioFocus
+    /** The wizard. */
+    data object Wizard : MusicStudioFocus
 }
 
 /** Stores a new song titled [title] with a music of the same name, in C major and 4/4, returning the music. */

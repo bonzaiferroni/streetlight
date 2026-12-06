@@ -78,20 +78,16 @@ data class MusicMixRoute(
     }
 }
 
-/** The wizard that makes a music from a take of it, on its music [musicId] once named, `null` before. */
-data class MusicWizardRoute(
-    val musicId: MusicId? = null,
-): MusicStudioRoute {
+/** The wizard that makes a music from a take of it. */
+data object MusicWizardRoute: MusicStudioRoute {
     override val title get() = "Wizard"
-    // the music named on the way takes the place of the route without one, and the wizard stays as it is
-    override val historyKey: Any get() = WIZARD_NODE
-    override fun toRelativePath() = buildRelativePath(listOfNotNull(WIZARD_NODE, musicId?.toString()))
+    override fun toRelativePath() = buildRelativePath(listOf(WIZARD_NODE))
 }
 
 val parseMusicStudioRoute = PathParse(listOf(MUSIC_NODE, STUDY_NODE, CLIP_NODE, MIX_NODE, WIZARD_NODE)) { nodes ->
     val id = nodes.takeSegment(2)?.let { Uuid.parseOrNull(it) }
     when {
-        nodes.getOrNull(1) == WIZARD_NODE -> MusicWizardRoute(id?.let { MusicId(it) })
+        nodes.getOrNull(1) == WIZARD_NODE -> MusicWizardRoute
         id == null -> MusicStudioIndexRoute
         nodes[1] == MUSIC_NODE -> MusicEditorRoute(MusicId(id), read(MusicEditorRoute.tabParam))
         nodes[1] == STUDY_NODE -> MusicStudyRoute(TrackId(id), read(MusicStudyRoute.notationParam))

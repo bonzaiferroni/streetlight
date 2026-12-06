@@ -93,7 +93,7 @@ fun ViewScope.musicStudioScreen() {
                     is MusicStudioFocus.Study -> studyFocus(focus.musicStudy, focus.clips)
                     is MusicStudioFocus.Clip -> clipFocus(focus.clip, focus.sheet)
                     is MusicStudioFocus.Mix -> mixFocus(focus.mix, focus.sheet)
-                    is MusicStudioFocus.Wizard -> musicWizardFocus(focus.sheet)
+                    MusicStudioFocus.Wizard -> musicWizardFocus()
                 }
                 // a focus is a route of its own, so it lands where the route was left
                 val state = portal.stateNow
@@ -242,7 +242,7 @@ private fun ViewScope.importSong() = pickFile(MARKDOWN_ACCEPT) { file ->
 
 /**
  * A popover with [id] holding a field for a new song's title, a button that creates it, one that imports a song
- * instead, and one that opens the wizard on it, or on a song yet to name.
+ * instead, and one that opens the wizard.
  */
 context(model: MusicStudio)
 private fun ViewScope.newSongPopover(id: Id) {
@@ -262,10 +262,8 @@ private fun ViewScope.newSongPopover(id: Id) {
                 importSong()
             })
             button("Wizard", {
-                val title = titleState.now.takeIf { it.isNotBlank() }?.trim()
-                titleState.set("")
                 popover.close()
-                contentScope.launch { portal.go(MusicWizardRoute(title?.let { model.create(it) })) }
+                portal.go(MusicWizardRoute)
             }, Gold, flair = SvgFile.Wand)
         }
     }
