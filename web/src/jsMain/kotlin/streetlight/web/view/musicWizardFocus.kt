@@ -43,7 +43,7 @@ fun ViewScope.musicWizardFocus(initialSheet: MusicSheet?) {
     }
 }
 
-/** Renders the stage that asks the music's name, which rises into the wizard's title once given. */
+/** Renders the stage that asks the music's name, which becomes the wizard's title once given. */
 context(model: MusicWizard)
 private fun ViewScope.nameStage() {
     val submit = {

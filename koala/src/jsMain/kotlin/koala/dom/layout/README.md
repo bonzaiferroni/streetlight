@@ -32,7 +32,7 @@ A layout that follows a flow builds its content from the state's value when it i
 
 ## Wizards
 
-A `wizardCard` mounts each stage itself and starts the change of stage as a view transition of `PrestoType.Wizard` and its direction, so its stage slides only in its own changes. A stage ends with a `wizardFoot`, built inside the stage so that a stage can rename its primary action as it goes; the foot and the primary action keep their names across every transition, and the primary's label gives way before the next arrives. A stage opens with a `wizardAsk`. An answer that names the subject, as a song's title, takes `WizardStyle.Answer`, which holds the title's name while the card holds it, so the answer rises into the title. The rail, the stage, the foot and the primary action hold fixed names, so a page holds one wizard.
+A `wizardCard` mounts each stage itself and starts the change of stage as a view transition of `PrestoType.Wizard` and its direction, so its stage slides only in its own changes. A stage ends with a `wizardFoot`, built inside the stage so that a stage can rename its primary action as it goes; the foot and the primary action keep their names across every transition, and the primary's label gives way before the next arrives. A stage opens with a `wizardAsk`. An answer that names the subject, as a song's title, takes `WizardStyle.Answer`. The rail, the stage, the foot and the primary action hold fixed names, so a page holds one wizard.
 
 ## Layouts
 
