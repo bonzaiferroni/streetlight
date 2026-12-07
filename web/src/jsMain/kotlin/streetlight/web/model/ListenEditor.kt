@@ -67,7 +67,7 @@ class ListenEditor(
     }
 
     /** Hands the viewer the clip as its Ogg Opus file. */
-    fun export() {
+    fun exportAudio() {
         scope.launch {
             val clipId = listenClipStore.now.clipId
             val bytes = clipLibrary.readBytes(clipId) ?: return@launch messenger.deliver(ListenProblem.noAudio)

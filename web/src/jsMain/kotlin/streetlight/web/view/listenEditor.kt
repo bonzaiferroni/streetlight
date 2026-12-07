@@ -40,7 +40,6 @@ fun ViewScope.listenEditor(focus: ListenFocus, setFocus: (MusicEditorFocus?) -> 
         flowBlock(listener.isAnalyzingState) { isAnalyzing ->
             row(Gap(1)) {
                 button(if (isAnalyzing) "Analyzing" else "Analyze", { listener.analyze() })
-                button("Export", { model.export() }, Secondary)
             }
         }
         flowBlock(listener.analysisState) { analysis ->
@@ -56,6 +55,7 @@ fun ViewScope.listenEditor(focus: ListenFocus, setFocus: (MusicEditorFocus?) -> 
             }
             row(Gap(1)) {
                 button("Apply to Music", block = { setPopoverTarget(applyId, true) })
+                button("Export Audio", { model.exportAudio() }, Secondary)
                 button("Export Analysis", { model.exportAnalysis() }, Secondary)
             }
         }
