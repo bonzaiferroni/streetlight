@@ -88,7 +88,7 @@ fun ViewScope.musicEditor() {
                     trackEditor(focus, model::setFocus)
                 }
                 is NotationFocus -> notationEditor(focus, model::setFocus)
-                is ListenFocus -> listenEditor(focus.clipId, model::setFocus)
+                is ListenFocus -> listenEditor(focus, model::setFocus)
             }
         }
     }
@@ -100,14 +100,14 @@ fun ViewScope.musicEditor() {
  */
 context(model: MusicEditor)
 private fun ViewScope.referenceClipList() {
-    val record = IconAction(SvgFile.Plus.small, "New") { model.setFocus(ListenFocus(null)) }
+    val record = IconAction(SvgFile.Plus.small, "New") { model.newReference() }
     actionSection(label = "Reference Clips", level = HeadingLevel.H4, icons = listOf(record)) {
         itemsBlock(model.referenceClipsState, gapRems = null) { clip ->
             val removeId = Id(Uuid.random().toString())
             confirmPopover(removeId, "Remove ${clip.name}?", "Remove") { model.removeReferenceClip(clip.clipId) }
             actionRow(
                 label = clip.name,
-                onClick = { model.setFocus(ListenFocus(clip.clipId)) },
+                onClick = { model.openReference(clip.clipId) },
                 icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
             )
         }

@@ -1,13 +1,16 @@
 package streetlight.web.model
 
+import kampfire.model.Messenger
 import kampfire.model.reactIn
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
+import streetlight.model.music.ListenClip
 import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Music
@@ -25,12 +28,14 @@ import streetlight.model.music.emptyTrackOf
 import streetlight.model.music.freeTrackNameOf
 import streetlight.model.music.ui.getMusicTable
 import streetlight.model.studio.StudioDb
+import kotlin.time.Clock
 
 class MusicEditor(
     private val scope: CoroutineScope,
     private val host: MusicHost,
     private val db: StudioDb,
     private val clipLibrary: ClipLibrary,
+    private val messenger: Messenger,
 ) {
     private val state = storeOf(MusicEditorState())
 
@@ -57,6 +62,19 @@ class MusicEditor(
                     listenClips.sortedBy { it.recordedAt }.mapNotNull { clipsById[it.clipId] }
                 }
                 .collect { clips -> state.update { it.copy(referenceClips = clips) } }
+        }
+    }
+
+    /** Brings a new reference clip into focus, yet to record. */
+    fun newReference() = setFocus(ListenFocus(ListenClip(musicState.now.musicId, ClipId.random(), Clock.System.now())))
+
+    /** Brings the reference clip [clipId] into focus once it and its audio are read. */
+    fun openReference(clipId: ClipId) {
+        scope.launch {
+            val listenClip = db.listenClip.flowListenClip(clipId).first()
+                ?: return@launch messenger.deliver(ListenProblem.noClip)
+            val wave = clipLibrary.readWave(clipId) ?: return@launch messenger.deliver(ListenProblem.noAudio)
+            setFocus(ListenFocus(listenClip, wave))
         }
     }
 

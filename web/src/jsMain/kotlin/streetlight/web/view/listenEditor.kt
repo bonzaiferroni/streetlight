@@ -8,23 +8,23 @@ import koala.dom.layout.flowBlock
 import koala.model.HeadingLevel
 import koala.modifier.*
 import koala.page.Id
-import streetlight.model.music.ClipId
 import streetlight.web.dom.component.confirmPopover
 import streetlight.web.dom.layout.actionCard
+import streetlight.web.model.ListenFocus
 import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
 import streetlight.web.model.getListenEditor
 import kotlin.uuid.Uuid
 
 /**
- * Renders the reference clip [clipId], or one yet to record when `null`, in a card that releases the focus with
- * [setFocus]: the tracks to listen for, the deck that records and plays the clip, a button that hears it, and once it
- * is heard, its key and tempo, each picked guess applied to the music, its sections to play one by one, and the tracks
- * it heard, to add when its analysis is applied to the music. It exports the clip and its analysis.
+ * Renders the reference clip of [focus] in a card that releases the focus with [setFocus]: the tracks to listen for,
+ * the deck that records and plays the clip, a button that analyzes it, and once it is analyzed, its key and tempo, each
+ * picked guess applied to the music, its sections to play one by one, and the tracks it heard, to add when its
+ * analysis is applied to the music. It exports the clip and its analysis.
  */
 context(host: MusicHost)
-fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Unit) {
-    val model = app.getListenEditor(contentScope, host, clipId)
+fun ViewScope.listenEditor(focus: ListenFocus, setFocus: (MusicEditorFocus?) -> Unit) {
+    val model = app.getListenEditor(contentScope, host, focus)
     val listener = model.listener
     actionCard(
         label = "Reference Clip",
