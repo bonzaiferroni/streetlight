@@ -61,7 +61,7 @@ class Listener(
     /** The step an analysis under way last ended, with what it has found so far, or `null` while none runs. */
     val progressState = state.tapOf { it.progress }
 
-    // where the playing take began, on the context's clock and on the take
+    // where the playing recording began, on the context's clock and on the recording
     private var playStartClock = 0.0
     private var playFromSeconds = 0.0
 
@@ -138,18 +138,18 @@ class Listener(
         play(grid.beatSeconds.getOrNull(section.startBeat) ?: return, withClicks)
     }
 
-    /** The peaks of the take while it records, or `null` while none records. */
+    /** The peaks of the recording while it records, or `null` while none records. */
     fun livePeaks() = audio.recorder.livePeaks
 
-    /** Where the playing take stands in seconds, or `null` while it is not playing. */
+    /** Where the playing recording stands in seconds, or `null` while it is not playing. */
     fun playheadSeconds() = if (isPlayingState.now) playFromSeconds + audio.clockSeconds - playStartClock else null
 
     /**
      * A sheet of [music] with what the clip was heard to hold: the key and the tempo and time picked, the sections and
      * arrangement heard, and a track for each of the chords, melody, bass line and drums the user expects of it. `null`
-     * before the clip is heard.
+     * before an analysis.
      */
-    fun heardOf(music: Music): MusicSheet? {
+    fun sheetOf(music: Music): MusicSheet? {
         val analysis = analysisState.now ?: return null
         val tempo = analysis.tempoGuesses.getOrNull(tempoPickState.now)
         val picked = music.copy(
@@ -161,8 +161,9 @@ class Listener(
     }
 
     /**
-     * The beats of the tempo guess at [tempoIndex], to click along with the take: the grid the analysis tracked for the
-     * likeliest, and for another, its beats laid evenly from the take's first beat. `null` before the take is heard.
+     * The beats of the tempo guess at [tempoIndex], to click along with the recording: the grid the analysis tracked
+     * for the likeliest, and for another, its beats laid evenly from the recording's first beat. `null` before an
+     * analysis.
      */
     fun clickGridOf(tempoIndex: Int): BeatGrid? {
         val analysis = analysisState.now ?: return null

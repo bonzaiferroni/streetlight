@@ -99,7 +99,7 @@ class ListenEditor(
         scope.launch {
             val clipId = clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
             val clipName = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
-            val sheet = listener.heardOf(host.musicState.now) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+            val sheet = listener.sheetOf(host.musicState.now) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             host.sheetState.set(sheet)
             messenger.deliverSuccess("Applied $clipName")
         }

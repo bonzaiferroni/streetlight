@@ -62,11 +62,11 @@ class MusicWizard(
 
     fun setStage(stage: MusicWizardStage) = state.update { it.copy(stage = stage) }
 
-    /** Hears the recording for the tracks the user expects of it, and moves on to the review once it is heard. */
-    fun hear() {
-        val hearing = listener.analyze() ?: return
+    /** Analyzes the recording for the tracks the user expects of it, and moves on to the review once it is analyzed. */
+    fun analyze() {
+        val analysis = listener.analyze() ?: return
         scope.launch {
-            hearing.join()
+            analysis.join()
             if (listener.analysisState.now == null) return@launch
             setStage(MusicWizardStage.Review)
         }
@@ -74,12 +74,12 @@ class MusicWizard(
 
     /**
      * Keeps the music, named and holding what its [listener] heard, with its song and the recording, in [db] and
-     * [clipLibrary]. Returns the music's id, or `null` before the recording is heard.
+     * [clipLibrary]. Returns the music's id, or `null` before the recording is analyzed.
      */
     suspend fun build(): MusicId? {
         val name = state.now.name ?: return null
         val wave = waveStore.now ?: return null
-        val sheet = listener.heardOf(music.copy(name = name)) ?: return null.also { messenger.deliver(ListenProblem.noAnalysis) }
+        val sheet = listener.sheetOf(music.copy(name = name)) ?: return null.also { messenger.deliver(ListenProblem.noAnalysis) }
         val clip = Clip(
             clipId = ClipId.random(),
             name = name,

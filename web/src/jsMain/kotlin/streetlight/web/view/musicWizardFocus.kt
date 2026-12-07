@@ -53,8 +53,9 @@ private fun ViewScope.nameStage() {
 }
 
 /**
- * Renders the stage that records the song and hears it, its question, deck and next step following the [ListenPhase]:
- * the mic, then the take growing as it records, then the take to play back, then what each step of its analysis finds.
+ * Renders the stage that records the song and analyzes it, its question, deck and next step following the
+ * [ListenPhase]: the mic, then the recording growing as it records, then the recording to play back, then what each
+ * step of its analysis finds.
  */
 context(model: MusicWizard)
 private fun ViewScope.listenStage() {
@@ -69,7 +70,9 @@ private fun ViewScope.listenStage() {
     }
 }
 
-/** The question the listen stage asks in [phase], and its hint, following the analysis of the [listener]'s take. */
+/**
+ * The question the listen stage asks in [phase], and its hint, following the analysis of the [listener]'s recording.
+ */
 private fun ViewScope.listenAsk(listener: Listener, phase: ListenPhase) = when (phase) {
     ListenPhase.Idle -> wizardAsk(
         "Play it for me",
@@ -87,7 +90,7 @@ private fun ViewScope.listenAsk(listener: Listener, phase: ListenPhase) = when (
 }
 
 /**
- * The way on from the listen stage in [phase], following the analysis of the [listener]'s take: the next step it
+ * The way on from the listen stage in [phase], following the analysis of the [listener]'s recording: the next step it
  * names, and back to the name while nothing runs.
  */
 context(model: MusicWizard)
@@ -102,7 +105,7 @@ private fun ViewScope.listenFoot(listener: Listener, phase: ListenPhase) {
                 if (isAnalyzed) wizardFoot(MenuAction("Review") { model.setStage(MusicWizardStage.Review) }, back)
                 else {
                     val label = if (listener.analysisState.now == null) "Analyze" else "Analyze again"
-                    wizardFoot(MenuAction(label) { model.hear() }, back)
+                    wizardFoot(MenuAction(label) { model.analyze() }, back)
                 }
             }
         }
@@ -110,8 +113,8 @@ private fun ViewScope.listenFoot(listener: Listener, phase: ListenPhase) {
 }
 
 /**
- * Renders the stage that reviews what the take was heard to hold: the key, with others to pick, the tempo, to check by
- * ear, the sections, to play one by one, and the tracks, to add or leave out, then builds the music from them.
+ * Renders the stage that reviews what the recording was heard to hold: the key, with others to pick, the tempo, to
+ * check by ear, the sections, to play one by one, and the tracks, to add or leave out, then builds the music from them.
  */
 context(model: MusicWizard)
 private fun ViewScope.reviewStage() {
@@ -135,6 +138,6 @@ private fun ViewScope.reviewStage() {
 /** The key of the wizard's card, which opens out of the button that launches it. */
 internal const val WIZARD_KEY = "music-wizard"
 
-/** The key that carries the section at [index] of a heard take into its place in the music's overview. */
+/** The key that carries the section at [index] of a heard recording into its place in the music's overview. */
 internal fun sectionTravelKey(index: Int) = "heard-section-$index"
 

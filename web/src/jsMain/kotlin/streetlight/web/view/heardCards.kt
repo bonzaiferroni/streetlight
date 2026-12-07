@@ -60,8 +60,8 @@ fun ViewScope.guessCard(
 }
 
 /**
- * Renders the cards of the key and the tempo the [listener]'s take was heard in, each with the other guesses to pick
- * instead, the tempo with a way to check it by ear.
+ * Renders the cards of the key and the tempo the [listener]'s recording was heard in, each with the other guesses to
+ * pick instead, the tempo with a way to check it by ear.
  */
 fun ViewScope.guessCards(listener: Listener) {
     val analysis = listener.analysisState.now ?: return
@@ -74,22 +74,22 @@ fun ViewScope.guessCards(listener: Listener) {
 }
 
 /**
- * Renders a card of the sections the [listener]'s take was heard to hold: its wave in their colors, a block for each,
- * as wide as it is long, that the listener's section pick selects and plays, and the start, bars and chords of the one
- * picked.
+ * Renders a card of the sections the [listener]'s recording was heard to hold: its wave in their colors, a block for
+ * each, as wide as it is long, that the listener's section pick selects and plays, and the start, bars and chords of
+ * the one picked.
  */
 fun ViewScope.sectionsCard(listener: Listener) {
     val pick = listener.sectionPickState
     val analysis = listener.analysisState.now ?: return
     val grid = analysis.beatGrid ?: return
-    val take = listener.waveState.now ?: return
+    val wave = listener.waveState.now ?: return
     val sections = analysis.sections
     column(modify(HeardCardStyle.Card, HeardCardStyle.Wide, unfold(heardKey(ListenStep.Sections)))) {
         row(HeardCardStyle.Head) {
             textBlock("Sections", HeardCardStyle.Label)
-            textBlock("${sections.size} in ${take.durationSeconds.toDurationText()}", HeardCardStyle.Note)
+            textBlock("${sections.size} in ${wave.durationSeconds.toDurationText()}", HeardCardStyle.Note)
         }
-        takeWave(take, listener::playheadSeconds, { listener.play(it) }, sections, grid)
+        recordedWave(wave, listener::playheadSeconds, { listener.play(it) }, sections, grid)
         flowBlock(pick) { index ->
             val picked = sections.getOrNull(index) ?: return@flowBlock
             column(Gap(1.5)) {
@@ -154,8 +154,8 @@ fun ViewScope.tracksCard(listener: Listener) {
 }
 
 /**
- * A button that plays the [listener]'s take with a click on each beat of the grid [grid] gives when pressed, and a dot
- * that flashes with each beat, gold on the first of a bar.
+ * A button that plays the [listener]'s recording with a click on each beat of the grid [grid] gives when pressed, and a
+ * dot that flashes with each beat, gold on the first of a bar.
  */
 fun ViewScope.clicksCheck(listener: Listener, grid: () -> BeatGrid?) = row(modify(AlignItemsCenter, Gap(1))) {
     val dot = row(HeardCardStyle.BeatDot) { }

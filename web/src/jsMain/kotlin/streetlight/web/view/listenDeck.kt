@@ -22,7 +22,7 @@ import streetlight.web.model.ListenPhase
 import streetlight.web.model.Listener
 import kotlin.math.roundToInt
 
-/** The tracks the hearing listens for, each a chip the user turns on or off, locked while it hears. */
+/** The tracks the analysis listens for, each a chip the user turns on or off, locked while it runs. */
 internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCenter, Gap(1), FlexWrap)) {
     val isOpen = listener.isAnalyzingState.tapOf { !it }
     textBlock("Listen for", modify(TextSmall, InkDimFg))
@@ -33,8 +33,8 @@ internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCent
 }
 
 /**
- * The deck of the take in [phase]: the mic alone, the take growing beside the stop button, or the take beside its play
- * button with its length, over what each step of an analysis under way finds.
+ * The deck of the recording in [phase]: the mic alone, the recording growing beside the stop button, or the recording
+ * beside its play button with its length, over what each step of an analysis under way finds.
  */
 internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
     when (phase) {
@@ -51,16 +51,16 @@ internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
         }
         ListenPhase.Recorded -> flowBlock(listener.isAnalyzingState) { isAnalyzing ->
             column(ListenDeckStyle.Deck) {
-                flowBlock(listener.waveState) { take ->
-                    if (take == null) return@flowBlock
+                flowBlock(listener.waveState) { wave ->
+                    if (wave == null) return@flowBlock
                     row(ListenDeckStyle.Row) {
                         if (isAnalyzing) orbButton(SvgFile.PlayerPlay.large, null, OrbSize.Small)
                         else flowBlock(listener.isPlayingState) { isPlaying ->
                             val svg = if (isPlaying) SvgFile.PlayerPause.large else SvgFile.PlayerPlay.large
                             orbButton(svg, { listener.togglePlayback() }, OrbSize.Small)
                         }
-                        takeWave(take, listener::playheadSeconds, { listener.play(it) })
-                        textBlock(take.durationSeconds.timeText, ListenDeckStyle.Time)
+                        recordedWave(wave, listener::playheadSeconds, { listener.play(it) })
+                        textBlock(wave.durationSeconds.timeText, ListenDeckStyle.Time)
                     }
                 }
                 if (isAnalyzing) findingsList(listener)
@@ -70,7 +70,7 @@ internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
     }
 }
 
-/** A line for each step the hearing takes, checked with what it heard once heard, the next one spinning. */
+/** A line for each step the analysis takes, checked with what it heard once found, the next one spinning. */
 internal fun ViewScope.findingsList(listener: Listener) = flowBlock(listener.progressState) { progress ->
     val expected = listener.expectedTracksState.now
     val steps = ListenStep.entries.filter { it.isExpectedIn(expected) }
@@ -95,7 +95,7 @@ internal fun ViewScope.findingsList(listener: Listener) = flowBlock(listener.pro
     }
 }
 
-/** Whether the hearing takes this step for the tracks [expected]. */
+/** Whether the analysis takes this step for the tracks [expected]. */
 private fun ListenStep.isExpectedIn(expected: ExpectedTracks) = when (this) {
     ListenStep.Key, ListenStep.Tempo, ListenStep.Sections -> true
     ListenStep.Chords -> expected.chords
@@ -104,7 +104,7 @@ private fun ListenStep.isExpectedIn(expected: ExpectedTracks) = when (this) {
     ListenStep.Drums -> expected.drums
 }
 
-/** The key that pairs a step's line in the hearing with its card in the review. */
+/** The key that pairs a step's line in the analysis with its card in the review. */
 internal fun heardKey(step: ListenStep) = "heard-${step.name.lowercase()}"
 
 /** These seconds as minutes and seconds, as `2:53`. */

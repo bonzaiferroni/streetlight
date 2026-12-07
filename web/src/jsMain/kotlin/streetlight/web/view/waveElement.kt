@@ -26,8 +26,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Renders the take [peaks] gives as it records, redrawn each frame across the longer of [MIN_LIVE_SECONDS] and the take
- * so far, telling [onLevel] its latest loudness, from 0 to 1, and [onSeconds] its length.
+ * Renders the recording [peaks] gives as it records, redrawn each frame across the longer of [MIN_LIVE_SECONDS] and
+ * the recording so far, telling [onLevel] its latest loudness, from 0 to 1, and [onSeconds] its length.
  */
 fun ViewScope.liveWave(
     peaks: () -> BlockPeaks?,
@@ -52,7 +52,7 @@ fun ViewScope.liveWave(
  * Renders [wave], each of its [sections] on [grid] in its own color when given, with a playhead at the seconds
  * [position] gives each frame, or none while it gives `null`, and plays from a click through [onSeek].
  */
-fun ViewScope.takeWave(
+fun ViewScope.recordedWave(
     wave: Wave,
     position: () -> Double?,
     onSeek: (Double) -> Unit,
@@ -65,7 +65,7 @@ fun ViewScope.takeWave(
         val box = element.getBoundingClientRect()
         onSeek((event.clientX - box.left) / box.width * wave.durationSeconds)
     })
-    launchEffect("takeWave") {
+    launchEffect("recordedWave") {
         awaitAnimationFrame()
         if (sections != null && grid != null) canvas.drawSections(wave, sections, grid) else canvas.drawWave(wave)
         while (true) {
@@ -135,7 +135,7 @@ private fun BlockPeaks.levelOfLast(count: Int): Float {
     return level.coerceAtMost(1f)
 }
 
-/** The seconds a live wave spans at least, so a take grows across it before it starts to shrink to fit. */
+/** The seconds a live wave spans at least, so a recording grows across it before it starts to shrink to fit. */
 private const val MIN_LIVE_SECONDS = 30.0
 
 /** The blocks a live level reads, about a twentieth of a second. */
