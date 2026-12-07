@@ -118,29 +118,31 @@ class ListenEditor(
         waveStore.set(clipLibrary.readWave(clipId) ?: return messenger.deliver(ListenProblem.noAudio))
     }
 
-    /** Sets [analysis] onto the clip, saved to the db. */
+    /** Sets [analysis] onto the clip, saved to the db once the clip is kept. */
     private fun setAnalysis(analysis: ListenAnalysis?) {
         val listenClip = listenClipStore.now?.copy(analysis = analysis) ?: return
         listenClipStore.set(listenClip)
-        scope.launch { db.listenClip.saveListenClip(listenClip) }
+        if (clipIdStore.now == listenClip.clipId) scope.launch { db.listenClip.saveListenClip(listenClip) }
     }
 
-    /** Sets [wave], kept as a new clip in place of the last one, which is removed. */
+    /** Sets [wave], bound at once to a new clip, kept in place of the last one, which is removed. */
     private fun setWave(wave: Wave?) {
         val last = clipIdStore.now
+        val listenClip = wave?.let { ListenClip(host.musicState.now.musicId, ClipId.random(), Clock.System.now()) }
         waveStore.set(wave)
-        listenClipStore.set(null)
+        listenClipStore.set(listenClip)
         clipIdStore.set(null)
         scope.launch {
             last?.let { clipLibrary.removeClip(it) }
-            wave?.let { save(it) }
+            if (wave != null && listenClip != null) save(wave, listenClip.clipId)
         }
     }
 
-    private suspend fun save(wave: Wave) {
+    /** Keeps [wave] as the clip [clipId], with its [ListenClip] as it stands once the clip is kept. */
+    private suspend fun save(wave: Wave, clipId: ClipId) {
         val music = host.musicState.now
         val clip = Clip(
-            clipId = ClipId.random(),
+            clipId = clipId,
             name = nextName(music),
             bpm = music.bpm,
             time = music.time,
@@ -150,10 +152,9 @@ class ListenEditor(
             type = ClipType.Listen,
         )
         clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return }
-        val listenClip = ListenClip(music.musicId, clip.clipId, Clock.System.now())
+        val listenClip = listenClipStore.now?.takeIf { it.clipId == clipId } ?: return
         db.listenClip.saveListenClip(listenClip)
-        clipIdStore.set(clip.clipId)
-        listenClipStore.set(listenClip)
+        clipIdStore.set(clipId)
         messenger.deliverSuccess("Saved ${clip.name}")
     }
 
