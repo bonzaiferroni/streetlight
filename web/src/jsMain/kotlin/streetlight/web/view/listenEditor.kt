@@ -12,7 +12,6 @@ import koala.page.Id
 import streetlight.model.music.ClipId
 import streetlight.web.dom.component.confirmPopover
 import streetlight.web.dom.layout.actionCard
-import streetlight.web.model.ListenPhase
 import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
 import streetlight.web.model.getListenEditor
@@ -33,15 +32,15 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
         level = HeadingLevel.H3,
         onBack = { setFocus(null) },
     ) {
-        flowBlock(listener.phaseState, modify(Transitioner)) { phase ->
+        flowBlock(listener.phaseState) { phase ->
             column(Gap(3)) {
                 listenFor(listener)
                 listenDeck(listener, phase)
             }
         }
-        flowBlock(listener.phaseState) { phase ->
+        flowBlock(listener.isAnalyzingState) { isAnalyzing ->
             row(Gap(1)) {
-                button(if (phase == ListenPhase.Hearing) "Analyzing" else "Analyze", { listener.analyze() })
+                button(if (isAnalyzing) "Analyzing" else "Analyze", { listener.analyze() })
                 button("Export", { model.export() }, Secondary)
             }
         }

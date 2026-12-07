@@ -6,11 +6,10 @@ import kampfire.model.Tap
 import kampfire.model.Problem
 import kampfire.model.mutableTapOf
 import kampfire.model.storeOf
-import kampfire.model.tapIn
+import kampfire.model.combine
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import streetlight.model.music.ListenClip
 import streetlight.model.music.isAnalyzed
@@ -43,8 +42,16 @@ class Listener(
     private val state = storeOf(ListenState())
 
     /** Where the listener stands with its microphone and wave. */
-    val phaseState: Tap<ListenPhase> = combine(state.flow, waveState.flow, listenClipState.flow, ::phaseOf)
-        .tapIn(scope, phaseOf(state.now, waveState.now, listenClipState.now))
+    val phaseState: Tap<ListenPhase> = state.combine(waveState, readValue = ::phaseOf)
+
+    /** Whether an analysis of the clip is under way. */
+    val isAnalyzingState: Tap<Boolean> = state.tapOf { it.isAnalyzing }
+
+    /** Whether the clip's analysis listened for each track the user expects of it. */
+    val isAnalyzedState: Tap<Boolean> = listenClipState.tapOf { it?.isAnalyzed == true }
+
+    /** Whether the listener is recording or analyzing, and so takes no other work. */
+    val isBusyState: Tap<Boolean> = state.tapOf { it.isRecording || it.isAnalyzing }
 
     /** The step an analysis under way last ended, with what it has found so far, or `null` while none runs. */
     val progressState = state.tapOf { it.progress }
@@ -102,10 +109,9 @@ class Listener(
 
     /** Starts a recording, or stops the one under way and keeps it. */
     fun toggleRecording() {
-        when (state.now.work) {
-            ListenWork.Idle -> scope.launch { start() }
-            ListenWork.Recording -> scope.launch { stop() }
-            ListenWork.Saving, ListenWork.Analyzing -> Unit
+        when {
+            audio.recorder.isRecordingState.now -> scope.launch { stop() }
+            !isBusyState.now -> scope.launch { start() }
         }
     }
 
@@ -165,7 +171,7 @@ class Listener(
 
     /** Clears the recording and records another in its place. */
     fun recordAgain() {
-        if (state.now.work != ListenWork.Idle) return
+        if (isBusyState.now) return
         audio.player.stop()
         waveState.set(null)
         scope.launch { start() }
@@ -177,9 +183,9 @@ class Listener(
      * `null` while the listener is busy.
      */
     fun analyze(): Job? {
-        if (state.now.work != ListenWork.Idle) return null
+        if (isBusyState.now) return null
         return scope.launch {
-            state.update { it.copy(work = ListenWork.Analyzing) }
+            state.update { it.copy(isAnalyzing = true) }
             try {
                 val listenClip = listenClipState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
                 val wave = waveState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
@@ -192,7 +198,7 @@ class Listener(
             } catch (problem: BackgroundProblem) {
                 messenger.deliver(ListenProblem.analysisFailed(problem.message))
             } finally {
-                state.update { it.copy(work = ListenWork.Idle, progress = null) }
+                state.update { it.copy(isAnalyzing = false, progress = null) }
             }
         }
     }
@@ -230,40 +236,38 @@ class Listener(
             state.update { it.copy(micProblem = error.message ?: "") }
             return messenger.deliver(ClipMicProblem.micFailed(error.message))
         }
-        state.update { it.copy(work = ListenWork.Recording, micProblem = null) }
+        state.update { it.copy(isRecording = true, micProblem = null) }
     }
 
     private suspend fun stop() {
-        state.update { it.copy(work = ListenWork.Saving) }
         try {
             audio.recorder.stop()?.let { waveState.set(it.pcm) }
         } finally {
-            state.update { it.copy(work = ListenWork.Idle) }
+            state.update { it.copy(isRecording = false) }
         }
     }
 }
 
-/** The [work] of a [Listener] under way, the [progress] of an analysis, and why the mic would not start, [micProblem]. */
+/**
+ * The state of a [Listener]: whether it [isRecording], until the recording is kept, whether it [isAnalyzing], the
+ * [progress] of an analysis, and why the mic would not start, [micProblem].
+ */
 private data class ListenState(
-    val work: ListenWork = ListenWork.Idle,
+    val isRecording: Boolean = false,
+    val isAnalyzing: Boolean = false,
     val progress: ListenProgress? = null,
     val micProblem: String? = null,
 )
 
-private enum class ListenWork { Idle, Recording, Saving, Analyzing }
+/** Where a [Listener] stands with its microphone: blocked from it, recording, or holding a wave. */
+enum class ListenPhase { Idle, Blocked, Recording, Recorded }
 
-/** Where a [Listener] stands: blocked from the mic, recording, holding a wave, hearing it, or holding it heard. */
-enum class ListenPhase { Idle, Blocked, Recording, Recorded, Hearing, Heard }
-
-/** The [ListenPhase] of a listener at [state], holding [wave] bound as [clip]. */
-private fun phaseOf(state: ListenState, wave: Wave?, clip: ListenClip?) = when (state.work) {
-    ListenWork.Recording, ListenWork.Saving -> ListenPhase.Recording
-    ListenWork.Analyzing -> ListenPhase.Hearing
-    ListenWork.Idle -> when {
-        wave == null -> if (state.micProblem != null) ListenPhase.Blocked else ListenPhase.Idle
-        clip?.isAnalyzed == true -> ListenPhase.Heard
-        else -> ListenPhase.Recorded
-    }
+/** The [ListenPhase] of a listener at [state], holding [wave]. */
+private fun phaseOf(state: ListenState, wave: Wave?) = when {
+    state.isRecording -> ListenPhase.Recording
+    wave != null -> ListenPhase.Recorded
+    state.micProblem != null -> ListenPhase.Blocked
+    else -> ListenPhase.Idle
 }
 
 object ListenProblem {

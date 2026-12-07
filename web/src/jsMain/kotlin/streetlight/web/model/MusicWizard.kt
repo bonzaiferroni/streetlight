@@ -60,8 +60,8 @@ class MusicWizard(
         messenger = messenger,
     )
 
-    /** Whether the song is being recorded or heard, while the wizard holds its stage. */
-    val isWorkingState = listener.phaseState.tapOf { it == ListenPhase.Recording || it == ListenPhase.Hearing }
+    /** Whether the song is being recorded or analyzed, while the wizard holds its stage. */
+    val isWorkingState = listener.isBusyState
 
     fun setStage(stage: MusicWizardStage) = state.update { it.copy(stage = stage) }
 

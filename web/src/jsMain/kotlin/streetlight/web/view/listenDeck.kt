@@ -23,8 +23,8 @@ import streetlight.web.model.Listener
 import kotlin.math.roundToInt
 
 /** The tracks the hearing listens for, each a chip the user turns on or off, locked while it hears. */
-internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCenter, Gap(1), FlexWrap, transition("listen-for"))) {
-    val isOpen = listener.phaseState.tapOf { it != ListenPhase.Hearing }
+internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCenter, Gap(1), FlexWrap)) {
+    val isOpen = listener.isAnalyzingState.tapOf { !it }
     textBlock("Listen for", modify(TextSmall, InkDimFg))
     checkChip(listener.isChordsState, "Chords", isOpen)
     checkChip(listener.isMelodyState, "Melody", isOpen)
@@ -34,37 +34,38 @@ internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCent
 
 /**
  * The deck of the take in [phase]: the mic alone, the take growing beside the stop button, or the take beside its play
- * button with its length. The button, the wave and the length keep their names across phases, so each becomes the next.
+ * button with its length, over what each step of an analysis under way finds.
  */
 internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
     when (phase) {
         ListenPhase.Idle, ListenPhase.Blocked -> column(modify(ListenDeckStyle.Deck, ListenDeckStyle.Idle)) {
-            orbButton(SvgFile.Microphone.large, listener::toggleRecording, mod = transition(ORB_KEY))
+            orbButton(SvgFile.Microphone.large, listener::toggleRecording)
         }
         ListenPhase.Recording -> row(ListenDeckStyle.Row) {
             val level = storeOf(0f)
             val seconds = storeOf(0.0)
-            orbButton(SvgFile.PlayerStop.large, listener::toggleRecording, OrbSize.Small, level, transition(ORB_KEY))
-            liveWave(listener::livePeaks, { level.set(it) }, { seconds.set(it) }).modify(transition(WAVE_KEY))
-            val time = textBlock("0:00", modify(ListenDeckStyle.Time, transition(TIME_KEY)))
+            orbButton(SvgFile.PlayerStop.large, listener::toggleRecording, OrbSize.Small, level)
+            liveWave(listener::livePeaks, { level.set(it) }, { seconds.set(it) })
+            val time = textBlock("0:00", ListenDeckStyle.Time)
             launchEffect("listenDeck > time") { seconds.flow.collect { time.textContent = it.timeText } }
         }
-        ListenPhase.Recorded, ListenPhase.Heard, ListenPhase.Hearing -> column(ListenDeckStyle.Deck) {
-            val isHearing = phase == ListenPhase.Hearing
-            flowBlock(listener.waveState) { take ->
-                if (take == null) return@flowBlock
-                row(ListenDeckStyle.Row) {
-                    if (isHearing) orbButton(SvgFile.PlayerPlay.large, null, OrbSize.Small, mod = transition(ORB_KEY))
-                    else flowBlock(listener.isPlayingState) { isPlaying ->
-                        val svg = if (isPlaying) SvgFile.PlayerPause.large else SvgFile.PlayerPlay.large
-                        orbButton(svg, { listener.togglePlayback() }, OrbSize.Small, mod = transition(ORB_KEY))
+        ListenPhase.Recorded -> flowBlock(listener.isAnalyzingState) { isAnalyzing ->
+            column(ListenDeckStyle.Deck) {
+                flowBlock(listener.waveState) { take ->
+                    if (take == null) return@flowBlock
+                    row(ListenDeckStyle.Row) {
+                        if (isAnalyzing) orbButton(SvgFile.PlayerPlay.large, null, OrbSize.Small)
+                        else flowBlock(listener.isPlayingState) { isPlaying ->
+                            val svg = if (isPlaying) SvgFile.PlayerPause.large else SvgFile.PlayerPlay.large
+                            orbButton(svg, { listener.togglePlayback() }, OrbSize.Small)
+                        }
+                        takeWave(take, listener::playheadSeconds, { listener.play(it) })
+                        textBlock(take.durationSeconds.timeText, ListenDeckStyle.Time)
                     }
-                    takeWave(take, listener::playheadSeconds, { listener.play(it) }).modify(transition(WAVE_KEY))
-                    textBlock(take.durationSeconds.timeText, modify(ListenDeckStyle.Time, transition(TIME_KEY)))
                 }
+                if (isAnalyzing) findingsList(listener)
+                else button("Record again", listener::recordAgain, Secondary, flair = SvgFile.Refresh)
             }
-            if (isHearing) findingsList(listener)
-            else button("Record again", listener::recordAgain, Secondary, flair = SvgFile.Refresh)
         }
     }
 }
@@ -108,7 +109,3 @@ internal fun heardKey(step: ListenStep) = "heard-${step.name.lowercase()}"
 
 /** These seconds as minutes and seconds, as `2:53`. */
 private val Double.timeText get() = roundToInt().let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }
-
-private const val ORB_KEY = "listen-orb"
-private const val WAVE_KEY = "take-wave"
-private const val TIME_KEY = "listen-time"
