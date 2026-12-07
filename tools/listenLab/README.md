@@ -2,11 +2,11 @@
 
 Python experiments behind `logs/bounty/music-analysis-lab.md`. `baseline.py` ports the shipped analysis; the other modules are variants scored against ground truth.
 
-A lab visit takes on any part of the analysis it finds relevant, not only the items it set out for: key, tempo, beats, sections, chords and tracks lean on one another.
+An experiment runs on the dev set and the reference sets; the full set runs at milestones, before a finding goes in the doc. Every step a visit adds is timed and its gain recorded under Cost in the findings doc: the studio's analysis aims for 30 s, and later rounds will choose work by accuracy per millisecond. A lab visit takes on any part of the analysis it finds relevant, not only the items it set out for: key, tempo, beats, sections, chords and tracks lean on one another.
 
 ## Setup
 
-Data and the venv live in `data/listen` (gitignored): `guitarset/` holds the parquet shards of the taohu/guitarset Hugging Face mirror with their decoded cache and features, `salami/` the salami-data-public-master annotations, audio and features, `venv/` the Python. Run with `../../data/listen/venv/bin/python`. `LISTEN_DATA` and `SALAMI_DATA` override the paths. `refs/` holds the reference sets' chart files, written by hand from `docs/songs`, and the truth `reference.py` writes from them. To rebuild from nothing:
+Data and the venv live in `data/listen` (gitignored): `guitarset/` holds the parquet shards of the taohu/guitarset Hugging Face mirror with their decoded cache and features, `salami/` the salami-data-public-master annotations, audio and features, `venv/` the Python. Run with `../../data/listen/venv/bin/python`. `LISTEN_DATA` and `SALAMI_DATA` override the paths. `profiles/` holds the Waveform Profiles and their derived arrays, rebuilt by `waveprofile.py` when missing. `refs/` holds the dev set and the reference sets' chart files, written by hand from `docs/songs`, and the truth `reference.py` writes from them. To rebuild from nothing:
 
 ```sh
 python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install numpy scipy soundfile pyarrow matplotlib
@@ -39,4 +39,8 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 | `reference.py` | Truth for a reference set: the chart aligned to the official audio, carried onto the capture |
 | `audiocheck.py` | Whether a recording holds music, and where the music starts |
 | `sectionnames.py` | Section names by place, scored on SALAMI's functions |
+| `waveprofile.py` | Waveform Profiles: each recording's features on three clocks, kept in `data/listen/profiles` |
+| `musicprofile.py` | Music Profiles: a song's facts shaped like a `MusicSheet`, with sources, truth against heard |
+| `devset.py` | The dev set of SALAMI songs for quick runs |
+| `bounds.py` | Section bounds and letters, method against method, and names end to end |
 | `score.py` | Scores |

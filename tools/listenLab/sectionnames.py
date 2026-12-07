@@ -24,7 +24,7 @@ SKIP = {"silence", "end", "applause", "stage_sounds", "stage_speaking"}
 SHORT_BARS = 8
 
 
-def name_sections(sections, short_bars=SHORT_BARS, instrumental_by_intro=True, edges_always=True):
+def name_sections(sections, short_bars=SHORT_BARS, instrumental_by_intro=True, edges_always=True, edge_runs=False):
     """A name for each of [sections], dicts of `bars` and `group`, the group shared by sections that sound alike."""
     n = len(sections)
     groups = [s["group"] for s in sections]
@@ -36,6 +36,18 @@ def name_sections(sections, short_bars=SHORT_BARS, instrumental_by_intro=True, e
     inner = groups[1:-1]
     if edges_always and n >= 4:
         names[0], names[-1] = "Intro", "Outro"
+        if edge_runs:
+            # edge material: a group heard only within the first two and last two sections, as an intro and outro
+            # that play the same thing; the intro and outro run on through it
+            edge = {g for g in groups if all(i < 2 or i >= n - 2 for i, h in enumerate(groups) if h == g)}
+            i = 1
+            while i < n - 2 and groups[i] in edge:
+                names[i] = "Intro"
+                i += 1
+            j = n - 2
+            while j > i and groups[j] in edge:
+                names[j] = "Outro"
+                j -= 1
     else:
         if short[0] or groups[0] not in inner:
             names[0] = "Intro"
