@@ -11,13 +11,13 @@ import kotlin.math.roundToInt
 
 /**
  * What this analysis heard at [step], as a line to show beside it: `C major`, `106 bpm in 4/4`,
- * `6 sections, A B C B C A`, `5 chords`, `332 notes, C3–C#6` or `in 1 of 6 sections`, or `null` when it heard nothing.
+ * `6 sections: Intro, Verse 1, Chorus 1, Verse 2, Chorus 2, Outro`, `5 chords`, `332 notes, C3–C#6` or `in 1 of 6 sections`, or `null` when it heard nothing.
  */
 fun ListenAnalysis.heardText(step: ListenStep): String? = when (step) {
     ListenStep.Key -> keyGuesses.firstOrNull()?.heardText()
     ListenStep.Tempo -> tempoGuesses.firstOrNull()?.heardText()
     ListenStep.Sections -> sections.takeIf { it.isNotEmpty() }
-        ?.let { "${it.size} ${plural(it.size, "section")}, ${it.joinToString(" ") { section -> section.letter }}" }
+        ?.let { "${it.size} ${plural(it.size, "section")}: ${it.joinToString(", ") { section -> section.name }}" }
     ListenStep.Chords -> chords.map { it.root to it.quality }.distinct().size.takeIf { it > 0 }
         ?.let { "$it ${plural(it, "chord")}" }
     ListenStep.Bass -> bass.notesText()

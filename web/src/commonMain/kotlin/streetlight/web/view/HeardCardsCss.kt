@@ -99,9 +99,12 @@ $Strip { display: flex; gap: 3px; }
 $Block {
     flex-basis: 0;
     min-width: calc(${KoalaVar.Unit} * 3);
-    padding: calc(${KoalaVar.Unit} * 0.6) 0;
+    padding: calc(${KoalaVar.Unit} * 0.6) calc(${KoalaVar.Unit} * 0.5);
     border-radius: ${KoalaVar.CurveUnit};
     background: rgb(var($HueVar), 0.3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: ${KoalaVar.InkFg};
     font-weight: 600;
     text-align: center;

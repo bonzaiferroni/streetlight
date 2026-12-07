@@ -89,7 +89,7 @@ class ListenAnalysisTest {
     }
 
     @Test
-    fun `a passage that returns after another is heard as sections A B A on the bar lines`() {
+    fun `a passage that returns after another is heard in its first group again, on the bar lines`() {
         val progression = List(12) { ALTERNATING_PROGRESSION } + List(12) { MINOR_PROGRESSION } + List(12) { ALTERNATING_PROGRESSION }
         val beats = progression.flatMapIndexed { bar, chords -> List(4) { chords[bar % chords.size] } }
         val samples = waveOf(beats, bpm = 100.0)
@@ -100,7 +100,7 @@ class ListenAnalysisTest {
         val sections = clipSectionsOf(grid, beatFeaturesOf(grid, notes, timbreOf(samples, SAMPLE_RATE)))
         val barSeconds = 4 * 60 / 100.0
 
-        assertEquals(listOf("A", "B", "A"), sections.map { it.letter })
+        assertEquals(listOf(0, 1, 0), sections.map { it.group })
         sections.drop(1).zip(listOf(12, 24)) { section, bar ->
             assertTrue(abs(grid.beatSeconds[section.startBeat] - bar * barSeconds) < 0.1, "a section should start at bar $bar")
         }

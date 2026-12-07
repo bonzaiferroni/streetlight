@@ -95,11 +95,11 @@ fun ViewScope.sectionsCard(listener: Listener) {
             column(Gap(1.5)) {
                 row(HeardCardStyle.Strip) {
                     sections.forEachIndexed { at, section ->
-                        button(section.letter, {
+                        button(section.name, {
                             pick.set(at)
                             listener.play(section)
                         }, modify(HeardCardStyle.Block, HeardCardStyle.Picked.takeIf { at == index }, travel(sectionTravelKey(at)))).apply {
-                            style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.letter)})")
+                            style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.group)})")
                             style.setProperty("flex-grow", "${section.endBeat - section.startBeat}")
                         }
                     }
@@ -115,7 +115,7 @@ private fun ViewScope.sectionDetail(listener: Listener, section: ClipSection, gr
     column(HeardCardStyle.Detail) {
         row(modify(AlignItemsCenter, Gap(1.25))) {
             orbButton(SvgFile.PlayerPlay.large, { listener.play(section) }, OrbSize.Tiny)
-            textBlock("Section ${section.letter}")
+            textBlock(section.name)
             textBlock(
                 "${grid.beatSeconds[section.startBeat].toDurationText()} · ${section.barsOn(grid)} bars",
                 HeardCardStyle.Note,
@@ -124,7 +124,7 @@ private fun ViewScope.sectionDetail(listener: Listener, section: ClipSection, gr
         if (chords.size >= section.endBeat) row(HeardCardStyle.Chart) {
             section.chartOf(chords, grid).forEach { bar -> textBlock(bar, HeardCardStyle.Bar) }
         }
-    }.apply { style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.letter)})") }
+    }.apply { style.setProperty(HeardCardStyle.HueVar, "var(--${sectionHueOf(section.group)})") }
 
 /**
  * Renders a card of the tracks the [listener]'s recording was heard to hold, of those it listened for, each with what
@@ -179,8 +179,8 @@ fun ViewScope.clicksCheck(listener: Listener, grid: () -> BeatGrid?) = row(modif
     }
 }
 
-/** The name of the theme color of the section lettered [letter], the colors repeating after six letters. */
-fun sectionHueOf(letter: String) = SECTION_HUES[(letter.firstOrNull()?.minus('A') ?: 0).mod(SECTION_HUES.size)]
+/** The name of the theme color of the sections of [group], the colors repeating after six groups. */
+fun sectionHueOf(group: Int) = SECTION_HUES[group.mod(SECTION_HUES.size)]
 
 private const val SHOWN_GUESSES = 4
 

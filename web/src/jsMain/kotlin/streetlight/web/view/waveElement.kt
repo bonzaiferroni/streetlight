@@ -90,7 +90,7 @@ private fun HTMLCanvasElement.drawSections(wave: Wave, sections: List<ClipSectio
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     val peaks = wave.readPeaks(0, wave.frameCount, width)
     val styles = getComputedStyle(this)
-    val colors = sections.map { "rgb(${styles.getPropertyValue("--${sectionHueOf(it.letter)}")})" }
+    val colors = sections.map { "rgb(${styles.getPropertyValue("--${sectionHueOf(it.group)}")})" }
     val ink = readColor()
     val middle = height / 2.0
     for (column in 0 until width) {

@@ -54,7 +54,7 @@ $Time {
 
 $Caption { color: ${KoalaVar.InkDim}; }
 
-/* a line for each step of the hearing, dim until it is heard */
+/* a line for each step of the analysis, dim until it is found */
 $Findings {
     display: grid;
     gap: calc(${KoalaVar.Unit} / 2);
