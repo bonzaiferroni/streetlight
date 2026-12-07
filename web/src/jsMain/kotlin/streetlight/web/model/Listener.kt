@@ -3,11 +3,11 @@ package streetlight.web.model
 import kampfire.model.Messenger
 import kampfire.model.MutableTap
 import kampfire.model.Tap
-import kampfire.model.Problem
 import kampfire.model.mutableTapOf
 import kampfire.model.storeOf
 import kampfire.model.combine
 import kampfire.model.tapOf
+import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -17,6 +17,7 @@ import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.ListenAnalysis
+import streetlight.model.music.analysis.ListenProblem
 import streetlight.model.music.analysis.heardSheetOf
 import streetlight.model.music.analysis.listenedFor
 import kotlin.math.roundToInt
@@ -195,9 +196,10 @@ class Listener(
                 val wave = waveState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
                 val expected = expectedTracksState.now
                 val request = ListenRequest(wave.sampleRate, expected)
-                val analysis = worker.run(listenAnalysisTask, request, wave.channels.first()) { progress ->
+                val outcome = worker.run(listenAnalysisTask, request, wave.channels.first()) { progress ->
                     state.update { it.copy(progress = progress) }
                 }
+                val analysis = outcome.toDataOr(messenger) { return@launch }
                 analysisState.set(analysis.copy(heardFor = expected))
             } catch (problem: BackgroundProblem) {
                 messenger.deliver(ListenProblem.analysisFailed(problem.message))
@@ -270,11 +272,4 @@ private fun phaseOf(state: ListenState, wave: Wave?) = when {
     wave != null -> ListenPhase.Recorded
     state.micProblem != null -> ListenPhase.Blocked
     else -> ListenPhase.Idle
-}
-
-object ListenProblem {
-    val noClip = Problem("Record a clip first")
-    val noAudio = Problem("The clip's audio could not be read")
-    val noAnalysis = Problem("Analyze the clip first")
-    fun analysisFailed(message: String?) = Problem("The analysis failed: ${message ?: "no reason given"}")
 }

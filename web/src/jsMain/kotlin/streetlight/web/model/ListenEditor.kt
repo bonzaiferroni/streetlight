@@ -16,6 +16,7 @@ import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.studio.StudioDb
+import streetlight.model.music.analysis.ListenProblem
 import streetlight.web.utility.BackgroundWorker
 import streetlight.web.utility.downloadFile
 import kotlin.math.roundToInt

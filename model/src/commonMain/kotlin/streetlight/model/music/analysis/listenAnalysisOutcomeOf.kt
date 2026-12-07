@@ -1,16 +1,33 @@
 package streetlight.model.music.analysis
 
+import kampfire.model.Ok
+import kampfire.model.Outcome
+
 /**
- * The [ListenAnalysis] of [samples] at [sampleRate], listening for the tracks [expected]: notes and onsets, then key and
- * tempo, then beats and sections, then chords, the bass on them, the voice read around the bass, and the drums. A stage
- * a later one leans on runs unexpected, its finding left out. [onStep] hears each step as it ends, with the analysis
- * so far.
+ * The [ListenAnalysis] of [samples] at [sampleRate], listening for the tracks [expected], or [ListenProblem.noMusic]
+ * when they hold no music. It reads from where the music starts: notes and onsets, then key and tempo, then beats and
+ * sections, then chords, the bass on them, the voice read around the bass, and the drums, its beats timed from the
+ * start of the recording. A stage a later one leans on runs unexpected, its finding left out. [onStep] hears each step
+ * as it ends, with the analysis so far.
  */
-fun listenAnalysisOf(
+fun listenAnalysisOutcomeOf(
     samples: FloatArray,
     sampleRate: Int,
     expected: ExpectedTracks,
     onStep: (ListenProgress) -> Unit = {},
+): Outcome<ListenAnalysis> {
+    val startSeconds = musicStartOf(samples, sampleRate) ?: return ListenProblem.noMusic
+    val analysis = listenAnalysisOf(samples.copyOfRange((startSeconds * sampleRate).toInt(), samples.size), sampleRate,
+        expected) { progress -> onStep(progress.copy(analysis = progress.analysis.delayedBy(startSeconds))) }
+    return Ok(analysis.delayedBy(startSeconds))
+}
+
+/** The analysis of the music of [samples], as [listenAnalysisOutcomeOf] reads it, its beats timed from their start. */
+private fun listenAnalysisOf(
+    samples: FloatArray,
+    sampleRate: Int,
+    expected: ExpectedTracks,
+    onStep: (ListenProgress) -> Unit,
 ): ListenAnalysis {
     var found = ListenAnalysis(keyGuesses = emptyList(), tempoGuesses = emptyList())
     fun report(step: ListenStep, change: (ListenAnalysis) -> ListenAnalysis) {
@@ -56,3 +73,7 @@ private fun bassLineOf(
     val bassNotes = if (soundsBelowGuitar(samples, sampleRate)) noteActivationsOf(samples, sampleRate, NoteReach.Bass) else notes
     return heardBassOf(grid, bassNotes, chords, plucks)
 }
+
+/** This analysis with its beats [seconds] later, as heard in a recording that starts that much sooner. */
+private fun ListenAnalysis.delayedBy(seconds: Double) =
+    copy(beatGrid = beatGrid?.let { grid -> grid.copy(beatSeconds = grid.beatSeconds.map { it + seconds }) })

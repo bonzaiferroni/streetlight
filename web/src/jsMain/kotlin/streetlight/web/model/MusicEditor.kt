@@ -28,6 +28,7 @@ import streetlight.model.music.emptyTrackOf
 import streetlight.model.music.freeTrackNameOf
 import streetlight.model.music.ui.getMusicTable
 import streetlight.model.studio.StudioDb
+import streetlight.model.music.analysis.ListenProblem
 import kotlin.time.Clock
 
 class MusicEditor(
