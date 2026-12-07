@@ -72,7 +72,7 @@ internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
 
 /** A line for each step the hearing takes, checked with what it heard once heard, the next one spinning. */
 internal fun ViewScope.findingsList(listener: Listener) = flowBlock(listener.progressState) { progress ->
-    val expected = listener.listenClipState.now?.expectedTracks ?: ExpectedTracks()
+    val expected = listener.expectedTracksState.now
     val steps = ListenStep.entries.filter { it.isExpectedIn(expected) }
     val next = steps.firstOrNull { progress == null || it.ordinal > progress.step.ordinal }
     column(ListenDeckStyle.Findings) {

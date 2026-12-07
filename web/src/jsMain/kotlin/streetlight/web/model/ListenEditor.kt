@@ -111,7 +111,9 @@ class ListenEditor(
     fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm.roundToInt(), time = guess.time))
 
     private suspend fun load(clipId: ClipId) {
-        listenClipStore.set(db.listenClip.flowListenClip(clipId).first())
+        val listenClip = db.listenClip.flowListenClip(clipId).first()
+        listenClipStore.set(listenClip)
+        listenClip?.analysis?.let { listener.expectedTracksState.set(it.heardFor) }
         waveStore.set(clipLibrary.readWave(clipId) ?: return messenger.deliver(ListenProblem.noAudio))
     }
 

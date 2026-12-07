@@ -12,13 +12,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import streetlight.model.music.ListenClip
-import streetlight.model.music.isAnalyzed
 import streetlight.model.music.Music
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.heardSheetOf
+import streetlight.model.music.analysis.listenedFor
 import kotlin.math.roundToInt
 import streetlight.model.music.analysis.ListenProgress
 import streetlight.web.utility.BackgroundProblem
@@ -41,6 +41,9 @@ class Listener(
 ) {
     private val state = storeOf(ListenState())
 
+    /** The tracks the user expects of the clip, for its analysis to listen for. */
+    val expectedTracksState: MutableTap<ExpectedTracks> = storeOf(ExpectedTracks())
+
     /** Where the listener stands with its microphone and wave. */
     val phaseState: Tap<ListenPhase> = state.combine(waveState, readValue = ::phaseOf)
 
@@ -48,7 +51,9 @@ class Listener(
     val isAnalyzingState: Tap<Boolean> = state.tapOf { it.isAnalyzing }
 
     /** Whether the clip's analysis listened for each track the user expects of it. */
-    val isAnalyzedState: Tap<Boolean> = listenClipState.tapOf { it?.isAnalyzed == true }
+    val isAnalyzedState: Tap<Boolean> = listenClipState.combine(expectedTracksState) { clip, expected ->
+        clip?.analysis?.listenedFor(expected) == true
+    }
 
     /** Whether the listener is recording or analyzing, and so takes no other work. */
     val isBusyState: Tap<Boolean> = state.tapOf { it.isRecording || it.isAnalyzing }
@@ -145,15 +150,14 @@ class Listener(
      * before the clip is heard.
      */
     fun heardOf(music: Music): MusicSheet? {
-        val listenClip = listenClipState.now ?: return null
-        val analysis = listenClip.analysis ?: return null
+        val analysis = listenClipState.now?.analysis ?: return null
         val tempo = analysis.tempoGuesses.getOrNull(tempoPickState.now)
         val picked = music.copy(
             key = analysis.keyGuesses.getOrNull(keyPickState.now)?.key ?: music.key,
             bpm = tempo?.bpm?.roundToInt() ?: music.bpm,
             time = tempo?.time ?: music.time,
         )
-        return heardSheetOf(picked, analysis, listenClip.expectedTracks)
+        return heardSheetOf(picked, analysis, expectedTracksState.now)
     }
 
     /**
@@ -187,14 +191,14 @@ class Listener(
         return scope.launch {
             state.update { it.copy(isAnalyzing = true) }
             try {
-                val listenClip = listenClipState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
+                if (listenClipState.now == null) return@launch messenger.deliver(ListenProblem.noClip)
                 val wave = waveState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
-                val request = ListenRequest(wave.sampleRate, listenClip.expectedTracks)
+                val expected = expectedTracksState.now
+                val request = ListenRequest(wave.sampleRate, expected)
                 val analysis = worker.run(listenAnalysisTask, request, wave.channels.first()) { progress ->
                     state.update { it.copy(progress = progress) }
                 }
-                // onto the clip as it is now, should the user have changed what they expect of it the while
-                listenClipState.update { it?.copy(analysis = analysis.copy(heardFor = listenClip.expectedTracks)) }
+                listenClipState.update { it?.copy(analysis = analysis.copy(heardFor = expected)) }
             } catch (problem: BackgroundProblem) {
                 messenger.deliver(ListenProblem.analysisFailed(problem.message))
             } finally {
@@ -203,13 +207,11 @@ class Listener(
         }
     }
 
-    /** The user's expectation of a track of the clip, read from its [ExpectedTracks] by [read] and set by [write]. */
+    /** The user's expectation of a track of the clip, read from [expectedTracksState] by [read] and set by [write]. */
     private fun isTrackStateOf(
         read: (ExpectedTracks) -> Boolean,
         write: ExpectedTracks.(Boolean) -> ExpectedTracks,
-    ): MutableTap<Boolean> = listenClipState.mutableTapOf({ read(it?.expectedTracks ?: ExpectedTracks()) }) { expects ->
-        this?.let { it.copy(expectedTracks = it.expectedTracks.write(expects)) }
-    }
+    ): MutableTap<Boolean> = expectedTracksState.mutableTapOf(read, writeValue = write)
 
     /**
      * Plays the clip from [fromSeconds], clicking each beat of [grid] after it when [withClicks], downbeats louder. The

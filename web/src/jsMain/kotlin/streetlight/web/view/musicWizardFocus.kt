@@ -78,7 +78,7 @@ private fun ViewScope.listenAsk(listener: Listener, phase: ListenPhase) = when (
     ListenPhase.Blocked -> wizardAsk("I can't hear you", "Your browser blocked the mic. Allow it for this site, then try again.")
     ListenPhase.Recording -> wizardAsk("Listening", "Stop when the song ends.")
     ListenPhase.Recorded -> flowBlock(listener.isAnalyzingState) { isAnalyzing ->
-        if (isAnalyzing) wizardAsk("Hearing it out", "This takes a few seconds.")
+        if (isAnalyzing) wizardAsk("Analyzing...", "This takes a few seconds.")
         else flowBlock(listener.isAnalyzedState) { isAnalyzed ->
             if (isAnalyzed) wizardAsk("Got it", "Change what I listen for and I'll hear it again.")
             else wizardAsk("Got it", "Play it back to check it, or record it again.")
@@ -97,11 +97,11 @@ private fun ViewScope.listenFoot(listener: Listener, phase: ListenPhase) {
         ListenPhase.Idle, ListenPhase.Blocked -> wizardFoot(MenuAction("Start listening") { listener.toggleRecording() }, back)
         ListenPhase.Recording -> wizardFoot(MenuAction("Stop") { listener.toggleRecording() })
         ListenPhase.Recorded -> flowBlock(listener.isAnalyzingState) { isAnalyzing ->
-            if (isAnalyzing) wizardFoot(MenuAction("Hearing it") { }, isBusy = true)
+            if (isAnalyzing) wizardFoot(MenuAction("Analyzing") { }, isBusy = true)
             else flowBlock(listener.isAnalyzedState) { isAnalyzed ->
                 if (isAnalyzed) wizardFoot(MenuAction("Review") { model.setStage(MusicWizardStage.Review) }, back)
                 else {
-                    val label = if (listener.listenClipState.now?.analysis == null) "Hear it" else "Hear it again"
+                    val label = if (listener.listenClipState.now?.analysis == null) "Analyze" else "Analyze again"
                     wizardFoot(MenuAction(label) { model.hear() }, back)
                 }
             }

@@ -21,6 +21,11 @@ data class ListenAnalysis(
     val heardFor: ExpectedTracks = ExpectedTracks(),
 )
 
+/** Whether this analysis listened for each track of [expected]. */
+fun ListenAnalysis.listenedFor(expected: ExpectedTracks) = with(expected) {
+    (!chords || heardFor.chords) && (!melody || heardFor.melody) && (!bass || heardFor.bass) && (!drums || heardFor.drums)
+}
+
 /** The tracks a user expects a reference clip to hold, and so the ones its analysis listens for. */
 @Serializable
 data class ExpectedTracks(

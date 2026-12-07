@@ -2,7 +2,6 @@ package streetlight.model.music
 
 import kampfire.model.Url
 import kotlinx.serialization.Serializable
-import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.ListenAnalysis
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
@@ -47,24 +46,16 @@ data class TrackClip(
 )
 
 /**
- * Binds the clip [clipId], recorded at [recordedAt], to the music [musicId] as a reference to listen to, with the
- * tracks the user [expectedTracks] it to hold and its latest [analysis], or `null` before the first.
+ * Binds the clip [clipId], recorded at [recordedAt], to the music [musicId] as a reference to listen to, with its
+ * latest [analysis], or `null` before the first.
  */
 @Serializable
 data class ListenClip(
     val musicId: MusicId,
     val clipId: ClipId,
     val recordedAt: Instant,
-    val expectedTracks: ExpectedTracks = ExpectedTracks(),
     val analysis: ListenAnalysis? = null,
 )
-
-/** Whether the clip's analysis listened for each track the user expects of it. */
-val ListenClip.isAnalyzed get() = analysis?.heardFor?.let { heard ->
-    with(expectedTracks) {
-        (!chords || heard.chords) && (!melody || heard.melody) && (!bass || heard.bass) && (!drums || heard.drums)
-    }
-} ?: false
 
 @JvmInline @Serializable
 value class ClipId(val value: Uuid) {
