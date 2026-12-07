@@ -130,11 +130,14 @@ class Listener(
      * grid is the one its analysis tracked unless another is given.
      */
     fun togglePlayback(withClicks: Boolean = false, grid: BeatGrid? = beatGridState.now) {
-        if (isPlayingState.now) {
-            tones.stop()
-            return audio.player.stop()
-        }
+        if (isPlayingState.now) return stopPlayback()
         play(fromSeconds = 0.0, withClicks, grid)
+    }
+
+    /** Stops the clip and its clicks. */
+    fun stopPlayback() {
+        tones.stop()
+        audio.player.stop()
     }
 
     /** Plays the clip from the start of [section], clicking its beats when [withClicks]. */

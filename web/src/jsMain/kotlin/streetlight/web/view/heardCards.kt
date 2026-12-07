@@ -110,11 +110,14 @@ fun ViewScope.sectionsCard(listener: Listener) {
     }
 }
 
-/** The start, bars and chords of [section] on [grid], with a button that plays it. */
+/** The start, bars and chords of [section] on [grid], with a button that plays it, or stops whatever plays. */
 private fun ViewScope.sectionDetail(listener: Listener, section: ClipSection, grid: BeatGrid, chords: List<HeardChord>) =
     column(HeardCardStyle.Detail) {
         row(modify(AlignItemsCenter, Gap(1.25))) {
-            orbButton(SvgFile.PlayerPlay.large, { listener.play(section) }, OrbSize.Tiny)
+            flowBlock(listener.isPlayingState) { isPlaying ->
+                if (isPlaying) orbButton(SvgFile.PlayerStop.large, listener::stopPlayback, OrbSize.Tiny)
+                else orbButton(SvgFile.PlayerPlay.large, { listener.play(section) }, OrbSize.Tiny)
+            }
             textBlock(section.name)
             textBlock(
                 "${grid.beatSeconds[section.startBeat].toDurationText()} · ${section.barsOn(grid)} bars",

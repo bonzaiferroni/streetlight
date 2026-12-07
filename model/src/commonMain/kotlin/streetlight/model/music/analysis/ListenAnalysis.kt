@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
  * What an analysis of a reference clip found: its [keyGuesses] and [tempoGuesses], each most certain first, its
  * [beatGrid] at the likeliest tempo, or `null` when none was tracked, the [sections] heard on that grid, the [chords]
  * heard on each of its beats, the [melody] of its leading voice, its [bass] line, and the [grooves] of its drums, one
- * for each section; a track not expected is left empty. [heardFor] holds the tracks it listened for.
+ * for each section; a track not expected is left empty. [heardFor] holds the tracks it listened for, [build] the
+ * [LISTEN_BUILD] that worked it out, 0 before builds were numbered, and [analysisSeconds] how long it took.
  */
 @Serializable
 data class ListenAnalysis(
@@ -19,6 +20,8 @@ data class ListenAnalysis(
     val bass: List<HeardNote> = emptyList(),
     val grooves: List<HeardGroove> = emptyList(),
     val heardFor: ExpectedTracks = ExpectedTracks(),
+    val build: Int = 0,
+    val analysisSeconds: Double? = null,
 )
 
 /** Whether this analysis listened for each track of [expected]. */

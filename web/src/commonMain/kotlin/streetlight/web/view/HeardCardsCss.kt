@@ -102,13 +102,14 @@ $Block {
     padding: calc(${KoalaVar.Unit} * 0.6) calc(${KoalaVar.Unit} * 0.5);
     border-radius: ${KoalaVar.CurveUnit};
     background: rgb(var($HueVar), 0.3);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     color: ${KoalaVar.InkFg};
     font-weight: 600;
     text-align: center;
     cursor: pointer;
+    /* the label's column shrinks with the block, so a name too long for it ends in an ellipsis */
+    grid-template-columns: minmax(0, 1fr);
+
+    & > span { overflow: hidden; text-overflow: ellipsis; }
 
     &:hover { background: rgb(var($HueVar), 0.45); }
 }

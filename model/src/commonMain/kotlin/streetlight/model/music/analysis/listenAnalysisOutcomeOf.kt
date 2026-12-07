@@ -2,13 +2,18 @@ package streetlight.model.music.analysis
 
 import kampfire.model.Ok
 import kampfire.model.Outcome
+import kotlin.time.DurationUnit
+import kotlin.time.TimeSource
+
+/** The version of the listen analysis, raised with each build the studio takes on, so its analyses can be compared. */
+const val LISTEN_BUILD = 1
 
 /**
  * The [ListenAnalysis] of [samples] at [sampleRate], listening for the tracks [expected], or [ListenProblem.noMusic]
  * when they hold no music. It reads from where the music starts: notes and onsets, then key and tempo, then beats and
  * sections, then chords, the bass on them, the voice read around the bass, and the drums, its beats timed from the
  * start of the recording. A stage a later one leans on runs unexpected, its finding left out. [onStep] hears each step
- * as it ends, with the analysis so far.
+ * as it ends, with the analysis so far. The analysis carries the [LISTEN_BUILD] and the seconds it took.
  */
 fun listenAnalysisOutcomeOf(
     samples: FloatArray,
@@ -16,10 +21,12 @@ fun listenAnalysisOutcomeOf(
     expected: ExpectedTracks,
     onStep: (ListenProgress) -> Unit = {},
 ): Outcome<ListenAnalysis> {
+    val mark = TimeSource.Monotonic.markNow()
     val startSeconds = musicStartOf(samples, sampleRate) ?: return ListenProblem.noMusic
     val analysis = listenAnalysisOf(samples.copyOfRange((startSeconds * sampleRate).toInt(), samples.size), sampleRate,
         expected) { progress -> onStep(progress.copy(analysis = progress.analysis.delayedBy(startSeconds))) }
-    return Ok(analysis.delayedBy(startSeconds))
+    val seconds = mark.elapsedNow().toDouble(DurationUnit.SECONDS)
+    return Ok(analysis.delayedBy(startSeconds).copy(build = LISTEN_BUILD, analysisSeconds = seconds))
 }
 
 /** The analysis of the music of [samples], as [listenAnalysisOutcomeOf] reads it, its beats timed from their start. */
