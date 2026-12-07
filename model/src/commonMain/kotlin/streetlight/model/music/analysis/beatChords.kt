@@ -14,8 +14,8 @@ data class HeardChord(val root: Chroma, val quality: ChordQuality)
 /**
  * The chord heard on each beat of [grid], read from [notes] in the likeliest [key]: each beat's treble matched against
  * the triads and sevenths, its bass against their roots, the chords of [key] favored, and a path through the beats that
- * changes chord only where the sound does. Each of [sections] is heard together with the sections of its letter and
- * about its length, lined up by whole bars, so a chord the take smudges once reads from its repeats.
+ * changes chord only where the sound does. Each of [sections] is heard together with the sections of its group and
+ * about its length, lined up by whole bars, so a chord the recording smudges once reads from its repeats.
  */
 fun beatChordsOf(grid: BeatGrid, notes: NoteActivations, sections: List<ClipSection>, key: Key): List<HeardChord> {
     if (grid.beatSeconds.isEmpty()) return emptyList()
@@ -23,9 +23,9 @@ fun beatChordsOf(grid: BeatGrid, notes: NoteActivations, sections: List<ClipSect
     val treble = notes.chromaFrames(BASS_SPLIT..notes.notes.last).averagedBetween(edges, notes.timeline)
     val bass = notes.chromaFrames(notes.notes.first until BASS_SPLIT).averagedBetween(edges, notes.timeline)
     val prior = keyPriorOf(key)
-    val spans = sections.ifEmpty { listOf(ClipSection(0, grid.beatSeconds.size, "A")) }
+    val spans = sections.ifEmpty { listOf(ClipSection(0, grid.beatSeconds.size, 0, SectionRole.Verse)) }
     return spans.flatMap { section ->
-        val repeats = spans.filter { it != section && it.letter == section.letter && it.isAboutAsLong(section, grid) }
+        val repeats = spans.filter { it != section && it.group == section.group && it.isAboutAsLong(section, grid) }
         val pooledTreble = pooled(treble, section, repeats, grid)
         val pooledBass = pooled(bass, section, repeats, grid)
         val emissions = pooledTreble.indices.map { beat ->

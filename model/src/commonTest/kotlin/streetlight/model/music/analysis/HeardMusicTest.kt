@@ -20,12 +20,12 @@ import kotlin.test.assertEquals
 class HeardMusicTest {
 
     @Test
-    fun `sections heard A B A become two sections of the music played in that order`() {
+    fun `a verse, a chorus and the verse again become two sections of the music played in that order`() {
         val heard = heardSheetOf(G_MUSIC, ANALYSIS, TRACKS)!!
 
-        assertEquals(listOf("Section A" to 2, "Section B" to 2), heard.music.sections.map { it.name to it.measures })
-        val (a, b) = heard.music.sections.map { it.sectionId }
-        assertEquals(listOf(a, b, a), heard.music.arrangement)
+        assertEquals(listOf("Verse" to 2, "Chorus" to 2), heard.music.sections.map { it.name to it.measures })
+        val (verse, chorus) = heard.music.sections.map { it.sectionId }
+        assertEquals(listOf(verse, chorus, verse), heard.music.arrangement)
     }
 
     @Test
@@ -38,19 +38,19 @@ class HeardMusicTest {
         }
         val beat = G_MUSIC.time.beat
 
-        // the pickup D, then G through the C pushed onto the last beat before section B
-        val a = progressionOf("Section A")
-        assertEquals(listOf(7 to beat * 1, 0 to beat * 8), a.notes.map { it.chord!!.root.value to it.beats })
-        assertEquals(beat * 1, a.downbeat)
-        val b = progressionOf("Section B")
-        assertEquals(listOf(5 to beat * 4, 7 to beat * 4), b.notes.map { it.chord!!.root.value to it.beats })
+        // the pickup D, then G through the C pushed onto the last beat before the chorus
+        val verse = progressionOf("Verse")
+        assertEquals(listOf(7 to beat * 1, 0 to beat * 8), verse.notes.map { it.chord!!.root.value to it.beats })
+        assertEquals(beat * 1, verse.downbeat)
+        val chorus = progressionOf("Chorus")
+        assertEquals(listOf(5 to beat * 4, 7 to beat * 4), chorus.notes.map { it.chord!!.root.value to it.beats })
     }
 
     @Test
     fun `a sung note is placed in its section with rests around it and pitched from the key`() {
         val heard = heardSheetOf(G_MUSIC, ANALYSIS, TRACKS)!!
         val track = heard.melodyTrack
-        val section = heard.music.sections.first { it.name == "Section A" }
+        val section = heard.music.sections.first { it.name == "Verse" }
         val phrase = track.notations.first { it.notationId == track.sections[section.sectionId] }
         val beat = G_MUSIC.time.beat
 
@@ -71,7 +71,7 @@ class HeardMusicTest {
     fun `a groove heard in a section plays through each of its bars`() {
         val heard = heardSheetOf(G_MUSIC, ANALYSIS.copy(grooves = List(3) { BACKBEAT }), TRACKS)!!
         val track = heard.drumTrack
-        val section = heard.music.sections.first { it.name == "Section A" }
+        val section = heard.music.sections.first { it.name == "Verse" }
         val groove = track.notations.first { it.notationId == track.sections[section.sectionId] }
 
         assertEquals(G_MUSIC.time.measure * 2, groove.length)
@@ -83,9 +83,9 @@ class HeardMusicTest {
     fun `a section where no drum was heard is left out of the drum track, and silence makes none`() {
         val silent = HeardGroove(16, emptyList(), emptyList(), emptyList())
         val heard = heardSheetOf(G_MUSIC, ANALYSIS.copy(grooves = listOf(BACKBEAT, silent, BACKBEAT)), TRACKS)!!
-        val sectionB = heard.music.sections.first { it.name == "Section B" }
+        val chorus = heard.music.sections.first { it.name == "Chorus" }
 
-        assertEquals(null, heard.drumTrack.sections[sectionB.sectionId])
+        assertEquals(null, heard.drumTrack.sections[chorus.sectionId])
         assertEquals(null, heardSheetOf(G_MUSIC, ANALYSIS.copy(grooves = List(3) { silent }), TRACKS)!!.drumTrackOrNull)
     }
 
@@ -93,7 +93,7 @@ class HeardMusicTest {
     fun `an analysis without chords still gives its sections and melody, and no chord track`() {
         val heard = heardSheetOf(G_MUSIC, ANALYSIS.copy(chords = emptyList()), TRACKS)!!
 
-        assertEquals(listOf("Section A", "Section B"), heard.music.sections.map { it.name })
+        assertEquals(listOf("Verse", "Chorus"), heard.music.sections.map { it.name })
         assertEquals(null, heard.tracks.filterIsInstance<ChordTrack>().firstOrNull())
         assertEquals(MelodyType.Vocal, heard.melodyTrack.melodyType)
     }
@@ -114,14 +114,18 @@ private val MusicSheet.bassTrack get() = tracks.filterIsInstance<MelodyTrack>().
 private val MusicSheet.drumTrack get() = tracks.filterIsInstance<DrumTrack>().single()
 private val MusicSheet.drumTrackOrNull get() = tracks.filterIsInstance<DrumTrack>().singleOrNull()
 
-// a pickup beat of D, then A: G for two bars with C pushed onto the last beat; B: C, D; A again: G for two bars
+// a pickup beat of D, then the verse: G for two bars with C pushed onto the last beat; the chorus: C, D; the verse again
 private val CHORDS = listOf(2) + List(7) { 7 } + listOf(0) + List(4) { 0 } + List(4) { 2 } + List(8) { 7 }
 
 private val ANALYSIS = ListenAnalysis(
     keyGuesses = emptyList(),
     tempoGuesses = emptyList(),
     beatGrid = BeatGrid(List(CHORDS.size) { it * 0.5 }, TimeSignature(4, 4), downbeatPhase = 1),
-    sections = listOf(ClipSection(0, 9, "A"), ClipSection(9, 17, "B"), ClipSection(17, 25, "A")),
+    sections = listOf(
+        ClipSection(0, 9, 0, SectionRole.Verse, 1),
+        ClipSection(9, 17, 1, SectionRole.Chorus),
+        ClipSection(17, 25, 0, SectionRole.Verse, 2),
+    ),
     chords = CHORDS.map(::chord),
     melody = listOf(HeardNote(startHalfBeat = 2, halfBeats = 4, midi = 67)),
     bass = listOf(HeardNote(startHalfBeat = 2, halfBeats = 16, midi = 43)),

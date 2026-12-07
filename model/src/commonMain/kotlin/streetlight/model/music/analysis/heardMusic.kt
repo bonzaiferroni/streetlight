@@ -29,8 +29,8 @@ import streetlight.model.music.TrackId
  * of the chords, the melody, the bass line and the drums in [tracks], playing what was heard in each, or `null` before
  * the analysis hears sections. A section's drums are its groove, played through each of its bars. A section where a track
  * heard nothing is left out of it, and a track that heard nothing anywhere is not made. Repeats of a
- * letter that last as many bars share a section, named `Section A` and so on; a repeat of another length is a section
- * of its own, as `Section B 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
+ * group that last as many bars share a section, named by its role, as `Verse`; another of the same role is a section
+ * of its own, as `Verse 2`. A chord pushed onto the last beat of a bar is written on the downbeat it carries into.
  */
 fun heardSheetOf(music: Music, analysis: ListenAnalysis, tracks: ExpectedTracks): MusicSheet? {
     val grid = analysis.beatGrid ?: return null
@@ -38,8 +38,8 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, tracks: ExpectedTracks)
     val heard = analysis.sections.map { HeardSection(it, grid) }
     val shapes = heard.map { it.shape }.distinct()
     val sections = shapes.map { shape ->
-        val number = shapes.filter { it.letter == shape.letter }.indexOf(shape) + 1
-        val name = if (number == 1) "Section ${shape.letter}" else "Section ${shape.letter} $number"
+        val number = shapes.filter { it.role == shape.role }.indexOf(shape) + 1
+        val name = if (number == 1) shape.role.name else "${shape.role.name} $number"
         Section(SectionId.random(), name, shape.measures)
     }
     val sectionOf = { section: HeardSection -> sections[shapes.indexOf(section.shape)] }
@@ -103,20 +103,21 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, tracks: ExpectedTracks)
 }
 
 /**
- * A [clip] section on [grid], with the beats before its first downbeat, a pickup, and its [shape]: its letter and the
- * bars from that downbeat.
+ * A [clip] section on [grid], with the beats before its first downbeat, a pickup, and its [shape]: its group, its role
+ * and the bars from that downbeat.
  */
 private class HeardSection(val clip: ClipSection, grid: BeatGrid) {
     val pickupBeats = (clip.startBeat until clip.endBeat).firstOrNull { grid.isDownbeat(it) }
         ?.let { it - clip.startBeat } ?: 0
     val shape = SectionShape(
-        letter = clip.letter,
+        group = clip.group,
+        role = clip.role,
         measures = maxOf(1, (clip.endBeat - clip.startBeat - pickupBeats + grid.time.beats - 1) / grid.time.beats),
     )
 }
 
-/** What makes heard sections one section of the music: the same [letter] and as many [measures]. */
-private data class SectionShape(val letter: String, val measures: Int)
+/** What makes heard sections one section of the music: the same [group], so the same [role], and as many [measures]. */
+private data class SectionShape(val group: Int, val role: SectionRole, val measures: Int)
 
 /**
  * [chords] with each chord that arrives on the last beat of a bar and holds through the downbeat moved onto the
