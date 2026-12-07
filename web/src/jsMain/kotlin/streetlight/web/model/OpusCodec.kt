@@ -10,7 +10,6 @@ import kampfire.model.Outcome
 import kampfire.model.Problem
 import web.audio.AudioContext
 import web.audio.OfflineAudioContext
-import web.audio.decodeAudioData
 import web.audio.startRendering
 import web.codecs.AudioData
 import web.codecs.AudioDataInit
@@ -72,15 +71,6 @@ suspend fun encodeOggOpus(pcm: Wave): Outcome<ByteArray> {
     }
     failure?.let { return OpusProblem.encodeFailed(it.message) }
     return Ok(oggOpusOf(packets, preSkip, samples.size.toLong(), pcm.sampleRate))
-}
-
-/** The PCM of the Ogg Opus file [bytes], at the sample rate of [context], or `null` when it cannot be decoded. */
-suspend fun decodeOggOpus(context: AudioContext, bytes: ByteArray): Wave? = try {
-    val buffer = context.decodeAudioData(bytes.toUint8Array().buffer.unsafeCast<ArrayBuffer>())
-    val channels = List(buffer.numberOfChannels) { buffer.getChannelData(it).unsafeCast<FloatArray>() }
-    Wave(buffer.sampleRate.toInt(), channels)
-} catch (error: Throwable) {
-    null
 }
 
 object OpusProblem {

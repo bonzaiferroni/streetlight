@@ -64,7 +64,7 @@ class ClipLibrary(
     /** The audio of the clip [clipId], or `null` when none is stored or its file cannot be read. */
     suspend fun readWave(clipId: ClipId): Wave? {
         val bytes = readBytes(clipId) ?: return null
-        return decodeOggOpus(audio.context, bytes)
+        return decodeAudio(audio.context, bytes)
     }
 
     /** The stored Ogg Opus file of the clip [clipId], or `null` when none is stored. */

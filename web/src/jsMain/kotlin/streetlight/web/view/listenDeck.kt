@@ -20,6 +20,7 @@ import streetlight.model.music.analysis.ExpectedTracks
 import streetlight.model.music.analysis.ListenStep
 import streetlight.web.model.ListenPhase
 import streetlight.web.model.Listener
+import streetlight.web.utility.pickFile
 import kotlin.math.roundToInt
 
 /** The tracks the analysis listens for, each a chip the user turns on or off, locked while it runs. */
@@ -33,13 +34,16 @@ internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCent
 }
 
 /**
- * The deck of the recording in [phase]: the mic alone, the recording growing beside the stop button, or the recording
- * beside its play button with its length, over what each step of an analysis under way finds.
+ * The deck of the recording in [phase]: the mic with a way to import audio instead, the recording growing beside the
+ * stop button, or the recording beside its play button with its length, over what each step of an analysis under way
+ * finds.
  */
 internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
     when (phase) {
         ListenPhase.Idle, ListenPhase.Blocked -> column(modify(ListenDeckStyle.Deck, ListenDeckStyle.Idle)) {
             orbButton(SvgFile.Microphone.large, listener::toggleRecording)
+            val pickAudio = { pickFile(AUDIO_ACCEPT, listener::importRecording) }
+            button("Import audio", pickAudio, Secondary, flair = SvgFile.FileImport)
         }
         ListenPhase.Recording -> row(ListenDeckStyle.Row) {
             val level = storeOf(0f)
@@ -109,3 +113,5 @@ internal fun heardKey(step: ListenStep) = "heard-${step.name.lowercase()}"
 
 /** These seconds as minutes and seconds, as `2:53`. */
 private val Double.timeText get() = roundToInt().let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }
+
+private const val AUDIO_ACCEPT = "audio/*"

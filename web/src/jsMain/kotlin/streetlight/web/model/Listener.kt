@@ -1,5 +1,7 @@
 package streetlight.web.model
 
+import js.typedarrays.Int8Array
+import js.typedarrays.toByteArray
 import kampfire.model.Messenger
 import kampfire.model.MutableTap
 import kampfire.model.Tap
@@ -24,6 +26,8 @@ import kotlin.math.roundToInt
 import streetlight.model.music.analysis.ListenProgress
 import streetlight.web.utility.BackgroundProblem
 import streetlight.web.utility.BackgroundWorker
+import web.blob.arrayBuffer
+import web.file.File
 
 /**
  * Listens to the recording in [waveState], or records one into it, with no lead-in or click. Its analysis,
@@ -173,6 +177,19 @@ class Listener(
         val end = waveState.now?.durationSeconds ?: tracked.beatSeconds.last()
         val beats = generateSequence(tracked.beatSeconds.first()) { it + 60.0 / tempo.bpm }.takeWhile { it < end }.toList()
         return BeatGrid(beats, tempo.time, downbeatPhase = 0)
+    }
+
+    /**
+     * Takes the audio of [file] as the recording, as if just recorded, or delivers [ListenProblem.noAudio] when the
+     * browser cannot read it.
+     */
+    fun importRecording(file: File) {
+        if (isBusyState.now) return
+        scope.launch {
+            val bytes = Int8Array(file.arrayBuffer()).toByteArray()
+            val wave = decodeAudio(audio.context, bytes) ?: return@launch messenger.deliver(ListenProblem.noAudio)
+            waveState.set(wave)
+        }
     }
 
     /** Clears the recording, for another to be made. */

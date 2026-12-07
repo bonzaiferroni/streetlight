@@ -76,7 +76,7 @@ private fun ViewScope.listenStage() {
 private fun ViewScope.listenAsk(listener: Listener, phase: ListenPhase) = when (phase) {
     ListenPhase.Idle -> wizardAsk(
         "Play it for me",
-        "Play a recording near your mic, or perform it live. The whole song gives me the most to go on.",
+        "Play a recording near your mic, perform it live, or import one. The whole song gives me the most to go on.",
     )
     ListenPhase.Blocked -> wizardAsk("I can't hear you", "Your browser blocked the mic. Allow it for this site, then try again.")
     ListenPhase.Recording -> wizardAsk("Listening", "Stop when the song ends.")
