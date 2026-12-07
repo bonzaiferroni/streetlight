@@ -2,9 +2,11 @@
 
 Python experiments behind `logs/bounty/music-analysis-lab.md`. `baseline.py` ports the shipped analysis; the other modules are variants scored against ground truth.
 
+A lab visit takes on any part of the analysis it finds relevant, not only the items it set out for: key, tempo, beats, sections, chords and tracks lean on one another.
+
 ## Setup
 
-Data and the venv live in `data/listen` (gitignored): `guitarset/` holds the parquet shards of the taohu/guitarset Hugging Face mirror with their decoded cache and features, `salami/` the salami-data-public-master annotations, audio and features, `venv/` the Python. Run with `../../data/listen/venv/bin/python`. `LISTEN_DATA` and `SALAMI_DATA` override the paths. To rebuild from nothing:
+Data and the venv live in `data/listen` (gitignored): `guitarset/` holds the parquet shards of the taohu/guitarset Hugging Face mirror with their decoded cache and features, `salami/` the salami-data-public-master annotations, audio and features, `venv/` the Python. Run with `../../data/listen/venv/bin/python`. `LISTEN_DATA` and `SALAMI_DATA` override the paths. `refs/` holds the reference sets' chart files, written by hand from `docs/songs`, and the truth `reference.py` writes from them. To rebuild from nothing:
 
 ```sh
 python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install numpy scipy soundfile pyarrow matplotlib
@@ -34,4 +36,7 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 | `letters.py`, `barsnap.py` | How many section letters, and moving bounds onto bar lines |
 | `voicenotes.py`, `voicerange.py` | Sung notes in a mix, and keeping the guitar out of them |
 | `bassline.py`, `basssplit.py`, `basslow.py`, `voicebass.py`, `voiceharm.py`, `voicebassguitar.py` | The bass line, its re-plucks, its octave, and staging it before the voice |
+| `reference.py` | Truth for a reference set: the chart aligned to the official audio, carried onto the capture |
+| `audiocheck.py` | Whether a recording holds music, and where the music starts |
+| `sectionnames.py` | Section names by place, scored on SALAMI's functions |
 | `score.py` | Scores |
