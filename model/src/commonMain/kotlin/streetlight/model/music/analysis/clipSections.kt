@@ -3,32 +3,67 @@ package streetlight.model.music.analysis
 import kotlinx.serialization.Serializable
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * A section of a clip heard by self-similarity, from beat [startBeat] up to [endBeat] of its [BeatGrid], named by
- * [letter] so that sections sounding alike share it: A for the first heard, B for the next unlike it, and so on.
+ * A section of a clip heard by self-similarity, from beat [startBeat] up to [endBeat] of its [BeatGrid], in [group]
+ * with the sections that play it again, groups counted in the order first heard. It plays [role] in the song, the
+ * [number]th of that role when the song has more than one.
  */
 @Serializable
-data class ClipSection(val startBeat: Int, val endBeat: Int, val letter: String)
+data class ClipSection(
+    val startBeat: Int,
+    val endBeat: Int,
+    val group: Int,
+    val role: SectionRole,
+    val number: Int? = null,
+) {
+    /** The section's name, as `Verse 2` or `Intro`. */
+    val name get() = number?.let { "${role.name} $it" } ?: role.name
+}
 
 /**
  * The sections of a clip on [grid], heard in [features]: bounded where its harmony and tone color change and where
- * what repeats changes, each bound moved to a downbeat, and lettered alike when one plays the other again, neighbors
- * of one letter being one section.
+ * what repeats changes, each bound moved to a downbeat, grouped with the sections that play them again, neighbors of
+ * one group being one section, and given a role by their place in the song.
  */
 fun clipSectionsOf(grid: BeatGrid, features: BeatFeatures): List<ClipSection> {
     val size = grid.beatSeconds.size
-    if (size < MIN_BEATS) return if (size == 0) emptyList() else listOf(ClipSection(0, size, letterOf(0)))
+    if (size < MIN_BEATS) return if (size == 0) emptyList() else listOf(ClipSection(0, size, 0, SectionRole.Verse))
 
     val foote = zScoresOf(footeNoveltyOf(similarityOf(features)))
     val structure = zScoresOf(structuralNoveltyOf(recurrenceOf(features.chroma)))
     val peaks = noveltyPeaksOf(DoubleArray(size) { foote[it] + structure[it] }).filter { it > 0 }
-    val bounds = listOf(0) + peaks.snappedToBars(grid, features) + size
-    val alignments = alignmentsOf(similarityOf(features, smoothingBeats = 1), bounds)
-    val groups = groupsOf(alignments, bounds.zipWithNext { from, to -> to - from })
-    return bounds.zipWithNext().mapIndexed { index, (from, to) -> ClipSection(from, to, letterOf(groups[index])) }
-        .merged()
+    val segmentBounds = listOf(0) + peaks.snappedToBars(grid, features) + size
+    val alignments = alignmentsOf(similarityOf(features, smoothingBeats = 1), segmentBounds)
+    val segmentGroups = groupsOf(alignments, segmentBounds.zipWithNext { from, to -> to - from })
+    // a bound between two segments of one group falls away, the two being one section
+    val kept = segmentBounds.indices.filter { index ->
+        index == 0 || index == segmentBounds.lastIndex || segmentGroups[index - 1] != segmentGroups[index]
+    }
+    val bounds = kept.map { segmentBounds[it] }
+    val groups = kept.dropLast(1).map { segmentGroups[it] }
+
+    val bars = bounds.zipWithNext { from, to -> ((to - from).toDouble() / grid.time.beats).roundToInt() }
+    val roles = rolesOf(groups, bars)
+    val numbers = numbersOf(roles)
+    return bounds.zipWithNext().mapIndexed { index, (from, to) ->
+        ClipSection(from, to, groups[index], roles[index], numbers[index])
+    }
+}
+
+/**
+ * The place of each of [roles] among those of its kind, counted from 1, or `null` for a role heard once, an intro or
+ * an outro.
+ */
+private fun numbersOf(roles: List<SectionRole>): List<Int?> {
+    val counts = roles.groupingBy { it }.eachCount()
+    val seen = mutableMapOf<SectionRole, Int>()
+    return roles.map { role ->
+        val number = seen.merge(role, 1, Int::plus)
+        number.takeIf { counts.getValue(role) > 1 && role != SectionRole.Intro && role != SectionRole.Outro }
+    }
 }
 
 /**
@@ -46,7 +81,7 @@ private fun alignmentsOf(similarity: BeatMatrix, bounds: List<Int>): BeatMatrix 
     return alignments
 }
 
-/** How alike the [span] beats from [firstStart] sound to those from [secondStart] in [similarity], at their best offset. */
+/** How alike the [span] beats from [firstStart] sound to those from [secondStart] in [similarity], best aligned. */
 private fun alignmentOf(similarity: BeatMatrix, firstStart: Int, secondStart: Int, span: Int): Double =
     (-ALIGNMENT_REACH_BEATS..ALIGNMENT_REACH_BEATS).maxOf { offset ->
         val from = secondStart + offset
@@ -104,15 +139,6 @@ private fun contrastAt(beat: Int, chroma: List<DoubleArray>, timbre: List<Double
     val unlike = { rows: List<DoubleArray> -> 1 - dotOf(mean(rows.subList(from, beat)), mean(rows.subList(beat, to))) }
     return unlike(chroma) + unlike(timbre)
 }
-
-/** These sections with neighbors of one letter joined, a section split in two being one section. */
-private fun List<ClipSection>.merged() = fold(emptyList<ClipSection>()) { joined, section ->
-    val last = joined.lastOrNull()
-    if (last?.letter == section.letter) joined.dropLast(1) + last.copy(endBeat = section.endBeat) else joined + section
-}
-
-/** The letter of the section heard [index]th: A, B, C and so on. */
-private fun letterOf(index: Int) = ('A' + index).toString()
 
 // the fewest beats in which a section can be told from the next
 private const val MIN_BEATS = 32

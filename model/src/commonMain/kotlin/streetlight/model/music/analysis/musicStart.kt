@@ -21,7 +21,7 @@ fun musicStartOf(samples: FloatArray, sampleRate: Int): Double? {
     return max(0.0, pitch.reachBack(risen) - LEAD_SECONDS)
 }
 
-/** Whether a recording of band [levels] and [pitch] holds music: its level ranges widely, or enough of it is pitched. */
+/** Whether a recording of band [levels] and [pitch] holds music: its level ranges widely, or enough is pitched. */
 private fun holdsMusic(levels: DoubleArray, pitch: PitchReading): Boolean {
     if (percentileOf(levels, 0.95) - percentileOf(levels, 0.10) >= MUSIC_RANGE_DB) return true
     val needed = ceil(MUSIC_PITCHED_SHARE * pitch.tickCount).toInt()
@@ -48,7 +48,10 @@ private fun risenSecondsOf(levels: DoubleArray): Double? {
     return null
 }
 
-/** The level in decibels of each [LEVEL_HOP_SECONDS] of [samples] at [sampleRate], from [BAND_LOW_HERTZ] to [BAND_HIGH_HERTZ]. */
+/**
+ * The level in decibels of each [LEVEL_HOP_SECONDS] of [samples] at [sampleRate], from [BAND_LOW_HERTZ] to
+ * [BAND_HIGH_HERTZ].
+ */
 private fun bandLevelsOf(samples: FloatArray, sampleRate: Int): DoubleArray {
     val size = powerOfTwoNear(LEVEL_WINDOW_SECONDS * sampleRate)
     val framing = Framing(frameSize = size, hopSize = (LEVEL_HOP_SECONDS * sampleRate).roundToInt(), fftSize = size)
@@ -123,7 +126,9 @@ private class PitchReading(samples: FloatArray, sampleRate: Int) {
         var differenceSum = 0.0
         var dip = 1.0
         for (lag in 1..longestLag) {
-            shiftedEnergy += signal[start + lag + PITCH_FRAME - 1].let { it * it } - signal[start + lag - 1].let { it * it }
+            val entering = signal[start + lag + PITCH_FRAME - 1]
+            val leaving = signal[start + lag - 1]
+            shiftedEnergy += entering * entering - leaving * leaving
             val difference = headEnergy + shiftedEnergy - 2 * frameReal[lag] / fftSize
             differenceSum += difference
             if (lag >= shortestLag && differenceSum > 0) dip = min(dip, difference * lag / differenceSum)
