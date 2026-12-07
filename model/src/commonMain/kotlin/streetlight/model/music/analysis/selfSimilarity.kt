@@ -13,11 +13,11 @@ internal typealias BeatMatrix = Array<DoubleArray>
 
 /**
  * How alike each pair of beats of [features] sound, from 0 to 1: half by harmony, half by tone color, each smoothed
- * over [SMOOTHING_BEATS] so a passing chord or strum does not split what repeats.
+ * over [smoothingBeats] so a passing chord or strum does not split what repeats.
  */
-internal fun similarityOf(features: BeatFeatures): BeatMatrix {
-    val chroma = medianSmoothed(features.chroma, SMOOTHING_BEATS).map { unitOf(it) }
-    val timbre = standardized(medianSmoothed(features.timbre, SMOOTHING_BEATS)).map { unitOf(it) }
+internal fun similarityOf(features: BeatFeatures, smoothingBeats: Int = SMOOTHING_BEATS): BeatMatrix {
+    val chroma = medianSmoothed(features.chroma, smoothingBeats).map { unitOf(it) }
+    val timbre = standardized(medianSmoothed(features.timbre, smoothingBeats)).map { unitOf(it) }
     return Array(chroma.size) { i ->
         DoubleArray(chroma.size) { j -> (dotOf(chroma[i], chroma[j]) + (dotOf(timbre[i], timbre[j]) + 1) / 2) / 2 }
     }
