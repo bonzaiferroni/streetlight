@@ -61,7 +61,8 @@ private fun numbersOf(roles: List<SectionRole>): List<Int?> {
     val counts = roles.groupingBy { it }.eachCount()
     val seen = mutableMapOf<SectionRole, Int>()
     return roles.map { role ->
-        val number = seen.merge(role, 1, Int::plus)
+        val number = seen.getOrElse(role) { 0 } + 1
+        seen[role] = number
         number.takeIf { counts.getValue(role) > 1 && role != SectionRole.Intro && role != SectionRole.Outro }
     }
 }
