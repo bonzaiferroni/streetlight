@@ -6,7 +6,7 @@ An experiment runs on the dev set and the reference sets; the full set runs at m
 
 ## Setup
 
-Data and the venv live in `data/listen` (gitignored): `guitarset/` holds the parquet shards of the taohu/guitarset Hugging Face mirror with their decoded cache and features, `salami/` the salami-data-public-master annotations, audio and features, `venv/` the Python. Run with `../../data/listen/venv/bin/python`. `LISTEN_DATA` and `SALAMI_DATA` override the paths. `profiles/` holds the Waveform Profiles and their derived arrays, rebuilt by `waveprofile.py` when missing. `refs/` holds the dev set and the reference sets' chart files, written by hand from `docs/songs`, and the truth `reference.py` writes from them. To rebuild from nothing:
+Data and the venv live in `data/listen` (gitignored): `guitarset/` holds the parquet shards of the taohu/guitarset Hugging Face mirror with their decoded cache and features, `salami/` the salami-data-public-master annotations, audio and features, `venv/` the Python. Run with `../../data/listen/venv/bin/python`. `LISTEN_DATA` and `SALAMI_DATA` override the paths. `output/v<build>/` holds the studio's analysis exports of the reference captures, one folder per build; `builds.md` beside this README records each build's scores and observations. `profiles/` holds the Waveform Profiles and their derived arrays, rebuilt by `waveprofile.py` when missing. `refs/` holds the dev set and the reference sets' chart files, written by hand from `docs/songs`, and the truth `reference.py` writes from them. To rebuild from nothing:
 
 ```sh
 python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install numpy scipy soundfile pyarrow matplotlib
@@ -43,4 +43,5 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 | `musicprofile.py` | Music Profiles: a song's facts shaped like a `MusicSheet`, with sources, truth against heard |
 | `devset.py` | The dev set of SALAMI songs for quick runs |
 | `bounds.py` | Section bounds and letters, method against method, and names end to end |
+| `builds.py` | Scores each studio build's exports in `data/listen/output/v<build>` against the reference sets |
 | `score.py` | Scores |
