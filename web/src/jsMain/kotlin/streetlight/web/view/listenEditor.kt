@@ -1,6 +1,5 @@
 package streetlight.web.view
 
-import kampfire.model.tapOf
 import koala.dom.ViewScope
 import koala.dom.component.button
 import koala.dom.component.column
@@ -44,7 +43,7 @@ fun ViewScope.listenEditor(clipId: ClipId?, setFocus: (MusicEditorFocus?) -> Uni
                 button("Export", { model.export() }, Secondary)
             }
         }
-        flowBlock(listener.listenClipState.tapOf { it?.analysis }) { analysis ->
+        flowBlock(listener.analysisState) { analysis ->
             if (analysis == null) return@flowBlock
             column(HeardCardStyle.Grid) {
                 guessCards(listener)

@@ -64,7 +64,7 @@ fun ViewScope.guessCard(
  * instead, the tempo with a way to check it by ear.
  */
 fun ViewScope.guessCards(listener: Listener) {
-    val analysis = listener.listenClipState.now?.analysis ?: return
+    val analysis = listener.analysisState.now ?: return
     val keys = analysis.keyGuesses.take(SHOWN_GUESSES).map { HeardGuess(it.heardText(), it.certainty) }
     if (keys.isNotEmpty()) guessCard("Key", keys, listener.keyPickState, ListenStep.Key)
     val tempos = analysis.tempoGuesses.take(SHOWN_GUESSES).map { HeardGuess(it.heardText(), it.certainty) }
@@ -80,7 +80,7 @@ fun ViewScope.guessCards(listener: Listener) {
  */
 fun ViewScope.sectionsCard(listener: Listener) {
     val pick = listener.sectionPickState
-    val analysis = listener.listenClipState.now?.analysis ?: return
+    val analysis = listener.analysisState.now ?: return
     val grid = analysis.beatGrid ?: return
     val take = listener.waveState.now ?: return
     val sections = analysis.sections
@@ -131,8 +131,7 @@ private fun ViewScope.sectionDetail(listener: Listener, section: ClipSection, gr
  * was heard of it and a chip that keeps it expected, so it is added.
  */
 fun ViewScope.tracksCard(listener: Listener) {
-    val listenClip = listener.listenClipState.now ?: return
-    val analysis = listenClip.analysis ?: return
+    val analysis = listener.analysisState.now ?: return
     val heardFor = analysis.heardFor
     val adds = listOfNotNull(
         TrackAdd(ListenStep.Chords, listener.isChordsState).takeIf { heardFor.chords },

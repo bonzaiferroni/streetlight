@@ -11,12 +11,12 @@ import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import streetlight.model.music.ListenClip
 import streetlight.model.music.Music
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.model.music.analysis.ExpectedTracks
+import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.heardSheetOf
 import streetlight.model.music.analysis.listenedFor
 import kotlin.math.roundToInt
@@ -26,13 +26,13 @@ import streetlight.web.utility.BackgroundWorker
 
 /**
  * Listens to the recording in [waveState], or records one into it, with no lead-in or click. Its analysis,
- * worked out by [worker] off the page's thread and written onto [listenClipState], listens for the tracks the user
+ * worked out by [worker] off the page's thread and written to [analysisState], listens for the tracks the user
  * expects of it, guesses its key, and its tempo and time, and tracks its beats, which [tones] can click along with
- * it. Where the wave and its clip are kept is up to the owner of the two states.
+ * it. Where the wave and its analysis are kept is up to the owner of the two states.
  */
 class Listener(
     private val scope: CoroutineScope,
-    val listenClipState: MutableTap<ListenClip?>,
+    val analysisState: MutableTap<ListenAnalysis?>,
     val waveState: MutableTap<Wave?>,
     private val audio: StudioAudio,
     private val tones: TonePlayer,
@@ -51,8 +51,8 @@ class Listener(
     val isAnalyzingState: Tap<Boolean> = state.tapOf { it.isAnalyzing }
 
     /** Whether the clip's analysis listened for each track the user expects of it. */
-    val isAnalyzedState: Tap<Boolean> = listenClipState.combine(expectedTracksState) { clip, expected ->
-        clip?.analysis?.listenedFor(expected) == true
+    val isAnalyzedState: Tap<Boolean> = analysisState.combine(expectedTracksState) { analysis, expected ->
+        analysis?.listenedFor(expected) == true
     }
 
     /** Whether the listener is recording or analyzing, and so takes no other work. */
@@ -66,28 +66,28 @@ class Listener(
     private var playFromSeconds = 0.0
 
     /** Every key weighed by the clip's analysis, most certain first, or none before one. */
-    val keyGuessesState = listenClipState.tapOf { it?.analysis?.keyGuesses.orEmpty() }
+    val keyGuessesState = analysisState.tapOf { it?.keyGuesses.orEmpty() }
 
     /** Every tempo weighed by the clip's analysis, most certain first, or none before one. */
-    val tempoGuessesState = listenClipState.tapOf { it?.analysis?.tempoGuesses.orEmpty() }
+    val tempoGuessesState = analysisState.tapOf { it?.tempoGuesses.orEmpty() }
 
     /** The beats of the clip at its likeliest tempo, or `null` before an analysis tracks them. */
-    val beatGridState = listenClipState.tapOf { it?.analysis?.beatGrid }
+    val beatGridState = analysisState.tapOf { it?.beatGrid }
 
     /** The sections heard on the clip's beats, in order, or none before an analysis hears them. */
-    val sectionsState = listenClipState.tapOf { it?.analysis?.sections.orEmpty() }
+    val sectionsState = analysisState.tapOf { it?.sections.orEmpty() }
 
     /** The chord heard on each of the clip's beats, or none before an analysis hears them. */
-    val chordsState = listenClipState.tapOf { it?.analysis?.chords.orEmpty() }
+    val chordsState = analysisState.tapOf { it?.chords.orEmpty() }
 
     /** The notes of the clip's leading voice, or none before an analysis hears them. */
-    val melodyState = listenClipState.tapOf { it?.analysis?.melody.orEmpty() }
+    val melodyState = analysisState.tapOf { it?.melody.orEmpty() }
 
     /** The notes of the clip's bass line, or none before an analysis hears them. */
-    val bassState = listenClipState.tapOf { it?.analysis?.bass.orEmpty() }
+    val bassState = analysisState.tapOf { it?.bass.orEmpty() }
 
     /** The groove of the drums in each of the clip's sections, or none before an analysis hears them. */
-    val groovesState = listenClipState.tapOf { it?.analysis?.grooves.orEmpty() }
+    val groovesState = analysisState.tapOf { it?.grooves.orEmpty() }
 
     /** Whether the user expects the clip to hold chords, for its analysis to listen for. */
     val isChordsState = isTrackStateOf({ it.chords }) { copy(chords = it) }
@@ -150,7 +150,7 @@ class Listener(
      * before the clip is heard.
      */
     fun heardOf(music: Music): MusicSheet? {
-        val analysis = listenClipState.now?.analysis ?: return null
+        val analysis = analysisState.now ?: return null
         val tempo = analysis.tempoGuesses.getOrNull(tempoPickState.now)
         val picked = music.copy(
             key = analysis.keyGuesses.getOrNull(keyPickState.now)?.key ?: music.key,
@@ -165,7 +165,7 @@ class Listener(
      * likeliest, and for another, its beats laid evenly from the take's first beat. `null` before the take is heard.
      */
     fun clickGridOf(tempoIndex: Int): BeatGrid? {
-        val analysis = listenClipState.now?.analysis ?: return null
+        val analysis = analysisState.now ?: return null
         val tracked = analysis.beatGrid ?: return null
         val tempo = analysis.tempoGuesses.getOrNull(tempoIndex)?.takeIf { tempoIndex > 0 } ?: return tracked
         val end = waveState.now?.durationSeconds ?: tracked.beatSeconds.last()
@@ -178,6 +178,7 @@ class Listener(
         if (isBusyState.now) return
         audio.player.stop()
         waveState.set(null)
+        analysisState.set(null)
         scope.launch { start() }
     }
 
@@ -191,14 +192,13 @@ class Listener(
         return scope.launch {
             state.update { it.copy(isAnalyzing = true) }
             try {
-                if (listenClipState.now == null) return@launch messenger.deliver(ListenProblem.noClip)
                 val wave = waveState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
                 val expected = expectedTracksState.now
                 val request = ListenRequest(wave.sampleRate, expected)
                 val analysis = worker.run(listenAnalysisTask, request, wave.channels.first()) { progress ->
                     state.update { it.copy(progress = progress) }
                 }
-                listenClipState.update { it?.copy(analysis = analysis.copy(heardFor = expected)) }
+                analysisState.set(analysis.copy(heardFor = expected))
             } catch (problem: BackgroundProblem) {
                 messenger.deliver(ListenProblem.analysisFailed(problem.message))
             } finally {

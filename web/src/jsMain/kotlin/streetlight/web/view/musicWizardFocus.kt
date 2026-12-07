@@ -101,7 +101,7 @@ private fun ViewScope.listenFoot(listener: Listener, phase: ListenPhase) {
             else flowBlock(listener.isAnalyzedState) { isAnalyzed ->
                 if (isAnalyzed) wizardFoot(MenuAction("Review") { model.setStage(MusicWizardStage.Review) }, back)
                 else {
-                    val label = if (listener.listenClipState.now?.analysis == null) "Analyze" else "Analyze again"
+                    val label = if (listener.analysisState.now == null) "Analyze" else "Analyze again"
                     wizardFoot(MenuAction(label) { model.hear() }, back)
                 }
             }
@@ -117,7 +117,7 @@ context(model: MusicWizard)
 private fun ViewScope.reviewStage() {
     val listener = model.listener
     val back = MenuAction("Back") { model.setStage(MusicWizardStage.Listen) }
-    if (listener.listenClipState.now?.analysis == null) {
+    if (listener.analysisState.now == null) {
         wizardFoot(MenuAction("Listen") { model.setStage(MusicWizardStage.Listen) })
         return
     }

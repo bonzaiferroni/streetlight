@@ -2,7 +2,6 @@ package streetlight.web.model
 
 import kampfire.model.Labeled
 import kampfire.model.Messenger
-import kampfire.model.handledTapOf
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kampfire.model.toDataOr
@@ -15,6 +14,7 @@ import streetlight.model.music.ListenClip
 import streetlight.model.music.MusicId
 import streetlight.model.music.Song
 import streetlight.model.music.SongId
+import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.BackgroundWorker
 import kotlin.time.Clock
@@ -35,8 +35,8 @@ class MusicWizard(
     private val song = Song(SongId.random(), "", "")
     private val music = newMusicOf(song)
     private val state = storeOf(MusicWizardState(stage = MusicWizardStage.Name))
-    private val listenClipStore = storeOf<ListenClip?>(null)
     private val waveStore = storeOf<Wave?>(null)
+    private val analysisStore = storeOf<ListenAnalysis?>(null)
 
     val stageState = state.tapOf { it.stage }
 
@@ -49,11 +49,8 @@ class MusicWizard(
     /** The recording of the music, made and heard. */
     val listener = Listener(
         scope = scope,
-        listenClipState = listenClipStore,
-        waveState = waveStore.handledTapOf({ it }) { wave ->
-            waveStore.set(wave)
-            listenClipStore.set(wave?.let { ListenClip(music.musicId, ClipId.random(), Clock.System.now()) })
-        },
+        analysisState = analysisStore,
+        waveState = waveStore,
         audio = audio,
         tones = tones,
         worker = worker,
@@ -70,7 +67,7 @@ class MusicWizard(
         val hearing = listener.analyze() ?: return
         scope.launch {
             hearing.join()
-            if (listener.listenClipState.now?.analysis == null) return@launch
+            if (listener.analysisState.now == null) return@launch
             setStage(MusicWizardStage.Review)
         }
     }
@@ -81,11 +78,10 @@ class MusicWizard(
      */
     suspend fun build(): MusicId? {
         val name = state.now.name ?: return null
-        val listenClip = listenClipStore.now ?: return null
         val wave = waveStore.now ?: return null
         val sheet = listener.heardOf(music.copy(name = name)) ?: return null.also { messenger.deliver(ListenProblem.noAnalysis) }
         val clip = Clip(
-            clipId = listenClip.clipId,
+            clipId = ClipId.random(),
             name = name,
             bpm = sheet.music.bpm,
             time = sheet.music.time,
@@ -97,7 +93,7 @@ class MusicWizard(
         clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return null }
         db.song.saveSong(song.copy(title = name))
         db.music.saveMusicSheet(sheet)
-        db.listenClip.saveListenClip(listenClip)
+        db.listenClip.saveListenClip(ListenClip(music.musicId, clip.clipId, Clock.System.now(), analysisStore.now))
         return music.musicId
     }
 

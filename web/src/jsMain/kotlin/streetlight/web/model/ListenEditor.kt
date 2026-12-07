@@ -16,6 +16,7 @@ import streetlight.model.music.ClipType
 import streetlight.model.music.ListenClip
 import streetlight.model.music.Music
 import streetlight.model.music.analysis.KeyGuess
+import streetlight.model.music.analysis.ListenAnalysis
 import streetlight.model.music.analysis.TempoGuess
 import streetlight.model.studio.StudioDb
 import streetlight.web.utility.BackgroundWorker
@@ -48,7 +49,7 @@ class ListenEditor(
 
     val listener = Listener(
         scope = scope,
-        listenClipState = listenClipStore.handledTapOf({ it }) { setClip(it) },
+        analysisState = listenClipStore.handledTapOf({ it?.analysis }) { setAnalysis(it) },
         waveState = waveStore.handledTapOf({ it }) { setWave(it) },
         audio = audio,
         tones = tones,
@@ -84,7 +85,7 @@ class ListenEditor(
     fun exportAnalysis() {
         scope.launch {
             val clipId = clipIdState.now ?: return@launch messenger.deliver(ListenProblem.noClip)
-            val analysis = listener.listenClipState.now?.analysis ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
+            val analysis = listener.analysisState.now ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             val name = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
             downloadFile(Json.encodeToString(analysis).encodeToByteArray(), "$name.analysis.json", JSON_TYPE)
         }
@@ -117,10 +118,11 @@ class ListenEditor(
         waveStore.set(clipLibrary.readWave(clipId) ?: return messenger.deliver(ListenProblem.noAudio))
     }
 
-    /** Sets [listenClip], saved to the db. */
-    private fun setClip(listenClip: ListenClip?) {
+    /** Sets [analysis] onto the clip, saved to the db. */
+    private fun setAnalysis(analysis: ListenAnalysis?) {
+        val listenClip = listenClipStore.now?.copy(analysis = analysis) ?: return
         listenClipStore.set(listenClip)
-        listenClip?.let { scope.launch { db.listenClip.saveListenClip(it) } }
+        scope.launch { db.listenClip.saveListenClip(listenClip) }
     }
 
     /** Sets [wave], kept as a new clip in place of the last one, which is removed. */
