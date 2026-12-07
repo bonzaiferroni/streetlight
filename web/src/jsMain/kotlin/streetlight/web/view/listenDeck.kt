@@ -64,7 +64,7 @@ internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
                     }
                 }
                 if (isAnalyzing) findingsList(listener)
-                else button("Record again", listener::recordAgain, Secondary, flair = SvgFile.Refresh)
+                else button("Record again", listener::clearRecording, Secondary, flair = SvgFile.Refresh)
             }
         }
     }

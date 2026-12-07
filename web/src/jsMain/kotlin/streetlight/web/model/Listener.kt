@@ -174,13 +174,12 @@ class Listener(
         return BeatGrid(beats, tempo.time, downbeatPhase = 0)
     }
 
-    /** Clears the recording and records another in its place. */
-    fun recordAgain() {
+    /** Clears the recording, for another to be made. */
+    fun clearRecording() {
         if (isBusyState.now) return
         audio.player.stop()
         waveState.set(null)
         analysisState.set(null)
-        scope.launch { start() }
     }
 
     /**
