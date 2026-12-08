@@ -15,6 +15,15 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 ./venv/bin/python salami.py 150 && ./venv/bin/python sections.py
 ```
 
+Separation and the deep trackers want more of the venv, and their weights download on first use (Beat This and HTDemucs to the torch and Hugging Face caches, Spleeter's ONNX exports to `data/listen/models`: `csukuangfj/sherpa-onnx-spleeter-2stems` and `Best-Practice/spleeter-4stems-onnx` from Hugging Face):
+
+```sh
+../../data/listen/venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+../../data/listen/venv/bin/pip install demucs librosa onnxruntime "basic-pitch[onnx]" "git+https://github.com/CPJKU/beat_this.git"
+```
+
+`data/listen/wav` holds the reference sets decoded to mono 44.1 kHz WAV, `<song>.capture.wav` and `<song>.official.wav`, for the tools that read files (Beat This, `tempometer.py`). `data/listen/stems` holds HTDemucs stems, `<name>.<stem>.wav`. A profile's vocal shares sit beside it as `<name>.vocal.npz`, and the profiles rebuilt on Beat This's beats as `bt.<name>.npz`.
+
 `ffmpeg` decodes SALAMI's mp3s. MIR-1K unzips into `data/listen/mir1k/MIR-1K` (Hugging Face `AnhP/Mir-1k-use-DJCM-training`), Groove into `data/listen/groove/groove` (`storage.googleapis.com/magentadata/datasets/groove/groove-v1.0.0.zip`); `pip install mido` reads Groove's MIDI.
 
 | Module | Holds |
@@ -45,3 +54,10 @@ python3 -m venv ../../data/listen/venv && ../../data/listen/venv/bin/pip install
 | `bounds.py` | Section bounds and letters, method against method, and names end to end |
 | `builds.py` | Scores each studio build's exports in `data/listen/output/v<build>` against the reference sets |
 | `score.py` | Scores |
+| `tempometer.py` | Tempo and meter: the joint comb with the beat's own repetition required |
+| `beatthis.py` | Beat This as the beat and downbeat tracker, and profiles rebuilt on its beats |
+| `ghosts.py` | The music's end, and edge sections of one name joined |
+| `stems.py`, `spleeter.py` | Separation: HTDemucs stems, and Spleeter's 2- and 4-stem ONNX models |
+| `vocals.py` | The vocal share from Spleeter as a section cue: unsung sections named Instrumental, steps in the voice as bounds |
+| `vocalmelody.py`, `stemnotes.py` | The sung line and sung notes read from the vocal stem, and Basic Pitch on it |
+| `drumstem.py` | Drums read from the 4-stem drum stem |

@@ -11,10 +11,16 @@ def guesses(flux, hop, temperature=0.024, octaves=0.75, meter_prior=None):
     """((bpm, meter), certainty) most certain first. meter_prior: {meter: weight} added as log prior."""
     meter_prior = meter_prior or {4: 0.0, 3: 0.0}
     candidates = []
+    strengths = flux - flux.mean()
+    energy = b.correlation_at(strengths, 0.0) or 1.0
     for meter, comb in COMBS.items():
         _, fits = b.tempo_fits(flux, hop, bar_weights=comb, octaves=octaves, bpms=BPMS)
         for i, fit in b.peaks_of(fits, interior_only=True):
-            candidates.append(((float(BPMS[0] + i), meter), fit + temperature * meter_prior[meter]))
+            bpm = float(BPMS[0] + i)
+            # V1: a beat that does not itself repeat is no beat, however well its bars do (Bruises: 139 in 3 for 185)
+            if b.correlation_at(strengths, 60.0 / bpm / hop) / energy <= 0:
+                fit = min(fit, 0.0)
+            candidates.append(((bpm, meter), fit + temperature * meter_prior[meter]))
     weights = b.softmax(np.array([f for _, f in candidates]), temperature)
     return sorted(((c, float(w)) for (c, _), w in zip(candidates, weights)), key=lambda g: -g[1])
 
