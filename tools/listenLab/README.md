@@ -4,6 +4,35 @@ Python experiments behind `logs/bounty/music-analysis-lab.md`. `baseline.py` por
 
 An experiment runs on the dev set and the reference sets; the full set runs at milestones, before a finding goes in the doc. Every step a visit adds is timed and its gain recorded under Cost in the findings doc: the studio's analysis aims for 30 s, and later rounds will choose work by accuracy per millisecond. A lab visit takes on any part of the analysis it finds relevant, not only the items it set out for: key, tempo, beats, sections, chords and tracks lean on one another.
 
+## Feature Design
+
+Music Studio is for composing the music a user wants to play. It is not a transcription service. Listening gives the user a structure to work within and drafts they can edit, and the editor offers a second path to every result.
+
+### MusicWizard
+
+MusicWizard sets up a new music from a recording. Its output is the key, tempo, timing (meter and beat placement), sections and track list, and nothing more.
+
+- Key, tempo and timing come from analysis, and the user confirms or corrects them. These are the analysis's strengths.
+- The user defines the sections. The analysis proposes bounds as a starting point, laid over the waveform. The user drags a section's bounds by whole measures, and plays a section back to confirm it holds the part they mean.
+- The track list names the tracks the composition starts with.
+- The audio is a guide, not a source of notes.
+
+### NoteGen
+
+NoteGen writes notation into a track in MusicEditor. The user records one instrument against a click track, which sets the timing grid, and NoteGen writes the notes it hears. It shares analysis functions with MusicWizard where they overlap. The user corrects the result in the editor, which can also write any part by hand.
+
+- One instrument per recording.
+- The click track fixes tempo, meter and bar lines before the recording, so notes land on a known grid.
+
+### Out of Scope
+
+- Sections found without the user.
+- Notation from mixed audio. The lab can keep studying it, but no feature depends on it.
+
+### Lab Truth
+
+MuScriptor (large, CC BY-NC 4.0) drafts MIDI of the reference recordings on the workstation, and reviewed drafts serve as note truth. It runs only in the lab: its license and its footprint each keep it out of the app. `truth/review.py` serves the review page.
+
 ## Setup
 
 Data and the venv live in `data/listen` (gitignored): `guitarset/` holds the parquet shards of the taohu/guitarset Hugging Face mirror with their decoded cache and features, `salami/` the salami-data-public-master annotations, audio and features, `venv/` the Python. Run with `../../data/listen/venv/bin/python`. `LISTEN_DATA` and `SALAMI_DATA` override the paths. `output/v<build>/` holds the studio's analysis exports of the reference captures, one folder per build; `builds.md` beside this README records each build's scores and observations. `profiles/` holds the Waveform Profiles and their derived arrays, rebuilt by `waveprofile.py` when missing. `refs/` holds the dev set and the reference sets' chart files, written by hand from `docs/songs`, and the truth `reference.py` writes from them. To rebuild from nothing:

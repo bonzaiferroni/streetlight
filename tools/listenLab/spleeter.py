@@ -12,7 +12,7 @@ import numpy as np
 import onnxruntime as ort
 
 ROOT = os.path.join(os.path.dirname(__file__), "../../data/listen")
-MODELS = os.path.join(ROOT, "models")
+MODELS = os.environ.get("ONNX_MODELS", os.path.expanduser("~/models/onnx"))
 RATE = 44100
 N_FFT, HOP, BINS, SPLIT = 4096, 1024, 1024, 512
 _sessions = {}

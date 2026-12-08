@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Truth Review</title>
+<style>
+:root {
+    --bg: #14161a;
+    --panel: #1c1f25;
+    --line: #2c313a;
+    --text: #d8dce3;
+    --dim: #8a93a3;
+    --accent: #f2c14e;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.4 system-ui, sans-serif;
+}
+header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+}
+header label { display: flex; gap: 6px; align-items: center; color: var(--dim); }
+select, button, input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+button { cursor: pointer; }
+button.on { border-color: var(--accent); color: var(--accent); }
+#time { font-variant-numeric: tabular-nums; min-width: 110px; }
+#families { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: flex; gap: 5px; align-items: center; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; user-select: none; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; }
+.chip.off { opacity: 0.35; }
+#overview { display: block; width: 100%; height: 34px; cursor: pointer; border-bottom: 1px solid var(--line); }
+.lane { border-bottom: 1px solid var(--line); }
+.lane h2 { margin: 0; padding: 4px 12px; font-size: 12px; font-weight: 600; display: flex; gap: 12px; align-items: baseline; }
+.lane h2 span { color: var(--dim); font-weight: 400; }
+.lane h2 .synth { margin-left: auto; }
+.lane canvas { display: block; width: 100%; cursor: crosshair; }
+#tip { position: fixed; pointer-events: none; background: #000c; padding: 3px 7px; border-radius: 4px; display: none; z-index: 3; }
+#empty { padding: 24px; color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+    <select id="song"></select>
+    <button id="play">▶ Play</button>
+    <span id="time">0:00.0</span>
+    <label>Audio <select id="source"></select></label>
+    <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+    <label>Synth <input id="synthVolume" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+    <label>Zoom <input id="zoom" type="range" min="20" max="400" step="10" value="120"></label>
+    <label><input id="follow" type="checkbox" checked> Follow</label>
+    <div id="families"></div>
+</header>
+<canvas id="overview"></canvas>
+<main id="lanes"></main>
+<div id="empty"></div>
+<div id="tip"></div>
+<audio id="audio" preload="auto"></audio>
+<script>
+const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const FAMILIES = {
+    voice: "#f2c14e", guitar: "#5ec8e5", bass: "#e5735e", keys: "#b48ef0",
+    strings: "#7fd18b", winds: "#e58fc3", synth: "#9aa6b8", drums: "#c9c9c9",
+};
+const DRUM_ROWS = [
+    ["kick", [35, 36]], ["snare", [37, 38, 39, 40]], ["toms", [41, 43, 45, 47, 48, 50]],
+    ["hi-hat", [42, 44, 46]], ["cymbal", [49, 51, 52, 53, 55, 57, 59]],
+];
+const PITCHED_H = 240, DRUM_H = 70, HEAD_W = 44;
+
+function family(instrument) {
+    if (instrument === "drums") return "drums";
+    if (/voice|choir|vocal/.test(instrument)) return "voice";
+    if (/bass/.test(instrument)) return "bass";
+    if (/guitar/.test(instrument)) return "guitar";
+    if (/piano|organ|chromatic|keys/.test(instrument)) return "keys";
+    if (/violin|viola|cello|string|harp|ensemble/.test(instrument)) return "strings";
+    if (/sax|trumpet|trombone|tuba|horn|brass|oboe|bassoon|clarinet|flute|reed|pipe/.test(instrument)) return "winds";
+    return "synth";
+}
+const drumRow = key => DRUM_ROWS.findIndex(([, keys]) => keys.includes(key));
+const clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+const noteName = p => NAMES[p % 12] + (Math.floor(p / 12) - 1);
+
+const state = { songs: [], song: null, lanes: [], hidden: new Set(), synthLane: null, view: 0 };
+const audio = document.getElementById("audio");
+const $ = id => document.getElementById(id);
+
+async function boot() {
+    state.songs = await (await fetch("index.json")).json();
+    $("song").innerHTML = state.songs.map((s, i) => `<option value="${i}">${s.stem} (${s.lanes.length})</option>`).join("");
+    const saved = state.songs.findIndex(s => s.stem === localStorage.reviewSong);
+    $("song").value = saved >= 0 ? saved : Math.max(0, state.songs.findIndex(s => s.lanes.length));
+    for (const [name, color] of Object.entries(FAMILIES)) {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.innerHTML = `<i style="background:${color}"></i>${name}`;
+        chip.onclick = () => {
+            state.hidden.has(name) ? state.hidden.delete(name) : state.hidden.add(name);
+            chip.classList.toggle("off", state.hidden.has(name));
+            draw();
+        };
+        $("families").append(chip);
+    }
+    await load(+$("song").value);
+}
+
+async function load(i) {
+    const song = state.songs[i];
+    state.song = song;
+    localStorage.reviewSong = song.stem;
+    $("source").innerHTML = `<option value="${song.audio}">mix</option>` +
+        song.stems.map(s => `<option value="stems6/${encodeURIComponent(song.stem)}/${s}.wav">${s}</option>`).join("");
+    setSource(song.audio);
+    state.lanes = await Promise.all(song.lanes.map(async model => {
+        const data = await (await fetch(`truth/${model}/${encodeURIComponent(song.stem)}.json`)).json();
+        const notes = data.notes.map(([start, end, pitch, instrument]) =>
+            ({ start, end: Math.max(end, start + 0.03), pitch, instrument, family: family(instrument) }));
+        const pitched = notes.filter(n => n.family !== "drums");
+        const lo = pitched.length ? Math.min(...pitched.map(n => n.pitch)) - 1 : 40;
+        const hi = pitched.length ? Math.max(...pitched.map(n => n.pitch)) + 1 : 80;
+        return { model, seconds: data.seconds, notes, lo, hi, hasDrums: notes.length > pitched.length,
+            pitchedH: pitched.length ? PITCHED_H : 0 };
+    }));
+    $("empty").textContent = state.lanes.length ? "" : "No lanes yet for this song.";
+    buildLanes();
+    state.view = 0;
+    draw();
+}
+
+function setSource(url) {
+    const t = audio.currentTime || 0, playing = !audio.paused;
+    audio.src = url;
+    audio.currentTime = t;
+    if (playing) audio.play();
+}
+
+function buildLanes() {
+    const main = $("lanes");
+    main.innerHTML = "";
+    for (const lane of state.lanes) {
+        const box = document.createElement("section");
+        box.className = "lane";
+        const counts = {};
+        lane.notes.forEach(n => counts[n.instrument] = (counts[n.instrument] || 0) + 1);
+        const list = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(" · ");
+        box.innerHTML = `<h2>${lane.model}<span>${lane.seconds} s run · ${list}</span>` +
+            `<button class="synth">♪ Synth</button></h2>`;
+        const synth = box.querySelector(".synth");
+        synth.onclick = () => {
+            state.synthLane = state.synthLane === lane ? null : lane;
+            document.querySelectorAll(".synth").forEach(b => b.classList.remove("on"));
+            if (state.synthLane) synth.classList.add("on");
+            resetSynth();
+        };
+        const canvas = document.createElement("canvas");
+        canvas.height = lane.pitchedH + (lane.hasDrums ? DRUM_H : 0);
+        canvas.style.height = canvas.height + "px";
+        canvas.onclick = e => seek(timeAt(e, canvas));
+        canvas.onmousemove = e => hover(e, canvas, lane);
+        canvas.onmouseleave = () => $("tip").style.display = "none";
+        box.append(canvas);
+        main.append(box);
+        lane.canvas = canvas;
+    }
+}
+
+const pxps = () => +$("zoom").value;
+function timeAt(e, canvas) {
+    const x = e.clientX - canvas.getBoundingClientRect().left;
+    return state.view + (x - HEAD_W) / pxps();
+}
+function seek(t) {
+    audio.currentTime = Math.max(0, t);
+    resetSynth();
+    draw();
+}
+
+function grid(ctx, w, h) {
+    const ref = state.song.reference;
+    if (!ref) return;
+    const bar = 60 / ref.bpm * ref.meter, t0 = ref.sections.length ? ref.sections[0].start : 0;
+    const end = state.view + (w - HEAD_W) / pxps();
+    for (let k = Math.ceil((state.view - t0) / bar); t0 + k * bar < end; k++) {
+        const x = HEAD_W + (t0 + k * bar - state.view) * pxps();
+        ctx.fillStyle = k % 4 === 0 ? "#3a404c" : "#262a32";
+        ctx.fillRect(x, 0, 1, h);
+    }
+    ctx.font = "11px system-ui";
+    for (const s of ref.sections) {
+        const x = HEAD_W + (s.start - state.view) * pxps();
+        if (x < HEAD_W - 200 || x > w) continue;
+        ctx.fillStyle = "#f2c14e88";
+        ctx.fillRect(x, 0, 2, h);
+        ctx.fillStyle = "#f2c14e";
+        ctx.fillText(s.name, x + 4, 12);
+    }
+}
+
+function drawLane(lane) {
+    const canvas = lane.canvas, w = canvas.clientWidth;
+    if (canvas.width !== w) canvas.width = w;
+    const ctx = canvas.getContext("2d"), h = canvas.height;
+    ctx.fillStyle = "#14161a";
+    ctx.fillRect(0, 0, w, h);
+    const rows = lane.hi - lane.lo + 1, rowH = lane.pitchedH / rows;
+    for (let p = lane.lo; p <= lane.hi; p++) {
+        const y = lane.pitchedH - (p - lane.lo + 1) * rowH;
+        if ([1, 3, 6, 8, 10].includes(p % 12)) {
+            ctx.fillStyle = "#181b20";
+            ctx.fillRect(HEAD_W, y, w, rowH);
+        }
+    }
+    grid(ctx, w, h);
+    const end = state.view + (w - HEAD_W) / pxps();
+    for (const n of lane.notes) {
+        if (n.end < state.view || n.start > end || state.hidden.has(n.family)) continue;
+        const x = HEAD_W + (n.start - state.view) * pxps();
+        ctx.fillStyle = FAMILIES[n.family];
+        if (n.family === "drums") {
+            const row = drumRow(n.pitch);
+            const y = lane.pitchedH + (row < 0 ? DRUM_ROWS.length - 1 : row) * DRUM_H / DRUM_ROWS.length;
+            ctx.fillRect(x, y + 2, 3, DRUM_H / DRUM_ROWS.length - 4);
+        } else {
+            const y = lane.pitchedH - (n.pitch - lane.lo + 1) * rowH;
+            ctx.fillRect(x, y + 0.5, Math.max(2, (n.end - n.start) * pxps() - 1), Math.max(1, rowH - 1));
+        }
+    }
+    ctx.fillStyle = "#1c1f25";
+    ctx.fillRect(0, 0, HEAD_W, h);
+    ctx.fillStyle = "#8a93a3";
+    ctx.font = "10px system-ui";
+    for (let p = lane.lo; p <= lane.hi; p++) {
+        if (p % 12 === 0) ctx.fillText(noteName(p), 4, lane.pitchedH - (p - lane.lo) * rowH - 1);
+    }
+    if (lane.hasDrums) {
+        DRUM_ROWS.forEach(([name], i) => ctx.fillText(name, 4, lane.pitchedH + (i + 0.7) * DRUM_H / DRUM_ROWS.length));
+        ctx.fillStyle = "#2c313a";
+        ctx.fillRect(0, lane.pitchedH, w, 1);
+    }
+    const px = HEAD_W + (audio.currentTime - state.view) * pxps();
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(px, 0, 1, h);
+}
+
+function drawOverview() {
+    const c = $("overview"), w = c.clientWidth, h = c.clientHeight;
+    c.width = w; c.height = h;
+    const ctx = c.getContext("2d"), dur = audio.duration || 1;
+    ctx.fillStyle = "#1c1f25";
+    ctx.fillRect(0, 0, w, h);
+    const ref = state.song && state.song.reference;
+    ctx.font = "11px system-ui";
+    if (ref) ref.sections.forEach((s, i) => {
+        const x = s.start / dur * w;
+        ctx.fillStyle = i % 2 ? "#262a32" : "#2f3540";
+        ctx.fillRect(x, 0, w, h);
+        ctx.fillStyle = "#d8dce3";
+        ctx.fillText(s.name, x + 4, 21);
+    });
+    const span = ($("lanes").clientWidth - HEAD_W) / pxps();
+    ctx.strokeStyle = "#f2c14e";
+    ctx.strokeRect(state.view / dur * w, 1, span / dur * w, h - 2);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(audio.currentTime / dur * w, 0, 2, h);
+}
+
+function draw() {
+    if ($("follow").checked) {
+        const span = ($("lanes").clientWidth - HEAD_W) / pxps();
+        const t = audio.currentTime;
+        if (t < state.view || t > state.view + span * 0.75) state.view = Math.max(0, t - span * 0.25);
+    }
+    state.lanes.forEach(drawLane);
+    drawOverview();
+    $("time").textContent = `${clock(audio.currentTime)} / ${clock(audio.duration || 0)}`;
+}
+
+function hover(e, canvas, lane) {
+    const t = timeAt(e, canvas), y = e.clientY - canvas.getBoundingClientRect().top;
+    let hit;
+    if (y >= lane.pitchedH) {
+        const row = Math.floor((y - lane.pitchedH) / (DRUM_H / DRUM_ROWS.length));
+        hit = lane.notes.find(n => n.family === "drums" && !state.hidden.has("drums") &&
+            Math.max(drumRow(n.pitch), 0) === row && Math.abs(n.start - t) < 4 / pxps());
+    } else {
+        const pitch = lane.lo + Math.floor((lane.pitchedH - y) / (lane.pitchedH / (lane.hi - lane.lo + 1)));
+        hit = lane.notes.find(n => n.family !== "drums" && !state.hidden.has(n.family) &&
+            n.pitch === pitch && n.start <= t && n.end >= t);
+    }
+    const tip = $("tip");
+    if (!hit) return tip.style.display = "none";
+    tip.style.display = "block";
+    tip.style.left = e.clientX + 12 + "px";
+    tip.style.top = e.clientY + 12 + "px";
+    tip.textContent = `${hit.instrument} · ${hit.family === "drums" ? "key " + hit.pitch : noteName(hit.pitch)} · ` +
+        `${clock(hit.start)}–${clock(hit.end)}`;
+}
+
+// Synth: schedules the chosen lane's visible notes a little ahead of the audio clock.
+let ctx, master, noise, cursor = 0;
+function synthReady() {
+    if (ctx) return;
+    ctx = new AudioContext();
+    master = ctx.createGain();
+    master.gain.value = +$("synthVolume").value * 0.3;
+    master.connect(ctx.destination);
+    noise = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function resetSynth() {
+    if (!state.synthLane) return;
+    const t = audio.currentTime;
+    cursor = state.synthLane.notes.findIndex(n => n.start >= t);
+    if (cursor < 0) cursor = state.synthLane.notes.length;
+}
+function voice(n, when) {
+    const g = ctx.createGain();
+    g.connect(master);
+    if (n.family === "drums") {
+        const src = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+        src.buffer = noise;
+        const row = drumRow(n.pitch);
+        f.type = row === 0 ? "lowpass" : row === 3 || row === 4 ? "highpass" : "bandpass";
+        f.frequency.value = [120, 1800, 400, 7000, 5000][Math.max(row, 0)];
+        src.connect(f).connect(g);
+        g.gain.setValueAtTime(row === 0 ? 2.5 : 0.8, when);
+        g.gain.exponentialRampToValueAtTime(0.001, when + (row === 4 ? 0.2 : 0.08));
+        src.start(when);
+        return;
+    }
+    const o = ctx.createOscillator(), len = Math.min(n.end - n.start, 3);
+    o.type = n.family === "bass" ? "sawtooth" : n.family === "voice" ? "sine" : "triangle";
+    o.frequency.value = 440 * Math.pow(2, (n.pitch - 69) / 12);
+    o.connect(g);
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(n.family === "bass" ? 0.25 : 0.4, when + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, when + len + 0.05);
+    o.start(when);
+    o.stop(when + len + 0.1);
+}
+function pump() {
+    const lane = state.synthLane;
+    if (!lane || audio.paused) return;
+    synthReady();
+    const now = audio.currentTime, ahead = now + 0.25;
+    while (cursor < lane.notes.length && lane.notes[cursor].start < ahead) {
+        const n = lane.notes[cursor++];
+        if (n.start >= now - 0.02 && !state.hidden.has(n.family)) voice(n, ctx.currentTime + Math.max(0, n.start - now));
+    }
+}
+
+function frame() {
+    if (!audio.paused) { draw(); pump(); }
+    requestAnimationFrame(frame);
+}
+
+$("song").onchange = e => load(+e.target.value);
+$("source").onchange = e => setSource(e.target.value);
+$("volume").oninput = e => audio.volume = +e.target.value;
+$("synthVolume").oninput = e => { if (master) master.gain.value = +e.target.value * 0.3; };
+$("zoom").oninput = () => draw();
+$("play").onclick = () => audio.paused ? audio.play() : audio.pause();
+audio.onplay = () => { synthReady(); ctx.resume(); resetSynth(); $("play").textContent = "❚❚ Pause"; };
+audio.onpause = () => $("play").textContent = "▶ Play";
+audio.onseeked = () => { resetSynth(); draw(); };
+audio.onloadedmetadata = () => draw();
+$("overview").onclick = e => seek(e.offsetX / e.target.clientWidth * (audio.duration || 0));
+addEventListener("resize", draw);
+addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+    if (e.code === "ArrowLeft") seek(audio.currentTime - 5);
+    if (e.code === "ArrowRight") seek(audio.currentTime + 5);
+});
+audio.volume = 0.8;
+boot();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
