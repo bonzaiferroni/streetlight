@@ -23,6 +23,7 @@ output/my-song/
     my-song.musicxml      the engraved score
     my-song.krn           the score as **kern, for reading in text
     my-song.scribe.json   the build, models, settings, hashes and timings
+    stems/<Track>.ogg     the recording's part for each track, as far as separation isolates it
 ```
 
 ## The Input File
@@ -64,15 +65,20 @@ Arrangement:
 2. Beat This, through MuScriptor, finds the beats, meter and first downbeat. The input's tempo, meter and downbeat correct the grid.
 3. MuScriptor writes the raw and the quantized MIDI.
 4. MuseScore 4 engraves the quantized MIDI as MusicXML, and Verovio converts it to **kern.
-5. MusicScribe writes the song file. The key is found from the notes, the chords from each beat's notes against triad templates, a melody line takes the highest note at each onset (the lowest for a bass), and drums go on a sixteenth grid.
+5. HTDemucs 6s separates the recording into vocals, drums, bass, guitar, piano and other, and each track takes the stem most of its instruments fall in. A stem holds a whole family: two guitars share the guitar stem, and a synth falls in other.
+6. MusicScribe writes the song file. The key is found from the notes, the chords from each beat's notes against triad templates, a melody line takes the highest note at each onset (the lowest for a bass), and drums go on a sixteenth grid.
 
-A recording is skipped when its output is current: the same build, recording and input file.
+A recording is skipped when its output is current: the same build, recording and input file. `BUILD` in `scribe.py` counts changes to what MusicScribe writes; a raise rewrites every output on the next run. The transcription is kept in `output/<name>/.transcription.json` and reused while the recording and model settings hold, so a rerun takes seconds.
+
+## The Section Player
+
+`python3 sections.py` serves http://localhost:8766, which lays each output's arrangement over its recording. A section plays exactly its bars, with an optional lead-in bar, loop and click on the beat grid, from the mix or any track's stem. Each bar shows its number and chords, and clicking a bar plays from it. It checks an input's arrangement by ear: change `input/<song>.md`, rerun `scribe.py`, and reload.
 
 ## Setup
 
 ```
 python3 -m venv venv
-venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cu128 muscriptor verovio soundfile
+venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cu128 muscriptor verovio soundfile demucs
 venv/bin/python scribe.py [--force] [name ...]
 ```
 

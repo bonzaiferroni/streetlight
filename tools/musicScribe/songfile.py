@@ -295,9 +295,9 @@ def drum_lines(hits, first_bar, bars, slots_per_bar, per_line=4):
     out = []
     for m0 in range(0, bars, per_line):
         m1 = min(bars, m0 + per_line)
-        used = [label for label, _ in rows
-                if "x" in grid[label][m0 * slots_per_bar:m1 * slots_per_bar]] or [rows[-1][0]]
-        for label in used:
+        if out:
+            out.append("")  # a blank line between systems; every system repeats the rows, which is what ends one
+        for label, _ in rows:
             cells = grid[label]
             measures = ["".join(cells[m * slots_per_bar:(m + 1) * slots_per_bar]) for m in range(m0, m1)]
             out.append(f"{label}|" + "|".join(measures) + "|")
@@ -310,7 +310,8 @@ def bar_lines(measures, per_line=4):
 
 def write_song(song, key, beats_per_bar, tempo, sections, tracks, per_track):
     """The song markdown. [key] is the written (tonic, mode); [sections] (name, first bar, bars) in play order;
-    [per_track] maps a track name to a function giving the lines of a section (first bar, bars)."""
+    [per_track] maps a track name to a function giving the lines of a section (first bar, bars). Sections whose lines
+    match exactly share one notation, named for the first and listing them all under `-sections:`."""
     names = harmony.NAMES_FLAT if (key[0] if key[1] == "Major" else (key[0] + 3) % 12) in harmony.FLAT_MAJOR_TONICS \
         else harmony.NAMES_SHARP
     out = [f"# {song.title}"]
@@ -324,12 +325,15 @@ def write_song(song, key, beats_per_bar, tempo, sections, tracks, per_track):
         seen.add(name)
     for track in tracks:
         out += ["", f"## {track.name} ({track.type})"]
-        written = set()
+        groups = {}  # lines -> section names playing them, first heard first
         for name, first, bars in sections:
-            if name in written:
+            if any(name in named for named in groups.values()):
                 continue
-            written.add(name)
-            lines = per_track[track.name](first, bars)
+            lines = tuple(per_track[track.name](first, bars))
             if lines:
-                out += ["", f"{name}:"] + lines
+                groups.setdefault(lines, []).append(name)
+        for lines, named in groups.items():
+            out += ["", f"{named[0]}:"] + list(lines)
+            if len(named) > 1:
+                out.append("-sections: " + ", ".join(named))
     return "\n".join(out) + "\n"

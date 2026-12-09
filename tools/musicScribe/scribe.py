@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,7 @@ sys.path.insert(0, HERE)
 import harmony
 import songfile
 
-BUILD = 1
+BUILD = 4
 MODEL = "large"
 DTYPE = "bfloat16"
 CFG = 2.0
@@ -124,13 +125,24 @@ def engrave(midi_bytes, quantized, folder):
     return xml[0].read_text() if xml else None
 
 
+KERN = """
+import sys, verovio
+tk = verovio.toolkit()
+tk.setInputFrom("musicxml-hum")
+if tk.loadData(sys.stdin.read()):
+    sys.stdout.write(tk.getHumdrumBuffer())
+"""
+TEXT_DIRECTION = re.compile(r"<direction\b(?:(?!</direction>).)*?<(?:words|metronome)\b.*?</direction>", re.S)
+
+
 def kern(musicxml):
-    import verovio
-    tk = verovio.toolkit()
-    tk.setInputFrom("musicxml-hum")
-    if not tk.loadData(musicxml):
-        return None
-    return tk.getHumdrumBuffer() or None
+    """The **kern of [musicxml], converted in a process of its own, since Verovio aborts on some scores; a score it
+    refuses is tried again without its text and tempo directions."""
+    for xml in (musicxml, TEXT_DIRECTION.sub("", musicxml)):
+        run = subprocess.run([sys.executable, "-c", KERN], input=xml, capture_output=True, text=True)
+        if run.returncode == 0 and run.stdout.strip():
+            return run.stdout
+    return None
 
 
 def song_markdown(song, notes, grid, total_bars):
@@ -192,7 +204,7 @@ def song_markdown(song, notes, grid, total_bars):
     names = harmony.NAMES_FLAT if major_tonic in harmony.FLAT_MAJOR_TONICS else harmony.NAMES_SHARP
     found = {"key": f"{names[written[0]]} {written[1]}", "key_confidence": confidence, "tempo": round(tempo, 2),
              "beats_per_bar": beats_per_bar, "tracks": assigned}
-    return text, found
+    return text, found, tracks
 
 
 def transcription(model, wav, folder, audio_sha):
@@ -215,6 +227,57 @@ def transcription(model, wav, folder, audio_sha):
     with open(cache, "w") as f:
         json.dump({"settings": settings, "notes": notes}, f)
     return events, False
+
+
+STEM_OF = {"voice": "vocals", "drums": "drums", "acoustic_bass": "bass", "electric_bass": "bass", "contrabass": "bass",
+           "acoustic_guitar": "guitar", "clean_electric_guitar": "guitar", "distorted_electric_guitar": "guitar",
+           "acoustic_piano": "piano", "electric_piano": "piano", "organ": "piano"}
+STEM_WORDS = {"voc": "vocals", "voice": "vocals", "sing": "vocals", "drum": "drums", "bass": "bass",
+              "guitar": "guitar", "piano": "piano", "keys": "piano"}
+
+
+def stem_of(track, instruments):
+    """The HTDemucs stem that holds [track]: the one most of its [instruments] fall in, else the one its name suggests."""
+    votes = {}
+    for i in instruments:
+        votes[STEM_OF.get(i, "other")] = votes.get(STEM_OF.get(i, "other"), 0) + 1
+    if votes:
+        return max(votes, key=votes.get)
+    name = track.name.lower()
+    return next((stem for word, stem in STEM_WORDS.items() if word in name), "other")
+
+
+def separate(wav, folder, tracks, assigned):
+    """An Opus file per track in [folder]/stems, cut from the recording by HTDemucs 6s."""
+    import shutil
+    import soundfile as sf
+    import torch
+    from demucs.apply import apply_model
+    from demucs.pretrained import get_model
+    torch.cuda.empty_cache()
+    m = get_model("htdemucs_6s").to("cuda").eval()
+    x, rate = sf.read(wav, dtype="float32", always_2d=True)
+    x = torch.from_numpy(x.T.copy())
+    mean, std = x.mean(), x.std()
+    with torch.no_grad():
+        out = apply_model(m, ((x - mean) / std)[None].to("cuda"), shifts=1, split=True, overlap=0.25,
+                          progress=False, device="cuda")[0]
+    out = (out * std + mean).cpu().numpy()
+    stems = os.path.join(folder, "stems")
+    shutil.rmtree(stems, ignore_errors=True)
+    os.makedirs(stems)
+    written = {}
+    for track in tracks:
+        stem = stem_of(track, assigned.get(track.name, []))
+        wav = os.path.join(stems, f"{track.name}.wav")
+        sf.write(wav, out[m.sources.index(stem)].T, rate)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-c:a", "libopus", "-b:a", "128k",
+                        os.path.join(stems, f"{track.name}.ogg")], check=True)
+        os.remove(wav)
+        written[track.name] = stem
+    del m
+    torch.cuda.empty_cache()
+    return written
 
 
 def scribe(model, name, audio, spec):
@@ -252,6 +315,8 @@ def scribe(model, name, audio, spec):
         t = time.time()
         krn = kern(musicxml) if musicxml else None
         steps["kern"] = time.time() - t
+        wav_for_stems = os.path.join(folder, ".stems-source.wav")
+        os.replace(wav, wav_for_stems)
 
     starts, notes = {}, []
     for ev in events:
@@ -266,8 +331,12 @@ def scribe(model, name, audio, spec):
     beats_per_bar = grid.beats_per_bar or 4
     total_bars = math.ceil(max((e for _, e, _, _ in in_beats), default=0) / beats_per_bar)
     t = time.time()
-    text, found = song_markdown(song, in_beats, grid, total_bars)
+    text, found, tracks = song_markdown(song, in_beats, grid, total_bars)
     steps["markdown"] = time.time() - t
+    t = time.time()
+    found["stems"] = separate(wav_for_stems, folder, tracks, found["tracks"])
+    os.remove(wav_for_stems)
+    steps["stems"] = time.time() - t
 
     base = os.path.join(folder, name)
     open(base + ".mid", "wb").write(mid)
@@ -290,7 +359,7 @@ def scribe(model, name, audio, spec):
         "input": {"file": os.path.basename(spec) if os.path.exists(spec) else None, "sha": sha(spec),
                   "given": song.given},
         "models": {"transcription": {"name": "MuScriptor", "size": MODEL, "dtype": DTYPE, "cfg": CFG},
-                   "beats": "Beat This (via MuScriptor)", "engraving": "MuseScore 4", "kern": "Verovio musicxml-hum"},
+                   "beats": "Beat This (via MuScriptor)", "stems": "HTDemucs 6s", "engraving": "MuseScore 4", "kern": "Verovio musicxml-hum"},
         "grid": {k: v for k, v in grid_out.items() if k != "beats"},
         "found": found,
         "notes": len(notes),

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sections</title>
+<style>
+:root {
+    --bg: #14161a;
+    --panel: #1c1f25;
+    --line: #2c313a;
+    --text: #d8dce3;
+    --dim: #8a93a3;
+    --accent: #f2c14e;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.4 system-ui, sans-serif;
+}
+header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+}
+header label { display: flex; gap: 6px; align-items: center; color: var(--dim); }
+select, button { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+button { cursor: pointer; }
+#info { color: var(--dim); }
+#clock { font-variant-numeric: tabular-nums; margin-left: auto; }
+#timeline { display: flex; height: 44px; margin: 14px; border-radius: 6px; overflow: hidden; position: relative; cursor: pointer; }
+#timeline .block { display: flex; align-items: center; padding: 0 6px; font-size: 12px; white-space: nowrap; overflow: hidden; border-right: 1px solid var(--bg); }
+#playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
+#sections { margin: 0 14px 40px; display: grid; gap: 10px; }
+.section { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--color); border-radius: 6px; padding: 10px 12px; }
+.section.playing { border-color: var(--accent); border-left-color: var(--color); }
+.section h2 { margin: 0 0 8px; font-size: 15px; display: flex; gap: 12px; align-items: baseline; }
+.section h2 span { color: var(--dim); font-weight: 400; font-size: 13px; }
+.section h2 button { margin-left: auto; }
+.bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.bar { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; font-size: 13px; cursor: pointer; display: flex; gap: 8px; }
+.bar i { color: var(--dim); font-style: normal; font-size: 11px; min-width: 22px; }
+.bar.now { border-color: var(--accent); background: #2a2516; }
+</style>
+</head>
+<body>
+<header>
+    <select id="song"></select>
+    <span id="info"></span>
+    <label>Audio <select id="source"></select></label>
+    <label><input id="loop" type="checkbox"> Loop</label>
+    <label><input id="leadIn" type="checkbox" checked> Lead-in bar</label>
+    <label><input id="click" type="checkbox"> Click</label>
+    <button id="stop">■ Stop</button>
+    <span id="clock">0:00.0</span>
+</header>
+<div id="timeline"><div id="playhead"></div></div>
+<main id="sections"></main>
+<audio id="audio" preload="auto"></audio>
+<script>
+const COLORS = ["#5ec8e5", "#f2c14e", "#e5735e", "#b48ef0", "#7fd18b", "#e58fc3", "#9aa6b8", "#d9a066"];
+const $ = id => document.getElementById(id);
+const audio = $("audio");
+const clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+let songs = [], song = null, playing = null, colorOf = {};
+
+async function boot() {
+    songs = await (await fetch("songs.json")).json();
+    $("song").innerHTML = songs.map((s, i) => `<option value="${i}">${s.title}</option>`).join("");
+    const saved = songs.findIndex(s => s.name === localStorage.sectionSong);
+    $("song").value = Math.max(0, saved);
+    load(+$("song").value);
+}
+
+function load(i) {
+    song = songs[i];
+    localStorage.sectionSong = song.name;
+    playing = null;
+    $("info").textContent = `${song.key} · ${Math.round(song.bpm)} bpm · ${song.beatsPerBar}/4 · ${song.bars.length - 1} bars`;
+    $("source").innerHTML = `<option value="${song.audio}">mix</option>` +
+        song.stems.map(s => `<option value="output/${song.name}/stems/${encodeURIComponent(s)}.ogg">${s}</option>`).join("");
+    audio.src = song.audio;
+    colorOf = {};
+    song.sections.forEach(s => {
+        const base = s.name.replace(/\s*\d+$/, "");
+        colorOf[base] ??= COLORS[Object.keys(colorOf).length % COLORS.length];
+        s.color = colorOf[base];
+    });
+    drawTimeline();
+    drawSections();
+}
+
+function drawTimeline() {
+    const tl = $("timeline"), total = song.sections.at(-1).end;
+    tl.querySelectorAll(".block").forEach(b => b.remove());
+    const lead = document.createElement("div");
+    lead.className = "block";
+    lead.style.flex = String(song.sections[0].start / total);
+    lead.style.background = "#22262d";
+    tl.prepend(lead);
+    for (const s of song.sections) {
+        const b = document.createElement("div");
+        b.className = "block";
+        b.style.flex = String((s.end - s.start) / total);
+        b.style.background = s.color + "55";
+        b.textContent = s.name;
+        tl.insertBefore(b, $("playhead"));
+    }
+    tl.onclick = e => {
+        const t = e.offsetX / tl.clientWidth * total;
+        const index = song.sections.findIndex(s => t >= s.start && t < s.end);
+        if (index >= 0) play(index);
+    };
+}
+
+function drawSections() {
+    const main = $("sections");
+    main.innerHTML = "";
+    song.sections.forEach((s, index) => {
+        const box = document.createElement("section");
+        box.className = "section";
+        box.style.setProperty("--color", s.color);
+        box.innerHTML = `<h2>${s.name}<span>${s.bars} bars · bars ${s.first + 1}–${s.first + s.bars} · ` +
+            `${clock(s.start)}–${clock(s.end)}</span><button>▶ Play</button></h2><div class="bars"></div>`;
+        box.querySelector("button").onclick = () => play(index);
+        const bars = box.querySelector(".bars");
+        for (let k = 0; k < s.bars; k++) {
+            const bar = document.createElement("div");
+            bar.className = "bar";
+            bar.dataset.bar = s.first + k;
+            bar.innerHTML = `<i>${s.first + k + 1}</i>${s.chords[k] ?? ""}`;
+            bar.onclick = () => { play(index); seek(song.bars[s.first + k]); };
+            bars.append(bar);
+        }
+        main.append(box);
+        s.box = box;
+    });
+}
+
+function play(index) {
+    playing = index;
+    const s = song.sections[index];
+    const leadBar = $("leadIn").checked && s.first > 0 ? song.bars[s.first - 1] : s.start;
+    seek(leadBar);
+    audio.play();
+    s.box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function seek(t) {
+    audio.currentTime = Math.max(0, t);
+    resetClick();
+}
+
+// the click: a beat sound on every beat of the bar grid, the downbeat higher
+let ctx, nextBeat = 0;
+function beatTimes() {
+    const out = [];
+    for (let b = 0; b + 1 < song.bars.length; b++) {
+        const t0 = song.bars[b], t1 = song.bars[b + 1];
+        for (let k = 0; k < song.beatsPerBar; k++) out.push([t0 + (t1 - t0) * k / song.beatsPerBar, k === 0]);
+    }
+    return out;
+}
+let beats = [];
+function resetClick() {
+    beats = song ? beatTimes() : [];
+    nextBeat = beats.findIndex(([t]) => t >= audio.currentTime - 0.01);
+    if (nextBeat < 0) nextBeat = beats.length;
+}
+function tick(when, accent) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = accent ? 1760 : 1100;
+    g.gain.setValueAtTime(0.35, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
+    o.connect(g).connect(ctx.destination);
+    o.start(when);
+    o.stop(when + 0.06);
+}
+function pumpClick() {
+    if (!$("click").checked || audio.paused) return;
+    ctx ??= new AudioContext();
+    const now = audio.currentTime;
+    while (nextBeat < beats.length && beats[nextBeat][0] < now + 0.2) {
+        const [t, accent] = beats[nextBeat++];
+        if (t >= now - 0.02) tick(ctx.currentTime + Math.max(0, t - now), accent);
+    }
+}
+
+function frame() {
+    if (song) {
+        const t = audio.currentTime, total = song.sections.at(-1).end;
+        $("playhead").style.left = `${Math.min(1, t / total) * 100}%`;
+        $("clock").textContent = clock(t);
+        if (playing !== null && !audio.paused) {
+            const s = song.sections[playing];
+            if (t >= s.end) {
+                if ($("loop").checked) play(playing);
+                else { audio.pause(); seek(s.start); }
+            }
+        }
+        const bar = song.bars.findIndex((b, i) => t >= b && t < (song.bars[i + 1] ?? Infinity));
+        document.querySelectorAll(".bar.now").forEach(b => { if (+b.dataset.bar !== bar) b.classList.remove("now"); });
+        document.querySelector(`.bar[data-bar="${bar}"]`)?.classList.add("now");
+        song.sections.forEach((s, i) => s.box.classList.toggle("playing", i === playing && !audio.paused));
+        pumpClick();
+    }
+    requestAnimationFrame(frame);
+}
+
+$("song").onchange = e => load(+e.target.value);
+$("source").onchange = e => {
+    const t = audio.currentTime, wasPlaying = !audio.paused;
+    audio.src = e.target.value;
+    audio.currentTime = t;
+    if (wasPlaying) audio.play();
+};
+$("stop").onclick = () => { audio.pause(); playing = null; };
+$("click").onchange = () => { ctx ??= new AudioContext(); ctx.resume(); resetClick(); };
+audio.onplay = () => { if (ctx) ctx.resume(); resetClick(); };
+audio.onseeked = resetClick;
+addEventListener("keydown", e => {
+    if (e.target.tagName === "SELECT") return;
+    if (e.code === "Space") { e.preventDefault(); audio.paused ? (playing === null ? play(0) : audio.play()) : audio.pause(); }
+    if (e.code === "ArrowRight" && song) play(Math.min(song.sections.length - 1, (playing ?? -1) + 1));
+    if (e.code === "ArrowLeft" && song) play(Math.max(0, (playing ?? 1) - 1));
+});
+boot();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
