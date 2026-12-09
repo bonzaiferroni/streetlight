@@ -10,7 +10,7 @@ import koala.dom.layout.flowBlock
 import koala.external.resizeFlow
 import koala.modifier.*
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.merge
 import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
 import streetlight.model.music.Phrase
@@ -52,45 +52,59 @@ import kotlin.math.roundToInt
 context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
 fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
     context(timeline) { timeline() }
-    flowBlock(sourceState) { source ->
-        val track = source?.tracks?.firstOrNull() ?: return@flowBlock
-        // a vertical swipe still scrolls the page, and a sideways one is the canvas's
-        val canvasMod = modify(ColorFg(trackType.pigment.color), VoidBg, Width100Pct, Height(CANVAS_HEIGHT), Css.TouchAction.of("pan-y"))
-        val canvasElement = canvas { addModifiers(canvasMod) }.unsafeCast<HTMLCanvasElement>()
-        noteDrag(canvasElement, source, track, timeline)
-        launchEffect("noteEditor") {
-            combine(
-                canvasElement.resizeFlow(),
-                timeline.windowState.flow,
-                model.selectedNotePositionState.flow,
-                model.shiftTicksState.flow,
-                model.stretchTicksState.flow,
-            ) { _, window, selected, shiftTicks, stretchTicks ->
-                canvasElement.drawNotes(source, track, window, selected, shiftTicks, stretchTicks)
-            }.collect()
-        }
+    // a vertical swipe still scrolls the page, and a sideways one is the canvas's
+    val canvasMod = modify(ColorFg(trackType.pigment.color), VoidBg, Width100Pct, Height(CANVAS_HEIGHT), Css.TouchAction.of("pan-y"))
+    // kept through every edit and drawn again, so an edit never shows a blank canvas
+    val canvasElement = canvas { addModifiers(canvasMod) }.unsafeCast<HTMLCanvasElement>()
+    noteDrag(canvasElement, sourceState, timeline)
+    fun draw() {
+        val source = sourceState.now
+        val track = source?.tracks?.firstOrNull() ?: return canvasElement.sizeToPixels()
+        canvasElement.drawNotes(
+            source = source,
+            track = track,
+            window = timeline.windowState.now,
+            selected = model.selectedNotePositionState.now,
+            shiftTicks = model.shiftTicksState.now,
+            stretchTicks = model.stretchTicksState.now,
+        )
+    }
+    launchEffect("noteEditor") {
+        merge(
+            canvasElement.resizeFlow(),
+            sourceState.flow,
+            timeline.windowState.flow,
+            model.selectedNotePositionState.flow,
+            model.shiftTicksState.flow,
+            model.stretchTicksState.flow,
+        ).collect { draw() }
     }
     noteStatus(sourceState)
 }
 
 /**
- * Listens on [canvasElement] for a press of a note of [track] of [source] through the window of [timeline]. A press on
+ * Listens on [canvasElement] for a press of a note of the music in [sourceState] through the window of [timeline]. A press on
  * the note [model] selects drags it along time once past a threshold, and a press on its anchor stretches it, each by
  * sixteenths from where it stands and within the rest beside it, no shorter than a sixteenth, and its release applies
  * the change through [editor]. A press elsewhere selects the note pressed, or none.
  */
 context(editor: NotationEditor, model: NoteEditor)
-private fun noteDrag(canvasElement: HTMLCanvasElement, source: MusicSource, track: TrackSource, timeline: Timeline) {
+private fun noteDrag(canvasElement: HTMLCanvasElement, sourceState: Tap<MusicSource?>, timeline: Timeline) {
     var pointerId: Int? = null
     var startX = 0.0
     var isDragging = false
     var isStretching = false
-    fun noteCanvas() = NoteCanvas(source, track, timeline.windowState.now, canvasElement.width, canvasElement.height)
+    fun track() = sourceState.now?.tracks?.firstOrNull()
+    fun noteCanvas(): NoteCanvas? {
+        val source = sourceState.now ?: return null
+        val track = track() ?: return null
+        return NoteCanvas(source, track, timeline.windowState.now, canvasElement.width, canvasElement.height)
+    }
 
     canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
         val x = event.offsetX * devicePixelRatio
         val y = event.offsetY * devicePixelRatio
-        val noteCanvas = noteCanvas()
+        val noteCanvas = noteCanvas() ?: return@addEventListener
         val selected = model.selectedNotePositionState.now
         // the anchor sits over the next note's start when no rest parts them, and wins
         val isAnchor = selected != null && noteCanvas.isAnchorAt(x, y, selected)
@@ -117,12 +131,13 @@ private fun noteDrag(canvasElement: HTMLCanvasElement, source: MusicSource, trac
         val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
         val highest = phrase.restAfterOf(notePosition).ticks / SNAP_TICKS
         val lowest = if (isStretching) {
-            val ticks = track.notes.getOrNull(notePosition)?.beats?.ticks ?: return@addEventListener
+            val ticks = track()?.notes?.getOrNull(notePosition)?.beats?.ticks ?: return@addEventListener
             -((ticks - SNAP_TICKS).coerceAtLeast(0) / SNAP_TICKS)
         } else {
             -phrase.restBeforeOf(notePosition).ticks / SNAP_TICKS
         }
-        val ticks = (noteCanvas().ticksOf(dx) / SNAP_TICKS).roundToInt().coerceIn(lowest, highest) * SNAP_TICKS
+        val noteCanvas = noteCanvas() ?: return@addEventListener
+        val ticks = (noteCanvas.ticksOf(dx) / SNAP_TICKS).roundToInt().coerceIn(lowest, highest) * SNAP_TICKS
         if (isStretching) model.stretch(ticks) else model.shift(ticks)
     })
 
@@ -132,7 +147,7 @@ private fun noteDrag(canvasElement: HTMLCanvasElement, source: MusicSource, trac
         val shiftTicks = model.shiftTicksState.now
         val stretchTicks = model.stretchTicksState.now
         val notePosition = model.selectedNotePositionState.now
-        val note = notePosition?.let { track.notes.getOrNull(it) }
+        val note = notePosition?.let { track()?.notes?.getOrNull(it) }
         val phrase = editor.notationState.now as? Phrase
         if (isApplied && notePosition != null && note != null && phrase != null) {
             if (shiftTicks != 0) editor.update(phrase.shiftNote(notePosition, shiftTicks))
