@@ -14,7 +14,6 @@ object LaneStyle {
     val LeadIn = Content.withBemElement("lead-in")
     val RepeatSection = Section.withBemModifier("repeat")
     val CursorOverlay = Class("lane-cursor-overlay")
-    val NoteCursor = Content.withBemElement("note-cursor")
 }
 
 //language="CSS"
@@ -50,12 +49,6 @@ $Selected $Lane { background: ${KoalaVar.PrimaryCardBg}; }
 
 $Selected $Meta { color: ${KoalaVar.PrimaryFg}; }
 
-/* only a selected lane's notes take the pointer, so a touch anywhere else still scrolls */
-$Selected ${MeasureStyle.Grabbable} {
-    cursor: grab;
-    touch-action: none;
-}
-
 /* every section shares the one cell, offset along it to its place in the window, so the tallest gives the lane its
    height; a unit of room above the label, which with the label's height makes the three units above its staff */
 $Section {
@@ -81,14 +74,6 @@ $SectionLabel {
 }
 
 $RepeatSection ${MeasureStyle.Note}, $RepeatSection ${MeasureStyle.Syllable} { opacity: 0.6; }
-
-/* above the sections, and clear of the pointer so a drag stays on its note */
-$NoteCursor {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    --note-ink: ${KoalaVar.PrimaryFg};
-}
 
 $CursorOverlay {
     position: absolute;

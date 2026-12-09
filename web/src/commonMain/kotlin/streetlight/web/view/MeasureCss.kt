@@ -28,8 +28,6 @@ object MeasureStyle {
     val Syllable = Strip.withBemElement("syllable")
     val Slur = Strip.withBemElement("slur")
     val Sounding = Strip.withBemModifier("sounding")
-    val Grabbable = Note.withBemModifier("grabbable")
-    val ControlNote = Note.withBemModifier("control")
 }
 
 //language="CSS"
@@ -157,13 +155,6 @@ $Ledger {
     height: 2px;
     background: rgb(${KoalaVar.Ink});
     opacity: ${DisplayStyle.LowOpacity};
-}
-
-/* a note standing alone in a control, off the staff */
-$ControlNote {
-    position: relative;
-    translate: none;
-    margin: var(--unit-1) var(--unit-2);
 }
 
 $Accidental {

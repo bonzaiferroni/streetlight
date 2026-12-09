@@ -64,4 +64,60 @@ value class Interval(val semitones: Int) {
     }
 }
 
+/** The rest straight before the note at [notePosition], however many rests it is written as. */
+fun Phrase.restBeforeOf(notePosition: Int) =
+    Beats(indexOfNote(notePosition)?.let { restsBeforeOf(it) }.orEmpty().sumOf { notes[it].beats.ticks })
+
+/** The rest straight after the note at [notePosition], however many rests it is written as. */
+fun Phrase.restAfterOf(notePosition: Int) =
+    Beats(indexOfNote(notePosition)?.let { restsAfterOf(it) }.orEmpty().sumOf { notes[it].beats.ticks })
+
+/**
+ * This phrase with the note at [notePosition] moved [ticks] later, or earlier when negative, as far as the rests beside
+ * it allow.
+ */
+fun Phrase.shiftNote(notePosition: Int, ticks: Int): Phrase {
+    val index = indexOfNote(notePosition) ?: return this
+    val before = restBeforeOf(notePosition).ticks
+    val shift = ticks.coerceIn(-before, restAfterOf(notePosition).ticks)
+    return withNotePlaced(index, before + shift, notes[index].beats.ticks)
+}
+
+/** This phrase with the note at [notePosition] [beats] long, unchanged when the rest after it has no room for that. */
+fun Phrase.resizeNote(notePosition: Int, beats: Beats): Phrase {
+    val index = indexOfNote(notePosition) ?: return this
+    return withNotePlaced(index, restBeforeOf(notePosition).ticks, beats.ticks)
+}
+
+/**
+ * This phrase with the note at [index] [length] ticks long, [offset] ticks into the room of it and the rests beside
+ * it, which become a rest before it and a rest after it, each left out when empty. Unchanged for a placement outside
+ * the room.
+ */
+private fun Phrase.withNotePlaced(index: Int, offset: Int, length: Int): Phrase {
+    val note = notes[index]
+    val restsBefore = restsBeforeOf(index)
+    val restsAfter = restsAfterOf(index)
+    val room = (restsBefore + restsAfter).sumOf { notes[it].beats.ticks } + note.beats.ticks
+    if (offset < 0 || length <= 0 || offset + length > room) return this
+    val placed = listOfNotNull(
+        MelodyNote(null, Beats(offset)).takeIf { offset > 0 },
+        note.copy(beats = Beats(length)),
+        MelodyNote(null, Beats(room - offset - length)).takeIf { offset + length < room },
+    )
+    val start = restsBefore.lastOrNull() ?: index
+    val end = (restsAfter.lastOrNull() ?: index) + 1
+    return copy(notes = notes.subList(0, start) + placed + notes.subList(end, notes.size))
+}
+
+/** The index in [Phrase.notes] of the note at [notePosition], counted among the notes but not the rests. */
+private fun Phrase.indexOfNote(notePosition: Int) =
+    notes.indices.filter { notes[it].interval != null }.getOrNull(notePosition)
+
+/** The indices of the rests straight before the note at [index], nearest first. */
+private fun Phrase.restsBeforeOf(index: Int) = (index - 1 downTo 0).takeWhile { notes[it].interval == null }
+
+/** The indices of the rests straight after the note at [index], nearest first. */
+private fun Phrase.restsAfterOf(index: Int) = (index + 1 until notes.size).takeWhile { notes[it].interval == null }
+
 private const val MIDDLE_C_MIDI = 60

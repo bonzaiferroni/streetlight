@@ -1,7 +1,6 @@
 package streetlight.web.model
 
 import kampfire.model.Tap
-import kampfire.model.mutableTapOf
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
@@ -11,7 +10,6 @@ import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
 import streetlight.model.music.ui.MeasureLine
 import streetlight.model.music.ui.MusicSource
-import streetlight.model.music.ui.NoteValue
 import streetlight.model.music.ui.TrackSource
 import streetlight.model.music.ui.measureLineOf
 import streetlight.model.music.ui.musicSourceOf
@@ -39,8 +37,6 @@ class LaneEditor(
     val endSecondsState: Tap<Double?> = sourceState.tapOf { endSecondsOf(it).takeIf { it > 0 } }
 
     val timeline = Timeline(endSecondsState, player, cursorStore)
-
-    val timeStepState = state.mutableTapOf({ it.timeStep }) { copy(timeStep = it) }
 
     fun play() {
         playJob?.cancel()
@@ -73,10 +69,6 @@ class LaneEditor(
 }
 
 data class LaneEditorState(
-    val timeStep: NoteValue = NoteValue.Eighth,
-    val isScaleSnap: Boolean = true,
-    val selectedLane: Int? = null,
-    val drag: NoteDrag? = null,
     val tonedTracks: Set<TrackId> = emptySet(),
     val mutedTracks: Set<TrackId> = emptySet(),
     val soloId: TrackId? = null,

@@ -27,8 +27,8 @@ import web.html.HTMLElement
 
 /**
  * Renders the measures of [line] of [track] in [source] as strips with [mod]: a staff when the track has one, then a
- * strip for its vocals, which [config] hides with the lyrics unless the track is vocals alone. Notes but drums can be
- * grabbed when [isGrabbable], and each note and syllable is handed to [onNote] by its index in the track's events.
+ * strip for its vocals, which [config] hides with the lyrics unless the track is vocals alone. Each note and
+ * syllable is handed to [onNote] by its index in the track's events.
  */
 context(config: MusicConfig)
 fun ViewScope.notationMeasures(
@@ -36,11 +36,10 @@ fun ViewScope.notationMeasures(
     track: TrackSource,
     line: MeasureLine,
     mod: Modifier? = null,
-    isGrabbable: Boolean = false,
     onNote: ((Int, HTMLElement) -> Unit)? = null,
 ) {
     if (track.trackType == TrackType.Lyrics) return vocalStrips(source, track, line, mod, onNote)
-    staffStrip(source, track, line, mod, isGrabbable, onNote)
+    staffStrip(source, track, line, mod, onNote)
     if (track.events.none { it is VocalEvent }) return
     div(null) { vocalStrips(source, track, line, mod, onNote) }
         .flowModifier(config.isLyricsShownState.tapOf { !it }, DisplayNone, contentScope)
@@ -59,7 +58,6 @@ private fun ViewScope.staffStrip(
     track: TrackSource,
     line: MeasureLine,
     mod: Modifier?,
-    isGrabbable: Boolean,
     onNote: ((Int, HTMLElement) -> Unit)?,
 ) {
     val window = track.layout.window
@@ -69,8 +67,7 @@ private fun ViewScope.staffStrip(
             div(source.measureMod(line, index)) {
                 val eventStart = track.measures[index].eventStart
                 track.eventsOf(index).forEachIndexed { i, event ->
-                    val grabbable = MeasureStyle.Grabbable.takeIf { isGrabbable && event !is DrumEvent }
-                    val element = note(event, source.onsetOf(event, index), window, source.key, grabbable)
+                    val element = note(event, source.onsetOf(event, index), window, source.key)
                     if (element != null) onNote?.invoke(eventStart + i, element)
                 }
             }

@@ -9,13 +9,9 @@ import koala.component.IconStyle
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
-import koala.model.MenuAction
 import koala.modifier.*
-import koala.page.Id
 import kotlinx.coroutines.flow.Flow
 import kotlinx.css.pct
-import streetlight.model.music.ui.NoteValue
-import streetlight.web.dom.layout.actionMenu
 import streetlight.web.model.Lane
 import streetlight.web.model.LaneEditor
 import streetlight.web.model.MusicConfig
@@ -27,7 +23,6 @@ import streetlight.web.model.MusicPlayer
 import streetlight.web.model.WaveShelf
 import web.html.HTMLElement
 import streetlight.web.utility.toDurationText
-import kotlin.uuid.Uuid
 
 /** Renders the song's lanes below their player controls and timeline. */
 context(config: MusicConfig, host: MusicHost, waveShelf: WaveShelf, player: MusicPlayer)
@@ -45,7 +40,7 @@ fun ViewScope.laneEditor() {
                 }
                 div(modify(FlexColumn, Gap2Px, StudioStyle.Stage)) {
                     flowBlock(model.lanesState, FlexColumn) { lanes ->
-                        lanes.forEachIndexed { index, lane -> lane(index, lane) }
+                        lanes.forEach { lane(it) }
                     }
                     cursorOverlay(LaneStyle.CursorOverlay)
                 }
@@ -58,69 +53,28 @@ context(config: MusicConfig, model: LaneEditor)
 private fun ViewScope.laneControls() = row(modify(AlignSelfCenter, AlignItemsCenter)) {
     button(SvgFile.PlayerPlay.filled, { model.play() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Play")))
     button(SvgFile.PlayerStop.filled, { model.stop() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Stop")))
-    timeStepControl()
-    // switch("scale", model.isScaleSnapState)
     switch("lyrics", config.isLyricsShownState)
 }
 
-/** Renders the button that shows the grid dragged notes snap to, drawn as its note, and opens a menu of the others. */
-context(model: LaneEditor)
-private fun ViewScope.timeStepControl() {
-    val menuId = Id(Uuid.random().toString())
-    popover(menuId) { popover ->
-        actionMenu(TIME_STEPS.map { step ->
-            MenuAction(step.name) {
-                model.timeStepState.set(step)
-                popover.close()
-            }
-        })
-    }
-    flowBlock(model.timeStepState) { step ->
-        button(mod = modify(Zen, Attribute.AriaLabel.to("Time step"))) {
-            setPopoverTarget(menuId, true)
-            div(modify(MeasureStyle.Note, MeasureStyle.ControlNote, step.shapeMod)) {
-                div(MeasureStyle.Head)
-            }
-        }
-    }
-}
-
-/**
- * Renders [lane], the one at [laneIndex], as its meta panel and each of its sections, placed within the window, under
- * the note cursor of a drag.
- */
+/** Renders [lane] as its meta panel and each of its sections, placed within the window. */
 context(config: MusicConfig, model: LaneEditor)
-private fun ViewScope.lane(laneIndex: Int, lane: Lane) {
+private fun ViewScope.lane(lane: Lane) {
     lateinit var leadElement: HTMLElement
-    lateinit var contentElement: HTMLElement
     val sections = mutableListOf<Pair<LaneSection, HTMLElement>>()
-    val rowElement = div(LaneStyle.Row) {
+    div(LaneStyle.Row) {
         div(LaneStyle.Meta) {
             textBlock(lane.label)
             // laneToggles(lane.trackId)
         }
-        contentElement = div(modify(LaneStyle.Content, LaneStyle.Lane, CardBg)) {
+        div(modify(LaneStyle.Content, LaneStyle.Lane, CardBg)) {
             leadElement = div(modify(VoidBg, LaneStyle.LeadIn))
             lane.sections.forEach { section ->
                 sections += section to div(modify(LaneStyle.Section, LaneStyle.RepeatSection.takeIf { section.isRepeat })) {
                     textBlock(section.label, modify(LaneStyle.SectionLabel, TextSmall))
-                    notationMeasures(model.sourceState.now, lane.track, section.line, VoidBg, isGrabbable = true) { index, noteElement ->
-                        // wireNoteDrag(laneIndex, section, note, noteElement)
-                    }
+                    notationMeasures(model.sourceState.now, lane.track, section.line, VoidBg)
                 }
             }
-//            flowBlock(model.noteCursorState(laneIndex), LaneStyle.NoteCursor) { cursor ->
-//                cursor?.let { note(it) }
-//            }
         }
-    }
-
-    // contentElement.addEventListener(PointerEvent.CLICK, { model.toggleLane(laneIndex) })
-
-    launchEffect("lane") {
-//        model.isLaneSelectedState(laneIndex).flow.collect { isSelected ->
-//            if (isSelected) rowElement.modify(LaneStyle.Selected) else rowElement.unmodify(LaneStyle.Selected)
-//        }
     }
 
     launchEffect("lane") {
@@ -155,6 +109,3 @@ fun HTMLElement.placeSpan(startSeconds: Double, durationSeconds: Double, window:
     setStyle(Css.Left.of((window.toRatio(startSeconds) * 100).pct))
     setStyle(Css.Width.of((durationSeconds / window.spanSeconds * 100).pct))
 }
-
-/** The grids a dragged note can snap to. */
-private val TIME_STEPS = listOf(NoteValue.Half, NoteValue.Quarter, NoteValue.Eighth, NoteValue.Sixteenth)
