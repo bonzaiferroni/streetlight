@@ -187,7 +187,7 @@ private class RollScale(
     private val startTick = source.measureTickOf(0)
     val tickWidth = width.toDouble() / (source.duration - startTick)
 
-    fun keyOf(index: Int) = track.events[index].sungMidi?.toDouble() ?: 0.0
+    fun keyOf(index: Int) = track.events[index].midi?.toDouble() ?: 0.0
     fun sungKeyOf(index: Int) = feedback?.get(index)?.let { keyOf(index) + (it.pitch ?: 0.0) / 100 }
     fun xOf(tick: Double) = (tick - startTick) * tickWidth
     fun yOf(key: Double) = (highKey - key) * keyHeight
@@ -258,7 +258,7 @@ fun HTMLCanvasElement.drawPitchCursor(
     if (scale.isEmpty) return
     val held = scale.scored.map { track.events[it] }
         .firstOrNull { playhead >= it.tick && playhead < it.tick + it.held.ticks }
-    val isOnPitch = held?.sungMidi?.let { sung.isOnPitchOf(it) } == true
+    val isOnPitch = held?.midi?.let { sung.isOnPitchOf(it) } == true
     val loudness = ((sung.rms - QUIET_RMS) / (LOUD_RMS - QUIET_RMS)).coerceIn(0.0, 1.0)
     context.fillStyle = if (isOnPitch) "rgb(${getComputedStyle(this).getPropertyValue("--green").trim()})" else readColor()
     context.globalAlpha = CURSOR_MIN_ALPHA + (1 - CURSOR_MIN_ALPHA) * loudness

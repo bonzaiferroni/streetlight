@@ -33,7 +33,7 @@ fun driftOf(track: TrackSource, feedback: List<NoteFeedback?>, pulse: Beats): Dr
 }
 
 /** Whether a take is scored against this event: a note or a chord on its root, not a rest, a drum or a syllable. */
-val NotationEvent.isScored get() = sungMidi != null
+val NotationEvent.isScored get() = midi != null
 
 /** The pitch classes of this event's chord raised [capo] semitones to sound, or `null` when it is no chord. */
 private fun NotationEvent.chordClassesOf(capo: Int) =
@@ -104,7 +104,7 @@ fun pitchTraceOf(
     return analyzer.frames.mapIndexedNotNull { frameIndex, frame ->
         val tick = (frame.seconds + offsetSeconds) / secondsPerTick
         while (cursor + 1 < keys.size && keys[cursor + 1].tick <= tick) cursor++
-        val key = keys[cursor].sungMidi ?: return@mapIndexedNotNull null
+        val key = keys[cursor].midi ?: return@mapIndexedNotNull null
         chordClasses[cursor]?.let { classes ->
             val isPlaying = isPlayingOf(analyzer.chromaOf(frameIndex), frame.rms, quietRms, classes)
             return@mapIndexedNotNull if (isPlaying) SungPitch(tick, key.toDouble(), frame.rms) else null
@@ -130,7 +130,7 @@ fun hitIndicesOf(track: TrackSource, trace: List<SungPitch>, frameTicks: Double)
         while (cursor + 1 < scored.size && track.events[scored[cursor + 1]].tick <= point.tick) cursor++
         val index = scored[cursor]
         val note = track.events[index]
-        val midi = note.sungMidi ?: continue
+        val midi = note.midi ?: continue
         if (point.tick < note.tick || point.tick >= note.tick + note.held.ticks) continue
         if (point.isOnPitchOf(midi)) counts[index] = (counts[index] ?: 0) + 1
     }
@@ -172,7 +172,7 @@ private fun noteFeedbackOf(
         val index = expectedIndices[i]
         val classes = chordClasses.getOrNull(index)
         if (classes != null) if (frames[j].rms < quietRms) SILENCE_COST else 1 - matchOf(chromas[j], classes)
-        else costOf(expected.getOrNull(index)?.sungMidi?.plus(capo), sungSemitones[j])
+        else costOf(expected.getOrNull(index)?.midi?.plus(capo), sungSemitones[j])
     }
     val sungFrames = expected.indices.associateWith { mutableListOf<Int>() }
     path.forEach { (i, j) -> expectedIndices[i].takeIf { it >= 0 }?.let { sungFrames.getValue(it).add(j) } }
@@ -188,7 +188,7 @@ private fun noteFeedbackOf(
         }.sorted()
         val frameCount = noteFrameCounts[index] ?: 0
         if (voiced.isEmpty() || voiced.size < frameCount * HIT_SHARE) return@map null
-        val midi = (note.sungMidi ?: return@map null) + capo
+        val midi = (note.midi ?: return@map null) + capo
 
         val voicedStart = times[voiced.first()]
         val start = onsets.minByOrNull { abs(it - voicedStart) }?.takeIf { abs(it - voicedStart) <= SNAP_SECONDS }

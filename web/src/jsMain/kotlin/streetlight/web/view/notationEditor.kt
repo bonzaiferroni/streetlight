@@ -6,7 +6,6 @@ import kampfire.model.storeOf
 import kampfire.model.tapOf
 import koala.dom.ViewScope
 import koala.dom.flowText
-import koala.dom.launchEffect
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
 import koala.dom.layout.itemsBlock
@@ -88,7 +87,7 @@ private fun ViewScope.notationItem(notationId: NotationId, track: Track, isNamed
         background = null,
     )
     notationPanes(track.notationLabel, model.notationTextEditor.textState, model.errorsState, config.notationViewState) {
-        notationStrip(model.musicSourceState, model.timeline)
+        noteCanvas(model.musicSourceState, model.timeline)
     }
 }
 
@@ -115,7 +114,7 @@ private fun ViewScope.notationStrip(sourceState: Tap<MusicSource?>, model: Timel
 }
 
 /**
- * Renders the text in [textState], then [output], what the text reads as, then its [errorsState], each part as
+ * Renders the text in [textState], then [notationContent], what the text reads as, then its [errorsState], each part as
  * [viewState] shows it. The errors go with the text. Showing both, a wide pane puts the notes beside the text.
  */
 private fun ViewScope.notationPanes(
@@ -123,7 +122,7 @@ private fun ViewScope.notationPanes(
     textState: MutableTap<String>,
     errorsState: Tap<List<NotationError>>,
     viewState: Tap<NotationView> = storeOf(NotationView.Both),
-    output: ViewScope.() -> Unit,
+    notationContent: ViewScope.() -> Unit,
 ) {
     flowBlock(viewState, StudioStyle.Panes) { view ->
         // a lone part keeps the whole width, so only both parts split
@@ -132,7 +131,7 @@ private fun ViewScope.notationPanes(
             if (view != NotationView.NotesOnly) {
                 textEditor(textState, label, modify(MonoFont, StudioStyle.TextPane), spellcheck = false)
             }
-            if (view != NotationView.TextOnly) div(StudioStyle.NotesPane) { output() }
+            if (view != NotationView.TextOnly) div(StudioStyle.NotesPane) { notationContent() }
             if (view != NotationView.NotesOnly) {
                 flowBlock(errorsState, StudioStyle.ErrorsPane) { errors ->
                     errors.forEach { textBlock("Line ${it.line}: ${it.message}", modify(TextSmall, InkDimFg)) }

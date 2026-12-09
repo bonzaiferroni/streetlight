@@ -68,8 +68,8 @@ sealed interface NotationEvent {
     /** How long it sounds, its whole [beats] unless it says otherwise. */
     val held: Beats get() = beats
 
-    /** The key a voice sings to follow it, `null` for none. */
-    val sungMidi: Int? get() = null
+    /** The key that stands for it as a single line, a chord's root, `null` for none. */
+    val midi: Int? get() = null
 }
 
 /**
@@ -77,7 +77,7 @@ sealed interface NotationEvent {
  * [articulation] when it has one.
  */
 data class NoteEvent(
-    val midi: Int?,
+    override val midi: Int?,
     override val tick: Int,
     override val beats: Beats,
     override val held: Beats,
@@ -85,9 +85,7 @@ data class NoteEvent(
     override val notationId: NotationId,
     override val index: Int,
     override val sectionId: SectionId?,
-): NotationEvent {
-    override val sungMidi get() = midi
-}
+): NotationEvent
 
 data class DrumEvent(
     val drum: Drum,
@@ -109,7 +107,7 @@ data class ChordEvent(
     override val index: Int,
     override val sectionId: SectionId?,
 ): NotationEvent {
-    override val sungMidi get() = midis.firstOrNull()
+    override val midi get() = midis.firstOrNull()
 }
 
 data class VocalEvent(
