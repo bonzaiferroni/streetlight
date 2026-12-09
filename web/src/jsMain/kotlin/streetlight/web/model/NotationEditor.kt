@@ -5,6 +5,8 @@ import kampfire.model.reactIn
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import streetlight.model.music.Notation
 import streetlight.model.music.NotationId
 import streetlight.model.music.nameOf
@@ -13,11 +15,13 @@ import streetlight.model.music.text.NotationError
 import streetlight.model.music.text.NotationStyle
 import streetlight.model.music.text.notationParseOf
 import streetlight.model.music.trackOf
+import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.musicSourceOf
 import streetlight.model.music.withNotation
+import web.animations.awaitAnimationFrame
 
 class NotationEditor(
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     notationStyleState: Tap<NotationStyle>,
     private val notationId: NotationId,
     private val host: MusicHost,
@@ -33,6 +37,11 @@ class NotationEditor(
     val trackState = sheetState.tapOf { it.trackOf(notationId) }
     val nameState = trackState.tapOf { it.nameOf(notationId) }
     val errorsState = state.tapOf { it.errors }
+
+    /** The place this editor's playback has reached in ticks, `null` while it is still. */
+    val playheadState = state.tapOf { it.playhead }
+
+    private var playJob: Job? = null
 
     val notationTextEditor = NotationTextEditor(scope, notationId, host, notationStyleState)
 
@@ -50,10 +59,32 @@ class NotationEditor(
     /** Puts [notation] in place of this notation in its track. */
     fun update(notation: Notation) = host.update(host.readTrack(trackId).withNotation(notation))
 
-    /** Plays the notation's notes as tones, or stops what is playing instead. */
-    fun play() = player.toggle(musicSourceState.now?.musicPlanOf(listOf(trackId), emptyMap()))
+    /** Plays the notation's notes as tones, following them with the playhead, or stops what is playing instead. */
+    fun play() {
+        if (player.isPlayingState.now) return player.stop()
+        val source = musicSourceState.now ?: return
+        val plan = source.musicPlanOf(listOf(trackId), emptyMap()) ?: return
+        player.play(plan)
+        playJob?.cancel()
+        playJob = scope.launch { followPlayback(source) }
+    }
+
+    /** Marks the playhead each frame while the player plays [source], the window following it, until it stops. */
+    private suspend fun followPlayback(source: MusicSource) {
+        try {
+            while (player.isPlayingState.now) {
+                val seconds = player.readSeconds()
+                state.set { copy(playhead = seconds / source.secondsPerTick) }
+                timeline.follow(leadSecondsOf(source) + seconds)
+                awaitAnimationFrame()
+            }
+        } finally {
+            state.set { copy(playhead = null) }
+        }
+    }
 }
 
 data class NotationEditorState(
-    val errors: List<NotationError> = emptyList()
+    val errors: List<NotationError> = emptyList(),
+    val playhead: Double? = null,
 )

@@ -247,8 +247,8 @@ private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource,
 
 /**
  * Draws the note of [track] of [source] at the note position [selected] through [window], over where [drawNotes] draws
- * it: a pill in ink, [shiftTicks] from where it stands, [stretchTicks] longer and on [tone] when given, with its anchor.
- * Draws nothing without [selected].
+ * it: a pill in ink at half strength, [shiftTicks] from where it stands, [stretchTicks] longer and on [tone] when given,
+ * with its anchor at full strength. Draws nothing without [selected].
  */
 private fun HTMLCanvasElement.drawSelection(
     source: MusicSource,
@@ -268,8 +268,11 @@ private fun HTMLCanvasElement.drawSelection(
     context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
     val tick = note.tick + shiftTicks
     val ticks = note.beats.ticks + stretchTicks
+    // half seen, so what lies under it shows through
+    context.globalAlpha = SELECTED_ALPHA
     context.drawNote(noteCanvas.xOf(tick), noteCanvas.topOf(key), noteCanvas.lengthOf(ticks), noteCanvas.keyHeight)
     context.fill()
+    context.globalAlpha = 1.0
     context.beginPath()
     context.arc(noteCanvas.anchorXOf(tick, ticks), noteCanvas.middleOf(key), ANCHOR_RADIUS_PIXELS * devicePixelRatio, 0.0, 2 * PI)
     context.fill()
@@ -337,6 +340,7 @@ private fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width: 
 private const val CANVAS_HEIGHT = 32
 private const val DRAG_THRESHOLD_PIXELS = 6.0
 private const val SNAP_TICKS = Beats.TICKS_PER_BEAT / 4
+private const val SELECTED_ALPHA = 0.5
 private const val ANCHOR_RADIUS_PIXELS = 5.0
 private const val ANCHOR_HIT_PIXELS = 16.0
 private const val STATUS_HEIGHT = 5
