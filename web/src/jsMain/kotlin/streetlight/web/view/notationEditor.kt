@@ -87,7 +87,7 @@ private fun ViewScope.notationItem(notationId: NotationId, track: Track, isNamed
         background = null,
     )
     notationPanes(track.notationLabel, model.notationTextEditor.textState, model.errorsState, config.notationViewState) {
-        noteCanvas(model.musicSourceState, model.timeline)
+        noteCanvas(model.musicSourceState, track.trackType, model.timeline)
     }
 }
 

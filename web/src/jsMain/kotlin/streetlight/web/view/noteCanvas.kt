@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
+import streetlight.model.music.TrackType
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
@@ -30,17 +31,18 @@ import web.pointer.POINTER_DOWN
 import web.pointer.PointerEvent
 
 /**
- * Renders the first track of the music in [sourceState] under the timeline of [model], a pill for each note across the
- * lane through the timeline's window, with a mark at each measure, over a status bar naming the note clicked.
+ * Renders the first track of the music in [sourceState] under the timeline of [model], a pill for each note in the
+ * pigment of [trackType] across the lane through the timeline's window, with a mark at each measure, over a status bar
+ * naming the note clicked.
  */
 context(config: MusicConfig)
-fun ViewScope.noteCanvas(sourceState: Tap<MusicSource?>, model: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
+fun ViewScope.noteCanvas(sourceState: Tap<MusicSource?>, trackType: TrackType, model: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
     context(model) { timeline() }
     // an index into the track's events, kept as the source is read again
     val selectedState = storeOf<Int?>(null)
     flowBlock(sourceState) { source ->
         val track = source?.tracks?.firstOrNull() ?: return@flowBlock
-        val canvasElement = canvas { addModifiers(PrimaryFg, VoidBg, Width100Pct, Height(CANVAS_HEIGHT)) }
+        val canvasElement = canvas { addModifiers(ColorFg(trackType.pigment.color), VoidBg, Width100Pct, Height(CANVAS_HEIGHT)) }
             .unsafeCast<HTMLCanvasElement>()
         canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
             val range = NoteRange(source, track, model.windowState.now, canvasElement.width, canvasElement.height)
