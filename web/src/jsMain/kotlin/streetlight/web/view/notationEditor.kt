@@ -31,6 +31,7 @@ import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
 import streetlight.web.model.MusicPlayer
 import streetlight.web.model.NotationEditor
+import streetlight.web.model.NoteEditor
 import streetlight.web.model.NotationFocus
 import streetlight.web.model.NotationView
 import streetlight.web.model.TimeWindow
@@ -87,7 +88,7 @@ private fun ViewScope.notationItem(notationId: NotationId, track: Track, isNamed
         background = null,
     )
     notationPanes(track.notationLabel, model.notationTextEditor.textState, model.errorsState, config.notationViewState) {
-        noteCanvas(model.musicSourceState, track.trackType, model.timeline)
+        context(NoteEditor()) { noteEditor(model.musicSourceState, track.trackType, model.timeline) }
     }
 }
 

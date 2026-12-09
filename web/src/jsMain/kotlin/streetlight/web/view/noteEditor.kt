@@ -2,7 +2,6 @@ package streetlight.web.view
 
 import kampfire.model.Tap
 import kampfire.model.combine
-import kampfire.model.storeOf
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.flowText
@@ -18,6 +17,7 @@ import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.MusicConfig
+import streetlight.web.model.NoteEditor
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.Timeline
 import streetlight.web.model.leadSecondsOf
@@ -31,36 +31,34 @@ import web.pointer.POINTER_DOWN
 import web.pointer.PointerEvent
 
 /**
- * Renders the first track of the music in [sourceState] under the timeline of [model], a pill for each note in the
- * pigment of [trackType] across the lane through the timeline's window, with a mark at each measure, over a status bar
- * naming the note clicked.
+ * Renders the first track of the music in [sourceState] under [timeline], a pill for each note in the pigment of
+ * [trackType] across the lane through the timeline's window, with a mark at each measure, over a status bar naming the
+ * note [model] selects on a click.
  */
-context(config: MusicConfig)
-fun ViewScope.noteCanvas(sourceState: Tap<MusicSource?>, trackType: TrackType, model: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
-    context(model) { timeline() }
-    // an index into the track's events, kept as the source is read again
-    val selectedState = storeOf<Int?>(null)
+context(config: MusicConfig, model: NoteEditor)
+fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
+    context(timeline) { timeline() }
     flowBlock(sourceState) { source ->
         val track = source?.tracks?.firstOrNull() ?: return@flowBlock
         val canvasElement = canvas { addModifiers(ColorFg(trackType.pigment.color), VoidBg, Width100Pct, Height(CANVAS_HEIGHT)) }
             .unsafeCast<HTMLCanvasElement>()
         canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
-            val range = NoteRange(source, track, model.windowState.now, canvasElement.width, canvasElement.height)
-            selectedState.set(range.noteIndexAt(event.offsetX * devicePixelRatio, event.offsetY * devicePixelRatio))
+            val notes = NoteCanvas(source, track, timeline.windowState.now, canvasElement.width, canvasElement.height)
+            model.select(notes.noteIndexAt(event.offsetX * devicePixelRatio, event.offsetY * devicePixelRatio))
         })
-        launchEffect("noteCanvas") {
-            combine(canvasElement.resizeFlow(), model.windowState.flow, selectedState.flow) { _, window, selected ->
+        launchEffect("noteEditor") {
+            combine(canvasElement.resizeFlow(), timeline.windowState.flow, model.selectedIndexState.flow) { _, window, selected ->
                 canvasElement.drawNotes(source, track, window, selected)
             }.collect()
         }
-        noteStatus(selectedState, source, track)
+        noteStatus(source, track)
     }
 }
 
-/** Renders a bar naming the note of [track] of [source] at [selectedState], empty while none is. */
-context(config: MusicConfig)
-private fun ViewScope.noteStatus(selectedState: Tap<Int?>, source: MusicSource, track: TrackSource) {
-    val text = selectedState.combine(config.notationStyleState) { index, style ->
+/** Renders a bar naming the note of [track] of [source] that [model] selects, empty while none is. */
+context(config: MusicConfig, model: NoteEditor)
+private fun ViewScope.noteStatus(source: MusicSource, track: TrackSource) {
+    val text = model.selectedIndexState.combine(config.notationStyleState) { index, style ->
         index?.let { track.events.getOrNull(it)?.midi }?.let { source.key.noteStatusText(it, style) }.orEmpty()
     }
     textBlock(text.now, modify(TextSmall, Padding(1), Height(STATUS_HEIGHT))).flowText(text, contentScope)
@@ -72,8 +70,8 @@ private fun ViewScope.noteStatus(selectedState: Tap<Int?>, source: MusicSource, 
  */
 private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource, window: TimeWindow, selected: Int?) {
     sizeToPixels()
-    val range = NoteRange(source, track, window, width, height)
-    if (range.isEmpty) return
+    val notes = NoteCanvas(source, track, window, width, height)
+    if (notes.isEmpty) return
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     val color = readColor()
     context.fillStyle = color
@@ -82,7 +80,7 @@ private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource,
     val markWidth = MEASURE_MARK_PIXELS * devicePixelRatio
     // each downbeat from the first to the end
     for (measure in 1..source.measureCount + 1) {
-        context.fillRect(range.xOf(source.measureTickOf(measure)) - markWidth / 2, 0.0, markWidth, height.toDouble())
+        context.fillRect(notes.xOf(source.measureTickOf(measure)) - markWidth / 2, 0.0, markWidth, height.toDouble())
     }
 
     context.globalAlpha = 1.0
@@ -90,16 +88,16 @@ private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource,
     track.events.forEachIndexed { index, event ->
         val key = event.midi ?: return@forEachIndexed
         context.fillStyle = if (index == selected) ink else color
-        context.drawNote(range.xOf(event.tick), range.topOf(key), range.lengthOf(event.beats), range.keyHeight)
+        context.drawNote(notes.xOf(event.tick), notes.topOf(key), notes.lengthOf(event.beats), notes.keyHeight)
         context.fill()
     }
 }
 
 /**
- * Where a canvas [width] by [height] pixels places the notes of [track] of [source] through [window]: its lowest note
- * to its highest, with a key to spare on each side.
+ * The notes of [track] of [source] as a canvas [width] by [height] pixels shows them through [window], from its lowest
+ * note to its highest with a key to spare on each side, shared by what draws them and what finds one under a pointer.
  */
-private class NoteRange(
+private class NoteCanvas(
     private val source: MusicSource,
     private val track: TrackSource,
     private val window: TimeWindow,
