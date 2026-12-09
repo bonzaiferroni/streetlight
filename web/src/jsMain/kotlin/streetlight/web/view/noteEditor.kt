@@ -1,6 +1,7 @@
 package streetlight.web.view
 
 import kampfire.model.Tap
+import kampfire.model.combine
 import kampfire.model.reactIn
 import kampfire.model.storeOf
 import kampfire.model.tapOf
@@ -19,6 +20,7 @@ import streetlight.model.music.restAfterOf
 import streetlight.model.music.restBeforeOf
 import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
+import streetlight.model.music.resizeNote
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
@@ -39,7 +41,9 @@ import web.pointer.POINTER_DOWN
 import web.pointer.POINTER_MOVE
 import web.pointer.POINTER_UP
 import web.pointer.PointerEvent
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
@@ -62,38 +66,48 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
                 timeline.windowState.flow,
                 model.selectedNotePositionState.flow,
                 model.shiftTicksState.flow,
-            ) { _, window, selected, shiftTicks ->
-                canvasElement.drawNotes(source, track, window, selected, shiftTicks)
+                model.stretchTicksState.flow,
+            ) { _, window, selected, shiftTicks, stretchTicks ->
+                canvasElement.drawNotes(source, track, window, selected, shiftTicks, stretchTicks)
             }.collect()
         }
-        noteStatus(source, track)
     }
+    noteStatus(sourceState)
 }
 
 /**
  * Listens on [canvasElement] for a press of a note of [track] of [source] through the window of [timeline]. A press on
- * the note [model] selects drags it along time once past a threshold, by sixteenths from where it stands and within the
- * rests beside it, and its release applies the move through [editor]. A press elsewhere selects the note pressed, or
- * none.
+ * the note [model] selects drags it along time once past a threshold, and a press on its anchor stretches it, each by
+ * sixteenths from where it stands and within the rest beside it, no shorter than a sixteenth, and its release applies
+ * the change through [editor]. A press elsewhere selects the note pressed, or none.
  */
 context(editor: NotationEditor, model: NoteEditor)
 private fun noteDrag(canvasElement: HTMLCanvasElement, source: MusicSource, track: TrackSource, timeline: Timeline) {
     var pointerId: Int? = null
     var startX = 0.0
     var isDragging = false
+    var isStretching = false
     fun noteCanvas() = NoteCanvas(source, track, timeline.windowState.now, canvasElement.width, canvasElement.height)
 
     canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
         val x = event.offsetX * devicePixelRatio
-        val notePosition = noteCanvas().notePositionAt(x, event.offsetY * devicePixelRatio)
-        if (notePosition == null || notePosition != model.selectedNotePositionState.now) {
-            model.select(notePosition)
-            return@addEventListener
+        val y = event.offsetY * devicePixelRatio
+        val noteCanvas = noteCanvas()
+        val selected = model.selectedNotePositionState.now
+        // the anchor sits over the next note's start when no rest parts them, and wins
+        val isAnchor = selected != null && noteCanvas.isAnchorAt(x, y, selected)
+        if (!isAnchor) {
+            val notePosition = noteCanvas.notePositionAt(x, y)
+            if (notePosition == null || notePosition != selected) {
+                model.select(notePosition)
+                return@addEventListener
+            }
         }
         canvasElement.setPointerCapture(event.pointerId)
         pointerId = event.pointerId
         startX = x
         isDragging = false
+        isStretching = isAnchor
     })
 
     canvasElement.addEventListener(PointerEvent.POINTER_MOVE, { event ->
@@ -103,45 +117,58 @@ private fun noteDrag(canvasElement: HTMLCanvasElement, source: MusicSource, trac
         isDragging = true
         val notePosition = model.selectedNotePositionState.now ?: return@addEventListener
         val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
-        val lowest = -phrase.restBeforeOf(notePosition).ticks / SNAP_TICKS
         val highest = phrase.restAfterOf(notePosition).ticks / SNAP_TICKS
-        val steps = (noteCanvas().ticksOf(dx) / SNAP_TICKS).roundToInt().coerceIn(lowest, highest)
-        model.shift(steps * SNAP_TICKS)
+        val lowest = if (isStretching) {
+            val ticks = track.notes.getOrNull(notePosition)?.beats?.ticks ?: return@addEventListener
+            -((ticks - SNAP_TICKS).coerceAtLeast(0) / SNAP_TICKS)
+        } else {
+            -phrase.restBeforeOf(notePosition).ticks / SNAP_TICKS
+        }
+        val ticks = (noteCanvas().ticksOf(dx) / SNAP_TICKS).roundToInt().coerceIn(lowest, highest) * SNAP_TICKS
+        if (isStretching) model.stretch(ticks) else model.shift(ticks)
     })
 
     fun release(event: PointerEvent, isApplied: Boolean) {
         if (event.pointerId != pointerId) return
         pointerId = null
-        val ticks = model.shiftTicksState.now
+        val shiftTicks = model.shiftTicksState.now
+        val stretchTicks = model.stretchTicksState.now
         val notePosition = model.selectedNotePositionState.now
+        val note = notePosition?.let { track.notes.getOrNull(it) }
         val phrase = editor.notationState.now as? Phrase
-        if (isApplied && ticks != 0 && notePosition != null && phrase != null) {
-            editor.update(phrase.shiftNote(notePosition, ticks))
+        if (isApplied && notePosition != null && note != null && phrase != null) {
+            if (shiftTicks != 0) editor.update(phrase.shiftNote(notePosition, shiftTicks))
+            if (stretchTicks != 0) editor.update(phrase.resizeNote(notePosition, Beats(note.beats.ticks + stretchTicks)))
         }
-        model.clearShift()
+        model.clearDrag()
     }
     canvasElement.addEventListener(PointerEvent.POINTER_UP, { release(it, true) })
     canvasElement.addEventListener(PointerEvent.POINTER_CANCEL, { release(it, false) })
 }
 
 /**
- * Renders a bar for the note of [track] of [source] that [model] selects, empty while none is: its name, then a chip for
- * each [NoteLength] and one for a dot, the length it holds lighted, which change its length through [editor].
+ * Renders a bar of a fixed height for the note of the music in [sourceState] that [model] selects, empty while none is:
+ * its name, then a chip for each [NoteLength] and one for a dot, the length it holds lighted, which change its length
+ * through [editor].
  */
 context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
-private fun ViewScope.noteStatus(source: MusicSource, track: TrackSource) = flowBlock(
-    model.selectedNotePositionState,
-    modify(FlexRow, AlignItemsCenter, Padding(1), MinHeight(STATUS_HEIGHT)),
-) { notePosition ->
-    val note = notePosition?.let { track.notes.getOrNull(it) } ?: return@flowBlock
-    val midi = note.midi ?: return@flowBlock
-    val text = config.notationStyleState.tapOf { source.key.noteStatusText(midi, it) }
+private fun ViewScope.noteStatus(sourceState: Tap<MusicSource?>) = flowBlock(
+    model.selectedNotePositionState.combine(sourceState) { notePosition, source ->
+        notePosition?.let { source?.tracks?.firstOrNull()?.notes?.getOrNull(it) }
+    },
+    // its place kept whether or not a note is shown, so the editor never changes height
+    modify(FlexRow, AlignItemsCenter, PaddingX(1), Height(STATUS_HEIGHT), OverflowClip),
+) { note ->
+    val notePosition = model.selectedNotePositionState.now ?: return@flowBlock
+    val key = sourceState.now?.key ?: return@flowBlock
+    val midi = note?.midi ?: return@flowBlock
+    val text = config.notationStyleState.tapOf { key.noteStatusText(midi, it) }
     textBlock(text.now, TextSmall).flowText(text, contentScope)
 
     val length = NoteLength.of(note.beats)
     val labelState = storeOf(length?.label.orEmpty())
     val isDottedState = storeOf(length != null && length.ticks != note.beats.ticks)
-    switchMenu(NoteLength.entries.map { it.label }, labelState)
+    switchMenu(NoteLength.entries.map { it.label }, labelState, Flex1)
     checkChip(isDottedState, "dotted")
     fun resize() {
         val chosen = NoteLength.entries.firstOrNull { it.label == labelState.now } ?: return
@@ -153,8 +180,8 @@ private fun ViewScope.noteStatus(source: MusicSource, track: TrackSource) = flow
 }
 
 /**
- * Draws each note of [track] of [source] as a pill on its key, the one at the note position [selected] in ink and
- * [shiftTicks] from where it stands, over a mark at each measure, through [window].
+ * Draws each note of [track] of [source] as a pill on its key, over a mark at each measure, through [window]. The one at
+ * the note position [selected] is in ink, [shiftTicks] from where it stands and [stretchTicks] longer, with its anchor.
  */
 private fun HTMLCanvasElement.drawNotes(
     source: MusicSource,
@@ -162,6 +189,7 @@ private fun HTMLCanvasElement.drawNotes(
     window: TimeWindow,
     selected: Int?,
     shiftTicks: Int,
+    stretchTicks: Int,
 ) {
     sizeToPixels()
     val noteCanvas = NoteCanvas(source, track, window, width, height)
@@ -184,7 +212,13 @@ private fun HTMLCanvasElement.drawNotes(
         val isSelected = notePosition == selected
         context.fillStyle = if (isSelected) ink else color
         val tick = if (isSelected) note.tick + shiftTicks else note.tick
-        context.drawNote(noteCanvas.xOf(tick), noteCanvas.topOf(key), noteCanvas.lengthOf(note.beats), noteCanvas.keyHeight)
+        val ticks = if (isSelected) note.beats.ticks + stretchTicks else note.beats.ticks
+        context.drawNote(noteCanvas.xOf(tick), noteCanvas.topOf(key), noteCanvas.lengthOf(ticks), noteCanvas.keyHeight)
+        context.fill()
+        if (!isSelected) return@forEachIndexed
+        context.beginPath()
+        val radius = ANCHOR_RADIUS_PIXELS * devicePixelRatio
+        context.arc(noteCanvas.anchorXOf(tick, ticks), noteCanvas.middleOf(key), radius, 0.0, 2 * PI)
         context.fill()
     }
 }
@@ -209,16 +243,28 @@ private class NoteCanvas(
     private val pixelsPerSecond = width / window.spanSeconds
 
     fun xOf(tick: Int) = (leadSeconds + tick * source.secondsPerTick - window.startSeconds) * pixelsPerSecond
-    fun lengthOf(beats: Beats) = beats.ticks * source.secondsPerTick * pixelsPerSecond
+    fun lengthOf(ticks: Int) = ticks * source.secondsPerTick * pixelsPerSecond
     fun ticksOf(pixels: Double) = pixels / pixelsPerSecond / source.secondsPerTick
     fun topOf(key: Int) = (highKey - key) * keyHeight
+    fun middleOf(key: Int) = topOf(key) + keyHeight / 2
+
+    /** The x of the middle of the anchor of a note at [tick] [ticks] long, just past its end. */
+    fun anchorXOf(tick: Int, ticks: Int) = xOf(tick) + lengthOf(ticks) + ANCHOR_RADIUS_PIXELS * devicePixelRatio
+
+    /** Whether [x] and [y] fall within reach of the anchor of the note at [notePosition]. */
+    fun isAnchorAt(x: Double, y: Double, notePosition: Int): Boolean {
+        val note = notes.getOrNull(notePosition) ?: return false
+        val key = note.midi ?: return false
+        val reach = ANCHOR_HIT_PIXELS * devicePixelRatio
+        return hypot(x - anchorXOf(note.tick, note.beats.ticks), y - middleOf(key)) <= reach
+    }
 
     /** The position of the note whose pill holds [x] and [y], the last drawn where pills overlap, `null` for none. */
     fun notePositionAt(x: Double, y: Double) = notes.indexOfLast { note ->
         val key = note.midi ?: return@indexOfLast false
         val left = xOf(note.tick)
         val top = topOf(key)
-        x in left..left + lengthOf(note.beats) && y in top..top + keyHeight
+        x in left..left + lengthOf(note.beats.ticks) && y in top..top + keyHeight
     }.takeIf { it >= 0 }
 }
 
@@ -251,5 +297,7 @@ private enum class NoteLength(val label: String, val ticks: Int) {
 private const val CANVAS_HEIGHT = 32
 private const val DRAG_THRESHOLD_PIXELS = 6.0
 private const val SNAP_TICKS = Beats.TICKS_PER_BEAT / 4
-private const val STATUS_HEIGHT = 4
+private const val ANCHOR_RADIUS_PIXELS = 5.0
+private const val ANCHOR_HIT_PIXELS = 16.0
+private const val STATUS_HEIGHT = 5
 private const val MEASURE_MARK_PIXELS = 2.0

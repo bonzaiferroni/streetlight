@@ -81,10 +81,16 @@ fun ViewScope.switchMenu(
     }
 
     // the widest label sets the width every option shares, measured once the fonts are in
-    launchEffect("switchMenu > width") {
-        document.asDynamic().fonts.ready.unsafeCast<Promise<Any?>>().await()
+    fun measureWidth() {
         val widest = optionElements.maxOfOrNull { it.querySelector(SwitchMenuStyle.Label)?.offsetWidth ?: 0 } ?: 0
         element.setStyle(SwitchMenuStyle.OptionWidth.of(LinearDimension("calc(${widest.px} + 2rem)")))
+    }
+    val fonts = document.asDynamic().fonts
+    // built after the fonts are in, it measures before its first paint rather than wrapping for a frame
+    if (fonts.status == "loaded" && element.isConnected) measureWidth()
+    else launchEffect("switchMenu > width") {
+        fonts.ready.unsafeCast<Promise<Any?>>().await()
+        measureWidth()
     }
 
     return element
