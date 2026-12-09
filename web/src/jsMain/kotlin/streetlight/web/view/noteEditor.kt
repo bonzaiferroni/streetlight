@@ -14,19 +14,23 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.css.px
 import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
+import streetlight.model.music.Interval
 import streetlight.model.music.Phrase
 import streetlight.model.music.restAfterOf
 import streetlight.model.music.restBeforeOf
+import streetlight.model.music.repitchNote
 import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
 import streetlight.model.music.resizeNote
 import streetlight.model.music.text.noteStatusText
+import streetlight.model.music.text.scaleMidiNear
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.NotationEditor
 import streetlight.web.model.NoteEditor
 import streetlight.web.model.TimeWindow
+import streetlight.web.model.TonePlayer
 import streetlight.web.model.Timeline
 import streetlight.web.model.leadSecondsOf
 import web.canvas.CanvasRenderingContext2D
@@ -60,11 +64,11 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
     div(modify(PositionRelative, ColorFg(trackType.pigment.color), VoidBg, Height(CANVAS_HEIGHT))) {
         val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
         notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
-        // a vertical swipe still scrolls the page, and a sideways one is the canvas's
-        selectionElement = canvas { addModifiers(modify(layerMod, Css.TouchAction.of("pan-y"))) }
+        // every swipe is the canvas's, as a note drags both ways
+        selectionElement = canvas { addModifiers(modify(layerMod, Css.TouchAction.of("none"))) }
             .unsafeCast<HTMLCanvasElement>()
     }
-    noteDrag(selectionElement, sourceState, timeline)
+    noteDrag(selectionElement, sourceState, timeline, app.get<TonePlayer>())
     launchEffect("noteEditor > notes") {
         merge(notesElement.resizeFlow(), sourceState.flow, timeline.windowState.flow).collect {
             val source = sourceState.now
@@ -80,6 +84,7 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
             model.selectedNotePositionState.flow,
             model.shiftTicksState.flow,
             model.stretchTicksState.flow,
+            model.toneState.flow,
         ).collect {
             val source = sourceState.now
             val track = source?.tracks?.firstOrNull() ?: return@collect selectionElement.sizeToPixels()
@@ -90,6 +95,7 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
                 selected = model.selectedNotePositionState.now,
                 shiftTicks = model.shiftTicksState.now,
                 stretchTicks = model.stretchTicksState.now,
+                tone = model.toneState.now,
             )
         }
     }
@@ -98,15 +104,24 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
 
 /**
  * Listens on [canvasElement] for a press of a note of the music in [sourceState] through the window of [timeline]. A
- * press on the note [model] selects drags it along time once past a threshold, and a press on its anchor stretches it,
- * each by sixteenths from where it stands and within the rest beside it, no shorter than a sixteenth, and its release
- * applies the change through [editor]. A press elsewhere selects the note pressed, or none.
+ * press on the note [model] selects drags it once past a threshold, along the axis it leaves by: along time by
+ * sixteenths from where it stands and within the rests beside it, or to the tone of the key's scale nearest the
+ * pointer. A press on its anchor stretches it along time, no shorter than a sixteenth. A release applies the change
+ * through [editor]. A press elsewhere selects the note pressed, or none. [tones] sounds each note a press selects and each
+ * tone a drag reaches.
  */
 context(editor: NotationEditor, model: NoteEditor)
-private fun noteDrag(canvasElement: HTMLCanvasElement, sourceState: Tap<MusicSource?>, timeline: Timeline) {
+private fun noteDrag(
+    canvasElement: HTMLCanvasElement,
+    sourceState: Tap<MusicSource?>,
+    timeline: Timeline,
+    tones: TonePlayer,
+) {
     var pointerId: Int? = null
     var startX = 0.0
-    var isDragging = false
+    var startY = 0.0
+    // the axis a drag locks to once past the threshold, `null` until then
+    var isVertical: Boolean? = null
     var isStretching = false
     fun track() = sourceState.now?.tracks?.firstOrNull()
     fun noteCanvas(): NoteCanvas? {
@@ -125,22 +140,37 @@ private fun noteDrag(canvasElement: HTMLCanvasElement, sourceState: Tap<MusicSou
         val isOnSelected = selected != null && noteCanvas.isNoteAt(x, y, selected)
         val isAnchor = !isOnSelected && selected != null && noteCanvas.isAnchorAt(x, y, selected)
         if (!isOnSelected && !isAnchor) {
-            model.select(noteCanvas.notePositionAt(x, y))
+            val pressed = noteCanvas.notePositionAt(x, y)
+            pressed?.let { track()?.notes?.getOrNull(it)?.midi }?.let { tones.playNotes(listOf(it)) }
+            model.select(pressed)
             return@addEventListener
         }
         canvasElement.setPointerCapture(event.pointerId)
         pointerId = event.pointerId
         startX = x
-        isDragging = false
+        startY = y
+        isVertical = null
         isStretching = isAnchor
     })
 
     canvasElement.addEventListener(PointerEvent.POINTER_MOVE, { event ->
         if (event.pointerId != pointerId) return@addEventListener
         val dx = event.offsetX * devicePixelRatio - startX
-        if (!isDragging && abs(dx) < DRAG_THRESHOLD_PIXELS * devicePixelRatio) return@addEventListener
-        isDragging = true
+        val dy = event.offsetY * devicePixelRatio - startY
+        val vertical = isVertical ?: run {
+            if (hypot(dx, dy) < DRAG_THRESHOLD_PIXELS * devicePixelRatio) return@addEventListener
+            (!isStretching && abs(dy) > abs(dx)).also { isVertical = it }
+        }
         val notePosition = model.selectedNotePositionState.now ?: return@addEventListener
+        val noteCanvas = noteCanvas() ?: return@addEventListener
+        if (vertical) {
+            val key = sourceState.now?.key ?: return@addEventListener
+            val midi = track()?.notes?.getOrNull(notePosition)?.midi ?: return@addEventListener
+            val tone = key.scaleMidiNear(midi - noteCanvas.keysOf(dy))
+            if (tone != (model.toneState.now ?: midi)) tones.playNotes(listOf(tone))
+            model.pitch(tone.takeIf { it != midi })
+            return@addEventListener
+        }
         val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
         val highest = phrase.restAfterOf(notePosition).ticks / SNAP_TICKS
         val lowest = if (isStretching) {
@@ -149,7 +179,6 @@ private fun noteDrag(canvasElement: HTMLCanvasElement, sourceState: Tap<MusicSou
         } else {
             -phrase.restBeforeOf(notePosition).ticks / SNAP_TICKS
         }
-        val noteCanvas = noteCanvas() ?: return@addEventListener
         val ticks = (noteCanvas.ticksOf(dx) / SNAP_TICKS).roundToInt().coerceIn(lowest, highest) * SNAP_TICKS
         if (isStretching) model.stretch(ticks) else model.shift(ticks)
     })
@@ -159,12 +188,15 @@ private fun noteDrag(canvasElement: HTMLCanvasElement, sourceState: Tap<MusicSou
         pointerId = null
         val shiftTicks = model.shiftTicksState.now
         val stretchTicks = model.stretchTicksState.now
+        val tone = model.toneState.now
+        val key = sourceState.now?.key
         val notePosition = model.selectedNotePositionState.now
         val note = notePosition?.let { track()?.notes?.getOrNull(it) }
         val phrase = editor.notationState.now as? Phrase
         if (isApplied && notePosition != null && note != null && phrase != null) {
             if (shiftTicks != 0) editor.update(phrase.shiftNote(notePosition, shiftTicks))
             if (stretchTicks != 0) editor.update(phrase.resizeNote(notePosition, Beats(note.beats.ticks + stretchTicks)))
+            if (tone != null && key != null) editor.update(phrase.repitchNote(notePosition, Interval.ofMidi(tone, key)))
         }
         model.clearDrag()
     }
@@ -215,8 +247,8 @@ private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource,
 
 /**
  * Draws the note of [track] of [source] at the note position [selected] through [window], over where [drawNotes] draws
- * it: a pill in ink, [shiftTicks] from where it stands and [stretchTicks] longer, with its anchor. Draws nothing without
- * [selected].
+ * it: a pill in ink, [shiftTicks] from where it stands, [stretchTicks] longer and on [tone] when given, with its anchor.
+ * Draws nothing without [selected].
  */
 private fun HTMLCanvasElement.drawSelection(
     source: MusicSource,
@@ -225,10 +257,12 @@ private fun HTMLCanvasElement.drawSelection(
     selected: Int?,
     shiftTicks: Int,
     stretchTicks: Int,
+    tone: Int?,
 ) {
     sizeToPixels()
     val note = selected?.let { track.notes.getOrNull(it) } ?: return
-    val key = note.midi ?: return
+    // a tone past the canvas's keys is drawn off its edge, as the keys hold until the change is applied
+    val key = tone ?: note.midi ?: return
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     val noteCanvas = NoteCanvas(source, track, window, width, height)
     context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
@@ -263,6 +297,7 @@ private class NoteCanvas(
     fun xOf(tick: Int) = (leadSeconds + tick * source.secondsPerTick - window.startSeconds) * pixelsPerSecond
     fun lengthOf(ticks: Int) = ticks * source.secondsPerTick * pixelsPerSecond
     fun ticksOf(pixels: Double) = pixels / pixelsPerSecond / source.secondsPerTick
+    fun keysOf(pixels: Double) = pixels / keyHeight
     fun topOf(key: Int) = (highKey - key) * keyHeight
     fun middleOf(key: Int) = topOf(key) + keyHeight / 2
 

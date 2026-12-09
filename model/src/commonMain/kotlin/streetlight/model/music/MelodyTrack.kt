@@ -72,6 +72,12 @@ fun Phrase.restBeforeOf(notePosition: Int) =
 fun Phrase.restAfterOf(notePosition: Int) =
     Beats(indexOfNote(notePosition)?.let { restsAfterOf(it) }.orEmpty().sumOf { notes[it].beats.ticks })
 
+/** This phrase with the note at [notePosition] at [interval]. */
+fun Phrase.repitchNote(notePosition: Int, interval: Interval): Phrase {
+    val index = indexOfNote(notePosition) ?: return this
+    return copy(notes = notes.toMutableList().also { it[index] = it[index].copy(interval = interval) })
+}
+
 /**
  * This phrase with the note at [notePosition] moved [ticks] later, or earlier when negative, as far as the rests beside
  * it allow.

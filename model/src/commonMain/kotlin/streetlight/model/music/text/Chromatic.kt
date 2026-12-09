@@ -1,5 +1,9 @@
 package streetlight.model.music.text
 
+import streetlight.model.music.Key
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
 /** The twelve pitches of the chromatic scale. */
 enum class Chromatic(val pitch: Int, val label: String, val diatonic: Diatonic, val isSharp: Boolean) {
     Do(0, "C", Diatonic.Do, false),
@@ -27,3 +31,12 @@ enum class Chromatic(val pitch: Int, val label: String, val diatonic: Diatonic, 
 }
 
 // Do, Di, Re, Ri, Mi, Fa, Fi, Sol, Si, La, Li, Ti
+
+/** The tone of this key's scale nearest [midi], the lower where two are as near. */
+fun Key.scaleMidiNear(midi: Double): Int {
+    val nearest = midi.roundToInt()
+    // the tones of a scale are never more than a whole step apart, so one lies within a semitone of the nearest key
+    return (nearest - 1..nearest + 1)
+        .filter { !Chromatic.ofPitch(it - majorTonic.value).isSharp }
+        .minBy { abs(it - midi) }
+}
