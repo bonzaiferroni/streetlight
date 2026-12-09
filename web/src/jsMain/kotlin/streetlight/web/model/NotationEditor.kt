@@ -5,6 +5,7 @@ import kampfire.model.reactIn
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
+import streetlight.model.music.Notation
 import streetlight.model.music.NotationId
 import streetlight.model.music.nameOf
 import streetlight.model.music.notationOf
@@ -45,6 +46,9 @@ class NotationEditor(
             host.update(track)
         }
     }
+
+    /** Puts [notation] in place of this notation in its track. */
+    fun update(notation: Notation) = host.update(host.readTrack(trackId).withNotation(notation))
 
     /** Plays the notation's notes as tones, or stops what is playing instead. */
     fun play() = player.toggle(musicSourceState.now?.musicPlanOf(listOf(trackId), emptyMap()))

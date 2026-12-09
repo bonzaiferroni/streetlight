@@ -1,7 +1,9 @@
 package streetlight.web.view
 
 import kampfire.model.Tap
-import kampfire.model.combine
+import kampfire.model.reactIn
+import kampfire.model.storeOf
+import kampfire.model.tapOf
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.flowText
@@ -12,11 +14,13 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
+import streetlight.model.music.Phrase
 import streetlight.model.music.TrackType
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.MusicConfig
+import streetlight.web.model.NotationEditor
 import streetlight.web.model.NoteEditor
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.Timeline
@@ -33,9 +37,9 @@ import web.pointer.PointerEvent
 /**
  * Renders the first track of the music in [sourceState] under [timeline], a pill for each note in the pigment of
  * [trackType] across the lane through the timeline's window, with a mark at each measure, over a status bar naming the
- * note [model] selects on a click.
+ * note [model] selects on a click, whose length [editor] changes.
  */
-context(config: MusicConfig, model: NoteEditor)
+context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
 fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
     context(timeline) { timeline() }
     flowBlock(sourceState) { source ->
@@ -55,13 +59,32 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
     }
 }
 
-/** Renders a bar naming the note of [track] of [source] that [model] selects, empty while none is. */
-context(config: MusicConfig, model: NoteEditor)
-private fun ViewScope.noteStatus(source: MusicSource, track: TrackSource) {
-    val text = model.selectedNotePositionState.combine(config.notationStyleState) { notePosition, style ->
-        notePosition?.let { track.notes.getOrNull(it)?.midi }?.let { source.key.noteStatusText(it, style) }.orEmpty()
+/**
+ * Renders a bar for the note of [track] of [source] that [model] selects, empty while none is: its name, then a chip for
+ * each [NoteLength] and one for a dot, the length it holds lighted, which change its length through [editor].
+ */
+context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
+private fun ViewScope.noteStatus(source: MusicSource, track: TrackSource) = flowBlock(
+    model.selectedNotePositionState,
+    modify(FlexRow, AlignItemsCenter, Padding(1), MinHeight(STATUS_HEIGHT)),
+) { notePosition ->
+    val note = notePosition?.let { track.notes.getOrNull(it) } ?: return@flowBlock
+    val midi = note.midi ?: return@flowBlock
+    val text = config.notationStyleState.tapOf { source.key.noteStatusText(midi, it) }
+    textBlock(text.now, TextSmall).flowText(text, contentScope)
+
+    val length = NoteLength.of(note.beats)
+    val labelState = storeOf(length?.label.orEmpty())
+    val isDottedState = storeOf(length != null && length.ticks != note.beats.ticks)
+    switchMenu(NoteLength.entries.map { it.label }, labelState)
+    checkChip(isDottedState, "dotted")
+    fun resize() {
+        val chosen = NoteLength.entries.firstOrNull { it.label == labelState.now } ?: return
+        val phrase = editor.notationState.now as? Phrase ?: return
+        editor.update(phrase.resizeNote(notePosition, chosen.beatsOf(isDottedState.now)))
     }
-    textBlock(text.now, modify(TextSmall, Padding(1), Height(STATUS_HEIGHT))).flowText(text, contentScope)
+    labelState.reactIn(contentScope, 1) { resize() }
+    isDottedState.reactIn(contentScope, 1) { resize() }
 }
 
 /**
@@ -132,6 +155,23 @@ private val TrackSource.notes get() = events.filter { it.midi != null }
 private fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width: Double, height: Double) {
     beginPath()
     roundRect(left, top, width, height, (minOf(width, height) / 2).toJsNumber())
+}
+
+/** The lengths a note can be given, each labeled as its share of a whole note. */
+private enum class NoteLength(val label: String, val ticks: Int) {
+    Whole("1/1", Beats.TICKS_PER_BEAT * 4),
+    Half("1/2", Beats.TICKS_PER_BEAT * 2),
+    Quarter("1/4", Beats.TICKS_PER_BEAT),
+    Eighth("1/8", Beats.TICKS_PER_BEAT / 2),
+    Sixteenth("1/16", Beats.TICKS_PER_BEAT / 4);
+
+    /** The beats of this length, half again as long when [isDotted]. */
+    fun beatsOf(isDotted: Boolean) = Beats(if (isDotted) ticks * 3 / 2 else ticks)
+
+    companion object {
+        /** The length [beats] holds, plain or dotted, `null` for any other. */
+        fun of(beats: Beats) = entries.firstOrNull { it.ticks == beats.ticks || it.ticks * 3 / 2 == beats.ticks }
+    }
 }
 
 private const val CANVAS_HEIGHT = 32
