@@ -35,6 +35,7 @@ object Css {
     val FlexWrap = Property<FlexWrap>("flex-wrap")
     val ObjectFit = Property<ObjectFit>("object-fit")
     val ObjectPosition = Property<String>("object-position")
+    val TouchAction = Property<String>("touch-action")
     val ContainerType = Property<ContainerType>("container-type")
     val Position = Property<Position>("position")
     val Flex = Property<Flex>("flex")
