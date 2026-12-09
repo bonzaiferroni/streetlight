@@ -3,6 +3,7 @@ package streetlight.model.music.text
 import kampfire.model.Labeled
 import kotlinx.serialization.Serializable
 import streetlight.model.data.ChordLegacy
+import streetlight.model.music.Key
 
 /** The style pitches and chords are written in. */
 @Serializable
@@ -23,6 +24,12 @@ fun notationOf(
         if (chromatic.isSharp) "${chromatic.diatonic.degree}#"
         else chromatic.diatonic.degree.toString()
     }
+}
+
+/** The note at [midi] written in [style] in this key: its letter, or its degree counted from the major tonic. */
+fun Key.noteStatusText(midi: Int, style: NotationStyle) = when (style) {
+    NotationStyle.Letters -> Chromatic.ofPitch(midi).label
+    NotationStyle.Degrees -> writeDegree(midi - majorTonic.value)
 }
 
 /** [chord] written in [style], relative to [rootPitch]. */
