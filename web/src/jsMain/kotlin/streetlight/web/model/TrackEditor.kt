@@ -52,6 +52,13 @@ class TrackEditor(
         host.update(host.readTrack(trackId).withMovedSection(from, section))
     }
 
+    /** The length of the notation or arrangement [notationId] in measures, 0 when it cannot be resolved. */
+    fun measuresOf(notationId: NotationId): Double {
+        val sheet = sheetState.now
+        val ticks = sheet.trackOrNullOf(trackId)?.lengthOf(notationId, sheet.music.time)?.ticks ?: 0
+        return ticks / sheet.music.time.measure.ticks.toDouble()
+    }
+
     /** Whether the notation or arrangement [notationId] fits within the section [sectionId]. */
     fun isSectionFit(notationId: NotationId, sectionId: SectionId): Boolean {
         val sheet = sheetState.now
