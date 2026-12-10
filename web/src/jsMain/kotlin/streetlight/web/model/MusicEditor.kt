@@ -1,7 +1,6 @@
 package streetlight.web.model
 
 import kampfire.model.Messenger
-import kampfire.model.reactIn
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +25,7 @@ import streetlight.model.music.TrackType
 import streetlight.model.music.copyTrack
 import streetlight.model.music.emptyTrackOf
 import streetlight.model.music.freeTrackNameOf
+import streetlight.model.music.nextNotationName
 import streetlight.model.music.ui.getMusicTable
 import streetlight.model.studio.StudioDb
 import streetlight.model.music.analysis.ListenProblem
@@ -109,10 +109,7 @@ class MusicEditor(
      */
     fun addNotation(trackId: TrackId) {
         val track = readTrack(trackId) ?: return
-        val names = track.notations.mapNotNullTo(mutableSetOf()) { it.name }
-        val name = if (track.notations.none { it.name == null }) null
-            else generateSequence(2) { it + 1 }.map { "Part $it" }.first { it !in names }
-        val notation = track.emptyNotationOf(NotationId.random(), name)
+        val notation = track.emptyNotationOf(NotationId.random(), track.nextNotationName())
         host.update(track.withNotation(notation))
         state.update { it.copy(focus = NotationFocus(trackId, notation.notationId)) }
     }

@@ -1,30 +1,22 @@
 package streetlight.web.model
 
-import kampfire.model.reactIn
-import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import streetlight.model.music.Beats
-import streetlight.model.music.Groove
-import streetlight.model.music.Music
 import streetlight.model.music.MusicSheet
-import streetlight.model.music.Notation
 import streetlight.model.music.NotationId
-import streetlight.model.music.Phrase
-import streetlight.model.music.Progression
-import streetlight.model.music.Section
 import streetlight.model.music.SectionId
-import streetlight.model.music.Stanza
-import streetlight.model.music.Track
 import streetlight.model.music.TrackId
+import streetlight.model.music.emptyNotationOf
+import streetlight.model.music.nextNotationName
 import streetlight.model.music.lengthOf
 import streetlight.model.music.nameOf
-import streetlight.model.music.sectionIdsOf
 import streetlight.model.music.trackOrNullOf
-import streetlight.model.music.withMovedSection
 import streetlight.model.music.withAddedNotation
 import streetlight.model.music.withClearedSection
-import streetlight.model.music.ui.SectionCell
+import streetlight.model.music.withMovedSection
+import streetlight.model.music.withNotation
+import streetlight.model.music.withoutNotation
 import streetlight.model.music.ui.motifsOf
 import streetlight.model.music.ui.notationCellsOf
 
@@ -36,10 +28,21 @@ class TrackEditor(
     val sheetState = host.sheetState
     val trackState = host.trackStateOf(trackId)
     val notationsState = trackState.tapOf { it.notations }
-    val arrangementsState = trackState.tapOf { it.arrangements }
+    val arrangementsState = trackState.tapOf { track -> track.arrangements.filter { it.sectionId == null } }
     val warningsState = sheetState.tapOf { it.warningsOf(trackId) }
     val cellsState = sheetState.tapOf { it.notationCellsOf(trackId) }
     val motifsState = sheetState.tapOf { it.motifsOf(trackId) }
+
+    /** Adds an empty notation to the track, unnamed while it has no unnamed notation, and returns its id. */
+    fun addNotation(): NotationId {
+        val track = host.readTrack(trackId)
+        val notation = track.emptyNotationOf(NotationId.random(), track.nextNotationName())
+        host.update(track.withNotation(notation))
+        return notation.notationId
+    }
+
+    /** Removes the notation or arrangement [notationId], with the sections it played. */
+    fun removeNotation(notationId: NotationId) = host.update(host.readTrack(trackId).withoutNotation(notationId))
 
     /** Plays [notationId] for the section [sectionId], after what it plays there already. */
     fun addSectionNotation(sectionId: SectionId, notationId: NotationId) {
@@ -81,42 +84,6 @@ fun MusicSheet.warningsOf(trackId: TrackId): List<String> {
         if (length <= span) return@mapNotNull null
         "${track.nameOf(notationId)} runs ${(length.ticks - span.ticks).toBeatsText()} beats past ${music.nameOf(sectionId)}"
     }
-}
-
-/** The notation or arrangement [notationId] of a track as it is shown, under its [name], with the [sections] it plays. */
-data class NamedNotation(
-    val notationId: NotationId,
-    val name: String,
-    val sections: List<Section>,
-)
-
-/** The arrangement [arrangement] as it is shown: the [notations] it plays in order. */
-data class NamedArrangement(
-    val arrangement: NamedNotation,
-    val notations: List<NamedNotation>,
-)
-
-/** The [arrangements] of a track, and the [choices] of its notations an arrangement may play. */
-data class TrackArrangements(
-    val arrangements: List<NamedArrangement> = emptyList(),
-    val choices: List<NamedNotation> = emptyList(),
-)
-
-private fun namedNotationOf(track: Track, notationId: NotationId, music: Music) = NamedNotation(
-    notationId = notationId,
-    name = track.nameOf(notationId),
-    sections = track.sectionIdsOf(notationId).mapNotNull { sectionId -> music.sections.firstOrNull { it.sectionId == sectionId } },
-)
-
-/** The names of this track's notations and arrangements. */
-private fun Track.namesOf() = notations.mapNotNull { it.name } + arrangements.map { it.name }
-
-/** This notation named [name]. */
-private fun Notation.withName(name: String): Notation = when (this) {
-    is Progression -> copy(name = name)
-    is Phrase -> copy(name = name)
-    is Stanza -> copy(name = name)
-    is Groove -> copy(name = name)
 }
 
 private fun Int.toBeatsText() = (toDouble() / Beats.TICKS_PER_BEAT).let {

@@ -139,6 +139,13 @@ fun emptyTrackOf(trackType: TrackType, musicId: MusicId, name: String): Track {
     }
 }
 
+/** The name of a notation added to this track: none while it has no unnamed notation, else the next free part, as `Part 2`. */
+fun Track.nextNotationName(): String? {
+    if (notations.none { it.name == null }) return null
+    val names = notations.mapNotNullTo(mutableSetOf()) { it.name }
+    return generateSequence(2) { it + 1 }.map { "Part $it" }.first { it !in names }
+}
+
 /** A notation [notationId] of this track's type named [name], holding nothing. */
 fun Track.emptyNotationOf(notationId: NotationId, name: String?): Notation = when (this) {
     is ChordTrack -> Progression(notationId, name, emptyList())

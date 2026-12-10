@@ -1,47 +1,28 @@
 package streetlight.web.view
 
-import koala.dom.flowText
-import kampfire.model.storeOf
 import kampfire.model.tapOf
 import koala.SvgFile
-import koala.component.IconStyle
-import koala.component.heading5
 import koala.dom.ViewScope
 import koala.dom.component.*
-import koala.dom.layout.OrderHandle
+import koala.dom.flowText
 import koala.dom.layout.flowBlock
-import koala.dom.layout.orderColumn
 import koala.model.HeadingLevel
 import koala.model.IconAction
-import koala.model.MenuAction
 import koala.modifier.*
 import koala.page.Id
-import kotlinx.coroutines.launch
-import streetlight.model.music.LyricTrack
-import streetlight.model.music.MelodyTrack
-import streetlight.model.music.Notation
-import streetlight.model.music.Track
-import streetlight.model.music.TrackType
-import streetlight.model.music.sectionIdsOf
+import streetlight.model.music.nameOf
 import streetlight.model.studio.StudioDb
+import streetlight.web.dom.component.confirmPopover
 import streetlight.web.dom.layout.actionCard
-import streetlight.web.dom.layout.actionMenu
+import streetlight.web.dom.layout.actionRow
 import streetlight.web.dom.layout.actionSection
-import streetlight.web.dom.layout.iconActionsRow
-import streetlight.web.dom.layout.menuActionsRow
+import streetlight.web.layout.columnRow
 import streetlight.web.model.MusicConfig
-import streetlight.web.model.MusicEditor
 import streetlight.web.model.MusicEditorFocus
-import streetlight.web.model.MusicFormProblem
 import streetlight.web.model.MusicHost
-import streetlight.web.model.NamedNotation
 import streetlight.web.model.NotationFocus
 import streetlight.web.model.TrackEditor
 import streetlight.web.model.TrackFocus
-import streetlight.web.model.MusicPlayer
-import streetlight.web.model.WaveShelf
-import streetlight.web.model.readCapoText
-import streetlight.web.model.toaster
 import kotlin.uuid.Uuid
 
 context(config: MusicConfig, host: MusicHost, db: StudioDb)
@@ -66,25 +47,16 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
     }
 }
 
-/**
- * Renders the content of the track of [model]: its capo, with an action that adds a notation, a row for each of its
- * notations, and its arrangements, then its warnings.
- */
+/** Renders the content of the track of [model]: its capo, its notations beside its arrangements, then its warnings. */
 context(model: TrackEditor, host: MusicHost, db: StudioDb)
 private fun ViewScope.trackContent(setFocus: (MusicEditorFocus?) -> Unit) {
-    val newId = Id(Uuid.random().toString())
-    // namePopover(newId, "Add") { model.addNotation(it) }
     column(PaddingY(1)) {
-        row(AlignItemsCenter) {
-            val capoText = model.trackState.tapOf { track -> track.capo?.let { "capo $it" } ?: "no capo" }
-            textBlock(capoText.now, modify(TextSmall, InkDimFg)).flowText(capoText, contentScope)
-            menuActionsRow(listOf(MenuAction("New notation", config = { setPopoverTarget(newId, true) }) { }))
+        val capoText = model.trackState.tapOf { track -> track.capo?.let { "capo $it" } ?: "no capo" }
+        textBlock(capoText.now, modify(TextSmall, InkDimFg)).flowText(capoText, contentScope)
+        columnRow {
+            notationsSection(setFocus)
+            arrangementsSection()
         }
-        flowBlock(model.notationsState, FlexColumn) { notations ->
-            notations.forEach { notationRow(it, setFocus) }
-            if (notations.isEmpty()) textBlock("No notations yet.", modify(TextSmall, InkDimFg))
-        }
-        arrangementsCard()
         flowBlock(model.warningsState) { warnings ->
             warnings.forEach { textBlock("Warning: $it", modify(TextSmall, InkDimFg)) }
         }
@@ -92,72 +64,52 @@ private fun ViewScope.trackContent(setFocus: (MusicEditorFocus?) -> Unit) {
 }
 
 /**
- * Renders [notation] as a row under its name, which [setFocus] brings into focus to edit its notes, with the sections
- * it plays and actions to rename it, record a clip of it, bind a clip to it and remove it.
+ * Renders the notations of the track of [model] under a heading whose plus adds one, each a row whose label hands it to
+ * [setFocus] to edit its notes, with an icon that removes it once confirmed.
  */
-context(editor: TrackEditor, host: MusicHost, db: StudioDb)
-private fun ViewScope.notationRow(notation: Notation, setFocus: (MusicEditorFocus?) -> Unit) {
-    val renameId = Id(Uuid.random().toString())
-//    namePopover(renameId, "Save") { name ->
-//        editor.renameNotation(notation.notationId, name)
-//        true
-//    }
-    actionCard(
-        label = notation.label,
-//        actions = buildList {
-//            addAll(
-//                listOf(
-//                    MenuAction("Edit") { setFocus(NotationFocus(trackId, notation.notationId)) },
-//                    MenuAction("Rename", config = { setPopoverTarget(renameId, true) }) { },
-//                )
-//            )
-//            addAll(this@notationRow.clipActions(trackId, notation.notationId))
-//            add(MenuAction("Remove") { editor.removeNotation(notation.notationId) })
-//        },
+context(model: TrackEditor)
+private fun ViewScope.notationsSection(setFocus: (MusicEditorFocus?) -> Unit) {
+    val trackId = model.trackState.now.trackId
+    actionSection(
+        label = "Notations",
+        level = HeadingLevel.H4,
+        icons = listOf(IconAction(SvgFile.Plus.small, "New") { setFocus(NotationFocus(trackId, model.addNotation())) }),
     ) {
-        notationSectionPicks(notation)
-    }
-}
-
-/** Renders the sections [notation] plays, with a menu of the music's sections to add one. */
-context(model: TrackEditor, host: MusicHost)
-private fun ViewScope.notationSectionPicks(notation: Notation) {
-    val sections = host.musicState.now.sections
-    val picks = model.trackState.now.sectionIdsOf(notation.notationId)
-        .mapNotNull { id -> sections.firstOrNull { it.sectionId == id } }
-
-    row(AlignItemsCenter) {
-        textBlock("plays", modify(TextSmall, InkDimFg))
-        namedPicks(picks, sections, { it.name }) { sections ->
-            // model.setNotationSections(notation.notationId, sections.map { it.sectionId })
+        flowBlock(model.notationsState, modify(FlexColumn, Gap(1))) { notations ->
+            val track = model.trackState.now
+            notations.forEach { notation ->
+                val notationId = notation.notationId
+                val name = track.nameOf(notationId)
+                val removeId = Id(Uuid.random().toString())
+                confirmPopover(removeId, "Remove $name?", "Remove") { model.removeNotation(notationId) }
+                actionRow(
+                    label = name,
+                    onClick = { setFocus(NotationFocus(trackId, notationId)) },
+                    icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
+                )
+            }
+            if (notations.isEmpty()) textBlock("No notations yet.", modify(TextSmall, InkDimFg))
         }
     }
 }
 
 /**
- * Renders the arrangements of the track of [model] in a card, with an action that adds one: each under its name,
- * with the notations it plays and the sections it plays them for.
+ * Renders the arrangements of the track of [model] that belong to no section under a heading, each a row with an icon
+ * that removes it once confirmed.
  */
-context(model: TrackEditor, host: MusicHost)
-private fun ViewScope.arrangementsCard() {
-    val newId = Id(Uuid.random().toString())
-    // namePopover(newId, "Add") { model.addArrangement(it) }
-    actionCard("Arrangements", listOf(MenuAction("New", config = { setPopoverTarget(newId, true) }) { })) {
-        flowBlock(model.arrangementsState, FlexColumn) { board ->
-//            board.arrangements.forEach { (arrangement, notations) ->
-//                column {
-//                    row(AlignItemsCenter) {
-//                        textBlock(arrangement.name)
-//                        val choices = board.choices.filter { it.notationId != arrangement.notationId }
-//                        namedPicks(notations, choices, { it.name }) { picks ->
-//                            model.setArrangement(arrangement.notationId, picks.map { it.notationId })
-//                        }
-//                        button("Remove", { model.removeNotation(arrangement.notationId) }, TextSmall)
-//                    }
-//                    notationSectionPicks(arrangement)
-//                }
-//            }
-//            if (board.arrangements.isEmpty()) textBlock("No arrangements.", modify(TextSmall, InkDimFg))
+context(model: TrackEditor)
+private fun ViewScope.arrangementsSection() {
+    actionSection(label = "Arrangements", level = HeadingLevel.H4) {
+        flowBlock(model.arrangementsState, modify(FlexColumn, Gap(1))) { arrangements ->
+            arrangements.forEach { arrangement ->
+                val removeId = Id(Uuid.random().toString())
+                confirmPopover(removeId, "Remove ${arrangement.name}?", "Remove") { model.removeNotation(arrangement.notationId) }
+                actionRow(
+                    label = arrangement.name,
+                    icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
+                )
+            }
+            if (arrangements.isEmpty()) textBlock("No arrangements yet.", modify(TextSmall, InkDimFg))
         }
     }
 }
