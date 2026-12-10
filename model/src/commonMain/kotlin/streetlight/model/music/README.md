@@ -32,7 +32,7 @@ A `Track` is identified by its `TrackId` everywhere in the model and shown under
 
 A track holds its `notations`, the notes it plays, and its `arrangements`, each an `Arrangement` playing other notations or arrangements in order, so content repeated is written once. Each is identified by a `NotationId` of its own, unique across every track. `notationsOf` resolves an id into the notations it stands for.
 
-`Track.sections` maps each section of the music the track plays to the notation or arrangement it plays there, so one notation may fill many sections and a section holds at most one notation of a track. An arrangement with a `sectionId` belongs to that section: the track maps it there and nowhere else, no other arrangement holds it, and it takes the section's name on a rename. A section the track does not map is a rest. A track repeats a notation shorter than its section as many whole times as fit, and rests through what is left.
+`Track.sections` maps each section of the music the track plays to the notation or arrangement it plays there, so one notation may fill many sections and a section holds at most one notation of a track. An arrangement with a `sectionId` belongs to that section: the track maps it there and nowhere else, no other arrangement holds it, and it takes the section's name on a rename. A section the track does not map is a rest. A notation shorter than its section plays once, and the track rests through what is left.
 
 A notation's `name` is shown with it, and need not be unique beyond its track. A track has at most one unnamed notation, which `nameOf` shows by the names of its music and track, as `Amazing Grace Chords`.
 
