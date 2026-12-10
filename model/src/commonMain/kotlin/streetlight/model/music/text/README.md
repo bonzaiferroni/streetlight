@@ -36,7 +36,7 @@ Each track type has a text notation, read and written by its `FooParser`, as `Ch
 | `MelodyTrack` | Jianpu, with `\` after a note for each halving of its length and `( )` after the first and last notes of a slur | Each note carries its own, a plain note a quarter in every meter; a measure that does not add up is reported |
 | `DrumTrack` | ASCII drum tab, a row per drum labeled before its first bar line | A measure's characters share it evenly; a hit rings until the next |
 
-A notation or arrangement plays the sections its `-sections:` names. Without one, a notation no arrangement holds plays the section of its own name, and an empty `-sections:` plays none. A section played by two of a track's notations is reported and kept by the first.
+A notation or arrangement plays the sections its `-sections:` names. Without one, a notation no arrangement holds plays the section of its own name, and an empty `-sections:` plays none. An arrangement that belongs to a section names it with `-section:` in place of `-sections:`. A section played by two of a track's notations is reported and kept by the first.
 
 Each parser also reads and writes one notation alone, as the lines of its measures with no heading, property or arrangement. `notationParseOf` and `notationTextOf` choose the parser by the notation's type, and a notation read keeps its id and name. The track's whole text is for a song's markdown.
 
@@ -46,6 +46,7 @@ A lyric track read against a melody is checked by section: each syllable starts 
 |---|---|---|
 | `-capo: 2` | A track | The track's own capo |
 | `-lyrics: Lyrics` | A melody track | The lyric track sung with it, the first of its music when left out |
+| `-section: Verse A` | An arrangement | The section it belongs to |
 | `-sections: Verse A, Verse B` | A notation or arrangement | The sections it plays |
 
 A notation that names absolute pitches, such as letter chords, adds the tonic when written and subtracts it when read.

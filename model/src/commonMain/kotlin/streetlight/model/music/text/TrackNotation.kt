@@ -89,8 +89,9 @@ internal data class TrackText(
  *
  * A label led by `-` is a property, as `-capo: 2`. The track's come before its first notation, and [trackLabels]
  * names those it keeps besides its capo. A notation or arrangement states the sections it plays with `-sections:`
- * after its measures. Without one, a notation no arrangement holds plays the section of its name. A section played
- * twice is reported and played by the first.
+ * after its measures. Without one, a notation no arrangement holds plays the section of its name. An arrangement no
+ * other holds may instead belong to one section with `-section:`, and one that cannot is reported and plays none. A
+ * section played twice is reported and played by the first.
  */
 internal fun readTrackText(
     text: String,
@@ -123,6 +124,9 @@ internal fun readTrackText(
                 val property = PropertyLine(label.removePrefix(PROPERTY_MARK).trim(), value, line.number)
                 when {
                     current != null && property.label.equals(SECTIONS, ignoreCase = true) -> current.sectionsLine = property
+                    current is ArrangementPart && property.label.equals(SECTION, ignoreCase = true) -> current.sectionLine = property
+                    current is NotationPart && property.label.equals(SECTION, ignoreCase = true) ->
+                        error("${property.label} needs an arrangement")
                     current is ArrangementPart && property.label.equals(REPEATS, ignoreCase = true) ->
                         value.toIntOrNull()?.takeIf { it >= 1 }?.let { current.repeats = it } ?: error("Unknown repeats $value")
                     current is ArrangementPart && property.label.equals(WAIT, ignoreCase = true) ->
@@ -159,18 +163,31 @@ internal fun readTrackText(
         !holdsItself
     }
 
-    // claim the sections each part plays: those it names, or the section of its own name when no arrangement holds it
+    // claim the sections each part plays: its own, those it names, or the section of its name when no arrangement holds it
     val kept = parts.filter { it is NotationPart || arrangements.any { (kept) -> kept == it } }
     val heldIds = arrangements.flatMap { it.second.notations }.toSet()
     val claims = linkedMapOf<SectionId, PartText>()
-    fun claim(sectionId: SectionId, part: PartText, line: Int) {
+    val locks = mutableMapOf<PartText, SectionId>()
+    fun claim(sectionId: SectionId, part: PartText, line: Int): Boolean {
         val holder = claims[sectionId]
         if (holder == null) claims[sectionId] = part
         else errors.add(NotationError(line, "${names.nameOf(sectionId)} is played by both ${holder.label} and ${part.label}"))
+        return holder == null
     }
     kept.forEach { part ->
+        val sectionLine = (part as? ArrangementPart)?.sectionLine
         val sectionsLine = part.sectionsLine
         when {
+            sectionLine != null -> {
+                val sectionId = names.findId(sectionLine.value)
+                when {
+                    sectionsLine != null -> errors.add(NotationError(sectionsLine.line, "${part.label} has a section and sections"))
+                    sectionId == null -> errors.add(NotationError(sectionLine.line, "No section named ${sectionLine.value}"))
+                    ids.getValue(part) in heldIds ->
+                        errors.add(NotationError(sectionLine.line, "${part.label} belongs to a section and is held by an arrangement"))
+                    claim(sectionId, part, sectionLine.line) -> locks[part] = sectionId
+                }
+            }
             sectionsLine != null -> namesOf(sectionsLine.value).forEach { name ->
                 names.findId(name)?.let { claim(it, part, sectionsLine.line) }
                     ?: errors.add(NotationError(sectionsLine.line, "No section named $name"))
@@ -181,7 +198,7 @@ internal fun readTrackText(
 
     return TrackText(
         notations = kept.filterIsInstance<NotationPart>().map { NotationText(ids.getValue(it), it.name, it.measureLines) },
-        arrangements = arrangements.map { it.second },
+        arrangements = arrangements.map { (part, arrangement) -> arrangement.copy(sectionId = locks[part]) },
         sections = claims.mapValues { (_, part) -> ids.getValue(part) },
         capo = capo,
         properties = properties,
@@ -203,6 +220,7 @@ private class NotationPart(name: String?, line: Int) : PartText(name, line) {
 
 /** An arrangement of a track's text, playing the [notations] it names in order, as it is read. */
 private class ArrangementPart(name: String, val notations: String, line: Int) : PartText(name, line) {
+    var sectionLine: PropertyLine? = null
     var repeats: Int? = null
     var wait: Int? = null
 }
@@ -388,7 +406,8 @@ internal fun writeTrackBodies(
     }
     for (arrangement in track.arrangements) {
         appendLine("${arrangement.name}: ${arrangement.notations.joinToString(NAME_SEPARATOR_TEXT) { nameOf(it) }}")
-        appendSections(arrangement.notationId, arrangement.name)
+        arrangement.sectionId?.let { appendLine("$PROPERTY_MARK$SECTION: ${names.nameOf(it)}") }
+            ?: appendSections(arrangement.notationId, arrangement.name)
         arrangement.repeats?.let { appendLine("$PROPERTY_MARK$REPEATS: $it") }
         arrangement.wait?.let { appendLine("$PROPERTY_MARK$WAIT: $it") }
         appendLine()
@@ -468,6 +487,7 @@ internal fun readCapo(text: String) = text.toIntOrNull()?.takeIf { it in -MAX_CA
 private const val PROPERTY_MARK = "-"
 
 private const val CAPO = "capo"
+private const val SECTION = "section"
 private const val SECTIONS = "sections"
 private const val REPEATS = "repeats"
 private const val WAIT = "wait"

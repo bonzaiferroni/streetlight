@@ -64,7 +64,8 @@ value class NotationId(val value: Uuid) {
 
 /**
  * The [notations] played in order as [notationId], shown as [name], each a notation or another arrangement, played
- * [repeats] times after [wait] measures of rest, once and at once when they are `null`.
+ * [repeats] times after [wait] measures of rest, once and at once when they are `null`. An arrangement with a
+ * [sectionId] belongs to that section, and plays there alone.
  */
 @Serializable
 data class Arrangement(
@@ -73,6 +74,7 @@ data class Arrangement(
     val notations: List<NotationId>,
     val repeats: Int? = null,
     val wait: Int? = null,
+    val sectionId: SectionId? = null,
 )
 
 /** The number of notes of [noteTicks], each of its ticks, that start before [downbeat], which make up a pickup. */
