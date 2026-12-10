@@ -31,11 +31,7 @@ import streetlight.model.ui.OfferingRoute
 import streetlight.model.ui.SkillRoute
 import streetlight.model.ui.SiteDocRoute
 import streetlight.model.ui.StarRoute
-import streetlight.web.component.postMenu
-import streetlight.web.component.starToggle
-import streetlight.web.layout.EntityButton
 import streetlight.web.layout.EntityDialog
-import streetlight.web.layout.cellGrid
 import koala.modifier.Koala
 import koala.modifier.Rgb
 import koala.modifier.mix
@@ -97,36 +93,6 @@ fun Entity.toEntityRef(): EntityRef? = when (this) {
     is Media -> EntityRef(PostType.Media, slug)
     is City -> null
     is Galaxy -> null
-    is CustomEntity -> null
-    is Star -> null
-    is EventGroup -> null
-    is Offering -> null
-    is Skill -> null
-}
-
-/** The buttons of this entity's [cellGrid]: its star toggle, and the post menu of a post. */
-fun Entity.toButtons(): List<EntityButton>? = when (val entity = this) {
-    is City -> null
-    is EventLocation -> buildList {
-        add(EntityButton { starToggle(entity) })
-    }
-    is EventPost -> entity.event.toButtons().orEmpty() + EntityButton {
-        postMenu(entity.post.postId, entity.post.username)
-    }
-    is Event -> buildList {
-        add(EntityButton { starToggle(entity) })
-    }
-    is Galaxy -> listOf(
-        EntityButton { starToggle(entity) },
-    )
-    is LocationPost -> entity.location.toButtons().orEmpty() + EntityButton {
-        postMenu(entity.post.postId, entity.post.username)
-    }
-    is MediaPost -> null
-    is Location -> buildList {
-        add(EntityButton { starToggle(entity) })
-    }
-    is Media -> null
     is CustomEntity -> null
     is Star -> null
     is EventGroup -> null

@@ -6,7 +6,6 @@ import streetlight.model.data.Galaxy
 import streetlight.model.ui.toRoute
 import koala.component.*
 import streetlight.model.data.EntityType
-import streetlight.web.model.toButtons
 import streetlight.web.model.route
 import streetlight.model.data.toDetails
 import streetlight.web.model.fg
@@ -33,7 +32,7 @@ fun FlowContent.smallGalaxyCard(galaxy: Galaxy) {
                     }
                     textBlock(galaxy.description?.value ?: "Too mysterious for a description", modifiers)
                 }
-                cellGrid(galaxy.toDetails(), galaxy.toButtons(), modify(Height(5), MoonShadow))
+                cellGrid(galaxy.toDetails(), modify(Height(5), MoonShadow))
             }
         }
     }

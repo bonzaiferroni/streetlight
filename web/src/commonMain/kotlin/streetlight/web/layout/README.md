@@ -87,14 +87,11 @@ An entry shows its image with `containImage`, passing the `Image` itself so it c
 
 ## Cells
 
-`cellGrid` lays out the cells of an entity.
+`cellGrid` lays out cells, entity or not. Its lambda form builds them in a `CellGridScope`, which holds only `cell` calls. Its list form takes an entity's `EntityDetail`s and renders nothing for none.
 
 The layout is described here so its intent survives later changes. `cellGrid` is a size container split into as many equal columns of at least 128px as fit, up to 7, stepped by `@container` rules that set `--cols`. Each cell takes one column and every row is 5 units tall. The last cell grows to fill the rest of its row. Each cell holds its content in an inner row that fills the cell, so the last cell's content spans the space it grows into. The last cell holds content that can use that space.
 
-| Type | Holds |
-|---|---|
-| `EntityDetail` (`streetlight.model.data`) | A text after an icon, or after a label in the scheme color, or alone, with an optional `WebRoute` or `Url`. A cell with either is a link, the route's path first |
-| `EntityButton` | A block that builds its own element |
+A `cell` shows its value after a label in the scheme color, or after an icon and an optional label, in the `colorScheme` given. Each shape has one overload per click: none, a `WebRoute` or `Url` as a link, or a popover `Id` as a button, and in `jsMain` an `onClick` as a button.
 
 An entity's cells are its `toDetails()`. A cell shown outside an entity's details, such as `starCell`, is a function in `cellGrid.kt` returning an `EntityDetail`.
 
@@ -121,7 +118,7 @@ A preview of an edit, in `postRow.kt`, is a `feedRow` of a `CustomEntity` carryi
 | [`entityImage`, `entityHeading`, `entitySummary`, `entityBadge`, `entityLinks`](entityParts.kt) | The parts an entity is shown with |
 | [`entityDialog`](entityDialog.kt) | All of an entity, as the entity dialog shows it |
 | [`entityBody`](entityBody.kt) | An entity's description and links |
-| [`cellGrid`](cellGrid.kt) | The facts of an entity as a grid of icon cells |
+| [`cellGrid`](cellGrid.kt) | A grid of cells, such as the facts of an entity |
 | [`cardOf`](cardOf.kt) | The card of an event, location or galaxy |
 | [`smallGalaxyCard`](smallGalaxyCard.kt) | A small card of a galaxy |
 | [`largePostCard`](largePostCard.kt), [`largeEventPostCard`](largeEventPostCard.kt), [`largeLocationPostCard`](largeLocationPostCard.kt) | A large card of a post |

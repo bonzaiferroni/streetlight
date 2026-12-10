@@ -9,13 +9,12 @@ import streetlight.model.data.Entity
 import streetlight.model.data.HeaderBlock
 import streetlight.model.data.HeaderType
 import streetlight.model.data.toDetails
-import streetlight.web.model.toButtons
 import streetlight.model.data.toEntityType
 import streetlight.model.data.EntityDetail
 
 /**
- * The header of [entity] in the layout of [header], described by [descriptor], such as "a galaxy". The cells and
- * buttons, and the description and links, show only when [header] shows them.
+ * The header of [entity] in the layout of [header], described by [descriptor], such as "a galaxy". The cells, and
+ * the description and links, show only when [header] shows them.
  */
 fun FlowContent.entityHeader(
     entity: Entity,
@@ -27,7 +26,6 @@ fun FlowContent.entityHeader(
     block: DIV.() -> Unit = { },
 ) {
     val shownCells = cells.takeIf { header.showCells }
-    val buttons = entity.toButtons().takeIf { header.showCells }
     val description = entity.description.takeIf { header.showBody }
     val links = entity.links.takeIf { header.showBody }
 
@@ -40,7 +38,6 @@ fun FlowContent.entityHeader(
             colorScheme = entity.toEntityType(),
             description = description,
             cells = shownCells,
-            buttons = buttons,
             links = links,
             mod = mod,
             block = block,
@@ -53,7 +50,6 @@ fun FlowContent.entityHeader(
             colorScheme = entity.toEntityType(),
             description = description,
             cells = shownCells,
-            buttons = buttons,
             links = links,
             mod = mod,
             block = block,
@@ -66,7 +62,6 @@ fun FlowContent.entityHeader(
             colorScheme = entity.toEntityType(),
             description = description,
             cells = shownCells,
-            buttons = buttons,
             links = links,
             mod = mod,
             block = block,

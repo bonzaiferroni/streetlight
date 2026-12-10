@@ -20,7 +20,7 @@ import streetlight.model.data.EntityDetail
 
 /**
  * The header of a page opened by its image across the body's width, the image dissolving into the page where the
- * title sits, then the cells, buttons, description, and links.
+ * title sits, then the cells, description, and links.
  *
  * [descriptor] is the small line under the title, such as "a galaxy". Without an [image], the title opens the header.
  */
@@ -32,7 +32,6 @@ fun FlowContent.heroHeader(
     colorScheme: EntityType? = null,
     description: Markdown? = null,
     cells: List<EntityDetail>? = null,
-    buttons: List<EntityButton>? = null,
     links: List<ExtraLink>? = null,
     mod: Modifier? = null,
     block: DIV.() -> Unit = { },
@@ -61,7 +60,7 @@ fun FlowContent.heroHeader(
             }
         }
 
-        cellGrid(cells, buttons, modify(BorderRadius2, OverflowClip, Outline))
+        cellGrid(cells, modify(BorderRadius2, OverflowClip, Outline))
 
         entityBody(description, links, modify(TextSmall, Prose))
     }

@@ -20,7 +20,7 @@ import streetlight.model.data.EntityDetail
 
 /**
  * The header of a page with its title centered above, as a sign over a window: the image in a frame lit by the
- * page's glow, then the cells, buttons, description, and links.
+ * page's glow, then the cells, description, and links.
  *
  * [descriptor] is the small line under the title, such as "a galaxy".
  */
@@ -32,7 +32,6 @@ fun FlowContent.marqueeHeader(
     colorScheme: EntityType? = null,
     description: Markdown? = null,
     cells: List<EntityDetail>? = null,
-    buttons: List<EntityButton>? = null,
     links: List<ExtraLink>? = null,
     mod: Modifier? = null,
     block: DIV.() -> Unit = { },
@@ -63,7 +62,7 @@ fun FlowContent.marqueeHeader(
             }
         }
 
-        cellGrid(cells, buttons, modify(BorderRadius2, OverflowClip, Outline))
+        cellGrid(cells, modify(BorderRadius2, OverflowClip, Outline))
 
         entityBody(description, links)
     }

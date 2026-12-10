@@ -18,7 +18,7 @@ import streetlight.web.model.fg
 import streetlight.model.data.EntityDetail
 
 /**
- * The header card of a page: an image beside the title panel, then the cells, buttons, description, and links.
+ * The header card of a page: an image beside the title panel, then the cells, description, and links.
  *
  * [descriptor] is the small line under the title, such as "a galaxy".
  */
@@ -30,7 +30,6 @@ fun FlowContent.pageHeader(
     colorScheme: EntityType? = null,
     description: Markdown? = null,
     cells: List<EntityDetail>? = null,
-    buttons: List<EntityButton>? = null,
     links: List<ExtraLink>? = null,
     mod: Modifier? = null,
     block: DIV.() -> Unit = { },
@@ -58,7 +57,7 @@ fun FlowContent.pageHeader(
         }
 
         // cell content
-        cellGrid(cells, buttons)
+        cellGrid(cells)
 
         entityBody(description, links)
     }

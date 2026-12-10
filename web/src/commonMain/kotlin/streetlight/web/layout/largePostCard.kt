@@ -4,7 +4,6 @@ import koala.modifier.*
 import kotlinx.html.FlowContent
 import streetlight.model.data.Entity
 import koala.component.*
-import streetlight.web.model.toButtons
 import streetlight.model.data.toDetails
 import streetlight.web.model.toRoute
 import streetlight.web.model.toSubRoute
@@ -60,7 +59,7 @@ fun FlowContent.largePostCard(
             }
 
             // grid content
-            cellGrid(entity.toDetails(), entity.toButtons(), modify(Flex1, ContainerLgColumn, MinHeight(8)))
+            cellGrid(entity.toDetails(), modify(Flex1, ContainerLgColumn, MinHeight(8)))
         }
     }
 }

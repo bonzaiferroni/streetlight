@@ -11,7 +11,6 @@ import streetlight.model.data.Entity
 import streetlight.model.data.EntityRef
 import streetlight.model.data.PostType
 import koala.component.*
-import streetlight.web.model.toButtons
 import streetlight.model.data.toDetails
 import streetlight.web.model.toRoute
 import streetlight.model.data.toEntityType
@@ -30,7 +29,7 @@ fun FlowContent.entityDialog(entity: Entity) {
                 heading2(entity.label, modify(LineHeight115, Bold))
             }
         }
-        cellGrid(entity.toDetails(), entity.toButtons())
+        cellGrid(entity.toDetails())
         entityBody(entity.body, entity.links)
     }
 }

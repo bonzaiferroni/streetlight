@@ -17,7 +17,6 @@ import streetlight.web.page.PopoverId
 import kotlin.time.Clock
 import koala.component.*
 import koala.markdown.*
-import streetlight.web.model.toButtons
 import streetlight.web.model.flair
 import streetlight.model.data.toDetails
 import streetlight.model.data.toEntityType
@@ -49,7 +48,6 @@ fun DIV.configureFeedRow(
     addModifiers(modify(FeedRowStyle.Base, CardBg))
 
     val colorScheme = entity.toEntityType()
-    val buttons = entity.toButtons()
     val (priority, rest) = cells.orEmpty().partition { it.isPriority }
 
     entity.post?.postId?.let {
@@ -71,7 +69,7 @@ fun DIV.configureFeedRow(
             entityDetails(rest, isColored = false, modify(FeedRowStyle.Details, TextSmall, SingleLine, OpacityHigh))
         }
         entityBadge(entity, curator, FeedRowStyle.Badge, FeedRowStyle.Flair)
-        cellGrid(cells, buttons, modify(FeedRowStyle.Cells, BorderRadius25, OverflowClip, Outline))
+        cellGrid(cells, modify(FeedRowStyle.Cells, BorderRadius25, OverflowClip, Outline))
     }
 }
 

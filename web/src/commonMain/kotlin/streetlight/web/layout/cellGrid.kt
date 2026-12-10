@@ -12,91 +12,136 @@ import koala.SvgFile
 import koala.modifier.*
 import kotlinx.css.px
 import kotlinx.html.DIV
-import kotlinx.html.P
+import kotlinx.html.HtmlTagMarker
 import kotlinx.html.FlowContent
 import kotlinx.html.span
 import koala.model.ExtraLink
+import koala.model.WebRoute
+import koala.page.Id
+import kotlinx.css.Color
+import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 import koala.component.*
 import streetlight.model.data.EntityType
 import streetlight.web.model.fg
 import streetlight.model.data.EntityDetail
 
+/** The scope of a [cellGrid], where only cells are built, each into [div]. */
+@HtmlTagMarker
+@JvmInline
+value class CellGridScope(val div: DIV)
+
 /**
- * The facts of an entity as a grid of icon cells, followed by a cell of [buttons] that fills the rest of its row.
- * Nothing renders when both are empty.
- *
- * A cell with a route or a url is a link.
+ * A grid of the cells [content] builds, in columns of a regular width that wrap when the grid runs out of room, the last
+ * cell taking what is left of its row.
  */
-fun FlowContent.cellGrid(
-    cells: List<EntityDetail>?,
-    buttons: List<EntityButton>?,
-    mod: Modifier? = null,
-) {
-    if (cells.isNullOrEmpty() && buttons.isNullOrEmpty()) return
+fun FlowContent.cellGrid(mod: Modifier? = null, content: CellGridScope.() -> Unit) {
     div(modify(CellGrid.Base, MinHeight(4), MinWidth(16), TextAlignCenter, MoonShadow, SchemeBg, mod)) {
-        cells?.forEach { cell ->
-            when (val path = cell.route?.toRelativePath() ?: cell.url?.value) {
-                null -> row(CellGrid.CellMod) {
-                    cell.type?.let {
-                        setStyle(ColorScheme(it.fg))
-                    }
-                    cellContent(cell)
-                }
-                else -> navigation(path, modify(FlexRow, CellGrid.CellMod)) {
-                    cell.type?.let {
-                        setStyle(ColorScheme(it.fg))
-                    }
-                    cellContent(cell)
-                }
-            }
-        }
-//        if (!buttons.isNullOrEmpty()) {
-//            row(modify(CellGrid.Buttons, CardBg, JustifyContentEnd, PrimaryLightFg)) {
-//                row(modify(AlignItemsCenter, JustifyContentSpaceAround, Padding(1), Gap(2))) {
-//                    buttons.forEach { it.block(this) }
-//                }
-//            }
-//        }
+        CellGridScope(this).content()
     }
 }
 
-/** The detail's icon, or else its label, in the scheme color, then its text. */
-private fun FlowContent.cellContent(cell: EntityDetail) {
-    row(CellGrid.ContentMod) {
-        val svg = cell.svg
-        val label = cell.label
-        when {
-            svg != null -> icon(svg, CellGrid.IconMod)
-            label != null -> span {
-                addModifiers(CellGrid.LabelMod)
-                +label
+/** The facts of an entity as a [cellGrid] of icon cells, each a link when it has a route or a url. Nothing renders without any. */
+fun FlowContent.cellGrid(details: List<EntityDetail>?, mod: Modifier? = null) {
+    if (details.isNullOrEmpty()) return
+    cellGrid(mod) {
+        details.forEach { detail ->
+            val colorScheme = detail.type?.fg
+            val content: FlowContent.() -> Unit = {
+                val svg = detail.svg
+                if (svg != null) iconContent(svg, detail.text, null) else labelContent(detail.label.orEmpty(), detail.text)
+            }
+            when (val href = detail.route?.toRelativePath() ?: detail.url?.value) {
+                null -> plainCell(colorScheme, content)
+                else -> linkCell(href, colorScheme, content)
             }
         }
-        textBlock(cell.text, CellGrid.TextMod)
     }
 }
+
+/** A cell showing [label] in the color of [colorScheme], then [value]. */
+fun CellGridScope.cell(label: String, value: String, colorScheme: Var<Color>? = null) =
+    plainCell(colorScheme) { labelContent(label, value) }
+
+/** A cell showing [label] in the color of [colorScheme], then [value], linked to [route]. */
+fun CellGridScope.cell(label: String, value: String, route: WebRoute, colorScheme: Var<Color>? = null) =
+    linkCell(route.toRelativePath(), colorScheme) { labelContent(label, value) }
+
+/** A cell showing [label] in the color of [colorScheme], then [value], linked to [url]. */
+fun CellGridScope.cell(label: String, value: String, url: Url, colorScheme: Var<Color>? = null) =
+    linkCell(url.value, colorScheme) { labelContent(label, value) }
+
+/** A cell showing [label] in the color of [colorScheme], then [value], that opens the popover [popoverId]. */
+fun CellGridScope.cell(label: String, value: String, popoverId: Id, colorScheme: Var<Color>? = null) =
+    popoverCell(popoverId, colorScheme) { labelContent(label, value) }
+
+/** A cell showing [svg] in the color of [colorScheme], then any [label], then [value]. */
+fun CellGridScope.cell(svg: Svg, value: String, label: String? = null, colorScheme: Var<Color>? = null) =
+    plainCell(colorScheme) { iconContent(svg, value, label) }
+
+/** A cell showing [svg] in the color of [colorScheme], then any [label], then [value], linked to [route]. */
+fun CellGridScope.cell(svg: Svg, value: String, route: WebRoute, label: String? = null, colorScheme: Var<Color>? = null) =
+    linkCell(route.toRelativePath(), colorScheme) { iconContent(svg, value, label) }
+
+/** A cell showing [svg] in the color of [colorScheme], then any [label], then [value], linked to [url]. */
+fun CellGridScope.cell(svg: Svg, value: String, url: Url, label: String? = null, colorScheme: Var<Color>? = null) =
+    linkCell(url.value, colorScheme) { iconContent(svg, value, label) }
 
 /**
- * A cell that fills out the last, wider cell of a grid with quiet extra content, such as spare tags, an owner or a
- * date, after [icon]. Its text stays on one line and ends in an ellipsis, so it never makes the grid longer.
+ * A cell showing [svg] in the color of [colorScheme], then any [label], then [value], that opens the popover
+ * [popoverId].
  */
-fun FlowContent.fillerCell(icon: Svg, content: P.() -> Unit) {
-    row(CellGrid.CellMod) {
-        row(CellGrid.ContentMod) {
-            icon(icon, CellGrid.IconMod)
-            textBlock(mod = modify(CellGrid.TextMod, OpacityHigh), block = content)
+fun CellGridScope.cell(svg: Svg, value: String, popoverId: Id, label: String? = null, colorScheme: Var<Color>? = null) =
+    popoverCell(popoverId, colorScheme) { iconContent(svg, value, label) }
+
+/** A cell in the color of [colorScheme], holding what [content] builds. */
+internal fun CellGridScope.plainCell(colorScheme: Var<Color>?, content: FlowContent.() -> Unit) =
+    div.row(CellGrid.CellMod) {
+        colorScheme?.let { setStyle(ColorScheme(it)) }
+        row(CellGrid.ContentMod) { content() }
+    }
+
+/** A cell in the color of [colorScheme] linked to [href], holding what [content] builds. */
+internal fun CellGridScope.linkCell(href: String, colorScheme: Var<Color>?, content: FlowContent.() -> Unit) =
+    div.navigation(href, modify(FlexRow, CellGrid.CellMod)) {
+        colorScheme?.let { setStyle(ColorScheme(it)) }
+        row(CellGrid.ContentMod) { content() }
+    }
+
+/** A cell in the color of [colorScheme] that opens the popover [popoverId], holding what [content] builds. */
+internal fun CellGridScope.popoverCell(popoverId: Id, colorScheme: Var<Color>?, content: FlowContent.() -> Unit) =
+    div.button(modify(FlexRow, CellGrid.CellMod)) {
+        setPopoverTarget(popoverId)
+        colorScheme?.let { setStyle(ColorScheme(it)) }
+        row(CellGrid.ContentMod) { content() }
+    }
+
+/** The content of a cell: [label] in the scheme color, then [value]. */
+internal fun FlowContent.labelContent(label: String, value: String) {
+    span {
+        addModifiers(CellGrid.LabelMod)
+        +label
+    }
+    textBlock(value, CellGrid.TextMod)
+}
+
+/** The content of a cell: [svg] in the scheme color, then any [label] in it, then [value]. */
+internal fun FlowContent.iconContent(svg: Svg, value: String, label: String?) {
+    icon(svg, CellGrid.IconMod)
+    label?.let {
+        span {
+            addModifiers(CellGrid.LabelMod)
+            +it
         }
     }
+    textBlock(value, CellGrid.TextMod)
 }
 
 object CellGrid {
     val Base = Class("cell-grid")
-    val Buttons = Base.withBemElement("buttons")
     val CellMod = modify(CardBg)
     val ContentMod = modify(AlignItemsCenter, Gap(0), Padding(1))
     val IconMod = modify(SmallIconHeight, MarginRight(4.px), ColorSchemeBg)
-    val ButtonIconMod = modify(SmallIconHeight, OpacityHigh)
     val TextMod = modify(TextSmall, SingleLine, TextOverflowEllipses, Flex1, TextAlignCenter)
     val LabelMod = modify(TextSmall, MarginRight(4.px), ColorSchemeFg)
 }
@@ -143,7 +188,3 @@ fun starCell(username: Username?) = EntityDetail(username?.value ?: "Guest", Svg
 fun postedAtCell(postedAt: Instant) = EntityDetail(postedAt.toAgoFormat(), SvgFile.Clock.small)
 
 fun linkCell(link: ExtraLink) = EntityDetail(link.label, SvgFile.Link.small, url = link.url)
-
-data class EntityButton(
-    val block: DIV.() -> Unit
-)

@@ -21,7 +21,6 @@ import streetlight.web.layout.FeedSection
 import streetlight.web.layout.configureFeedRow
 import streetlight.web.layout.cellGrid
 import streetlight.model.data.toDetails
-import streetlight.web.model.toButtons
 import streetlight.web.model.CityMarker
 import streetlight.web.model.Earth
 import streetlight.web.model.EventMarker
@@ -85,7 +84,7 @@ private fun ViewScope.focusPanel(
         setStyle(ColorScheme(colorScheme.fg))
         column(Gap0) {
             containImage(post.image, Flex1)
-            cellGrid(post.toDetails(), post.toButtons())
+            cellGrid(post.toDetails())
         }
         column(Padding(1)) {
             column(modify(Gap0, TextAlignCenter)) {
