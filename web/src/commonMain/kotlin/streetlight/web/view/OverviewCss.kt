@@ -9,6 +9,9 @@ object OverviewStyle {
     val Line = Cells.withBemElement("line")
     val Cell = Cells.withBemElement("cell")
     val Rest = Cell.withBemModifier("rest")
+
+    /** The gap between the sections of a row, in pixels. */
+    const val SECTION_GAP_PX = 4
 }
 
 //language="CSS"
@@ -25,7 +28,7 @@ $Grid {
 
 /* each section takes a share of the row by its measures, set on the section, so the rows line up section by section;
    it stacks a line per level, and each cell takes a share of its line the same way */
-$Cells   { display: flex; gap: 4px; }
+$Cells   { display: flex; gap: ${SECTION_GAP_PX}px; }
 $Section { display: flex; flex-direction: column; gap: 2px; }
 $Line    { display: flex; gap: 2px; }
 $Cells > *, $Line > * { min-width: 0; }
