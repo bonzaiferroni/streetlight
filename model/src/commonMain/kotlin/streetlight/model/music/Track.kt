@@ -92,6 +92,33 @@ fun Track.withoutNotation(notationId: NotationId): Track = when (this) {
     sections = sections.filterValues { it != notationId },
 )
 
+/**
+ * This track playing [notationId] for the section [sectionId], or nothing when `null`, which removes an arrangement
+ * that belongs to the section. A filled section is left as it is unless cleared.
+ */
+fun Track.withSectionNotation(sectionId: SectionId, notationId: NotationId?): Track {
+    val notationNow = sections[sectionId]
+    if (notationId == null) {
+        val locked = arrangements.firstOrNull { it.notationId == notationNow && it.sectionId == sectionId }
+        return locked?.let { withoutNotation(it.notationId) } ?: copyTrack(sections = sections - sectionId)
+    }
+    if (notationNow != null) return this
+    return copyTrack(sections = sections + (sectionId to notationId))
+}
+
+/**
+ * This track playing what it played for the section [from] for [to] instead, an arrangement that belongs to [from]
+ * taking [to] and its name. A filled [to] leaves the track as it is.
+ */
+fun Track.withMovedSection(from: SectionId, to: Section): Track {
+    val notationId = sections[from] ?: return this
+    if (sections[to.sectionId] != null) return this
+    val moved = arrangements.map {
+        if (it.notationId == notationId && it.sectionId == from) it.copy(sectionId = to.sectionId, name = to.name) else it
+    }
+    return copyTrack(arrangements = moved, sections = sections - from + (to.sectionId to notationId))
+}
+
 /** An empty track of [trackType] in the music [musicId], named [name]. */
 fun emptyTrackOf(trackType: TrackType, musicId: MusicId, name: String): Track {
     val trackId = TrackId.random()
