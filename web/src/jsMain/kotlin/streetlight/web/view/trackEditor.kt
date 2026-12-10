@@ -59,24 +59,9 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
     ) {
         card(modify(PaperBg, Outline, BorderRadius1)) {
             context(model) {
-                trackTimeline(setFocus)
+                trackComposer()
                 trackContent(setFocus)
             }
-        }
-    }
-}
-
-/**
- * Renders the track of [model] as its row of the overview, under the row of the song's sections, where a pass hands
- * its notation to [setFocus].
- */
-context(model: TrackEditor)
-private fun ViewScope.trackTimeline(setFocus: (MusicEditorFocus?) -> Unit) {
-    flowBlock(model.cellsState, OverviewStyle.Grid) { cells ->
-        val track = model.trackState.now
-        sectionRow(model.sectionCellsState.now, null) { }
-        sectionRow(cells, track.trackType, { pass -> setFocus(NotationFocus(track.trackId, pass.notationId)) }) {
-            trackLabel(track)
         }
     }
 }

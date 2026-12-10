@@ -24,7 +24,6 @@ import streetlight.model.music.trackOrNullOf
 import streetlight.model.music.withMovedSection
 import streetlight.model.music.withSectionNotation
 import streetlight.model.music.ui.SectionCell
-import streetlight.model.music.ui.getSectionCells
 import streetlight.model.music.ui.motifsOf
 import streetlight.model.music.ui.notationCellsOf
 
@@ -38,7 +37,6 @@ class TrackEditor(
     val notationsState = trackState.tapOf { it.notations }
     val arrangementsState = trackState.tapOf { it.arrangements }
     val warningsState = sheetState.tapOf { it.warningsOf(trackId) }
-    val sectionCellsState = sheetState.tapOf { it.getSectionCells() }
     val cellsState = sheetState.tapOf { it.notationCellsOf(trackId) }
     val motifsState = sheetState.tapOf { it.motifsOf(trackId) }
 
