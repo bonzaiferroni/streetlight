@@ -79,17 +79,20 @@ $PrestoTravel {
 $PrestoExpand { view-transition-class: $Expand; }
 
 /* an expander's states both show at their natural size, the new over the old, clipped by the box that grows or shrinks
-   between them; one on one side only shows no motion */
+   between them; the old fades out with the box, so a translucent fill eases from the blend of both to its own color;
+   one on one side only shows no motion */
 ::view-transition-group(*.$Expand) { overflow: clip; }
 
 ::view-transition-old(*.$Expand),
 ::view-transition-new(*.$Expand) {
-    animation: none;
     width: 100%;
     height: 100%;
     object-fit: none;
     object-position: top left;
 }
+
+::view-transition-old(*.$Expand) { animation-name: presto-fade-out; }
+::view-transition-new(*.$Expand) { animation: none; }
 
 ::view-transition-old(*.$Expand):only-child { display: none; }
 

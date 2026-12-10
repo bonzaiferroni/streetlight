@@ -53,7 +53,7 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
                     }
                 }
             }
-            columnRow {
+            columnRow(Gap(1)) {
                 card(cardMod) {
                     notationsSection(setFocus)
                 }
@@ -74,7 +74,7 @@ private fun ViewScope.trackCells() {
     flowBlock(model.sheetState) { sheet ->
         val track = sheet.trackOrNullOf(model.trackState.now.trackId) ?: return@flowBlock
         val music = sheet.music
-        cellGrid(modify(BorderRadius1, OverflowClip, Outline, AlignSelfStart)) {
+        cellGrid(modify(BorderRadius1, OverflowClip, Outline, WidthFitContent)) {
             cell("Capo", track.capo?.toString() ?: "none")
             music.capo?.let { cell("Sounds", "capo ${it + (track.capo ?: 0)}") }
             val played = music.sections.count { it.sectionId in track.sections }

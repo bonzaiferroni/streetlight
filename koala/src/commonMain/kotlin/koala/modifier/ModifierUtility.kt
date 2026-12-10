@@ -143,6 +143,7 @@ val Gap2Px = Css.Gap.of(2.px)
 val MinHeight0 = MinHeight(0)
 val Height100Pct = Height(100.pct)
 val Width100Pct = Width(100.pct)
+val WidthFitContent = Width.of(LinearDimension("fit-content"))
 
 val DisplayNone = Css.Display.of(Display.none)
 val DisplayFlex = Css.Display.of(Display.flex)
