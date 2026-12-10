@@ -18,8 +18,6 @@ import koala.modifier.expand
  *
  * With [onBack], the card is the focus of a layout, shown in place of its overview: an up arrow ends its heading row,
  * as tall as the row, and calls it to release the focus.
- *
- * A [key], free of spaces, makes the card the expander of `card-` and the key, as [cardExpandKey] gives it.
  */
 fun AppendScope.actionCard(
     label: String,
@@ -27,11 +25,10 @@ fun AppendScope.actionCard(
     mod: Modifier? = null,
     svg: Svg? = null,
     level: HeadingLevel = HeadingLevel.H5,
-    key: String? = null,
     icons: List<IconAction>? = null,
     onBack: (() -> Unit)? = null,
     content: AppendScope.() -> Unit,
-) = card(modify(mod, key?.let { expand(cardExpandKey(it)) })) {
+) = card(mod) {
     val trailIcon = onBack?.let { IconAction(SvgFile.ArrowUp.large, "Back", onClick = it) }
     actionHeading(
         label = label,

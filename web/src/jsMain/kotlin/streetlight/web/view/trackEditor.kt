@@ -15,6 +15,7 @@ import streetlight.model.music.ui.lyricsOf
 import streetlight.model.studio.StudioDb
 import streetlight.web.dom.component.confirmPopover
 import streetlight.web.dom.layout.actionCard
+import streetlight.web.dom.layout.cardExpandKey
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.dom.layout.actionSection
 import streetlight.web.layout.cell
@@ -39,9 +40,8 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
             label = track.name,
             level = HeadingLevel.H3,
             actions = clipActions(focus.trackId, null),
-            mod = modify(ColorBg(track.trackType.pigment, 50), OutlineLow),
+            mod = modify(ColorBg(track.trackType.pigment, 50), OutlineLow, expand(cardExpandKey(focus.trackId.toString()))),
             svg = track.trackType.svg.large,
-            key = focus.trackId.toString(),
             onBack = { setFocus(null) },
         ) {
             trackCells()

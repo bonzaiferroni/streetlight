@@ -94,7 +94,7 @@ A view model constructed inside a view is given `contentScope`, so its coroutine
 
 An `actionSection` and an `actionCard` head their content with an `actionHeading`, a row of an icon, a heading and actions. Each takes the heading's `HeadingLevel`, a section `H3` and a card `H5` unless stated. The level sets the height of the row, near the height of its text, and what leads the row before the heading, its icon or its `leadIcon`, fills that height rather than stating a size of its own. The `icons` at the row's end keep the default size of an icon at every level.
 
-An `actionCard` with a `key` is the expander of `cardExpandKey(key)`, and its heading and icon travel inside it. A row that grows into such a card takes `expand(cardExpandKey(key))` itself.
+A row and the `actionCard` it grows into each take `expand(cardExpandKey(key))` in their modifiers, the card as the expander, and its heading and icon travel inside it.
 
 An action is a `MenuAction`, shown by its label, since a label is clearer than an icon. An `IconAction` is kept for the few icons as clear as a label, such as a cross that closes or an arrow that goes back. It carries an `ariaLabel` in place of a label, and is not a `MenuOption`, since each entry of a menu is labeled. An `actionSection`, `actionCard` and `actionRow` take them as `icons`, shown after the labeled actions. An action heading takes one more as its `leadIcon`, before the heading, and one as its `trailIcon`, at the row's end, each as tall as the row.
 

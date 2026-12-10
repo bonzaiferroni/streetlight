@@ -24,6 +24,7 @@ import streetlight.model.music.text.NotationError
 import streetlight.model.music.ui.MeasureLine
 import streetlight.model.music.ui.MusicSource
 import streetlight.web.dom.layout.actionCard
+import streetlight.web.dom.layout.cardExpandKey
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.model.ArrangementEditor
 import streetlight.web.model.MusicConfig
@@ -51,9 +52,8 @@ fun ViewScope.notationEditor(focus: NotationFocus, setFocus: (MusicEditorFocus?)
     actionCard(
         label = model.nameState.now,
         level = HeadingLevel.H3,
-        mod = modify(ColorBg(track.trackType.pigment, 50), OutlineLow),
+        mod = modify(ColorBg(track.trackType.pigment, 50), OutlineLow, expand(cardExpandKey(focus.notationId.toString()))),
         svg = track.trackType.svg.large,
-        key = focus.notationId.toString(),
         icons = listOf(IconAction(SvgFile.PlayerPlay.large, "Play") { model.play() }),
         onBack = { setFocus(null) },
     ) {
