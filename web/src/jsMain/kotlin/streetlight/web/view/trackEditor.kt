@@ -32,35 +32,35 @@ context(config: MusicConfig, host: MusicHost, db: StudioDb)
 fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Unit) {
     val model = TrackEditor(contentScope, focus.trackId, host)
     val track = host.readTrack(focus.trackId)
-    actionCard(
-        label = track.name,
-        level = HeadingLevel.H3,
-        actions = clipActions(focus.trackId, null),
-        mod = modify(ColorBg(track.trackType.pigment), OutlineLow),
-        svg = track.trackType.svg.large,
-        key = focus.trackId.toString(),
-        onBack = { setFocus(null) },
-    ) {
-        card(modify(PaperBg, Outline, BorderRadius1)) {
-            context(model) {
-                trackComposer()
-                trackContent(setFocus)
-            }
-        }
-    }
-}
+    val cardMod = modify(Outline, BorderRadius1)
 
-/** Renders the content of the track of [model]: its properties, its notations beside its arrangements, then its warnings. */
-context(model: TrackEditor, host: MusicHost, db: StudioDb)
-private fun ViewScope.trackContent(setFocus: (MusicEditorFocus?) -> Unit) {
-    column(PaddingY(1)) {
-        trackCells()
-        columnRow {
-            notationsSection(setFocus)
-            arrangementsSection()
-        }
-        flowBlock(model.warningsState) { warnings ->
-            warnings.forEach { textBlock("Warning: $it", modify(TextSmall, InkDimFg)) }
+    context(model) {
+        actionCard(
+            label = track.name,
+            level = HeadingLevel.H3,
+            actions = clipActions(focus.trackId, null),
+            mod = modify(ColorBg(track.trackType.pigment, 50), OutlineLow),
+            svg = track.trackType.svg.large,
+            key = focus.trackId.toString(),
+            onBack = { setFocus(null) },
+        ) {
+            trackCells()
+            card(modify(PaperBg, cardMod)) {
+                column {
+                    trackComposer()
+                    flowBlock(model.warningsState) { warnings ->
+                        warnings.forEach { textBlock("Warning: $it", modify(TextSmall, InkDimFg)) }
+                    }
+                }
+            }
+            columnRow {
+                card(cardMod) {
+                    notationsSection(setFocus)
+                }
+                card(cardMod) {
+                    arrangementsSection()
+                }
+            }
         }
     }
 }
@@ -74,7 +74,7 @@ private fun ViewScope.trackCells() {
     flowBlock(model.sheetState) { sheet ->
         val track = sheet.trackOrNullOf(model.trackState.now.trackId) ?: return@flowBlock
         val music = sheet.music
-        cellGrid(modify(BorderRadius2, OverflowClip, Outline)) {
+        cellGrid(modify(BorderRadius1, OverflowClip, Outline, AlignSelfStart)) {
             cell("Capo", track.capo?.toString() ?: "none")
             music.capo?.let { cell("Sounds", "capo ${it + (track.capo ?: 0)}") }
             val played = music.sections.count { it.sectionId in track.sections }

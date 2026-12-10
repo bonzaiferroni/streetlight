@@ -75,7 +75,7 @@ private fun KoalaVar.setRootForegrounds() {
 
     WhiteFg.set(Rgb(White))
     InkFg.set(ink)
-    ColorScheme.set(InkFg)
+    ColorScheme.set(Rgba(Ink, DisplayStyle.HighOpacity))
     InkDim.set(Rgba(Ink, .8))
     InkDisabled.set(ColorMix(InkFg, 50, PaperBg))
     OutlineLowFg.set(Rgba(Ink, .1))
