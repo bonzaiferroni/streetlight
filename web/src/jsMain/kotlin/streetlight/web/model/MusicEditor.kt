@@ -156,6 +156,12 @@ class MusicEditor(
             section.copy(name = freeName ?: section.name, measures = measures.takeIf { it >= 1 } ?: section.measures)
         }
         host.update(musicNow.copy(sections = sections))
+        val sectionName = sections.firstOrNull { it.sectionId == sectionId }?.name ?: return
+        tracksState.now.forEach { track ->
+            if (track.arrangements.none { it.sectionId == sectionId && it.name != sectionName }) return@forEach
+            val arrangements = track.arrangements.map { if (it.sectionId == sectionId) it.copy(name = sectionName) else it }
+            host.update(track.copyTrack(arrangements = arrangements))
+        }
     }
 
     /** Sets the sections every track follows, in order. */
