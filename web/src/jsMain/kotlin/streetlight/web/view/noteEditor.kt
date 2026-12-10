@@ -3,6 +3,7 @@ package streetlight.web.view
 import kampfire.model.Tap
 import kampfire.model.combine
 import kampfire.model.tapOf
+import koala.SvgFile
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.flowText
@@ -57,13 +58,16 @@ import kotlin.math.roundToInt
 context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
 fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
     context(timeline) { timeline() }
-    // two layers kept through every edit and drawn again, so an edit never shows a blank canvas: the notation, and over
-    // it the selection, which a drag redraws alone
+    noteHeader(sourceState)
+    // layers kept through every edit and drawn again, so an edit never shows a blank canvas: the notation, over it the
+    // notes sounding, which playback redraws alone, and over both the selection, which a drag redraws alone
     lateinit var notesElement: HTMLCanvasElement
+    lateinit var playbackElement: HTMLCanvasElement
     lateinit var selectionElement: HTMLCanvasElement
     div(modify(PositionRelative, ColorFg(trackType.pigment.color), VoidBg, Height(CANVAS_HEIGHT))) {
         val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
         notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
+        playbackElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
         // every swipe is the canvas's, as a note drags both ways
         selectionElement = canvas { addModifiers(modify(layerMod, Css.TouchAction.of("none"))) }
             .unsafeCast<HTMLCanvasElement>()
@@ -74,6 +78,13 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
             val source = sourceState.now
             val track = source?.tracks?.firstOrNull() ?: return@collect notesElement.sizeToPixels()
             notesElement.drawNotes(source, track, timeline.windowState.now)
+        }
+    }
+    launchEffect("noteEditor > playback") {
+        merge(playbackElement.resizeFlow(), sourceState.flow, timeline.windowState.flow, editor.playheadState.flow).collect {
+            val source = sourceState.now
+            val track = source?.tracks?.firstOrNull() ?: return@collect playbackElement.sizeToPixels()
+            playbackElement.drawSounding(source, track, timeline.windowState.now, editor.playheadState.now)
         }
     }
     launchEffect("noteEditor > selection") {
@@ -205,6 +216,18 @@ private fun noteDrag(
 }
 
 /**
+ * Renders a bar of a fixed height over the canvas, holding the button that plays the music in [sourceState] through
+ * [editor] from the note [model] selects, or from the start without one, and stops it while it plays.
+ */
+context(editor: NotationEditor, model: NoteEditor)
+private fun ViewScope.noteHeader(sourceState: Tap<MusicSource?>) = row(modify(AlignItemsCenter, PaddingX(1), Height(BAR_HEIGHT), OverflowClip)) {
+    iconToggle("Play", editor.isPlayingState, SvgFile.PlayerStop.filled, SvgFile.PlayerPlay.filled, {
+        val track = sourceState.now?.tracks?.firstOrNull()
+        editor.play(model.selectedNotePositionState.now?.let { track?.notes?.getOrNull(it)?.tick })
+    })
+}
+
+/**
  * Renders a bar of a fixed height describing the note of the music in [sourceState] that [model] selects, empty while
  * none is.
  */
@@ -214,7 +237,7 @@ private fun ViewScope.noteStatus(sourceState: Tap<MusicSource?>) = flowBlock(
         notePosition?.let { source?.tracks?.firstOrNull()?.notes?.getOrNull(it) }
     },
     // its place kept whether or not a note is shown, so the editor never changes height
-    modify(FlexRow, AlignItemsCenter, PaddingX(1), Height(STATUS_HEIGHT), OverflowClip),
+    modify(FlexRow, AlignItemsCenter, PaddingX(1), Height(BAR_HEIGHT), OverflowClip),
 ) { note ->
     val key = sourceState.now?.key ?: return@flowBlock
     val midi = note?.midi ?: return@flowBlock
@@ -239,6 +262,24 @@ private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource,
 
     context.globalAlpha = 1.0
     for (note in track.notes) {
+        val key = note.midi ?: continue
+        context.drawNote(noteCanvas.xOf(note.tick), noteCanvas.topOf(key), noteCanvas.lengthOf(note.beats.ticks), noteCanvas.keyHeight)
+        context.fill()
+    }
+}
+
+/**
+ * Draws each note of [track] of [source] sounding at [playhead] in ticks through [window], over where [drawNotes] draws
+ * it: a pill in ink, lit for as long as it is held. Draws nothing without [playhead].
+ */
+private fun HTMLCanvasElement.drawSounding(source: MusicSource, track: TrackSource, window: TimeWindow, playhead: Double?) {
+    sizeToPixels()
+    if (playhead == null) return
+    val context = getContext(CanvasRenderingContext2D.ID) ?: return
+    val noteCanvas = NoteCanvas(source, track, window, width, height)
+    context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
+    for (note in track.notes) {
+        if (playhead < note.tick || playhead >= note.tick + note.held.ticks) continue
         val key = note.midi ?: continue
         context.drawNote(noteCanvas.xOf(note.tick), noteCanvas.topOf(key), noteCanvas.lengthOf(note.beats.ticks), noteCanvas.keyHeight)
         context.fill()
@@ -343,5 +384,5 @@ private const val SNAP_TICKS = Beats.TICKS_PER_BEAT / 4
 private const val SELECTED_ALPHA = 0.5
 private const val ANCHOR_RADIUS_PIXELS = 5.0
 private const val ANCHOR_HIT_PIXELS = 16.0
-private const val STATUS_HEIGHT = 5
+private const val BAR_HEIGHT = 5
 private const val MEASURE_MARK_PIXELS = 2.0
