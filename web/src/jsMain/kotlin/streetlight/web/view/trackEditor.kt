@@ -1,21 +1,24 @@
 package streetlight.web.view
 
-import kampfire.model.tapOf
 import koala.SvgFile
 import koala.dom.ViewScope
 import koala.dom.component.*
-import koala.dom.flowText
 import koala.dom.layout.flowBlock
 import koala.model.HeadingLevel
 import koala.model.IconAction
 import koala.modifier.*
 import koala.page.Id
+import streetlight.model.music.MelodyTrack
 import streetlight.model.music.nameOf
+import streetlight.model.music.trackOrNullOf
+import streetlight.model.music.ui.lyricsOf
 import streetlight.model.studio.StudioDb
 import streetlight.web.dom.component.confirmPopover
 import streetlight.web.dom.layout.actionCard
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.dom.layout.actionSection
+import streetlight.web.layout.cell
+import streetlight.web.layout.cellGrid
 import streetlight.web.layout.columnRow
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicEditorFocus
@@ -47,18 +50,39 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
     }
 }
 
-/** Renders the content of the track of [model]: its capo, its notations beside its arrangements, then its warnings. */
+/** Renders the content of the track of [model]: its properties, its notations beside its arrangements, then its warnings. */
 context(model: TrackEditor, host: MusicHost, db: StudioDb)
 private fun ViewScope.trackContent(setFocus: (MusicEditorFocus?) -> Unit) {
     column(PaddingY(1)) {
-        val capoText = model.trackState.tapOf { track -> track.capo?.let { "capo $it" } ?: "no capo" }
-        textBlock(capoText.now, modify(TextSmall, InkDimFg)).flowText(capoText, contentScope)
+        trackCells()
         columnRow {
             notationsSection(setFocus)
             arrangementsSection()
         }
         flowBlock(model.warningsState) { warnings ->
             warnings.forEach { textBlock("Warning: $it", modify(TextSmall, InkDimFg)) }
+        }
+    }
+}
+
+/**
+ * Renders the properties of the track of [model] as cells: its capo, the capo it sounds at when the music has one, the
+ * sections it plays, and for a melody its type and the lyrics sung with it.
+ */
+context(model: TrackEditor, host: MusicHost)
+private fun ViewScope.trackCells() {
+    flowBlock(model.sheetState) { sheet ->
+        val track = sheet.trackOrNullOf(model.trackState.now.trackId) ?: return@flowBlock
+        val music = sheet.music
+        cellGrid(modify(BorderRadius2, OverflowClip, Outline)) {
+            cell("Capo", track.capo?.toString() ?: "none")
+            music.capo?.let { cell("Sounds", "capo ${it + (track.capo ?: 0)}") }
+            val played = music.sections.count { it.sectionId in track.sections }
+            cell("Sections", "$played of ${music.sections.size}")
+            if (track is MelodyTrack) {
+                cell("Melody", track.melodyType.name)
+                cell("Lyrics", sheet.tracks.lyricsOf(track)?.name ?: "none")
+            }
         }
     }
 }

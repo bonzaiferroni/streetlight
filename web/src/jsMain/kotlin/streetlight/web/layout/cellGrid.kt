@@ -3,9 +3,15 @@ package streetlight.web.layout
 import koala.Svg
 import koala.dom.AppendScope
 import koala.dom.component.button
+import koala.dom.component.div
 import koala.component.row
 import koala.modifier.*
 import kotlinx.css.Color
+
+/** A [cellGrid] built directly in a view, holding the cells [content] builds. */
+fun AppendScope.cellGrid(mod: Modifier? = null, content: CellGridScope.() -> Unit) {
+    div(modify(CellGrid.GridMod, mod)) { CellGridScope(this).content() }
+}
 
 /** A cell showing [label] in the color of [colorScheme], then [value], that calls [onClick] when clicked. */
 fun CellGridScope.cell(label: String, value: String, onClick: () -> Unit, colorScheme: Var<Color>? = null) {
