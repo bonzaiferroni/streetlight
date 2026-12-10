@@ -57,8 +57,8 @@ fun ViewScope.trackComposer() {
         val from = ending.from
         when {
             to != null && from != null -> model.moveSection(from, to)
-            to != null -> model.setSectionNotation(to, ending.notationId)
-            from != null && !grid.isAt(ending.x, ending.y) -> model.setSectionNotation(from, null)
+            to != null -> model.addSectionNotation(to, ending.notationId)
+            from != null && !grid.isAt(ending.x, ending.y) -> model.clearSection(from)
         }
     }
 
@@ -68,23 +68,25 @@ fun ViewScope.trackComposer() {
         val total = cells.sumOf { it.measures }.coerceAtLeast(1)
         val gaps = (cells.size - 1).coerceAtLeast(0) * OverviewStyle.SECTION_GAP_PX
         val width = (grid.getBoundingClientRect().width - gaps) * model.measuresOf(moving.notationId) / total
-        val rect = moving.source.getBoundingClientRect()
-        val ghost = (moving.source.cloneNode(true) as HTMLElement).modify(ComposerStyle.Ghost)
+        // a section's motif lifts whole, every part of it, from the line its parts share
+        val lifted = if (moving.from != null) moving.source.parentElement as? HTMLElement ?: moving.source else moving.source
+        val rect = lifted.getBoundingClientRect()
+        val ghost = (lifted.cloneNode(true) as HTMLElement).modify(ComposerStyle.Ghost)
         ghost.style.width = "${width}px"
         document.body.appendChild(ghost)
         moving.ghost = ghost
         moving.grabX = moving.startX - rect.left
         moving.grabY = moving.startY - rect.top
-        // a section's motif fades with the room after it, which share its line
-        if (moving.from != null) moving.source.parentElement?.modify(ComposerStyle.Lifted)
+        if (moving.from != null) lifted.modify(ComposerStyle.Lifted)
         root.modify(ComposerStyle.Dragging)
     }
 
     fun follow(moving: ComposerDrag, x: Double, y: Double) {
         moving.ghost?.style?.transform = "translate(${x - moving.grabX}px, ${y - moving.grabY}px)"
         val over = sectionAt(x, y)
+        // a section's motif moves only to an empty section, while a shelf motif also fills the room after another
         val target = over?.takeIf { (_, sectionId) ->
-            model.cellsState.now.any { it.sectionId == sectionId && it.notationId == null } &&
+            (moving.from == null || model.cellsState.now.any { it.sectionId == sectionId && it.notationId == null }) &&
                 model.isSectionFit(moving.notationId, sectionId)
         }?.key
         if (target != moving.target) {
@@ -134,8 +136,9 @@ fun ViewScope.trackComposer() {
 }
 
 /**
- * Renders a cell for each section of the song under its name, holding what the track plays there, then the room left,
- * each section kept in [sections] and a pressed motif handed to [onPress]. Returns the grid.
+ * Renders a cell for each section of the song under its name, holding what the track plays there, a subcell for each
+ * part of the section's own arrangement, then the room left, each section kept in [sections] and a pressed motif
+ * handed to [onPress] whole. Returns the grid.
  */
 context(model: TrackEditor)
 private fun ViewScope.trackGrid(sections: MutableMap<HTMLElement, SectionId>, onPress: MotifPress): HTMLElement =
@@ -151,11 +154,18 @@ private fun ViewScope.trackGrid(sections: MutableMap<HTMLElement, SectionId>, on
                 } else {
                     val measures = model.measuresOf(notationId).takeIf { it > 0 } ?: cell.measures.toDouble()
                     val room = cell.measures - measures
+                    val parts = track.arrangements
+                        .firstOrNull { it.notationId == notationId && it.sectionId == cell.sectionId }?.notations
+                        ?: listOf(notationId)
                     div(OverviewStyle.Line) {
-                        val passMod = modify(OverviewStyle.Cell, ColorBg(track.trackType.pigment), ComposerStyle.Grab,
-                            Css.Flex.of(Flex(measures)))
-                        val pass = div(passMod) { textBlock(track.nameOf(notationId), modify(TextSmall, SingleLine)) }
-                        pass.addEventListener(PointerEvent.POINTER_DOWN, { onPress(it, notationId, cell.sectionId, pass) })
+                        div(modify(OverviewStyle.Line, Css.Flex.of(Flex(measures)))) {
+                            parts.forEach { partId ->
+                                val partMod = modify(OverviewStyle.Cell, ColorBg(track.trackType.pigment), ComposerStyle.Grab,
+                                    Css.Flex.of(Flex(model.measuresOf(partId).takeIf { it > 0 } ?: 1.0)))
+                                val part = div(partMod) { textBlock(track.nameOf(partId), modify(TextSmall, SingleLine)) }
+                                part.addEventListener(PointerEvent.POINTER_DOWN, { onPress(it, notationId, cell.sectionId, part) })
+                            }
+                        }
                         if (room > 0) {
                             div(modify(OverviewStyle.Cell, OverviewStyle.Rest, Css.Flex.of(Flex(room)))) {
                                 textBlock(NO_BREAK_SPACE, TextSmall)

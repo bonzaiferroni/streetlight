@@ -93,17 +93,26 @@ fun Track.withoutNotation(notationId: NotationId): Track = when (this) {
 )
 
 /**
- * This track playing [notationId] for the section [sectionId], or nothing when `null`, which removes an arrangement
- * that belongs to the section. A filled section is left as it is unless cleared.
+ * This track playing [notationId] for [section], after what it plays there already: a notation or unlocked arrangement
+ * joins it in a new arrangement that belongs to the section, and the section's own arrangement takes it at its end.
  */
-fun Track.withSectionNotation(sectionId: SectionId, notationId: NotationId?): Track {
-    val notationNow = sections[sectionId]
-    if (notationId == null) {
-        val locked = arrangements.firstOrNull { it.notationId == notationNow && it.sectionId == sectionId }
-        return locked?.let { withoutNotation(it.notationId) } ?: copyTrack(sections = sections - sectionId)
+fun Track.withAddedNotation(section: Section, notationId: NotationId): Track {
+    val sectionId = section.sectionId
+    val notationNow = sections[sectionId] ?: return copyTrack(sections = sections + (sectionId to notationId))
+    val locked = arrangements.firstOrNull { it.notationId == notationNow && it.sectionId == sectionId }
+    if (locked != null) {
+        val added = locked.copy(notations = locked.notations + notationId)
+        return copyTrack(arrangements = arrangements.map { if (it == locked) added else it })
     }
-    if (notationNow != null) return this
-    return copyTrack(sections = sections + (sectionId to notationId))
+    val arrangement = Arrangement(NotationId.random(), section.name, listOf(notationNow, notationId), sectionId = sectionId)
+    return copyTrack(arrangements = arrangements + arrangement, sections = sections + (sectionId to arrangement.notationId))
+}
+
+/** This track playing nothing for the section [sectionId], without the arrangement that belongs to it. */
+fun Track.withClearedSection(sectionId: SectionId): Track {
+    val notationNow = sections[sectionId] ?: return this
+    val locked = arrangements.firstOrNull { it.notationId == notationNow && it.sectionId == sectionId }
+    return locked?.let { withoutNotation(it.notationId) } ?: copyTrack(sections = sections - sectionId)
 }
 
 /**

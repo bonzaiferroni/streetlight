@@ -42,6 +42,6 @@ $Ghost {
     pointer-events: none;
 }
 
-/* an empty section the dragged motif fits */
-$Fit > ${OverviewStyle.Rest} { background: ${KoalaVar.SuccessBg}; }
+/* the room of a section the dragged motif fits, whether empty or after what it plays */
+$Fit ${OverviewStyle.Rest} { background: ${KoalaVar.SuccessBg}; }
 """ }

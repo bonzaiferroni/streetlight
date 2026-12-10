@@ -22,7 +22,8 @@ import streetlight.model.music.nameOf
 import streetlight.model.music.sectionIdsOf
 import streetlight.model.music.trackOrNullOf
 import streetlight.model.music.withMovedSection
-import streetlight.model.music.withSectionNotation
+import streetlight.model.music.withAddedNotation
+import streetlight.model.music.withClearedSection
 import streetlight.model.music.ui.SectionCell
 import streetlight.model.music.ui.motifsOf
 import streetlight.model.music.ui.notationCellsOf
@@ -40,9 +41,13 @@ class TrackEditor(
     val cellsState = sheetState.tapOf { it.notationCellsOf(trackId) }
     val motifsState = sheetState.tapOf { it.motifsOf(trackId) }
 
-    /** Plays [notationId] for the section [sectionId] while it plays nothing, or clears it when `null`. */
-    fun setSectionNotation(sectionId: SectionId, notationId: NotationId?) =
-        host.update(host.readTrack(trackId).withSectionNotation(sectionId, notationId))
+    /** Plays [notationId] for the section [sectionId], after what it plays there already. */
+    fun addSectionNotation(sectionId: SectionId, notationId: NotationId) {
+        val section = host.musicState.now.sections.firstOrNull { it.sectionId == sectionId } ?: return
+        host.update(host.readTrack(trackId).withAddedNotation(section, notationId))
+    }
+
+    fun clearSection(sectionId: SectionId) = host.update(host.readTrack(trackId).withClearedSection(sectionId))
 
     /** Moves what the section [from] plays to the section [to] while it plays nothing. */
     fun moveSection(from: SectionId, to: SectionId) {
@@ -57,12 +62,14 @@ class TrackEditor(
         return ticks / sheet.music.time.measure.ticks.toDouble()
     }
 
-    /** Whether the notation or arrangement [notationId] fits within the section [sectionId]. */
+    /** Whether the notation or arrangement [notationId] fits within the room the section [sectionId] has left. */
     fun isSectionFit(notationId: NotationId, sectionId: SectionId): Boolean {
         val sheet = sheetState.now
-        val length = sheet.trackOrNullOf(trackId)?.lengthOf(notationId, sheet.music.time) ?: return false
+        val track = sheet.trackOrNullOf(trackId) ?: return false
+        val length = track.lengthOf(notationId, sheet.music.time) ?: return false
+        val played = track.sections[sectionId]?.let { track.lengthOf(it, sheet.music.time) ?: return false }
         val span = sheet.music.lengthOf(sectionId) ?: return false
-        return length <= span
+        return length.ticks + (played?.ticks ?: 0) <= span.ticks
     }
 }
 
