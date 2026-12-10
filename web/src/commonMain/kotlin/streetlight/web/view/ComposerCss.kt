@@ -15,10 +15,14 @@ object ComposerStyle {
 //language="CSS"
 val ComposerCss get() = with(ComposerStyle) { """
 
+/* the width a motif takes its share of, the grid's, wherever the shelf sits within it */
+$Composer { container-type: inline-size; }
+
 /* motifs keep the width they would take in the grid, wrapping to new lines */
 $Shelf {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: ${OverviewStyle.SECTION_GAP_PX}px;
 }
 

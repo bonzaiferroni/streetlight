@@ -181,10 +181,10 @@ private fun ViewScope.trackGrid(sections: MutableMap<HTMLElement, SectionId>, on
 /** Renders the motifs of the track of [model], each as wide as it would be in the grid, a pressed one handed to [onPress]. */
 context(model: TrackEditor)
 private fun ViewScope.motifShelf(onPress: MotifPress) {
-    flowBlock(model.cellsState) { cells ->
+    flowBlock(model.cellsState, AlignSelfCenter) { cells ->
         val total = cells.sumOf { it.measures }
         val gaps = (cells.size - 1).coerceAtLeast(0) * OverviewStyle.SECTION_GAP_PX
-        flowBlock(model.motifsState, ComposerStyle.Shelf) { motifs ->
+        flowBlock(model.motifsState, modify(ComposerStyle.Shelf, VoidBg, Outline, BorderRadius1, Padding(1))) { motifs ->
             val trackType = model.trackState.now.trackType
             motifs.forEach { motif(it, trackType, total, gaps, onPress) }
         }
@@ -196,7 +196,7 @@ private fun ViewScope.motifShelf(onPress: MotifPress) {
  * [gaps] pixels of gaps between sections, handed to [onPress] when pressed.
  */
 private fun ViewScope.motif(motif: Motif, trackType: TrackType, total: Int, gaps: Int, onPress: MotifPress) {
-    val width = Width.of(LinearDimension("calc((100% - ${gaps}px) * ${motif.measures} / ${total.coerceAtLeast(1)})"))
+    val width = Width.of(LinearDimension("calc((100cqw - ${gaps}px) * ${motif.measures} / ${total.coerceAtLeast(1)})"))
     val element = div(modify(OverviewStyle.Cell, ColorBg(trackType.pigment), ComposerStyle.Grab, width)) {
         textBlock(motif.name, modify(TextSmall, SingleLine))
     }
