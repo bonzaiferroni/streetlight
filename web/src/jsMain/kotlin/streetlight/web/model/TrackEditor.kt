@@ -13,6 +13,7 @@ import streetlight.model.music.NotationId
 import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
 import streetlight.model.music.Section
+import streetlight.model.music.SectionId
 import streetlight.model.music.Stanza
 import streetlight.model.music.Track
 import streetlight.model.music.TrackId
@@ -20,8 +21,11 @@ import streetlight.model.music.lengthOf
 import streetlight.model.music.nameOf
 import streetlight.model.music.sectionIdsOf
 import streetlight.model.music.trackOrNullOf
+import streetlight.model.music.withMovedSection
+import streetlight.model.music.withSectionNotation
 import streetlight.model.music.ui.SectionCell
 import streetlight.model.music.ui.getSectionCells
+import streetlight.model.music.ui.motifsOf
 import streetlight.model.music.ui.notationCellsOf
 
 class TrackEditor(
@@ -36,6 +40,25 @@ class TrackEditor(
     val warningsState = sheetState.tapOf { it.warningsOf(trackId) }
     val sectionCellsState = sheetState.tapOf { it.getSectionCells() }
     val cellsState = sheetState.tapOf { it.notationCellsOf(trackId) }
+    val motifsState = sheetState.tapOf { it.motifsOf(trackId) }
+
+    /** Plays [notationId] for the section [sectionId] while it plays nothing, or clears it when `null`. */
+    fun setSectionNotation(sectionId: SectionId, notationId: NotationId?) =
+        host.update(host.readTrack(trackId).withSectionNotation(sectionId, notationId))
+
+    /** Moves what the section [from] plays to the section [to] while it plays nothing. */
+    fun moveSection(from: SectionId, to: SectionId) {
+        val section = host.musicState.now.sections.firstOrNull { it.sectionId == to } ?: return
+        host.update(host.readTrack(trackId).withMovedSection(from, section))
+    }
+
+    /** Whether the notation or arrangement [notationId] fits within the section [sectionId]. */
+    fun isSectionFit(notationId: NotationId, sectionId: SectionId): Boolean {
+        val sheet = sheetState.now
+        val length = sheet.trackOrNullOf(trackId)?.lengthOf(notationId, sheet.music.time) ?: return false
+        val span = sheet.music.lengthOf(sectionId) ?: return false
+        return length <= span
+    }
 }
 
 fun MusicSheet.warningsOf(trackId: TrackId): List<String> {
