@@ -336,12 +336,11 @@ private fun ViewScope.addStatus(
     }
     textBlock(text.now, modify(TextSmall, MarginLeft(2))).flowText(text, contentScope)
 
-    // the measure's length in pixels, at the canvas's scale up to the track's width, with room for the anchor past it
+    // the measure's length in pixels, at the canvas's scale up to the track's width
     fun measurePixels(source: MusicSource): Double {
-        val anchorRoom = 2 * ANCHOR_RADIUS_PIXELS * devicePixelRatio
         val pixelsPerSecond = notesElement.width / timeline.windowState.now.spanSeconds
         val scaled = source.time.measure.ticks * source.secondsPerTick * pixelsPerSecond
-        return minOf(trackElement.width - anchorRoom, scaled)
+        return minOf(trackElement.width.toDouble(), scaled)
     }
 
     fun draw() {
@@ -358,11 +357,6 @@ private fun ViewScope.addStatus(
         context.fill()
         context.globalAlpha = 1.0
         context.drawNote(0.0, 0.0, length, height)
-        context.fill()
-        context.fillStyle = "rgb(${getComputedStyle(trackElement).getPropertyValue("--ink").trim()})"
-        context.beginPath()
-        val radius = ANCHOR_RADIUS_PIXELS * devicePixelRatio
-        context.arc(length + radius, height / 2, radius, 0.0, 2 * PI)
         context.fill()
     }
 
