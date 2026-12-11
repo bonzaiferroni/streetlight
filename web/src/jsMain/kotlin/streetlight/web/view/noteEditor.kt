@@ -12,6 +12,7 @@ import koala.dom.layout.flowBlock
 import koala.external.resizeFlow
 import koala.modifier.*
 import kotlinx.coroutines.flow.merge
+import kotlinx.css.Color
 import kotlinx.css.px
 import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
@@ -31,6 +32,7 @@ import streetlight.model.music.repitchNote
 import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
 import streetlight.model.music.resizeNote
+import streetlight.model.music.text.isInScale
 import streetlight.model.music.text.measureFractionText
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.text.scaleMidiNear
@@ -394,27 +396,23 @@ private fun ViewScope.addStatus(
 ) = row(modify(AlignItemsCenter, PaddingX(1), Height(BAR_HEIGHT))) {
     val trackElement = canvas {
         addModifiers(
-            modify(Width(ADD_TRACK_UNITS), Height(2), ColorFg(trackType.pigment.color), Css.TouchAction.of("none"))
+            modify(MaxWidth(ADD_TRACK_UNITS), Height(2), ColorFg(trackType.pigment.color), Css.TouchAction.of("none"))
         )
     }.unsafeCast<HTMLCanvasElement>()
     val text = model.addBeatsState.combine(sourceState) { beats, source ->
         source?.time?.measure?.let { (beats ?: it).measureFractionText(it) }.orEmpty()
     }
-    textBlock(text.now, modify(TextSmall, MarginLeft(2))).flowText(text, contentScope)
+    textBlock(text.now, modify(TextSmall, MarginLeft(1))).flowText(text, contentScope)
 
-    // the measure's length in pixels, at the canvas's scale up to the track's width
-    fun measurePixels(source: MusicSource): Double {
-        val pixelsPerSecond = notesElement.width / timeline.windowState.now.spanSeconds
-        val scaled = source.time.measure.ticks * source.secondsPerTick * pixelsPerSecond
-        return minOf(trackElement.width.toDouble(), scaled)
-    }
-
+    // the track spans a measure at the canvas's scale, up to its widest, so the text sits just past it
     fun draw() {
-        trackElement.sizeToPixels()
-        val source = sourceState.now ?: return
-        val context = trackElement.getContext(CanvasRenderingContext2D.ID) ?: return
+        val source = sourceState.now ?: return trackElement.sizeToPixels()
         val measureTicks = source.time.measure.ticks
-        val measure = measurePixels(source)
+        val pixelsPerSecond = notesElement.getBoundingClientRect().width / timeline.windowState.now.spanSeconds
+        trackElement.style.setProperty("width", "${measureTicks * source.secondsPerTick * pixelsPerSecond}px")
+        trackElement.sizeToPixels()
+        val context = trackElement.getContext(CanvasRenderingContext2D.ID) ?: return
+        val measure = trackElement.width.toDouble()
         val length = measure * (model.addBeatsState.now?.ticks ?: measureTicks) / measureTicks
         val height = trackElement.height.toDouble()
         context.fillStyle = trackElement.readColor()
@@ -430,7 +428,7 @@ private fun ViewScope.addStatus(
     fun setLength(event: PointerEvent) {
         val source = sourceState.now ?: return
         val measureTicks = source.time.measure.ticks
-        val ticks = event.offsetX * devicePixelRatio / measurePixels(source) * measureTicks
+        val ticks = event.offsetX * devicePixelRatio / trackElement.width * measureTicks
         model.setAddBeats(Beats(((ticks / SNAP_TICKS).roundToInt() * SNAP_TICKS).coerceIn(SNAP_TICKS, measureTicks)))
     }
     trackElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
@@ -456,15 +454,25 @@ private fun ViewScope.addStatus(
 }
 
 /**
- * Draws each note of [track] of [source] as a pill on its key, over the marks of its measures, each as tall as its
- * weight in the measure, through [window].
+ * Draws each note of [track] of [source] as a pill on its key, over the marks of its measures in the system color mixed
+ * toward the void, each as tall and wide as its weight in the measure, over a darker lane for each key outside the
+ * scale, through [window].
  */
 private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource, window: TimeWindow) {
     sizeToPixels()
     val noteCanvas = NoteCanvas(source, track, window, width, height)
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
-    context.globalAlpha = MEASURE_MARK_ALPHA
+    context.globalAlpha = LANE_ALPHA
+    // a darker lane for each key outside the scale
+    for (key in noteCanvas.lanes) {
+        if (source.key.isInScale(key)) continue
+        context.fillRect(0.0, noteCanvas.topOf(key), width.toDouble(), noteCanvas.keyHeight)
+    }
+
+    // the system color mixed toward the canvas's ground rather than see-through, so a mark never shows a lane through it
+    context.fillStyle = readColorOf(ColorMix(KoalaVar.SystemFg, MEASURE_MARK_PERCENT, KoalaVar.VoidBg))
+    context.globalAlpha = 1.0
     // each pulse from the first downbeat to the end, its mark as tall and wide as its weight in the measure, centered
     // on its tick across the middle
     for (tick in 0..source.measureTickOf(source.measureCount + 1) step source.time.pulse.ticks) {
@@ -626,6 +634,8 @@ private class NoteCanvas(
         notes.mapNotNull { it.midi } + listOf(tonic, tonic + OCTAVE_KEYS)
     }
     private val highKey = keys.max() + 1
+    // every key drawn, from the spare below the lowest to the spare above the highest
+    val lanes = keys.min() - 1..highKey
     val keyHeight = height.toDouble() / (highKey - keys.min() + 2)
     // the first event's tick, where a phrase's ticks count from
     val origin = track.events.firstOrNull()?.tick ?: 0
@@ -675,6 +685,15 @@ private class NoteCanvas(
 /** The events of this track that sound a note, each at its note position. */
 private val TrackSource.notes get() = events.filter { it.midi != null }
 
+/** The color [color] takes on this canvas, read through its text color so a mix of other colors arrives resolved. */
+private fun HTMLCanvasElement.readColorOf(color: Color): String {
+    val before = style.color
+    style.color = color.toString()
+    val resolved = readColor()
+    style.color = before
+    return resolved
+}
+
 /** Starts a path of a note's pill at [left] and [top], [width] by [height], to fill or stroke. */
 private fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width: Double, height: Double) {
     beginPath()
@@ -694,6 +713,7 @@ private const val ADD_TRACK_UNITS = 16
 private const val BAR_MARK_PIXELS = 4.0
 private const val HALF_MARK_PIXELS = 2.0
 private const val PULSE_MARK_PIXELS = 1.0
-private const val MEASURE_MARK_ALPHA = 0.1
+private const val MEASURE_MARK_PERCENT = 25
+private const val LANE_ALPHA = 0.05
 private const val HALF_MARK_SHARE = 0.25
 private const val PULSE_MARK_SHARE = 0.125
