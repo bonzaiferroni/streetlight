@@ -307,3 +307,7 @@ fun main() {
 | [`LayoutBuilderStyle`](LayoutBuilderStyle.kt) | The layout builder |
 | [`RouteDockStyle`](RouteDockCss.kt) | The route dock |
 | [`CommentClass`](TalkLogCss.kt) | The talk log |
+
+## Known Issues
+
+The note editor's canvas shows one key above its highest note and one below its lowest, so a note placed with the Add tool reaches one key past them, and each placement widens the range by one. A placement further out takes several in a row.

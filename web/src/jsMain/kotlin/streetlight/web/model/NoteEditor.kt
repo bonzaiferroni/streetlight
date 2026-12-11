@@ -2,11 +2,12 @@ package streetlight.web.model
 
 import kampfire.model.storeOf
 import kampfire.model.tapOf
+import streetlight.model.music.Beats
 
 /**
  * The notes of a notation as an editor holds them: the one selected, by its position among the notes but not the
  * rests, and how far a drag has moved and stretched it in ticks and the key it is drawn to, before the change is
- * applied.
+ * applied, and the tool in hand, which takes a press on the canvas from selection, with where it would place a note.
  */
 class NoteEditor {
     private val state = storeOf(NoteEditorState())
@@ -15,6 +16,9 @@ class NoteEditor {
     val shiftTicksState = state.tapOf { it.shiftTicks }
     val stretchTicksState = state.tapOf { it.stretchTicks }
     val toneState = state.tapOf { it.tone }
+    val toolState = state.tapOf { it.tool }
+    val placementState = state.tapOf { it.placement }
+    val addBeatsState = state.tapOf { it.addBeats }
 
     /** Selects the note at [notePosition], or none for `null`. */
     fun select(notePosition: Int?) = state.set { copy(selectedNotePosition = notePosition) }
@@ -28,6 +32,17 @@ class NoteEditor {
     /** Shows the selected note at [midi], or at its own key for `null`. */
     fun pitch(midi: Int?) = state.set { copy(tone = midi) }
 
+    /** Takes up [tool], clearing the selection, or puts it down while it is in hand. */
+    fun toggleTool(tool: NoteEditorTool) = state.set {
+        copy(tool = if (this.tool == tool) null else tool, selectedNotePosition = null, placement = null)
+    }
+
+    /** Has the Add tool place notes [beats] long. */
+    fun setAddBeats(beats: Beats) = state.set { copy(addBeats = beats) }
+
+    /** Shows where the Add tool would place a note, or nowhere for `null`. */
+    fun place(placement: NotePlacement?) = state.set { copy(placement = placement) }
+
     fun clearDrag() = state.set { copy(shiftTicks = 0, stretchTicks = 0, tone = null) }
 }
 
@@ -36,4 +51,17 @@ data class NoteEditorState(
     val shiftTicks: Int = 0,
     val stretchTicks: Int = 0,
     val tone: Int? = null,
+    val tool: NoteEditorTool? = null,
+    val placement: NotePlacement? = null,
+    /** How long a note the Add tool places is, a measure for `null`. */
+    val addBeats: Beats? = null,
 )
+
+/** A note the Add tool would place [tick] ticks from the phrase's first note, [beats] long, on [midi]. */
+data class NotePlacement(val tick: Int, val beats: Beats, val midi: Int)
+
+/** A tool for the canvas, which a press uses in place of selection. */
+enum class NoteEditorTool {
+    /** Places a note at a rest. */
+    Add,
+}

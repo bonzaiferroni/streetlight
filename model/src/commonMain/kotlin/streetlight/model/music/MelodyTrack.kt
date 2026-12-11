@@ -95,6 +95,33 @@ fun Phrase.resizeNote(notePosition: Int, beats: Beats): Phrase {
     return withNotePlaced(index, restBeforeOf(notePosition).ticks, beats.ticks)
 }
 
+/** The rest left from [tick] ticks after this phrase's first note to where its rests end, none outside a rest. */
+fun Phrase.restBeatsAt(tick: Int): Beats {
+    val starts = startsOf()
+    val index = indexAt(starts, tick)?.takeIf { notes[it].interval == null } ?: return Beats(0)
+    return Beats(starts[(restsAfterOf(index).lastOrNull() ?: index) + 1] - tick)
+}
+
+/**
+ * This phrase with a note at [interval] [beats] long placed [tick] ticks from its first note, in the rest there, cut
+ * short where the rest ends. Unchanged when no rest holds [tick].
+ */
+fun Phrase.addNote(tick: Int, beats: Beats, interval: Interval): Phrase {
+    val left = restBeatsAt(tick).ticks
+    if (left <= 0 || beats.ticks <= 0) return this
+    val starts = startsOf()
+    val index = indexAt(starts, tick) ?: return this
+    val first = restsBeforeOf(index).lastOrNull() ?: index
+    val last = restsAfterOf(index).lastOrNull() ?: index
+    val length = beats.ticks.coerceAtMost(left)
+    val placed = listOfNotNull(
+        MelodyNote(null, Beats(tick - starts[first])).takeIf { tick > starts[first] },
+        MelodyNote(interval, Beats(length)),
+        MelodyNote(null, Beats(left - length)).takeIf { length < left },
+    )
+    return copy(notes = notes.subList(0, first) + placed + notes.subList(last + 1, notes.size))
+}
+
 /**
  * This phrase with the note at [index] [length] ticks long, [offset] ticks into the room of it and the rests beside
  * it, which become a rest before it and a rest after it, each left out when empty. Unchanged for a placement outside
@@ -115,6 +142,13 @@ private fun Phrase.withNotePlaced(index: Int, offset: Int, length: Int): Phrase 
     val end = (restsAfter.lastOrNull() ?: index) + 1
     return copy(notes = notes.subList(0, start) + placed + notes.subList(end, notes.size))
 }
+
+/** The tick each of [Phrase.notes] starts at, and last where the phrase ends. */
+private fun Phrase.startsOf() = notes.runningFold(0) { start, note -> start + note.beats.ticks }
+
+/** The index in [Phrase.notes] of what sounds or rests at [tick], given the [starts] of [Phrase.startsOf]. */
+private fun Phrase.indexAt(starts: List<Int>, tick: Int) =
+    notes.indices.firstOrNull { tick >= starts[it] && tick < starts[it + 1] }
 
 /** The index in [Phrase.notes] of the note at [notePosition], counted among the notes but not the rests. */
 private fun Phrase.indexOfNote(notePosition: Int) =
