@@ -139,6 +139,44 @@ fun Phrase.removeNote(notePosition: Int): Phrase {
 }
 
 /**
+ * This phrase with a [measure] of rest at its end, after filling a last measure that falls short, so every measure it
+ * adds is whole.
+ */
+fun Phrase.addMeasure(measure: Beats): Phrase {
+    val short = length.ticks.mod(measure.ticks)
+    val ticks = measure.ticks + if (short > 0) measure.ticks - short else 0
+    val last = notes.lastOrNull()
+    return if (last != null && last.interval == null) {
+        copy(notes = notes.dropLast(1) + last.copy(beats = Beats(last.beats.ticks + ticks)))
+    } else {
+        copy(notes = notes + MelodyNote(null, Beats(ticks)))
+    }
+}
+
+/** This phrase without its last measure of [measure], whole or short, unchanged unless that measure is all rest. */
+fun Phrase.removeMeasure(measure: Beats): Phrase {
+    if (!isLastMeasureEmpty(measure)) return this
+    val lastStart = lastMeasureStartOf(measure) ?: return this
+    val starts = startsOf()
+    val index = indexAt(starts, lastStart) ?: return this
+    val first = restsBeforeOf(index).lastOrNull() ?: index
+    val kept = lastStart - starts[first]
+    return copy(notes = notes.subList(0, first) + listOfNotNull(MelodyNote(null, Beats(kept)).takeIf { kept > 0 }))
+}
+
+/** Whether this phrase has a measure of [measure] past its downbeat, its last one all rest. */
+fun Phrase.isLastMeasureEmpty(measure: Beats): Boolean {
+    val lastStart = lastMeasureStartOf(measure) ?: return false
+    return restBeatsAt(lastStart).ticks == startsOf().last() - lastStart
+}
+
+/** Where the last measure of [measure] past this phrase's downbeat starts, `null` when it has none. */
+private fun Phrase.lastMeasureStartOf(measure: Beats): Int? {
+    if (length.ticks <= 0) return null
+    return downbeat.ticks + (length.ticks - 1) / measure.ticks * measure.ticks
+}
+
+/**
  * This phrase with the note at [index] [length] ticks long, [offset] ticks into the room of it and the rests beside
  * it, which become a rest before it and a rest after it, each left out when empty. Unchanged for a placement outside
  * the room.

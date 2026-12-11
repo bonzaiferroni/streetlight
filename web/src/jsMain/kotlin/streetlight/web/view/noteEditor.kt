@@ -22,7 +22,10 @@ import streetlight.model.music.restAfterOf
 import streetlight.model.music.restBeforeOf
 import streetlight.model.music.restBeatsAt
 import streetlight.model.music.restStartAt
+import streetlight.model.music.addMeasure
 import streetlight.model.music.addNote
+import streetlight.model.music.isLastMeasureEmpty
+import streetlight.model.music.removeMeasure
 import streetlight.model.music.removeNote
 import streetlight.model.music.repitchNote
 import streetlight.model.music.shiftNote
@@ -299,8 +302,9 @@ private fun wireNoteDrag(
 
 /**
  * Renders a bar of a fixed height over the canvas, holding the button that plays the music in [sourceState] through
- * [editor] from the note [model] selects, or from the start without one, and stops it while it plays, and the tool
- * that adds a note, drawn as one in the pigment of [trackType].
+ * [editor] from the note [model] selects, or from the start without one, and stops it while it plays, the tools that
+ * add a note, drawn as one in the pigment of [trackType], and remove one, and the buttons that add a measure at the
+ * end and remove the last, dimmed and disabled while it holds a note.
  */
 context(editor: NotationEditor, model: NoteEditor)
 private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>, trackType: TrackType) =
@@ -328,6 +332,31 @@ private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>, trackType: Tra
             modify(BorderRadius1, Width(3), Height(3)),
             pressedMod = InkBg,
         )
+        fun editMeasures(edit: Phrase.(Beats) -> Phrase) {
+            val phrase = editor.notationState.now as? Phrase ?: return
+            val measure = sourceState.now?.time?.measure ?: return
+            editor.update(phrase.edit(measure))
+        }
+        val buttonMod = modify(BorderRadius1, Width(3), Height(3))
+        button({ editMeasures { addMeasure(it) } }, modify(Attribute.AriaLabel.to("Add measure"), buttonMod)) {
+            icon(SvgFile.MeasurePlus.small)
+        }
+        val removeElement = button(
+            { editMeasures { removeMeasure(it) } },
+            modify(Attribute.AriaLabel.to("Remove measure"), buttonMod),
+        ) {
+            icon(SvgFile.MeasureMinus.small)
+        }
+        val isRemovable = editor.notationState.combine(sourceState) { notation, source ->
+            val measure = source?.time?.measure
+            measure != null && (notation as? Phrase)?.isLastMeasureEmpty(measure) == true
+        }
+        fun showRemovable(isOn: Boolean) {
+            removeElement.disabled = !isOn
+            if (isOn) removeElement.unmodify(OpacityLow) else removeElement.modify(OpacityLow)
+        }
+        showRemovable(isRemovable.now)
+        launchEffect("noteToolbar > removable") { isRemovable.flow.collect { showRemovable(it) } }
     }
 
 /**
