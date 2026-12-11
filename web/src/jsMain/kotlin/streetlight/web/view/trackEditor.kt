@@ -19,8 +19,8 @@ import streetlight.web.dom.layout.cardExpandKey
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.dom.layout.actionSection
 import streetlight.web.layout.cell
-import streetlight.web.layout.cellGrid
 import streetlight.web.layout.columnRow
+import streetlight.web.layout.fitCellGrid
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
@@ -44,13 +44,11 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
             svg = track.trackType.svg.large,
             onBack = { setFocus(null) },
         ) {
-            trackCells()
             card(modify(PaperBg, cardMod)) {
-                column {
-                    trackComposer()
-                    flowBlock(model.warningsState) { warnings ->
-                        warnings.forEach { textBlock("Warning: $it", modify(TextSmall, InkDimFg)) }
-                    }
+                trackDetails()
+                trackComposer()
+                flowBlock(model.warningsState) { warnings ->
+                    warnings.forEach { textBlock("Warning: $it", modify(TextSmall, InkDimFg)) }
                 }
             }
             columnRow(Gap(1)) {
@@ -70,11 +68,11 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
  * sections it plays, and for a melody its type and the lyrics sung with it.
  */
 context(model: TrackEditor, host: MusicHost)
-private fun ViewScope.trackCells() {
+private fun ViewScope.trackDetails() {
     flowBlock(model.sheetState) { sheet ->
         val track = sheet.trackOrNullOf(model.trackState.now.trackId) ?: return@flowBlock
         val music = sheet.music
-        cellGrid(modify(BorderRadius1, OverflowClip, Outline, WidthFitContent)) {
+        fitCellGrid(modify(BorderRadius1, OverflowClip, Outline, WidthFitContent, AlignSelfEnd)) {
             cell("Capo", track.capo?.toString() ?: "none")
             music.capo?.let { cell("Sounds", "capo ${it + (track.capo ?: 0)}") }
             val played = music.sections.count { it.sectionId in track.sections }

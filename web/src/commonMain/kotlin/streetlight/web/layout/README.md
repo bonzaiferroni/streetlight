@@ -87,7 +87,7 @@ An entry shows its image with `containImage`, passing the `Image` itself so it c
 
 ## Cells
 
-`cellGrid` lays out cells, entity or not. Its lambda form builds them in a `CellGridScope`, which holds only `cell` calls. Its list form takes an entity's `EntityDetail`s and renders nothing for none.
+`cellGrid` lays out cells, entity or not. Its lambda form builds them in a `CellGridScope`, which holds only `cell` calls. Its list form takes an entity's `EntityDetail`s and renders nothing for none. `fitCellGrid` is as wide as its cells, each at least 128px, and the cells of a row that wraps grow to fill it.
 
 The layout is described here so its intent survives later changes. `cellGrid` is a size container split into as many equal columns of at least 128px as fit, up to 7, stepped by `@container` rules that set `--cols`. Each cell takes one column and every row is 5 units tall. The last cell grows to fill the rest of its row. Each cell holds its content in an inner row that fills the cell, so the last cell's content spans the space it grows into. The last cell holds content that can use that space.
 

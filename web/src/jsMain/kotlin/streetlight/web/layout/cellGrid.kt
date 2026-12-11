@@ -13,6 +13,10 @@ fun AppendScope.cellGrid(mod: Modifier? = null, content: CellGridScope.() -> Uni
     div(modify(CellGrid.GridMod, mod)) { CellGridScope(this).content() }
 }
 
+/** A [fitCellGrid] built directly in a view. */
+fun AppendScope.fitCellGrid(mod: Modifier? = null, content: CellGridScope.() -> Unit) =
+    cellGrid(modify(CellGrid.Fit, mod), content)
+
 /** A cell showing [label] in the color of [colorScheme], then [value], that calls [onClick] when clicked. */
 fun CellGridScope.cell(label: String, value: String, onClick: () -> Unit, colorScheme: Var<Color>? = null) {
     div.consumer.unsafeCast<AppendScope>().button(onClick, modify(FlexRow, CellGrid.CellMod)) {

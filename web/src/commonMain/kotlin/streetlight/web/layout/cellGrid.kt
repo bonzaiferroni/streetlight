@@ -41,6 +41,10 @@ fun FlowContent.cellGrid(mod: Modifier? = null, content: CellGridScope.() -> Uni
     }
 }
 
+/** A [cellGrid] as wide as its cells, wrapping only when they outrun the room, each wrapped row's cells growing to fill it. */
+fun FlowContent.fitCellGrid(mod: Modifier? = null, content: CellGridScope.() -> Unit) =
+    cellGrid(modify(CellGrid.Fit, mod), content)
+
 /** The facts of an entity as a [cellGrid] of icon cells, each a link when it has a route or a url. Nothing renders without any. */
 fun FlowContent.cellGrid(details: List<EntityDetail>?, mod: Modifier? = null) {
     if (details.isNullOrEmpty()) return
@@ -139,6 +143,7 @@ internal fun FlowContent.iconContent(svg: Svg, value: String, label: String?) {
 
 object CellGrid {
     val Base = Class("cell-grid")
+    val Fit = Base.withBemModifier("fit")
     internal val GridMod = modify(Base, MinHeight(4), MinWidth(16), TextAlignCenter, MoonShadow, SchemeBg)
     val CellMod = modify(CardBg)
     val ContentMod = modify(AlignItemsCenter, Gap(0), Padding(1))
@@ -178,6 +183,20 @@ $Base {
     > * > * {
         flex: 1;
         min-width: 0;
+    }
+}
+
+/* as wide as its cells, which take a width of their own, since a container cannot be sized by its own content; the
+   floor is a min-width, which the grid's measure counts as a flex basis would not, and cells that wrap grow to fill
+   their row */
+$Fit {
+    container-type: normal;
+    width: fit-content;
+
+    > * {
+        width: auto;
+        min-width: 128px;
+        flex: 1 0 auto;
     }
 }
 """ }
