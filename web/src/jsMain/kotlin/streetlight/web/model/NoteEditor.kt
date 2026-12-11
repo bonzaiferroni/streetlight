@@ -19,6 +19,7 @@ class NoteEditor {
     val toolState = state.tapOf { it.tool }
     val placementState = state.tapOf { it.placement }
     val addBeatsState = state.tapOf { it.addBeats }
+    val hoveredNotePositionState = state.tapOf { it.hoveredNotePosition }
 
     /** Selects the note at [notePosition], or none for `null`. */
     fun select(notePosition: Int?) = state.set { copy(selectedNotePosition = notePosition) }
@@ -34,13 +35,21 @@ class NoteEditor {
 
     /** Takes up [tool], clearing the selection, or puts it down while it is in hand. */
     fun toggleTool(tool: NoteEditorTool) = state.set {
-        copy(tool = if (this.tool == tool) null else tool, selectedNotePosition = null, placement = null)
+        copy(
+            tool = if (this.tool == tool) null else tool,
+            selectedNotePosition = null,
+            placement = null,
+            hoveredNotePosition = null,
+        )
     }
 
-    /** Has the Add tool place notes [beats] long. */
+    /** Marks the note at [notePosition] as the one under the pointer, or none for `null`. */
+    fun hoverNote(notePosition: Int?) = state.set { copy(hoveredNotePosition = notePosition) }
+
+    /** Has the AddNote tool place notes [beats] long. */
     fun setAddBeats(beats: Beats) = state.set { copy(addBeats = beats) }
 
-    /** Shows where the Add tool would place a note, or nowhere for `null`. */
+    /** Shows where the AddNote tool would place a note, or nowhere for `null`. */
     fun place(placement: NotePlacement?) = state.set { copy(placement = placement) }
 
     fun clearDrag() = state.set { copy(shiftTicks = 0, stretchTicks = 0, tone = null) }
@@ -53,15 +62,19 @@ data class NoteEditorState(
     val tone: Int? = null,
     val tool: NoteEditorTool? = null,
     val placement: NotePlacement? = null,
-    /** How long a note the Add tool places is, a measure for `null`. */
+    /** How long a note the AddNote tool places is, a measure for `null`. */
     val addBeats: Beats? = null,
+    val hoveredNotePosition: Int? = null,
 )
 
-/** A note the Add tool would place [tick] ticks from the phrase's first note, [beats] long, on [midi]. */
+/** A note the AddNote tool would place [tick] ticks from the phrase's first note, [beats] long, on [midi]. */
 data class NotePlacement(val tick: Int, val beats: Beats, val midi: Int)
 
 /** A tool for the canvas, which a press uses in place of selection. */
 enum class NoteEditorTool {
     /** Places a note at a rest. */
-    Add,
+    AddNote,
+
+    /** Removes a note. */
+    RemoveNote,
 }

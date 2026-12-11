@@ -22,6 +22,7 @@ import streetlight.model.music.restAfterOf
 import streetlight.model.music.restBeforeOf
 import streetlight.model.music.restBeatsAt
 import streetlight.model.music.addNote
+import streetlight.model.music.removeNote
 import streetlight.model.music.repitchNote
 import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
@@ -83,7 +84,7 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
                     .unsafeCast<HTMLCanvasElement>()
             }
             flowBlock(model.toolState) { tool ->
-                if (tool == NoteEditorTool.Add) addStatus(sourceState, trackType, timeline, notesElement)
+                if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement)
                 else noteStatus(sourceState)
             }
         }
@@ -117,6 +118,7 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
                 model.stretchTicksState.flow,
                 model.toneState.flow,
                 model.placementState.flow,
+                model.hoveredNotePositionState.flow,
             ).collect {
                 val source = sourceState.now
                 val track = source?.tracks?.firstOrNull() ?: return@collect selectionElement.sizeToPixels()
@@ -130,6 +132,8 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
                     tone = model.toneState.now,
                 )
                 selectionElement.drawPlacement(source, track, timeline.windowState.now, model.placementState.now)
+                val hovered = model.hoveredNotePositionState.now
+                selectionElement.drawHovered(source, track, timeline.windowState.now, hovered)
             }
         }
     }
@@ -139,9 +143,9 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
  * press on the note [model] selects drags it once past a threshold, along the axis it leaves by: along time by
  * sixteenths from where it stands and within the rests beside it, or to the tone of the key's scale nearest the
  * pointer. A press on its anchor stretches it along time, no shorter than a sixteenth. A release applies the change
- * through [editor]. A press elsewhere selects the note pressed, or none. With the Add tool in hand, a pointer over a
- * rest shows the note a press there places instead. [tones] sounds each note a press selects or places and each tone a
- * drag reaches.
+ * through [editor]. A press elsewhere selects the note pressed, or none. With a tool in hand, a press uses it instead,
+ * and a pointer passing shows what it would change: the AddNote tool places a note at a rest, the RemoveNote tool
+ * removes the note pressed. [tones] sounds each note a press selects or places and each tone a drag reaches.
  */
 context(editor: NotationEditor, model: NoteEditor)
 private fun wireNoteDrag(
@@ -163,7 +167,7 @@ private fun wireNoteDrag(
         return NoteCanvas(source, track, timeline.windowState.now, canvasElement.width, canvasElement.height)
     }
 
-    // the note the Add tool would place at [x] and [y], one measure cut short where the rest ends, none off a rest
+    // the note the AddNote tool would place at [x] and [y], one measure cut short where the rest ends, none off a rest
     fun placementAt(x: Double, y: Double): NotePlacement? {
         val source = sourceState.now ?: return null
         val phrase = editor.notationState.now as? Phrase ?: return null
@@ -178,13 +182,20 @@ private fun wireNoteDrag(
     canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
         val x = event.offsetX * devicePixelRatio
         val y = event.offsetY * devicePixelRatio
-        if (model.toolState.now == NoteEditorTool.Add) {
+        if (model.toolState.now == NoteEditorTool.AddNote) {
             val placement = placementAt(x, y) ?: return@addEventListener
             val key = sourceState.now?.key ?: return@addEventListener
             val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
             editor.update(phrase.addNote(placement.tick, placement.beats, Interval.ofMidi(placement.midi, key)))
             tones.playNotes(listOf(placement.midi))
             model.place(null)
+            return@addEventListener
+        }
+        if (model.toolState.now == NoteEditorTool.RemoveNote) {
+            val notePosition = noteCanvas()?.notePositionAt(x, y) ?: return@addEventListener
+            val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
+            editor.update(phrase.removeNote(notePosition))
+            model.hoverNote(null)
             return@addEventListener
         }
         if (model.toolState.now != null) return@addEventListener
@@ -208,12 +219,22 @@ private fun wireNoteDrag(
         isStretching = isAnchor
     })
 
-    // with the Add tool in hand, a pointer passing over a rest shows the note a press would place there
+    // with a tool in hand, a pointer passing over the canvas shows what a press would change: the note the AddNote tool
+    // would place at a rest, or the note the RemoveNote tool would remove
     canvasElement.addEventListener(PointerEvent.POINTER_MOVE, { event ->
-        if (pointerId != null || model.toolState.now != NoteEditorTool.Add) return@addEventListener
-        model.place(placementAt(event.offsetX * devicePixelRatio, event.offsetY * devicePixelRatio))
+        if (pointerId != null) return@addEventListener
+        val x = event.offsetX * devicePixelRatio
+        val y = event.offsetY * devicePixelRatio
+        when (model.toolState.now) {
+            NoteEditorTool.AddNote -> model.place(placementAt(x, y))
+            NoteEditorTool.RemoveNote -> model.hoverNote(noteCanvas()?.notePositionAt(x, y))
+            null -> Unit
+        }
     })
-    canvasElement.addEventListener(PointerEvent.POINTER_LEAVE, { model.place(null) })
+    canvasElement.addEventListener(PointerEvent.POINTER_LEAVE, {
+        model.place(null)
+        model.hoverNote(null)
+    })
 
     canvasElement.addEventListener(PointerEvent.POINTER_MOVE, { event ->
         if (event.pointerId != pointerId) return@addEventListener
@@ -285,12 +306,21 @@ private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>, trackType: Tra
         })
         iconToggle(
             "Add note",
-            model.toolState.tapOf { it == NoteEditorTool.Add },
+            model.toolState.tapOf { it == NoteEditorTool.AddNote },
             SvgFile.Circle.filled,
             SvgFile.Circle.filled,
-            { model.toggleTool(NoteEditorTool.Add) },
+            { model.toggleTool(NoteEditorTool.AddNote) },
             modify(BorderRadius1, Width(3), Height(3)),
             modify(IconStyle.DefaultMod, ColorFg(trackType.pigment.color)),
+            pressedMod = InkBg,
+        )
+        iconToggle(
+            "Remove note",
+            model.toolState.tapOf { it == NoteEditorTool.RemoveNote },
+            SvgFile.Minus.small,
+            SvgFile.Minus.small,
+            { model.toggleTool(NoteEditorTool.RemoveNote) },
+            modify(BorderRadius1, Width(3), Height(3)),
             pressedMod = InkBg,
         )
     }
@@ -314,10 +344,10 @@ private fun ViewScope.noteStatus(sourceState: Tap<MusicSource?>) = flowBlock(
 }
 
 /**
- * Renders a bar of a fixed height holding the note the Add tool of [model] places, in the pigment of [trackType] over a
- * track a measure long, at the scale [notesElement] draws the music in [sourceState] through the window of [timeline],
- * up to [ADD_TRACK_UNITS] wide, then its length as a fraction of the measure. A press or drag on the track sets its
- * length by sixteenths, up to the measure.
+ * Renders a bar of a fixed height holding the note the AddNote tool of [model] places, in the pigment of [trackType]
+ * over a track a measure long, at the scale [notesElement] draws the music in [sourceState] through the window of
+ * [timeline], up to [ADD_TRACK_UNITS] wide, then its length as a fraction of the measure. A press or drag on the track
+ * sets its length by sixteenths, up to the measure.
  */
 context(model: NoteEditor)
 private fun ViewScope.addStatus(
@@ -511,6 +541,25 @@ private fun HTMLCanvasElement.drawPlacement(
     )
     context.fill()
     context.globalAlpha = 1.0
+}
+
+/**
+ * Draws the note of [track] of [source] at the note position [hovered] through [window], over where [drawNotes] draws
+ * it: a pill in red, the note a press would remove. Draws nothing without [hovered].
+ */
+private fun HTMLCanvasElement.drawHovered(source: MusicSource, track: TrackSource, window: TimeWindow, hovered: Int?) {
+    val note = hovered?.let { track.notes.getOrNull(it) } ?: return
+    val key = note.midi ?: return
+    val context = getContext(CanvasRenderingContext2D.ID) ?: return
+    val noteCanvas = NoteCanvas(source, track, window, width, height)
+    context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--red").trim()})"
+    context.drawNote(
+        noteCanvas.xOf(note.tick),
+        noteCanvas.topOf(key),
+        noteCanvas.lengthOf(note.beats.ticks),
+        noteCanvas.keyHeight
+    )
+    context.fill()
 }
 
 /**

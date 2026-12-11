@@ -122,6 +122,15 @@ fun Phrase.addNote(tick: Int, beats: Beats, interval: Interval): Phrase {
     return copy(notes = notes.subList(0, first) + placed + notes.subList(last + 1, notes.size))
 }
 
+/** This phrase with the note at [notePosition] made a rest, joined with the rests beside it. */
+fun Phrase.removeNote(notePosition: Int): Phrase {
+    val index = indexOfNote(notePosition) ?: return this
+    val first = restsBeforeOf(index).lastOrNull() ?: index
+    val last = restsAfterOf(index).lastOrNull() ?: index
+    val rest = MelodyNote(null, Beats(notes.subList(first, last + 1).sumOf { it.beats.ticks }))
+    return copy(notes = notes.subList(0, first) + rest + notes.subList(last + 1, notes.size))
+}
+
 /**
  * This phrase with the note at [index] [length] ticks long, [offset] ticks into the room of it and the rests beside
  * it, which become a rest before it and a rest after it, each left out when empty. Unchanged for a placement outside

@@ -310,4 +310,4 @@ fun main() {
 
 ## Known Issues
 
-The note editor's canvas shows the octave up from the tonic and its notes, with one key to spare on each side, so a note placed with the Add tool reaches one key past them, and each placement widens the range by one. A placement further out takes several in a row.
+The note editor's canvas shows the octave up from the tonic and its notes, with one key to spare on each side, so a note placed with the AddNote tool reaches one key past them, and each placement widens the range by one. A placement further out takes several in a row.
