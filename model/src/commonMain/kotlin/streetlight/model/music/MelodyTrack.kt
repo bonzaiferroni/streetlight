@@ -102,6 +102,13 @@ fun Phrase.restBeatsAt(tick: Int): Beats {
     return Beats(starts[(restsAfterOf(index).lastOrNull() ?: index) + 1] - tick)
 }
 
+/** Where the rests holding [tick] ticks after this phrase's first note begin, `null` outside a rest. */
+fun Phrase.restStartAt(tick: Int): Int? {
+    val starts = startsOf()
+    val index = indexAt(starts, tick)?.takeIf { notes[it].interval == null } ?: return null
+    return starts[restsBeforeOf(index).lastOrNull() ?: index]
+}
+
 /**
  * This phrase with a note at [interval] [beats] long placed [tick] ticks from its first note, in the rest there, cut
  * short where the rest ends. Unchanged when no rest holds [tick].

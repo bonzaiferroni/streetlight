@@ -21,6 +21,7 @@ import streetlight.model.music.Phrase
 import streetlight.model.music.restAfterOf
 import streetlight.model.music.restBeforeOf
 import streetlight.model.music.restBeatsAt
+import streetlight.model.music.restStartAt
 import streetlight.model.music.addNote
 import streetlight.model.music.removeNote
 import streetlight.model.music.repitchNote
@@ -167,16 +168,20 @@ private fun wireNoteDrag(
         return NoteCanvas(source, track, timeline.windowState.now, canvasElement.width, canvasElement.height)
     }
 
-    // the note the AddNote tool would place at [x] and [y], one measure cut short where the rest ends, none off a rest
+    // the note the AddNote tool would place over a rest at [x] and [y], centered on [x] but kept within the rest, cut
+    // short only where the rest is shorter than it; none off a rest
     fun placementAt(x: Double, y: Double): NotePlacement? {
         val source = sourceState.now ?: return null
         val phrase = editor.notationState.now as? Phrase ?: return null
         val noteCanvas = noteCanvas() ?: return null
-        val tick = noteCanvas.tickAt(x)
-        val left = phrase.restBeatsAt(tick).ticks.takeIf { it > 0 } ?: return null
-        val midi = source.key.scaleMidiNear(noteCanvas.keyAt(y).toDouble())
+        val pointerTick = noteCanvas.tickAt(x)
+        val restStart = phrase.restStartAt(pointerTick) ?: return null
+        val restEnd = pointerTick + phrase.restBeatsAt(pointerTick).ticks
         val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
-        return NotePlacement(tick, Beats(minOf(beats, left)), midi)
+        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2)
+        val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
+        val midi = source.key.scaleMidiNear(noteCanvas.keyAt(y).toDouble())
+        return NotePlacement(tick, Beats(minOf(beats, restEnd - tick)), midi)
     }
 
     canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
