@@ -92,7 +92,7 @@ A container is a `div`. `box` is reserved for children stacked over one another.
 |---|---|
 | [`image`](image.kt) | An image, hidden while there is none |
 | [`icon`](icon.kt) | An SVG icon in the current color, fixed or following a tap |
-| [`iconToggle`](iconToggle.kt) | A button whose icon shows a boolean tap, pressed while on |
+| [`iconToggle`](iconToggle.kt) | A button whose icon shows a boolean tap, pressed while on, with an optional modifier while on |
 | [`orbButton`](orbButton.kt) | A round button around an icon, its ring following a live level when given |
 | [`lottie`](lottie.kt) | A Lottie animation, started at once |
 | [`geoMapMount`](geoMapMount.kt) | The element a map is mounted into |

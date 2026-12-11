@@ -182,6 +182,7 @@ object SvgFile {
     val ChevronLeft = svgPackOf("chevron-left")
     val ChevronRight = svgPackOf("chevron-right")
     val ChevronUp = svgPackOf("chevron-up")
+    val Circle = svgPackOf("circle")
     val CircleCheck = svgPackOf("circle-check")
     val Circles = svgPackOf("circles")
     val City = svgPackOf("city")
