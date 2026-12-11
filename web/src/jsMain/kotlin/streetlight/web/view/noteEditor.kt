@@ -10,7 +10,6 @@ import koala.dom.flowText
 import koala.dom.layout.flowBlock
 import koala.external.resizeFlow
 import koala.modifier.*
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.merge
 import kotlinx.css.px
 import kotlinx.html.js.canvas
@@ -56,62 +55,70 @@ import kotlin.math.roundToInt
  * note [model] selects on a press, whose place and length [editor] changes.
  */
 context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
-fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
-    context(timeline) { timeline() }
-    noteHeader(sourceState)
-    // layers kept through every edit and drawn again, so an edit never shows a blank canvas: the notation, over it the
-    // notes sounding, which playback redraws alone, and over both the selection, which a drag redraws alone
-    lateinit var notesElement: HTMLCanvasElement
-    lateinit var playbackElement: HTMLCanvasElement
-    lateinit var selectionElement: HTMLCanvasElement
-    div(modify(PositionRelative, ColorFg(trackType.pigment.color), VoidBg, Height(CANVAS_HEIGHT))) {
-        val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
-        notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
-        playbackElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
-        // every swipe is the canvas's, as a note drags both ways
-        selectionElement = canvas { addModifiers(modify(layerMod, Css.TouchAction.of("none"))) }
-            .unsafeCast<HTMLCanvasElement>()
-    }
-    noteDrag(selectionElement, sourceState, timeline, app.get<TonePlayer>())
-    launchEffect("noteEditor > notes") {
-        merge(notesElement.resizeFlow(), sourceState.flow, timeline.windowState.flow).collect {
-            val source = sourceState.now
-            val track = source?.tracks?.firstOrNull() ?: return@collect notesElement.sizeToPixels()
-            notesElement.drawNotes(source, track, timeline.windowState.now)
+fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) =
+    column(modify(Zen, BorderRadius1, OverflowClip)) {
+        context(timeline) { timeline() }
+        // layers kept through every edit and drawn again, so an edit never shows a blank canvas: the notation, over it the
+        // notes sounding, which playback redraws alone, and over both the selection, which a drag redraws alone
+        lateinit var notesElement: HTMLCanvasElement
+        lateinit var playbackElement: HTMLCanvasElement
+        lateinit var selectionElement: HTMLCanvasElement
+        column(modify(Gap0, VoidBg)) {
+            noteToolbar(sourceState)
+            div(modify(PositionRelative, ColorFg(trackType.pigment.color), Height(CANVAS_HEIGHT))) {
+                val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
+                notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
+                playbackElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
+                // every swipe is the canvas's, as a note drags both ways
+                selectionElement = canvas { addModifiers(modify(layerMod, Css.TouchAction.of("none"))) }
+                    .unsafeCast<HTMLCanvasElement>()
+            }
+            noteStatus(sourceState)
+        }
+        wireNoteDrag(selectionElement, sourceState, timeline, app.get<TonePlayer>())
+        launchEffect("noteEditor > notes") {
+            merge(notesElement.resizeFlow(), sourceState.flow, timeline.windowState.flow).collect {
+                val source = sourceState.now
+                val track = source?.tracks?.firstOrNull() ?: return@collect notesElement.sizeToPixels()
+                notesElement.drawNotes(source, track, timeline.windowState.now)
+            }
+        }
+        launchEffect("noteEditor > playback") {
+            merge(
+                playbackElement.resizeFlow(),
+                sourceState.flow,
+                timeline.windowState.flow,
+                editor.playheadState.flow
+            ).collect {
+                val source = sourceState.now
+                val track = source?.tracks?.firstOrNull() ?: return@collect playbackElement.sizeToPixels()
+                playbackElement.drawSounding(source, track, timeline.windowState.now, editor.playheadState.now)
+            }
+        }
+        launchEffect("noteEditor > selection") {
+            merge(
+                selectionElement.resizeFlow(),
+                sourceState.flow,
+                timeline.windowState.flow,
+                model.selectedNotePositionState.flow,
+                model.shiftTicksState.flow,
+                model.stretchTicksState.flow,
+                model.toneState.flow,
+            ).collect {
+                val source = sourceState.now
+                val track = source?.tracks?.firstOrNull() ?: return@collect selectionElement.sizeToPixels()
+                selectionElement.drawSelection(
+                    source = source,
+                    track = track,
+                    window = timeline.windowState.now,
+                    selected = model.selectedNotePositionState.now,
+                    shiftTicks = model.shiftTicksState.now,
+                    stretchTicks = model.stretchTicksState.now,
+                    tone = model.toneState.now,
+                )
+            }
         }
     }
-    launchEffect("noteEditor > playback") {
-        merge(playbackElement.resizeFlow(), sourceState.flow, timeline.windowState.flow, editor.playheadState.flow).collect {
-            val source = sourceState.now
-            val track = source?.tracks?.firstOrNull() ?: return@collect playbackElement.sizeToPixels()
-            playbackElement.drawSounding(source, track, timeline.windowState.now, editor.playheadState.now)
-        }
-    }
-    launchEffect("noteEditor > selection") {
-        merge(
-            selectionElement.resizeFlow(),
-            sourceState.flow,
-            timeline.windowState.flow,
-            model.selectedNotePositionState.flow,
-            model.shiftTicksState.flow,
-            model.stretchTicksState.flow,
-            model.toneState.flow,
-        ).collect {
-            val source = sourceState.now
-            val track = source?.tracks?.firstOrNull() ?: return@collect selectionElement.sizeToPixels()
-            selectionElement.drawSelection(
-                source = source,
-                track = track,
-                window = timeline.windowState.now,
-                selected = model.selectedNotePositionState.now,
-                shiftTicks = model.shiftTicksState.now,
-                stretchTicks = model.stretchTicksState.now,
-                tone = model.toneState.now,
-            )
-        }
-    }
-    noteStatus(sourceState)
-}
 
 /**
  * Listens on [canvasElement] for a press of a note of the music in [sourceState] through the window of [timeline]. A
@@ -122,7 +129,7 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
  * tone a drag reaches.
  */
 context(editor: NotationEditor, model: NoteEditor)
-private fun noteDrag(
+private fun wireNoteDrag(
     canvasElement: HTMLCanvasElement,
     sourceState: Tap<MusicSource?>,
     timeline: Timeline,
@@ -206,7 +213,12 @@ private fun noteDrag(
         val phrase = editor.notationState.now as? Phrase
         if (isApplied && notePosition != null && note != null && phrase != null) {
             if (shiftTicks != 0) editor.update(phrase.shiftNote(notePosition, shiftTicks))
-            if (stretchTicks != 0) editor.update(phrase.resizeNote(notePosition, Beats(note.beats.ticks + stretchTicks)))
+            if (stretchTicks != 0) editor.update(
+                phrase.resizeNote(
+                    notePosition,
+                    Beats(note.beats.ticks + stretchTicks)
+                )
+            )
             if (tone != null && key != null) editor.update(phrase.repitchNote(notePosition, Interval.ofMidi(tone, key)))
         }
         model.clearDrag()
@@ -220,12 +232,13 @@ private fun noteDrag(
  * [editor] from the note [model] selects, or from the start without one, and stops it while it plays.
  */
 context(editor: NotationEditor, model: NoteEditor)
-private fun ViewScope.noteHeader(sourceState: Tap<MusicSource?>) = row(modify(AlignItemsCenter, PaddingX(1), Height(BAR_HEIGHT), OverflowClip)) {
-    iconToggle("Play", editor.isPlayingState, SvgFile.PlayerStop.filled, SvgFile.PlayerPlay.filled, {
-        val track = sourceState.now?.tracks?.firstOrNull()
-        editor.play(model.selectedNotePositionState.now?.let { track?.notes?.getOrNull(it)?.tick })
-    })
-}
+private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>) =
+    row(modify(AlignItemsCenter, PaddingX(1), Height(BAR_HEIGHT), OverflowClip, ZenBg, Outline)) {
+        iconToggle("Play", editor.isPlayingState, SvgFile.PlayerStop.filled, SvgFile.PlayerPlay.filled, {
+            val track = sourceState.now?.tracks?.firstOrNull()
+            editor.play(model.selectedNotePositionState.now?.let { track?.notes?.getOrNull(it)?.tick })
+        })
+    }
 
 /**
  * Renders a bar of a fixed height describing the note of the music in [sourceState] that [model] selects, empty while
@@ -257,13 +270,23 @@ private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource,
     val markWidth = MEASURE_MARK_PIXELS * devicePixelRatio
     // each downbeat from the first to the end
     for (measure in 1..source.measureCount + 1) {
-        context.fillRect(noteCanvas.xOf(source.measureTickOf(measure)) - markWidth / 2, 0.0, markWidth, height.toDouble())
+        context.fillRect(
+            noteCanvas.xOf(source.measureTickOf(measure)) - markWidth / 2,
+            0.0,
+            markWidth,
+            height.toDouble()
+        )
     }
 
     context.globalAlpha = 1.0
     for (note in track.notes) {
         val key = note.midi ?: continue
-        context.drawNote(noteCanvas.xOf(note.tick), noteCanvas.topOf(key), noteCanvas.lengthOf(note.beats.ticks), noteCanvas.keyHeight)
+        context.drawNote(
+            noteCanvas.xOf(note.tick),
+            noteCanvas.topOf(key),
+            noteCanvas.lengthOf(note.beats.ticks),
+            noteCanvas.keyHeight
+        )
         context.fill()
     }
 }
@@ -272,7 +295,12 @@ private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource,
  * Draws each note of [track] of [source] sounding at [playhead] in ticks through [window], over where [drawNotes] draws
  * it: a pill in ink, lit for as long as it is held. Draws nothing without [playhead].
  */
-private fun HTMLCanvasElement.drawSounding(source: MusicSource, track: TrackSource, window: TimeWindow, playhead: Double?) {
+private fun HTMLCanvasElement.drawSounding(
+    source: MusicSource,
+    track: TrackSource,
+    window: TimeWindow,
+    playhead: Double?
+) {
     sizeToPixels()
     if (playhead == null) return
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
@@ -281,7 +309,12 @@ private fun HTMLCanvasElement.drawSounding(source: MusicSource, track: TrackSour
     for (note in track.notes) {
         if (playhead < note.tick || playhead >= note.tick + note.held.ticks) continue
         val key = note.midi ?: continue
-        context.drawNote(noteCanvas.xOf(note.tick), noteCanvas.topOf(key), noteCanvas.lengthOf(note.beats.ticks), noteCanvas.keyHeight)
+        context.drawNote(
+            noteCanvas.xOf(note.tick),
+            noteCanvas.topOf(key),
+            noteCanvas.lengthOf(note.beats.ticks),
+            noteCanvas.keyHeight
+        )
         context.fill()
     }
 }
@@ -315,7 +348,13 @@ private fun HTMLCanvasElement.drawSelection(
     context.fill()
     context.globalAlpha = 1.0
     context.beginPath()
-    context.arc(noteCanvas.anchorXOf(tick, ticks), noteCanvas.middleOf(key), ANCHOR_RADIUS_PIXELS * devicePixelRatio, 0.0, 2 * PI)
+    context.arc(
+        noteCanvas.anchorXOf(tick, ticks),
+        noteCanvas.middleOf(key),
+        ANCHOR_RADIUS_PIXELS * devicePixelRatio,
+        0.0,
+        2 * PI
+    )
     context.fill()
 }
 
