@@ -3,6 +3,7 @@ package streetlight.model.music.text
 import kampfire.model.Labeled
 import kotlinx.serialization.Serializable
 import streetlight.model.data.ChordLegacy
+import streetlight.model.music.Beats
 import streetlight.model.music.Key
 
 /** The style pitches and chords are written in. */
@@ -30,6 +31,13 @@ fun notationOf(
 fun Key.noteStatusText(midi: Int, style: NotationStyle) = when (style) {
     NotationStyle.Letters -> Chromatic.ofPitch(midi).label
     NotationStyle.Degrees -> writeDegree(midi - majorTonic.value)
+}
+
+/** These beats as the fraction of [measure] they fill, in lowest terms: `1` for the whole measure, `3/4`, `1/16`. */
+fun Beats.measureFractionText(measure: Beats): String {
+    val divisor = gcd(ticks, measure.ticks).coerceAtLeast(1)
+    val denominator = measure.ticks / divisor
+    return if (denominator == 1) "${ticks / divisor}" else "${ticks / divisor}/$denominator"
 }
 
 /** [chord] written in [style], relative to [rootPitch]. */

@@ -16,6 +16,7 @@ import kotlinx.css.px
 import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
 import streetlight.model.music.Interval
+import streetlight.model.music.MelodyType
 import streetlight.model.music.Phrase
 import streetlight.model.music.restAfterOf
 import streetlight.model.music.restBeforeOf
@@ -25,6 +26,7 @@ import streetlight.model.music.repitchNote
 import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
 import streetlight.model.music.resizeNote
+import streetlight.model.music.text.measureFractionText
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.text.scaleMidiNear
 import streetlight.model.music.ui.MusicSource
@@ -314,7 +316,8 @@ private fun ViewScope.noteStatus(sourceState: Tap<MusicSource?>) = flowBlock(
 /**
  * Renders a bar of a fixed height holding the note the Add tool of [model] places, in the pigment of [trackType] over a
  * track a measure long, at the scale [notesElement] draws the music in [sourceState] through the window of [timeline],
- * up to [ADD_TRACK_UNITS] wide. A press or drag on the track sets its length by sixteenths, up to the measure.
+ * up to [ADD_TRACK_UNITS] wide, then its length as a fraction of the measure. A press or drag on the track sets its
+ * length by sixteenths, up to the measure.
  */
 context(model: NoteEditor)
 private fun ViewScope.addStatus(
@@ -328,6 +331,10 @@ private fun ViewScope.addStatus(
             modify(Width(ADD_TRACK_UNITS), Height(2), ColorFg(trackType.pigment.color), Css.TouchAction.of("none"))
         )
     }.unsafeCast<HTMLCanvasElement>()
+    val text = model.addBeatsState.combine(sourceState) { beats, source ->
+        source?.time?.measure?.let { (beats ?: it).measureFractionText(it) }.orEmpty()
+    }
+    textBlock(text.now, modify(TextSmall, MarginLeft(2))).flowText(text, contentScope)
 
     // the measure's length in pixels, at the canvas's scale up to the track's width, with room for the anchor past it
     fun measurePixels(source: MusicSource): Double {
@@ -514,8 +521,8 @@ private fun HTMLCanvasElement.drawPlacement(
 
 /**
  * The notes of [track] of [source] as a canvas [width] by [height] pixels shows them through [window], from its lowest
- * note to its highest with a key to spare on each side, or an octave up from the tonic near middle C without notes,
- * shared by what draws them and what finds one under a pointer.
+ * note to its highest, and at least the octave up from the tonic near middle C, two octaves lower for a bass, with a
+ * key to spare on each side, shared by what draws them and what finds one under a pointer.
  */
 private class NoteCanvas(
     private val source: MusicSource,
@@ -525,9 +532,10 @@ private class NoteCanvas(
     height: Int,
 ) {
     private val notes = track.notes
-    private val keys = notes.mapNotNull { it.midi }.ifEmpty {
-        val tonic = Interval(0).toMidi(source.key)
-        listOf(tonic, tonic + OCTAVE_KEYS)
+    private val keys = run {
+        val octaves = if (track.melodyType == MelodyType.Bass) BASS_OCTAVES else 0
+        val tonic = Interval(octaves * OCTAVE_KEYS).toMidi(source.key)
+        notes.mapNotNull { it.midi } + listOf(tonic, tonic + OCTAVE_KEYS)
     }
     private val highKey = keys.max() + 1
     val keyHeight = height.toDouble() / (highKey - keys.min() + 2)
@@ -593,5 +601,6 @@ private const val ANCHOR_RADIUS_PIXELS = 5.0
 private const val ANCHOR_HIT_PIXELS = 16.0
 private const val BAR_HEIGHT = 5
 private const val OCTAVE_KEYS = 12
+private const val BASS_OCTAVES = -2
 private const val ADD_TRACK_UNITS = 16
 private const val MEASURE_MARK_PIXELS = 2.0

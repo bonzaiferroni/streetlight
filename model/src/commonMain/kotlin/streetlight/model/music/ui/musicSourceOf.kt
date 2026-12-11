@@ -61,7 +61,10 @@ fun MusicSheet.musicSourceOf(
             MeasureSpan(eventStart, eventIndex)
         }
         val layout = NotationLayout(notationSpans.flatMap { track.linesOf(it, measureTicks) }, staffWindowOf(track.trackId))
-        TrackSource(track.trackId, track.name, events, measures, notationSpans, layout, track.trackType, track.capo)
+        TrackSource(
+            track.trackId, track.name, events, measures, notationSpans, layout, track.trackType, track.capo,
+            (track as? MelodyTrack)?.melodyType,
+        )
     }
     val pickupTicks = trackSources.maxOfOrNull { -(it.events.firstOrNull()?.tick ?: 0) }?.coerceAtLeast(0) ?: 0
 
