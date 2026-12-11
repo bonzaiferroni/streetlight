@@ -9,6 +9,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import streetlight.model.music.Notation
 import streetlight.model.music.NotationId
+import streetlight.model.music.Phrase
+import streetlight.model.music.addMeasure
+import streetlight.model.music.maxLengthOf
+import streetlight.model.music.notationOrNullOf
 import streetlight.model.music.nameOf
 import streetlight.model.music.notationOf
 import streetlight.model.music.text.NotationError
@@ -37,6 +41,13 @@ class NotationEditor(
     val trackState = sheetState.tapOf { it.trackOf(notationId) }
     val nameState = trackState.tapOf { it.nameOf(notationId) }
     val errorsState = state.tapOf { it.errors }
+
+    /** Whether a measure added to the phrase still fits every section it plays in. */
+    val isMeasureAddableState = sheetState.tapOf { sheet ->
+        val phrase = sheet.notationOrNullOf(notationId) as? Phrase ?: return@tapOf false
+        val max = sheet.maxLengthOf(notationId) ?: return@tapOf true
+        phrase.addMeasure(sheet.music.time.measure).length.ticks <= max.ticks
+    }
 
     /** The place this editor's playback has reached in ticks, `null` while it is still. */
     val playheadState = state.tapOf { it.playhead }

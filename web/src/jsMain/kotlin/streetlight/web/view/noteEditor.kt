@@ -54,6 +54,7 @@ import web.canvas.ID
 import web.cssom.getComputedStyle
 import web.device.devicePixelRatio
 import web.events.addEventListener
+import web.html.HTMLButtonElement
 import web.html.HTMLCanvasElement
 import web.pointer.POINTER_CANCEL
 import web.pointer.POINTER_DOWN
@@ -308,7 +309,8 @@ private fun wireNoteDrag(
  * Renders a bar of a fixed height over the canvas, holding the button that plays the music in [sourceState] through
  * [editor] from the note [model] selects, or from the start without one, and stops it while it plays, the tools that
  * add a note, drawn as one in the pigment of [trackType], and remove one, and the buttons that add a measure at the
- * end and remove the last, dimmed and disabled while it holds a note.
+ * end, dimmed and disabled while one more would not fit a section the phrase plays in, and remove the last, dimmed
+ * and disabled while it holds a note.
  */
 context(editor: NotationEditor, model: NoteEditor)
 private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>, trackType: TrackType) =
@@ -342,7 +344,10 @@ private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>, trackType: Tra
             editor.update(phrase.edit(measure))
         }
         val buttonMod = modify(BorderRadius1, Width(3), Height(3))
-        button({ editMeasures { addMeasure(it) } }, modify(Attribute.AriaLabel.to("Add measure"), buttonMod)) {
+        val addElement = button(
+            { editMeasures { addMeasure(it) } },
+            modify(Attribute.AriaLabel.to("Add measure"), buttonMod),
+        ) {
             icon(SvgFile.MeasurePlus.small)
         }
         val removeElement = button(
@@ -355,12 +360,16 @@ private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>, trackType: Tra
             val measure = source?.time?.measure
             measure != null && (notation as? Phrase)?.isLastMeasureEmpty(measure) == true
         }
-        fun showRemovable(isOn: Boolean) {
-            removeElement.disabled = !isOn
-            if (isOn) removeElement.unmodify(OpacityLow) else removeElement.modify(OpacityLow)
+        fun HTMLButtonElement.showEnabled(isOn: Boolean) {
+            disabled = !isOn
+            if (isOn) unmodify(OpacityLow) else modify(OpacityLow)
         }
-        showRemovable(isRemovable.now)
-        launchEffect("noteToolbar > removable") { isRemovable.flow.collect { showRemovable(it) } }
+        addElement.showEnabled(editor.isMeasureAddableState.now)
+        removeElement.showEnabled(isRemovable.now)
+        launchEffect("noteToolbar > addable") {
+            editor.isMeasureAddableState.flow.collect { addElement.showEnabled(it) }
+        }
+        launchEffect("noteToolbar > removable") { isRemovable.flow.collect { removeElement.showEnabled(it) } }
     }
 
 /**
