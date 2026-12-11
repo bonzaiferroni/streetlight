@@ -3,6 +3,7 @@ package streetlight.model.music.ui
 import streetlight.model.music.Articulation
 import streetlight.model.music.Drum
 import streetlight.model.music.Key
+import streetlight.model.music.TimeSignature
 
 
 /** The events of measure [index] of this track. */
@@ -16,6 +17,27 @@ fun TrackSource.soundingIndicesOf(tick: Int) = events.indices
 /** How far [event] falls across measure [index], from 0 at its start to 1 at its end. */
 fun MusicSource.onsetOf(event: NotationEvent, index: Int) =
     (event.tick - measureTickOf(index)).toDouble() / measureBeatsOf(index).ticks
+
+/** The weight of a mark through a measure: its barline, its middle, or another pulse. */
+enum class MeasureMark { Bar, Half, Pulse }
+
+/**
+ * The mark [tick] ticks after a downbeat carries under [time], `null` for none: a [MeasureMark.Bar] on each downbeat, a
+ * [MeasureMark.Half] at the middle of a measure that splits evenly on a pulse, and a [MeasureMark.Pulse] on each other
+ * pulse. A measure of more than four pulses, whose grouping its time does not give, shows only its barlines.
+ */
+fun measureMarkOf(tick: Int, time: TimeSignature): MeasureMark? {
+    val measureTicks = time.measure.ticks
+    val pulseTicks = time.pulse.ticks
+    val offset = tick.mod(measureTicks)
+    val pulses = measureTicks / pulseTicks
+    return when {
+        offset == 0 -> MeasureMark.Bar
+        offset % pulseTicks != 0 || pulses > MAX_MARKED_PULSES -> null
+        pulses % 2 == 0 && offset == measureTicks / 2 -> MeasureMark.Half
+        else -> MeasureMark.Pulse
+    }
+}
 
 /** The value written for [ticks], the longest that fits. */
 fun noteValueOf(ticks: Int) = NoteValue.entries.firstOrNull { it.ticks <= ticks } ?: NoteValue.Sixteenth
@@ -76,3 +98,5 @@ fun TrackSource.slursOf(): List<Slur> {
     }
     return slurs
 }
+
+private const val MAX_MARKED_PULSES = 4

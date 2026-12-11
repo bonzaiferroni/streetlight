@@ -34,7 +34,9 @@ import streetlight.model.music.resizeNote
 import streetlight.model.music.text.measureFractionText
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.text.scaleMidiNear
+import streetlight.model.music.ui.MeasureMark
 import streetlight.model.music.ui.MusicSource
+import streetlight.model.music.ui.measureMarkOf
 import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.NotationEditor
@@ -453,25 +455,34 @@ private fun ViewScope.addStatus(
     }
 }
 
-/** Draws each note of [track] of [source] as a pill on its key, over a mark at each measure, through [window]. */
+/**
+ * Draws each note of [track] of [source] as a pill on its key, over the marks of its measures, each as tall as its
+ * weight in the measure, through [window].
+ */
 private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource, window: TimeWindow) {
     sizeToPixels()
     val noteCanvas = NoteCanvas(source, track, window, width, height)
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
-    context.fillStyle = readColor()
-
-    context.globalAlpha = DisplayStyle.LowOpacity
-    val markWidth = MEASURE_MARK_PIXELS * devicePixelRatio
-    // each downbeat from the first to the end
-    for (measure in 1..source.measureCount + 1) {
-        context.fillRect(
-            noteCanvas.xOf(source.measureTickOf(measure)) - markWidth / 2,
-            0.0,
-            markWidth,
-            height.toDouble()
-        )
+    context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
+    context.globalAlpha = MEASURE_MARK_ALPHA
+    // each pulse from the first downbeat to the end, its mark as tall and wide as its weight in the measure, centered
+    // on its tick across the middle
+    for (tick in 0..source.measureTickOf(source.measureCount + 1) step source.time.pulse.ticks) {
+        val mark = measureMarkOf(tick, source.time) ?: continue
+        val markHeight = height * when (mark) {
+            MeasureMark.Bar -> 1.0
+            MeasureMark.Half -> HALF_MARK_SHARE
+            MeasureMark.Pulse -> PULSE_MARK_SHARE
+        }
+        val markWidth = devicePixelRatio * when (mark) {
+            MeasureMark.Bar -> BAR_MARK_PIXELS
+            MeasureMark.Half -> HALF_MARK_PIXELS
+            MeasureMark.Pulse -> PULSE_MARK_PIXELS
+        }
+        context.fillRect(noteCanvas.xOf(tick) - markWidth / 2, (height - markHeight) / 2, markWidth, markHeight)
     }
 
+    context.fillStyle = readColor()
     context.globalAlpha = 1.0
     for (note in track.notes) {
         val key = note.midi ?: continue
@@ -680,4 +691,9 @@ private const val BAR_HEIGHT = 5
 private const val OCTAVE_KEYS = 12
 private const val BASS_OCTAVES = -2
 private const val ADD_TRACK_UNITS = 16
-private const val MEASURE_MARK_PIXELS = 2.0
+private const val BAR_MARK_PIXELS = 4.0
+private const val HALF_MARK_PIXELS = 2.0
+private const val PULSE_MARK_PIXELS = 1.0
+private const val MEASURE_MARK_ALPHA = 0.1
+private const val HALF_MARK_SHARE = 0.25
+private const val PULSE_MARK_SHARE = 0.125
