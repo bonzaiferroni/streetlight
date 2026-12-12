@@ -342,7 +342,7 @@ private fun ViewScope.chordToolbar(menuId: Id, sourceState: Tap<MusicSource?>, t
             icon(SvgFile.Music.small)
             setPopoverTarget(menuId, true)
         }
-        popover(menuId) {
+        popover(menuId, BorderRadius1) {
             flowBlock(editor.sheetState.tapOf { it.music.key }) { key -> chordMenu(key) }
         }
     }

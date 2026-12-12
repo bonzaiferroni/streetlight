@@ -114,26 +114,29 @@ $PanesGrid {
     $SplitPanes $ErrorsPane { grid-area: errors; }
 }
 
-/* a row of chords on each root, every square one size whatever its label */
+/* a row of chords on each root, every toggle one size whatever its label */
 $ChordGrid {
     display: grid;
     grid-template-columns: repeat(7, ${Units(7)});
-    gap: calc(${KoalaVar.Unit} * 0.5);
 }
 
+/* its label set as a switch's pill sets it, keeping its case */
 $ChordSquare {
-    aspect-ratio: 1;
-    border: ${KoalaVar.OutlineMid};
-    border-radius: calc(${KoalaVar.Unit} * 0.5);
+    display: grid;
+    place-items: center;
+    height: ${Units(3)};
+    background: ${KoalaVar.VoidBg};
+    font-weight: ${ButtonStyle.BtnFontWeight};
 
     &[aria-pressed="true"] {
-        border-color: rgb(${KoalaVar.Primary});
-        background: rgb(${KoalaVar.Primary}, 0.3);
+        background: color-mix(in srgb, ${KoalaVar.PrimaryButtonBg} 50%, ${KoalaVar.VoidBg});
+        color: ${KoalaVar.WhiteFg};
+        text-shadow: ${ButtonStyle.BtnTextShadow};
     }
 
     /* a chord its notes hold, its lane kept */
     &[aria-disabled="true"] {
-        background: rgb(${KoalaVar.Primary}, 0.12);
+        background: ${KoalaVar.PrimaryButtonBg};
         cursor: default;
     }
 }
