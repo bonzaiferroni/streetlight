@@ -130,5 +130,11 @@ $ChordSquare {
         border-color: rgb(${KoalaVar.Primary});
         background: rgb(${KoalaVar.Primary}, 0.3);
     }
+
+    /* a chord its notes hold, its lane kept */
+    &[aria-disabled="true"] {
+        background: rgb(${KoalaVar.Primary}, 0.12);
+        cursor: default;
+    }
 }
 """}

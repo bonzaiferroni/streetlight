@@ -15,7 +15,7 @@ import streetlight.model.music.Seventh
  * selected note to another lane's chord.
  */
 class ChordEditor(progressionState: Tap<Progression?>) : NoteEditor {
-    private val state = storeOf(ChordEditorState(addedChords = progressionState.now.chords))
+    private val state = storeOf(ChordEditorState(laneChords = progressionState.now.chords))
 
     override val selectedNotePositionState = state.tapOf { it.selectedNotePosition }
     override val shiftTicksState = state.tapOf { it.shiftTicks }
@@ -30,7 +30,7 @@ class ChordEditor(progressionState: Tap<Progression?>) : NoteEditor {
     val usedChordsState = progressionState.tapOf { it.chords }
 
     /** The chord of each lane, lowest first, by root from the tonic. */
-    val lanesState = state.tapOf { it.addedChords.sortedWith(laneOrder) }
+    val lanesState = state.tapOf { it.laneChords.sortedWith(laneOrder) }
 
     override fun select(notePosition: Int?) = state.set { copy(selectedNotePosition = notePosition) }
 
@@ -60,7 +60,7 @@ class ChordEditor(progressionState: Tap<Progression?>) : NoteEditor {
     /** Adds a lane for [chord], or removes its lane unless the progression holds it. */
     fun toggleLane(chord: Chord) {
         if (chord in usedChordsState.now) return
-        state.set { copy(addedChords = if (chord in addedChords) addedChords - chord else addedChords + chord) }
+        state.set { copy(laneChords = if (chord in laneChords) laneChords - chord else laneChords + chord) }
     }
 
     override fun clearDrag() = state.set { copy(shiftTicks = 0, stretchTicks = 0, chord = null) }
@@ -76,7 +76,7 @@ data class ChordEditorState(
     val addBeats: Beats? = null,
     val hoveredNotePosition: Int? = null,
     /** The chords with a lane, from the progression's own when the editor opens. */
-    val addedChords: Set<Chord> = emptySet(),
+    val laneChords: Set<Chord> = emptySet(),
 )
 
 /** A note the AddNote tool would place [tick] ticks from the progression's first note, [beats] long, holding [chord]. */

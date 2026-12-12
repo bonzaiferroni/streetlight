@@ -19,6 +19,7 @@ import streetlight.model.music.DrumTrack
 import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.NotationId
+import streetlight.model.music.Progression
 import streetlight.model.music.Track
 import streetlight.model.music.text.NotationError
 import streetlight.model.music.ui.MeasureLine
@@ -27,6 +28,7 @@ import streetlight.web.dom.layout.actionCard
 import streetlight.web.dom.layout.cardExpandKey
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.model.ArrangementEditor
+import streetlight.web.model.ChordEditor
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
@@ -88,7 +90,12 @@ private fun ViewScope.notationItem(notationId: NotationId, track: Track, isNamed
         background = null,
     )
     notationPanes(track.notationLabel, model.notationTextEditor.textState, model.errorsState, config.notationViewState) {
-        context(model, MelodyEditor()) { melodyEditor(model.musicSourceState, track.trackType, model.timeline) }
+        when (track) {
+            is ChordTrack -> context(model, ChordEditor(model.notationState.tapOf { it as? Progression })) {
+                chordEditor(notationId, model.musicSourceState, track.trackType, model.timeline)
+            }
+            else -> context(model, MelodyEditor()) { melodyEditor(model.musicSourceState, track.trackType, model.timeline) }
+        }
     }
 }
 

@@ -3,8 +3,6 @@ package streetlight.web.view
 import kampfire.model.Tap
 import kampfire.model.combine
 import kampfire.model.tapOf
-import koala.SvgFile
-import koala.component.IconStyle
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.flowText
@@ -32,8 +30,6 @@ import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
 import streetlight.model.music.resizeNote
 import streetlight.model.music.text.isInScale
-import streetlight.model.music.text.label
-import streetlight.model.music.text.measureFractionText
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.text.scaleMidiNear
 import streetlight.model.music.ui.MusicSource
@@ -51,7 +47,6 @@ import web.canvas.ID
 import web.cssom.getComputedStyle
 import web.device.devicePixelRatio
 import web.events.addEventListener
-import web.html.HTMLButtonElement
 import web.html.HTMLCanvasElement
 import web.pointer.POINTER_CANCEL
 import web.pointer.POINTER_DOWN
@@ -79,7 +74,7 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
         lateinit var playbackElement: HTMLCanvasElement
         lateinit var selectionElement: HTMLCanvasElement
         column(modify(Gap0, VoidBg, BorderRadius1, OverflowClip, Border(2.px, KoalaVar.Ink.opacity(.05) ))) {
-            noteToolbar(sourceState, trackType, modify(Height(5), CardBg, MoonShadow, outlineMod))
+            melodyToolbar(sourceState, trackType, modify(Height(5), CardBg, MoonShadow, outlineMod))
             div(modify(PositionRelative, ColorFg(trackType.pigment.color), Height(CANVAS_HEIGHT))) {
                 val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
                 notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
@@ -90,11 +85,11 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
             }
             flowBlock(model.toolState, modify(ZenBg, MoonShadow, Height(4), outlineMod)) { tool ->
                 if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement)
-                else noteStatus(sourceState)
+                else melodyStatus(sourceState)
             }
         }
         wireNoteDrag(selectionElement, sourceState, timeline, app.get<TonePlayer>())
-        launchEffect("noteEditor > notes") {
+        launchEffect("melodyEditor > notes") {
             merge(notesElement.resizeFlow(), sourceState.flow, timeline.windowState.flow).collect {
                 notesElement.sizeToPixels()
                 val source = sourceState.now ?: return@collect
@@ -106,7 +101,7 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
                 notesElement.drawNotes(noteCanvas)
             }
         }
-        launchEffect("noteEditor > playback") {
+        launchEffect("melodyEditor > playback") {
             merge(
                 playbackElement.resizeFlow(),
                 sourceState.flow,
@@ -120,7 +115,7 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
                 playbackElement.drawSounding(noteCanvas, editor.playheadState.now)
             }
         }
-        launchEffect("noteEditor > selection") {
+        launchEffect("melodyEditor > selection") {
             merge(
                 selectionElement.resizeFlow(),
                 sourceState.flow,
@@ -318,74 +313,25 @@ private fun wireNoteDrag(
 }
 
 /**
- * Renders a bar of a fixed height over the canvas, holding the button that plays the music in [sourceState] through
- * [editor] from the note [model] selects, or from the start without one, and stops it while it plays, the tools that
- * add a note, drawn as one in the pigment of [trackType], and remove one, and the buttons that add a measure at the
- * end, dimmed and disabled while one more would not fit a section the phrase plays in, and remove the last, dimmed
- * and disabled while it holds a note.
+ * Renders a bar of a fixed height over the canvas, holding the play button, the note tools in the pigment of
+ * [trackType], and the measure buttons, which change the phrase [editor] edits, whose last measure is removable while it
+ * is all rest.
  */
 context(editor: NotationEditor, model: MelodyEditor)
-private fun ViewScope.noteToolbar(
-    sourceState: Tap<MusicSource?>,
-    trackType: TrackType,
-    mod: Modifier,
-) =
+private fun ViewScope.melodyToolbar(sourceState: Tap<MusicSource?>, trackType: TrackType, mod: Modifier) =
     row(modify(AlignItemsCenter, PaddingX(1), mod)) {
-        iconToggle("Play", editor.isPlayingState, SvgFile.PlayerStop.filled, SvgFile.PlayerPlay.filled, {
-            val track = sourceState.now?.tracks?.firstOrNull()
-            editor.play(model.selectedNotePositionState.now?.let { track?.notes?.getOrNull(it)?.tick })
-        })
-        iconToggle(
-            "Add note",
-            model.toolState.tapOf { it == NoteEditorTool.AddNote },
-            SvgFile.Circle.filled,
-            SvgFile.Circle.filled,
-            { model.toggleTool(NoteEditorTool.AddNote) },
-            modify(BorderRadius1, Width(3), Height(3)),
-            modify(IconStyle.DefaultMod, ColorFg(trackType.pigment.color)),
-            pressedMod = InkBg,
-        )
-        iconToggle(
-            "Remove note",
-            model.toolState.tapOf { it == NoteEditorTool.RemoveNote },
-            SvgFile.Minus.small,
-            SvgFile.Minus.small,
-            { model.toggleTool(NoteEditorTool.RemoveNote) },
-            modify(BorderRadius1, Width(3), Height(3)),
-            pressedMod = InkBg,
-        )
+        playToggle(sourceState)
+        noteTools(trackType)
         fun editMeasures(edit: Phrase.(Beats) -> Phrase) {
             val phrase = editor.notationState.now as? Phrase ?: return
             val measure = sourceState.now?.time?.measure ?: return
             editor.update(phrase.edit(measure))
         }
-        val buttonMod = modify(BorderRadius1, Width(3), Height(3))
-        val addElement = button(
-            { editMeasures { addMeasure(it) } },
-            modify(Attribute.AriaLabel.to("Add measure"), buttonMod),
-        ) {
-            icon(SvgFile.MeasurePlus.small)
-        }
-        val removeElement = button(
-            { editMeasures { removeMeasure(it) } },
-            modify(Attribute.AriaLabel.to("Remove measure"), buttonMod),
-        ) {
-            icon(SvgFile.MeasureMinus.small)
-        }
-        val isRemovable = editor.notationState.combine(sourceState) { notation, source ->
+        val isRemovableState = editor.notationState.combine(sourceState) { notation, source ->
             val measure = source?.time?.measure
             measure != null && (notation as? Phrase)?.isLastMeasureEmpty(measure) == true
         }
-        fun HTMLButtonElement.showEnabled(isOn: Boolean) {
-            disabled = !isOn
-            if (isOn) unmodify(OpacityLow) else modify(OpacityLow)
-        }
-        addElement.showEnabled(editor.isMeasureAddableState.now)
-        removeElement.showEnabled(isRemovable.now)
-        launchEffect("noteToolbar > addable") {
-            editor.isMeasureAddableState.flow.collect { addElement.showEnabled(it) }
-        }
-        launchEffect("noteToolbar > removable") { isRemovable.flow.collect { removeElement.showEnabled(it) } }
+        measureButtons(isRemovableState, { editMeasures { addMeasure(it) } }, { editMeasures { removeMeasure(it) } })
     }
 
 /**
@@ -393,7 +339,7 @@ private fun ViewScope.noteToolbar(
  * is, the phrase [editor] edits: its measures, against the most its sections hold, its key and its time.
  */
 context(config: MusicConfig, editor: NotationEditor, model: MelodyEditor)
-private fun ViewScope.noteStatus(sourceState: Tap<MusicSource?>) = flowBlock(
+private fun ViewScope.melodyStatus(sourceState: Tap<MusicSource?>) = flowBlock(
     model.selectedNotePositionState.combine(sourceState) { notePosition, source ->
         notePosition?.let { source?.tracks?.firstOrNull()?.notes?.getOrNull(it) }
     },
@@ -402,104 +348,11 @@ private fun ViewScope.noteStatus(sourceState: Tap<MusicSource?>) = flowBlock(
 ) { note ->
     val key = sourceState.now?.key ?: return@flowBlock
     val midi = note?.midi ?: run {
-        phraseStatus()
+        notationStatus()
         return@flowBlock
     }
     val text = config.notationStyleState.tapOf { key.noteStatusText(midi, it) }
     textBlock(text.now, TextSmall).flowText(text, contentScope)
-}
-
-/** Renders the measures of the phrase [editor] edits, against the most its sections hold, its key and its time. */
-context(editor: NotationEditor)
-private fun ViewScope.phraseStatus() = flowBlock(
-    editor.sheetState,
-    modify(FlexRow, AlignItemsCenter, Gap(2)),
-) { sheet ->
-    val phrase = editor.notationState.now as? Phrase ?: return@flowBlock
-    val measure = sheet.music.time.measure.ticks
-    val measures = (phrase.length.ticks + measure - 1) / measure
-    val max = editor.maxLengthState.now?.let { it.ticks / measure }
-    statusPair("Measures", if (max != null) "$measures of $max" else "$measures")
-    statusPair("Key", sheet.music.key.label)
-    statusPair("Time", "${sheet.music.time.beats}/${sheet.music.time.beatUnit}")
-}
-
-/** Renders [label] muted, then [value] in full ink. */
-private fun ViewScope.statusPair(label: String, value: String) = row(modify(AlignItemsCenter, Gap(1))) {
-    textBlock(label, modify(TextSmall, InkDimFg))
-    textBlock(value, TextSmall)
-}
-
-/**
- * Renders a bar of a fixed height holding the note the AddNote tool of [model] places, in the pigment of [trackType]
- * over a track a measure long, at the scale [notesElement] draws the music in [sourceState] through the window of
- * [timeline], up to [ADD_TRACK_UNITS] wide, then its length as a fraction of the measure. A press or drag on the track
- * sets its length by sixteenths, up to the measure.
- */
-context(model: MelodyEditor)
-private fun ViewScope.addStatus(
-    sourceState: Tap<MusicSource?>,
-    trackType: TrackType,
-    timeline: Timeline,
-    notesElement: HTMLCanvasElement,
-) = row(modify(AlignItemsCenter, PaddingX(1), Height100Pct)) {
-    val trackElement = canvas {
-        addModifiers(
-            modify(MaxWidth(ADD_TRACK_UNITS), Height(2), ColorFg(trackType.pigment.color), Css.TouchAction.of("none"))
-        )
-    }.unsafeCast<HTMLCanvasElement>()
-    val text = model.addBeatsState.combine(sourceState) { beats, source ->
-        source?.time?.measure?.let { (beats ?: it).measureFractionText(it) }.orEmpty()
-    }
-    textBlock(text.now, modify(TextSmall, MarginLeft(1))).flowText(text, contentScope)
-
-    // the track spans a measure at the canvas's scale, up to its widest, so the text sits just past it
-    fun draw() {
-        val source = sourceState.now ?: return trackElement.sizeToPixels()
-        val measureTicks = source.time.measure.ticks
-        val pixelsPerSecond = notesElement.getBoundingClientRect().width / timeline.windowState.now.spanSeconds
-        trackElement.style.setProperty("width", "${measureTicks * source.secondsPerTick * pixelsPerSecond}px")
-        trackElement.sizeToPixels()
-        val context = trackElement.getContext(CanvasRenderingContext2D.ID) ?: return
-        val measure = trackElement.width.toDouble()
-        val length = measure * (model.addBeatsState.now?.ticks ?: measureTicks) / measureTicks
-        val height = trackElement.height.toDouble()
-        context.fillStyle = trackElement.readColor()
-        context.globalAlpha = DisplayStyle.LowOpacity
-        context.drawNote(0.0, 0.0, measure, height)
-        context.fill()
-        context.globalAlpha = 1.0
-        context.drawNote(0.0, 0.0, length, height)
-        context.fill()
-    }
-
-    var pointerId: Int? = null
-    fun setLength(event: PointerEvent) {
-        val source = sourceState.now ?: return
-        val measureTicks = source.time.measure.ticks
-        val ticks = event.offsetX * devicePixelRatio / trackElement.width * measureTicks
-        model.setAddBeats(Beats(((ticks / SNAP_TICKS).roundToInt() * SNAP_TICKS).coerceIn(SNAP_TICKS, measureTicks)))
-    }
-    trackElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
-        trackElement.setPointerCapture(event.pointerId)
-        pointerId = event.pointerId
-        setLength(event)
-    })
-    trackElement.addEventListener(PointerEvent.POINTER_MOVE, { event ->
-        if (event.pointerId == pointerId) setLength(event)
-    })
-    trackElement.addEventListener(PointerEvent.POINTER_UP, { pointerId = null })
-    trackElement.addEventListener(PointerEvent.POINTER_CANCEL, { pointerId = null })
-
-    launchEffect("addStatus") {
-        merge(
-            trackElement.resizeFlow(),
-            notesElement.resizeFlow(),
-            sourceState.flow,
-            timeline.windowState.flow,
-            model.addBeatsState.flow,
-        ).collect { draw() }
-    }
 }
 
 /** Shades the row of each of [keys] outside the scale of [source] through [noteCanvas], in ink at low strength. */
@@ -533,10 +386,8 @@ private fun HTMLCanvasElement.melodyCanvasOf(
     keys: IntRange = melodyKeysOf(source, track),
 ) = NoteCanvas(source, track, window, width, height, keys.count()) { event -> event.midi?.let { keys.last - it } }
 
-private const val CANVAS_HEIGHT = 32
 private const val DRAG_THRESHOLD_PIXELS = 6.0
 private const val BAR_HEIGHT = 5
 private const val OCTAVE_KEYS = 12
 private const val BASS_OCTAVES = -2
-private const val ADD_TRACK_UNITS = 16
 private const val LANE_ALPHA = 0.05
