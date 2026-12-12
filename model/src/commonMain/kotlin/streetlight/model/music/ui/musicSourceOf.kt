@@ -15,7 +15,10 @@ import streetlight.model.music.Track
 import streetlight.model.music.toMidi
 import streetlight.model.music.trackOf
 
-/** The [MusicSource] of [target]. */
+/**
+ * The [MusicSource] of [target]. A target with a notation and a section is accompanied by each other track's notation
+ * for that section, on the target's grid: tick 0 its first downbeat, and the pickup its own.
+ */
 fun MusicSheet.musicSourceOf(target: MusicTarget): MusicSource {
     val targetNotationId = target.notationId
     val measureTicks = music.time.measure.ticks
@@ -40,28 +43,17 @@ fun MusicSheet.musicSourceOf(target: MusicTarget): MusicSource {
             lyricSpans = lyrics?.let { lyricTrack ->
                 music.arrangement.distinct().flatMap { sectionId ->
                     val sectionSpans = track.sections[sectionId]?.let { track.notationSpansOf(it, measureTicks) }.orEmpty()
-                    val target = sectionSpans.firstOrNull { it.notationId == targetNotationId } ?: return@flatMap emptyList()
+                    val targetSpan = sectionSpans.firstOrNull { it.notationId == targetNotationId }
+                        ?: return@flatMap emptyList()
                     lyricTrack.lyricSpansOf(sectionId, sectionSpans, measureTicks)
-                        .filter { it.start in target.start until target.start + target.ticks }
-                        .map { it.copy(start = it.start - target.start) }
+                        .filter { it.start in targetSpan.start until targetSpan.start + targetSpan.ticks }
+                        .map { it.copy(start = it.start - targetSpan.start) }
                 }
             }.orEmpty()
         }
         val lyricEvents = lyrics?.let { lyricTrack -> lyricSpans.flatMap { lyricTrack.eventsOf(it, music.key) } }.orEmpty()
-        val events = (notationSpans.flatMap { track.eventsOf(it, music.key) } + lyricEvents).sortedBy { it.tick }
-
-        // measure 0 is the pickup, ending at the first downbeat, and each after it ends a measure later
-        var eventIndex = 0
-        val measures = List(measureCount + 1) { measureIndex ->
-            val eventStart = eventIndex
-            while (eventIndex < events.size && events[eventIndex].tick < measureIndex * measureTicks) eventIndex++
-            MeasureSpan(eventStart, eventIndex)
-        }
-        val layout = NotationLayout(notationSpans.flatMap { track.linesOf(it, measureTicks) }, staffWindowOf(track.trackId))
-        TrackSource(
-            track.trackId, track.name, events, measures, notationSpans, layout, track.trackType, track.capo,
-            (track as? MelodyTrack)?.melodyType,
-        )
+        val events = notationSpans.flatMap { track.eventsOf(it, music.key) } + lyricEvents
+        trackSourceOf(track, notationSpans, events, measureCount)
     }
     val pickupTicks = trackSources.maxOfOrNull { -(it.events.firstOrNull()?.tick ?: 0) }?.coerceAtLeast(0) ?: 0
 
@@ -70,12 +62,61 @@ fun MusicSheet.musicSourceOf(target: MusicTarget): MusicSource {
         target = target,
         pickup = Beats(pickupTicks),
         measureCount = measureCount,
-        tracks = trackSources,
+        tracks = trackSources + accompanimentOf(target, pickupTicks, targetTicks, measureCount),
         time = music.time,
         key = music.key,
         bpm = music.bpm,
         capo = music.capo,
     )
+}
+
+/**
+ * The [TrackSource] of [track] playing [notationSpans] as [notationEvents], over a grid of [measureCount] measures after
+ * the pickup.
+ */
+private fun MusicSheet.trackSourceOf(
+    track: Track,
+    notationSpans: List<NotationSpan>,
+    notationEvents: List<NotationEvent>,
+    measureCount: Int,
+): TrackSource {
+    val measureTicks = music.time.measure.ticks
+    val events = notationEvents.sortedBy { it.tick }
+
+    // measure 0 is the pickup, ending at the first downbeat, and each after it ends a measure later
+    var eventIndex = 0
+    val measures = List(measureCount + 1) { measureIndex ->
+        val eventStart = eventIndex
+        while (eventIndex < events.size && events[eventIndex].tick < measureIndex * measureTicks) eventIndex++
+        MeasureSpan(eventStart, eventIndex)
+    }
+    val layout = NotationLayout(notationSpans.flatMap { track.linesOf(it, measureTicks) }, staffWindowOf(track.trackId))
+    return TrackSource(
+        track.trackId, track.name, events, measures, notationSpans, layout, track.trackType, track.capo,
+        (track as? MelodyTrack)?.melodyType,
+    )
+}
+
+/**
+ * The tracks accompanying [target] where it holds a notation and a section: each other track's notation for the
+ * section, but lyrics, its events cut to the target's [pickupTicks] before tick 0 and [targetTicks] after it.
+ */
+private fun MusicSheet.accompanimentOf(
+    target: MusicTarget,
+    pickupTicks: Int,
+    targetTicks: Int,
+    measureCount: Int,
+): List<TrackSource> {
+    val sectionId = target.sectionId ?: return emptyList()
+    target.notationId ?: return emptyList()
+    val measureTicks = music.time.measure.ticks
+    return tracks.mapNotNull { track ->
+        if (track.trackId == target.trackId || track is LyricTrack) return@mapNotNull null
+        val notationId = track.sections[sectionId] ?: return@mapNotNull null
+        val spans = track.notationSpansOf(notationId, measureTicks) ?: return@mapNotNull null
+        val events = spans.flatMap { track.eventsOf(it, music.key) }.filter { it.tick in -pickupTicks until targetTicks }
+        trackSourceOf(track, spans, events, measureCount)
+    }
 }
 
 /** The [MusicSource] of the notation [notationId], targeted as [targetOf] gives it, `null` when no track holds it. */
