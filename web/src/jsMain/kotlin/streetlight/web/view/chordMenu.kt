@@ -7,13 +7,12 @@ import koala.dom.component.*
 import koala.dom.layout.flowBlock
 import koala.modifier.*
 import streetlight.model.music.Chord
-import streetlight.model.music.ChordQuality
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
-import streetlight.model.music.Seventh
 import streetlight.model.music.text.ChordParser
 import streetlight.model.music.text.isInScale
 import streetlight.web.model.MusicConfig
+import streetlight.web.model.menuChordsOf
 
 /**
  * Renders a switch that keeps only the roots of the scale of [key], over a grid with a row of chords on each root, each
@@ -39,19 +38,5 @@ fun ViewScope.chordMenu(key: Key, onState: Tap<Set<Chord>>, toggle: (Chord) -> U
         }
     }
 }
-
-/** The chords the menu offers on [root], the plain chord first. */
-private fun menuChordsOf(root: Chroma) = listOf(
-    chordOf(root, ChordQuality.Major),
-    chordOf(root, ChordQuality.Minor),
-    chordOf(root, ChordQuality.Major, Seventh.Minor),
-    chordOf(root, ChordQuality.Major, Seventh.Major),
-    chordOf(root, ChordQuality.Minor, Seventh.Minor),
-    chordOf(root, ChordQuality.Sus4),
-    chordOf(root, ChordQuality.Diminished),
-)
-
-private fun chordOf(root: Chroma, quality: ChordQuality, seventh: Seventh? = null) =
-    Chord(root, quality, seventh, extension = null, alterations = emptySet(), additions = emptySet(), bass = null)
 
 private const val OCTAVE_SEMITONES = 12
