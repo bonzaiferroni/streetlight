@@ -8,26 +8,38 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import streetlight.model.music.Beats
+import streetlight.model.music.Chord
+import streetlight.model.music.ChordQuality
+import streetlight.model.music.Chroma
+import streetlight.model.music.Key
+import streetlight.model.music.TrackType
+import streetlight.model.music.toMidi
+import streetlight.model.music.text.isInScale
+import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.Interval
 import streetlight.model.music.MelodyType
 import streetlight.model.music.Phrase
 import streetlight.model.music.analysis.ListenedNote
 import streetlight.model.music.analysis.listenBeatsOf
+import streetlight.model.music.analysis.listenStartOf
 import streetlight.model.music.analysis.listenedNotesOf
 import streetlight.model.music.analysis.withListenedNotes
 import streetlight.model.music.text.snapMidi
 import streetlight.model.music.ui.MusicSource
 
 /**
- * Listens through the shared recorder of [audio] for the notes of the phrase in [phraseState], sung or played against
- * a click [tones] keeps at the tempo of the music in [sourceState], from its first downbeat at the press with no
- * lead-in. The notes are snapped as [config] sets, and listening stops itself once the click passes what the phrase can
- * take within [maxLengthState].
+ * Listens through the shared recorder of [audio] for the notes of the phrase in [phraseState], sung or played from
+ * where it takes them next, [Phrase.listenStartOf]. [player] leads in with the measure before, the chords of the music
+ * in [sourceState] and the phrase's own notes, under a click [tones] keeps at its tempo; an empty phrase leads in with a
+ * measure of the chord at its downbeat instead, and listens from the measure before it, for a pickup. The notes are
+ * snapped as [config] sets, and listening stops itself once the music passes what the phrase can take within
+ * [maxLengthState].
  */
 class NoteListener(
     private val scope: CoroutineScope,
     private val audio: StudioAudio,
     private val tones: TonePlayer,
+    private val player: MusicPlayer,
     private val config: MusicConfig,
     private val sourceState: Tap<MusicSource?>,
     private val phraseState: Tap<Phrase?>,
@@ -59,6 +71,7 @@ class NoteListener(
 
     private fun start() {
         val source = sourceState.now ?: return
+        val phrase = phraseState.now ?: return
         if (audio.recorder.isRecordingState.now) return
         val listening = MusicAnalyzer(audio.sampleRate)
         analyzer = listening
@@ -71,14 +84,35 @@ class NoteListener(
                 readFrames = listening.frames.size
                 read(source)
             }
-            val downbeatClock = audio.clockSeconds + START_SECONDS
-            state.set { copy(downbeatClock = downbeatClock) }
-            clickJob = scope.launch { keepClicks(source, downbeatClock) }
+            val measureTicks = source.time.measure.ticks
+            val measureSeconds = measureTicks * source.secondsPerTick
+            val startTick = phrase.listenStartOf(source.time.measure)
+            val isEmpty = startTick < 0
+            // the measure before the start leads in: the guide chord on an empty phrase, or the music played on
+            val leadTick = startTick - measureTicks
+            val zeroClock = leadIn(source, leadTick)
+            fun clockOf(tick: Int) = zeroClock + tick * source.secondsPerTick
+            if (isEmpty) tones.playNotes(guideMidisOf(source), clockOf(leadTick), measureSeconds)
+            state.set { copy(startClock = clockOf(startTick)) }
+            clickJob = scope.launch { keepClicks(source, clockOf(if (isEmpty) startTick else leadTick)) }
         }
+    }
+
+    /**
+     * Plays the chords and the phrase of [source] from [leadTick], and gives the clock at its tick 0: the player's, or
+     * one of its own when there is nothing to play.
+     */
+    private fun leadIn(source: MusicSource, leadTick: Int): Double {
+        val chordTrackId = source.chordTrack?.trackId
+        val plan = source.musicPlanOf(listOfNotNull(chordTrackId, source.target.trackId), emptyMap())
+            ?: return audio.clockSeconds + START_SECONDS - leadTick * source.secondsPerTick
+        player.play(plan, leadTick * source.secondsPerTick)
+        return audio.clockSeconds - player.readSeconds()
     }
 
     private suspend fun stop() {
         clickJob?.cancel()
+        player.stop()
         tones.stop()
         sourceState.now?.let { read(it) }
         audio.recorder.stop()
@@ -86,50 +120,67 @@ class NoteListener(
         state.set { copy(phase = ListenPhase.Recorded) }
     }
 
-    /** Schedules the click's pulses a little ahead of the clock from [downbeatClock], the downbeats accented. */
-    private suspend fun keepClicks(source: MusicSource, downbeatClock: Double) {
+    /** Schedules the click's pulses a little ahead of the clock from [firstClock], each measure's first accented. */
+    private suspend fun keepClicks(source: MusicSource, firstClock: Double) {
         val pulseSeconds = source.time.pulse.ticks * source.secondsPerTick
         val pulsesPerMeasure = source.time.measure.ticks / source.time.pulse.ticks
         var pulse = 0
         while (true) {
-            while (downbeatClock + pulse * pulseSeconds < audio.clockSeconds + AHEAD_SECONDS) {
-                tones.click(downbeatClock + pulse * pulseSeconds, accent = pulse % pulsesPerMeasure == 0)
+            while (firstClock + pulse * pulseSeconds < audio.clockSeconds + AHEAD_SECONDS) {
+                tones.click(firstClock + pulse * pulseSeconds, accent = pulse % pulsesPerMeasure == 0)
                 pulse++
             }
             delay(CLICK_POLL_MILLIS)
         }
     }
 
-    /** Reads the notes so far, and stops once the click has passed what the phrase can take. */
+    /** Reads the notes so far, and stops once the music has passed what the phrase can take. */
     private fun read(source: MusicSource) {
         val listening = analyzer ?: return
-        val startClock = audio.recorder.liveStartClock ?: return
-        val downbeatClock = state.now.downbeatClock ?: return
+        val captureClock = audio.recorder.liveStartClock ?: return
+        val startClock = state.now.startClock ?: return
         val latency = audio.latencySecondsState.now ?: 0.0
         val pitchSnap = config.pitchSnapState.now
         val notes = listenedNotesOf(
             line = listening.melodyLineOf(listening.loudRms * QUIET_SHARE, listenRangeOf(source)),
             onsetSeconds = listening.onsets,
-            // a click scheduled on the clock arrives in the recording a round trip later
-            downbeatSeconds = downbeatClock + latency - startClock,
+            // what sounds on the clock arrives in the recording a round trip later
+            startSeconds = startClock + latency - captureClock,
             secondsPerTick = source.secondsPerTick,
             snapTicks = config.timeSnapState.now.beats.ticks,
             snapMidi = { source.key.snapMidi(it, pitchSnap) },
         )
         state.set { copy(notes = notes) }
-        val first = notes.firstOrNull() ?: return
-        val beats = phraseState.now?.listenBeatsOf(first.tick, source.time.measure, maxLengthState.now) ?: return
-        val clickTick = (audio.clockSeconds - downbeatClock) / source.secondsPerTick
-        if (clickTick > first.tick + beats.ticks && state.now.phase == ListenPhase.Recording) scope.launch { stop() }
+        val beats = phraseState.now?.listenBeatsOf(source.time.measure, maxLengthState.now) ?: return
+        val listenedTicks = (audio.clockSeconds - startClock) / source.secondsPerTick
+        if (listenedTicks > beats.ticks && state.now.phase == ListenPhase.Recording) scope.launch { stop() }
     }
 }
 
 data class NoteListenerState(
     val phase: ListenPhase = ListenPhase.Idle,
     val notes: List<ListenedNote> = emptyList(),
-    /** The audio clock at the click's first downbeat, `null` before it is set. */
-    val downbeatClock: Double? = null,
+    /** The audio clock where listening starts, `null` before it is set. */
+    val startClock: Double? = null,
 )
+
+/** The chord track accompanying the target of this source, `null` for none. */
+private val MusicSource.chordTrack
+    get() = tracks.firstOrNull { it.trackType == TrackType.Chords && it.trackId != target.trackId }
+
+/** The keys of the chord sounding at the downbeat of [source], or the tonic triad of its key without one. */
+private fun guideMidisOf(source: MusicSource): List<Int> {
+    val downbeatChord = source.chordTrack?.events?.filterIsInstance<ChordEvent>()?.firstOrNull { event ->
+        event.midis.isNotEmpty() && event.tick <= 0 && 0 < event.tick + event.beats.ticks
+    }
+    return downbeatChord?.midis ?: source.key.tonicTriadMidis()
+}
+
+/** The keys of the triad on this key's tonic, minor where the scale's third is. */
+private fun Key.tonicTriadMidis(): List<Int> {
+    val quality = if (isInScale(Interval(MAJOR_THIRD).toMidi(this))) ChordQuality.Major else ChordQuality.Minor
+    return Chord(Chroma.of(0), quality, null, null, emptySet(), emptySet(), null).toMidi(this)
+}
 
 /**
  * The keys a note may be listened for at in the music of [source]: the octave up from the tonic near middle C, two
@@ -148,3 +199,4 @@ private const val AHEAD_SECONDS = 0.5
 private const val CLICK_POLL_MILLIS = 100L
 private const val OCTAVE_KEYS = 12
 private const val BASS_OCTAVES = -2
+private const val MAJOR_THIRD = 4

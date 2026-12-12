@@ -57,7 +57,7 @@ fun AppContainer.getNoteListener(
     sourceState: Tap<MusicSource?>,
     phraseState: Tap<Phrase?>,
     maxLengthState: Tap<Beats?>,
-) = NoteListener(scope, koin.get(), koin.get(), config, sourceState, phraseState, maxLengthState)
+) = NoteListener(scope, koin.get(), koin.get(), koin.get(), config, sourceState, phraseState, maxLengthState)
 
 fun AppContainer.getMusicEditor(scope: CoroutineScope, host: MusicHost) =
     MusicEditor(scope, host, koin.get(), koin.get(), koin.get())
