@@ -136,7 +136,7 @@ data class NoteListenerState(
  * octaves lower for a bass, and an octave more on each side.
  */
 private fun listenRangeOf(source: MusicSource): IntRange {
-    val octaves = if (source.tracks.firstOrNull()?.melodyType == MelodyType.Bass) BASS_OCTAVES else 0
+    val octaves = if (source.targetTrack?.melodyType == MelodyType.Bass) BASS_OCTAVES else 0
     val tonic = Interval(octaves * OCTAVE_KEYS).toMidi(source.key)
     return tonic - OCTAVE_KEYS..tonic + 2 * OCTAVE_KEYS
 }

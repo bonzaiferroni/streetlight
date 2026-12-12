@@ -109,7 +109,7 @@ fun ViewScope.chordEditor(
             lanesElement.fitRows(lanes.size)
             notesElement.sizeToPixels()
             val source = sourceState.now ?: return@collect
-            val track = source.tracks.firstOrNull() ?: return@collect
+            val track = source.targetTrack ?: return@collect
             val noteCanvas = notesElement.chordCanvasOf(source, track, timeline.windowState.now, lanes)
             notesElement.drawMeasureMarks(noteCanvas, source)
             val parser = ChordParser(source.key)
@@ -129,7 +129,7 @@ fun ViewScope.chordEditor(
         ).collect {
             playbackElement.sizeToPixels()
             val source = sourceState.now ?: return@collect
-            val track = source.tracks.firstOrNull() ?: return@collect
+            val track = source.targetTrack ?: return@collect
             val noteCanvas = playbackElement.chordCanvasOf(source, track, timeline.windowState.now, model.lanesState.now)
             playbackElement.drawSounding(noteCanvas, editor.playheadState.now)
         }
@@ -149,7 +149,7 @@ fun ViewScope.chordEditor(
         ).collect {
             selectionElement.sizeToPixels()
             val source = sourceState.now ?: return@collect
-            val track = source.tracks.firstOrNull() ?: return@collect
+            val track = source.targetTrack ?: return@collect
             val lanes = model.lanesState.now
             val noteCanvas = selectionElement.chordCanvasOf(source, track, timeline.windowState.now, lanes)
             selectionElement.drawSelection(
@@ -190,7 +190,7 @@ private fun wireChordDrag(
     // the axis a drag locks to once past the threshold, `null` until then
     var isVertical: Boolean? = null
     var isStretching = false
-    fun track() = sourceState.now?.tracks?.firstOrNull()
+    fun track() = sourceState.now?.targetTrack
     fun noteCanvas(): NoteCanvas? {
         val source = sourceState.now ?: return null
         val track = track() ?: return null
@@ -365,7 +365,7 @@ private fun ViewScope.chordToolbar(menuId: Id, sourceState: Tap<MusicSource?>, t
 context(config: MusicConfig, editor: NotationEditor, model: ChordEditor)
 private fun ViewScope.chordStatus(sourceState: Tap<MusicSource?>) = flowBlock(
     model.selectedNotePositionState.combine(sourceState) { notePosition, source ->
-        notePosition?.let { source?.tracks?.firstOrNull()?.notes?.getOrNull(it) as? ChordEvent }?.chord
+        notePosition?.let { source?.targetTrack?.notes?.getOrNull(it) as? ChordEvent }?.chord
     },
     // its place kept whether or not a chord is shown, so the editor never changes height
     modify(FlexRow, AlignItemsCenter, PaddingX(1), Height100Pct, OverflowClip),

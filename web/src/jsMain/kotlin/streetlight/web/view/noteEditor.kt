@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
 context(editor: NotationEditor, model: NoteEditor)
 internal fun ViewScope.playToggle(sourceState: Tap<MusicSource?>) =
     iconToggle("Play", editor.isPlayingState, SvgFile.PlayerStop.filled, SvgFile.PlayerPlay.filled, {
-        val track = sourceState.now?.tracks?.firstOrNull()
+        val track = sourceState.now?.targetTrack
         editor.play(model.selectedNotePositionState.now?.let { track?.notes?.getOrNull(it)?.tick })
     })
 

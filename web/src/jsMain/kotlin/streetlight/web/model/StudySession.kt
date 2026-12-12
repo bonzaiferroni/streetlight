@@ -232,7 +232,7 @@ class StudySession(
 
         val captured = audio.recorder.stop() ?: return
         val feedback = feedbackOf(analyzer, captured.startClock - latency - downbeat)
-        val drift = feedback?.let { driftOf(source.tracks.first(), it, music.time.pulse) }
+        val drift = feedback?.let { notes -> source.targetTrack?.let { driftOf(it, notes, music.time.pulse) } }
         // kept from as far ahead of the pickup as scoring reads, so the stored take scores again the same
         val untrimmedLead = downbeat - captured.startClock + latency
         val sampleRate = captured.pcm.sampleRate
@@ -286,17 +286,17 @@ class StudySession(
     }
 
     /** The feedback on the study track from what [analyzer] read of a take, its frames [offsetSeconds] after the music. */
-    private fun feedbackOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.tracks.firstOrNull()?.let {
+    private fun feedbackOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.targetTrack?.let {
         notationFeedbackOf(it, capo, analyzer, offsetSeconds, secondsPerTick)
     }
 
     /** The pitch [analyzer] has read of a take so far, its frames [offsetSeconds] after the music. */
-    private fun traceOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.tracks.firstOrNull()?.let {
+    private fun traceOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.targetTrack?.let {
         pitchTraceOf(it, analyzer, capo, offsetSeconds, secondsPerTick)
     }
 
     /** The notes of the study track [trace] has hit, each of its points a frame of [analyzer]. */
-    private fun hitsOf(trace: List<SungPitch>, analyzer: MusicAnalyzer) = source.tracks.firstOrNull()
+    private fun hitsOf(trace: List<SungPitch>, analyzer: MusicAnalyzer) = source.targetTrack
         ?.let { hitIndicesOf(it, trace, analyzer.hopSeconds / secondsPerTick) }.orEmpty()
 
     /** The semitones the study track is raised to sound. */
@@ -320,7 +320,7 @@ class StudySession(
         val playhead = player.readSeconds() / secondsPerTick
         playheadStore.set(playhead)
         timeline.scroll(player.readSeconds() - startSeconds)
-        soundingStore.set(source.tracks.firstOrNull()?.soundingIndicesOf(floor(playhead).toInt()).orEmpty())
+        soundingStore.set(source.targetTrack?.soundingIndicesOf(floor(playhead).toInt()).orEmpty())
     }
 
     /** The guide note and the drummer that lead in the study, with the click while it is on. */

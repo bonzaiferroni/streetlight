@@ -123,7 +123,7 @@ fun ViewScope.melodyEditor(
                 config.notationStyleState.flow,
             ).collect {
                 val source = sourceState.now
-                val track = source?.tracks?.firstOrNull() ?: return@collect notesElement.sizeToPixels()
+                val track = source?.targetTrack ?: return@collect notesElement.sizeToPixels()
                 val keys = melodyKeysOf(source, track)
                 lanesElement.fitRows(keys.count())
                 notesElement.sizeToPixels()
@@ -143,7 +143,7 @@ fun ViewScope.melodyEditor(
             ).collect {
                 playbackElement.sizeToPixels()
                 val source = sourceState.now ?: return@collect
-                val track = source.tracks.firstOrNull() ?: return@collect
+                val track = source.targetTrack ?: return@collect
                 val noteCanvas = playbackElement.melodyCanvasOf(source, track, timeline.windowState.now)
                 playbackElement.drawSounding(noteCanvas, editor.playheadState.now)
             }
@@ -162,7 +162,7 @@ fun ViewScope.melodyEditor(
             ).collect {
                 selectionElement.sizeToPixels()
                 val source = sourceState.now ?: return@collect
-                val track = source.tracks.firstOrNull() ?: return@collect
+                val track = source.targetTrack ?: return@collect
                 val keys = melodyKeysOf(source, track)
                 val noteCanvas = selectionElement.melodyCanvasOf(source, track, timeline.windowState.now, keys)
                 selectionElement.drawSelection(
@@ -207,7 +207,7 @@ private fun wireNoteDrag(
     // the axis a drag locks to once past the threshold, `null` until then
     var isVertical: Boolean? = null
     var isStretching = false
-    fun track() = sourceState.now?.tracks?.firstOrNull()
+    fun track() = sourceState.now?.targetTrack
     fun noteCanvas(): NoteCanvas? {
         val source = sourceState.now ?: return null
         val track = track() ?: return null
@@ -389,7 +389,7 @@ private fun ViewScope.melodyToolbar(
 context(config: MusicConfig, editor: NotationEditor, model: MelodyEditor)
 private fun ViewScope.melodyStatus(sourceState: Tap<MusicSource?>) = flowBlock(
     model.selectedNotePositionState.combine(sourceState) { notePosition, source ->
-        notePosition?.let { source?.tracks?.firstOrNull()?.notes?.getOrNull(it) }
+        notePosition?.let { source?.targetTrack?.notes?.getOrNull(it) }
     },
     // its place kept whether or not a note is shown, so the editor never changes height
     modify(FlexRow, AlignItemsCenter, PaddingX(1), Height100Pct, OverflowClip),

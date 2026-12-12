@@ -31,7 +31,7 @@ class ClipEditor(
     suspend fun readFeedback(): List<NoteFeedback?>? {
         feedback?.let { return it }
         val wave = readWave() ?: return null
-        val track = source.tracks.firstOrNull() ?: return null
+        val track = source.targetTrack ?: return null
         val analyzer = MusicAnalyzer(wave.sampleRate)
         analyzer.add(wave.channels.toTypedArray())
         return notationFeedbackOf(track, capo, analyzer, -clip.leadSeconds, secondsPerTick).also { feedback = it }

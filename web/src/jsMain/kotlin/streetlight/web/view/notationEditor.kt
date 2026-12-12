@@ -106,7 +106,7 @@ context(config: MusicConfig)
 private fun ViewScope.notationStrip(sourceState: Tap<MusicSource?>, model: Timeline) = column(modify(Zen, BorderRadius1, OverflowClip)) {
     context(model) { timeline() }
     flowBlock(sourceState) { source ->
-        val track = source?.tracks?.firstOrNull() ?: return@flowBlock
+        val track = source?.targetTrack ?: return@flowBlock
         lateinit var stripElement: HTMLElement
         // the void reaches the lane's whole width, under the lead-in and pickup as well as the measures
         div(modify(LaneStyle.Content, LaneStyle.Lane, VoidBg)) {

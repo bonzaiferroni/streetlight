@@ -54,7 +54,7 @@ fun ViewScope.studyFocus(study: MusicStudy, initialClips: List<Clip>) {
         icon = IconAction(SvgFile.Gear.large, "Settings", config = { setPopoverTarget(settingsId, true) }) { },
     ) {
         studyControls(session)
-        // session.source.tracks.firstOrNull()?.let { notationLines(session.source, it, modify(AlignSelfCenter, Width100Pct), session.soundingState) }
+        // session.source.targetTrack?.let { notationLines(session.source, it, modify(AlignSelfCenter, Width100Pct), session.soundingState) }
         studyTrace(session)
         studyFeedback(session)
         studyClips(session)
@@ -80,7 +80,7 @@ private fun ViewScope.studyControls(session: StudySession) = row(modify(AlignSel
  */
 private fun ViewScope.studyTrace(session: StudySession) {
     val source = session.source
-    val track = source.tracks.firstOrNull() ?: return
+    val track = source.targetTrack ?: return
     val timeline = session.timeline
     val rollSeconds = session.endSeconds - session.startSeconds
     lateinit var rollElement: HTMLElement
@@ -216,7 +216,7 @@ private fun ViewScope.clipWave(session: StudySession, clipId: ClipId) {
 
 /** Renders the pitch of the take [clipId] against the notes it was sung to, once its feedback is read. */
 private fun ViewScope.clipPitch(session: StudySession, clipId: ClipId) {
-    val track = session.source.tracks.firstOrNull() ?: return
+    val track = session.source.targetTrack ?: return
     val canvasElement = canvas { addModifiers(PrimaryFg, Height(48), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
     launchEffect("clipPitch") {
         val feedback = session.readFeedback(clipId) ?: return@launchEffect
