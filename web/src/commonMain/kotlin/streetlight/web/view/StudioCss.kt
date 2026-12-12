@@ -20,6 +20,8 @@ object StudioStyle {
     val TextPane = Panes.withBemElement("text")
     val NotesPane = Panes.withBemElement("notes")
     val ErrorsPane = Panes.withBemElement("errors")
+    val ChordGrid = Class("chord-grid")
+    val ChordSquare = ChordGrid.withBemElement("square")
 }
 
 //language="CSS"
@@ -110,5 +112,23 @@ $PanesGrid {
     $SplitPanes $TextPane { grid-area: text; }
     $SplitPanes $NotesPane { grid-area: notes; }
     $SplitPanes $ErrorsPane { grid-area: errors; }
+}
+
+/* a row of chords on each root, every square one size whatever its label */
+$ChordGrid {
+    display: grid;
+    grid-template-columns: repeat(7, ${Units(7)});
+    gap: calc(${KoalaVar.Unit} * 0.5);
+}
+
+$ChordSquare {
+    aspect-ratio: 1;
+    border: ${KoalaVar.OutlineMid};
+    border-radius: calc(${KoalaVar.Unit} * 0.5);
+
+    &[aria-pressed="true"] {
+        border-color: rgb(${KoalaVar.Primary});
+        background: rgb(${KoalaVar.Primary}, 0.3);
+    }
 }
 """}
