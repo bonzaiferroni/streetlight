@@ -11,18 +11,23 @@ import streetlight.model.music.ui.measureMarkOf
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.leadSecondsOf
 import web.canvas.CanvasRenderingContext2D
+import web.canvas.CanvasTextAlign
+import web.canvas.CanvasTextBaseline
 import web.canvas.ID
+import web.canvas.left
+import web.canvas.middle
 import web.cssom.getComputedStyle
 import web.device.devicePixelRatio
 import web.html.HTMLCanvasElement
+import web.html.HTMLElement
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.hypot
 
 /**
  * The notes of [track] of [source] as a canvas [width] by [height] pixels shows them through [window], in [rowCount]
- * rows from the top, each note in the row [rowOfEvent] gives it, shared by what draws them and what finds one under a
- * pointer.
+ * rows from the top within the padding [fitRows] leaves above and below, each note in the row [rowOfEvent] gives it,
+ * shared by what draws them and what finds one under a pointer.
  */
 internal class NoteCanvas(
     private val source: MusicSource,
@@ -34,7 +39,10 @@ internal class NoteCanvas(
     private val rowOfEvent: (NotationEvent) -> Int?,
 ) {
     val notes = track.notes
-    val rowHeight = height.toDouble() / rowCount.coerceAtLeast(1)
+    // the canvas's height in units is the one [fitRows] gives it
+    val unitPixels = height.toDouble() / boxUnitsOf(rowCount)
+    private val padding = unitPixels * LANES_PADDING_UNITS
+    val rowHeight = (height - 2 * padding) / rowCount.coerceAtLeast(1)
     // the first event's tick, where a notation's ticks count from
     val origin = track.events.firstOrNull()?.tick ?: 0
     private val leadSeconds = leadSecondsOf(source)
@@ -44,7 +52,7 @@ internal class NoteCanvas(
     fun lengthOf(ticks: Int) = ticks * source.secondsPerTick * pixelsPerSecond
     fun ticksOf(pixels: Double) = pixels / pixelsPerSecond / source.secondsPerTick
     fun rowsOf(pixels: Double) = pixels / rowHeight
-    fun topOf(row: Int) = row * rowHeight
+    fun topOf(row: Int) = padding + row * rowHeight
     fun middleOf(row: Int) = topOf(row) + rowHeight / 2
 
     /** The row of the note at [notePosition], `null` for none. */
@@ -57,7 +65,7 @@ internal class NoteCanvas(
     }
 
     /** The row at [y]. */
-    fun rowAt(y: Double) = floor(y / rowHeight).toInt()
+    fun rowAt(y: Double) = floor((y - padding) / rowHeight).toInt()
 
     /** The x of the middle of the anchor of a note at [tick] [ticks] long, just past its end. */
     fun anchorXOf(tick: Int, ticks: Int) = xOf(tick) + lengthOf(ticks) + ANCHOR_RADIUS_PIXELS * devicePixelRatio
@@ -109,12 +117,48 @@ internal fun HTMLCanvasElement.drawMeasureMarks(noteCanvas: NoteCanvas, source: 
     }
 }
 
-/** Draws each note of [noteCanvas] as a pill in its row, in the canvas's color. */
-internal fun HTMLCanvasElement.drawNotes(noteCanvas: NoteCanvas) {
+/**
+ * Draws each note of [noteCanvas] as a pill in its row, in the canvas's color, with the label [labelOf] gives it at its
+ * start a unit in, set as a switch sets its text, in the canvas's font size or smaller to fit the row, cut off at the
+ * pill's ends.
+ */
+internal fun HTMLCanvasElement.drawNotes(noteCanvas: NoteCanvas, labelOf: (NotationEvent) -> String?) {
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     context.fillStyle = readColor()
     context.globalAlpha = 1.0
     noteCanvas.notes.indices.forEach { context.drawNoteAt(noteCanvas, it) }
+
+    val style = getComputedStyle(this)
+    val fontPixels = style.getPropertyValue("font-size").removeSuffix("px").toDoubleOrNull() ?: 12.0
+    val labelPixels = minOf(fontPixels * devicePixelRatio, noteCanvas.rowHeight * LABEL_SHARE)
+    context.font = "${ButtonStyle.BtnFontWeight} ${labelPixels}px ${style.getPropertyValue("font-family")}"
+    context.textAlign = CanvasTextAlign.left
+    context.textBaseline = CanvasTextBaseline.middle
+    context.fillStyle = readColorOf(Color(KoalaVar.WhiteFg.toString()))
+    noteCanvas.notes.forEachIndexed { notePosition, note ->
+        val label = labelOf(note) ?: return@forEachIndexed
+        val row = noteCanvas.rowOf(notePosition) ?: return@forEachIndexed
+        val left = noteCanvas.xOf(note.tick)
+        context.save()
+        context.drawNote(left, noteCanvas.topOf(row), noteCanvas.lengthOf(note.beats.ticks), noteCanvas.rowHeight)
+        context.clip()
+        context.fillShadowedText(label, left + noteCanvas.unitPixels * LABEL_GAP_UNITS, noteCanvas.middleOf(row))
+        context.restore()
+    }
+}
+
+/** Fills [text] at [x] and [y] under the two shadows of [ButtonStyle.BtnTextShadow]. */
+private fun CanvasRenderingContext2D.fillShadowedText(text: String, x: Double, y: Double) {
+    shadowColor = "rgba(0, 0, 0, 0.8)"
+    shadowOffsetX = devicePixelRatio
+    shadowOffsetY = devicePixelRatio
+    shadowBlur = 2 * devicePixelRatio
+    fillText(text, x, y)
+    shadowColor = "rgba(0, 0, 0, 0.6)"
+    shadowOffsetX = 0.0
+    shadowOffsetY = 0.0
+    shadowBlur = 6 * devicePixelRatio
+    fillText(text, x, y)
 }
 
 /**
@@ -197,6 +241,15 @@ private fun CanvasRenderingContext2D.drawNoteAt(noteCanvas: NoteCanvas, notePosi
     fill()
 }
 
+/**
+ * Sets this element's height to [LANE_UNITS] for each of [rowCount] rows, up to [LANES_MAX_UNITS] in all, with
+ * [LANES_PADDING_UNITS] above and below.
+ */
+internal fun HTMLElement.fitRows(rowCount: Int) = style.setProperty("height", Units(boxUnitsOf(rowCount)).toString())
+
+/** The height in units of a canvas of [rowCount] rows and its padding. */
+private fun boxUnitsOf(rowCount: Int) = minOf(rowCount * LANE_UNITS, LANES_MAX_UNITS) + 2 * LANES_PADDING_UNITS
+
 /** The events of this track that sound a note, each at its note position. */
 internal val TrackSource.notes get() = events.filter { it.midi != null }
 
@@ -215,10 +268,14 @@ internal fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width:
     roundRect(left, top, width, height, (minOf(width, height) / 2).toJsNumber())
 }
 
-internal const val CANVAS_HEIGHT = 32
+internal const val LANE_UNITS = 3
+internal const val LANES_MAX_UNITS = 48
+private const val LANES_PADDING_UNITS = 1
 internal const val DRAG_THRESHOLD_PIXELS = 6.0
 internal const val SNAP_TICKS = Beats.TICKS_PER_BEAT / 4
 private const val SELECTED_ALPHA = 0.5
+private const val LABEL_SHARE = 0.6
+private const val LABEL_GAP_UNITS = 1
 private const val ANCHOR_RADIUS_PIXELS = 5.0
 private const val ANCHOR_HIT_PIXELS = 16.0
 private const val BAR_MARK_PIXELS = 4.0

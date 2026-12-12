@@ -48,6 +48,7 @@ import web.cssom.getComputedStyle
 import web.device.devicePixelRatio
 import web.events.addEventListener
 import web.html.HTMLCanvasElement
+import web.html.HTMLElement
 import web.pointer.POINTER_CANCEL
 import web.pointer.POINTER_DOWN
 import web.pointer.POINTER_LEAVE
@@ -70,12 +71,13 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
         context(timeline) { timeline() }
         // layers kept through every edit and drawn again, so an edit never shows a blank canvas: the notation, over it the
         // notes sounding, which playback redraws alone, and over both the selection, which a drag redraws alone
+        lateinit var lanesElement: HTMLElement
         lateinit var notesElement: HTMLCanvasElement
         lateinit var playbackElement: HTMLCanvasElement
         lateinit var selectionElement: HTMLCanvasElement
         column(modify(Gap0, VoidBg, BorderRadius1, OverflowClip, Border(2.px, KoalaVar.Ink.opacity(.05) ))) {
             melodyToolbar(sourceState, trackType, modify(Height(5), CardBg, MoonShadow, outlineMod))
-            div(modify(PositionRelative, ColorFg(trackType.pigment.color), Height(CANVAS_HEIGHT))) {
+            lanesElement = div(modify(PositionRelative, ColorFg(trackType.pigment.color), TextSmall)) {
                 val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
                 notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
                 playbackElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
@@ -90,15 +92,22 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
         }
         wireNoteDrag(selectionElement, sourceState, timeline, app.get<TonePlayer>())
         launchEffect("melodyEditor > notes") {
-            merge(notesElement.resizeFlow(), sourceState.flow, timeline.windowState.flow).collect {
-                notesElement.sizeToPixels()
-                val source = sourceState.now ?: return@collect
-                val track = source.tracks.firstOrNull() ?: return@collect
+            merge(
+                notesElement.resizeFlow(),
+                sourceState.flow,
+                timeline.windowState.flow,
+                config.notationStyleState.flow,
+            ).collect {
+                val source = sourceState.now
+                val track = source?.tracks?.firstOrNull() ?: return@collect notesElement.sizeToPixels()
                 val keys = melodyKeysOf(source, track)
+                lanesElement.fitRows(keys.count())
+                notesElement.sizeToPixels()
                 val noteCanvas = notesElement.melodyCanvasOf(source, track, timeline.windowState.now, keys)
                 notesElement.drawScaleLanes(noteCanvas, keys, source)
                 notesElement.drawMeasureMarks(noteCanvas, source)
-                notesElement.drawNotes(noteCanvas)
+                val style = config.notationStyleState.now
+                notesElement.drawNotes(noteCanvas) { event -> event.midi?.let { source.key.noteStatusText(it, style) } }
             }
         }
         launchEffect("melodyEditor > playback") {

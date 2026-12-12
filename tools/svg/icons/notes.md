@@ -125,3 +125,8 @@ Composition, SkillTag (tools/batches/compositions.py):
 
 Point (tools/batches/point.py):
 - point (new, SvgFile.Point): Tabler's point, a field's icon when no other fits, as an event's title. The animation is the fallback: a slow grow and shrink, 12% over 4s.
+
+Chord (tools/batches/chord.py):
+- chord (new, SvgFile.Chord): forged triad, three tilted note heads stacked in thirds on one stem, staff lines left
+  of the heads and right of the stem so none crosses a head. Heads six units apart; closer, they merge into an 8 at
+  stroke 2. The heads hop in turn, low to high, as an arpeggio. The chord editor's menu button.

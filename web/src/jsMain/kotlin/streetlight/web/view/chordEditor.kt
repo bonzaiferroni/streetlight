@@ -47,6 +47,7 @@ import streetlight.web.model.TonePlayer
 import web.device.devicePixelRatio
 import web.events.addEventListener
 import web.html.HTMLCanvasElement
+import web.html.HTMLElement
 import web.pointer.POINTER_CANCEL
 import web.pointer.POINTER_DOWN
 import web.pointer.POINTER_LEAVE
@@ -73,13 +74,14 @@ fun ViewScope.chordEditor(
     context(timeline) { timeline() }
     // layers kept through every edit and drawn again, so an edit never shows a blank canvas: the notation, over it the
     // notes sounding, which playback redraws alone, and over both the selection, which a drag redraws alone
+    lateinit var lanesElement: HTMLElement
     lateinit var notesElement: HTMLCanvasElement
     lateinit var playbackElement: HTMLCanvasElement
     lateinit var selectionElement: HTMLCanvasElement
     column(modify(Gap0, VoidBg, BorderRadius1, OverflowClip, Border(2.px, KoalaVar.Ink.opacity(.05)))) {
         val menuId = Id("chord-menu-$notationId")
         chordToolbar(menuId, sourceState, trackType, modify(Height(5), CardBg, MoonShadow, outlineMod))
-        div(modify(PositionRelative, ColorFg(trackType.pigment.color), Height(CANVAS_HEIGHT))) {
+        lanesElement = div(modify(PositionRelative, ColorFg(trackType.pigment.color), TextSmall)) {
             val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
             notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
             playbackElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
@@ -99,13 +101,20 @@ fun ViewScope.chordEditor(
             sourceState.flow,
             timeline.windowState.flow,
             model.lanesState.flow,
+            config.notationStyleState.flow,
         ).collect {
+            val lanes = model.lanesState.now
+            lanesElement.fitRows(lanes.size)
             notesElement.sizeToPixels()
             val source = sourceState.now ?: return@collect
             val track = source.tracks.firstOrNull() ?: return@collect
-            val noteCanvas = notesElement.chordCanvasOf(source, track, timeline.windowState.now, model.lanesState.now)
+            val noteCanvas = notesElement.chordCanvasOf(source, track, timeline.windowState.now, lanes)
             notesElement.drawMeasureMarks(noteCanvas, source)
-            notesElement.drawNotes(noteCanvas)
+            val parser = ChordParser(source.key)
+            val style = config.notationStyleState.now
+            notesElement.drawNotes(noteCanvas) { event ->
+                (event as? ChordEvent)?.chord?.let { parser.writeChord(it, style) }
+            }
         }
     }
     launchEffect("chordEditor > playback") {
@@ -339,7 +348,7 @@ private fun ViewScope.chordToolbar(menuId: Id, sourceState: Tap<MusicSource?>, t
         }
         measureButtons(isRemovableState, { editMeasures { addMeasure(it) } }, { editMeasures { removeMeasure(it) } })
         button(null, modify(Attribute.AriaLabel.to("Chords"), BorderRadius1, Width(3), Height(3))) {
-            icon(SvgFile.Music.small)
+            icon(SvgFile.Chord.small)
             setPopoverTarget(menuId, true)
         }
         popover(menuId, BorderRadius1) {
