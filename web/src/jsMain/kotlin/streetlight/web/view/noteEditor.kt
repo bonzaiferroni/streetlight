@@ -43,9 +43,9 @@ import streetlight.model.music.ui.measureMarkOf
 import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.NotationEditor
-import streetlight.web.model.NoteEditor
+import streetlight.web.model.MelodyEditor
 import streetlight.web.model.NoteEditorTool
-import streetlight.web.model.NotePlacement
+import streetlight.web.model.MelodyPlacement
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.TonePlayer
 import streetlight.web.model.Timeline
@@ -74,7 +74,7 @@ import kotlin.math.roundToInt
  * [trackType] across the lane through the timeline's window, with a mark at each measure, over a status bar naming the
  * note [model] selects on a press, whose place and length [editor] changes.
  */
-context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
+context(config: MusicConfig, editor: NotationEditor, model: MelodyEditor)
 fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) =
     column(modify(Zen, BorderRadius1, OverflowClip)) {
         val outlineMod = Outline(1.px, KoalaVar.Ink.opacity(.1))
@@ -158,7 +158,7 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
  * and a pointer passing shows what it would change: the AddNote tool places a note at a rest, the RemoveNote tool
  * removes the note pressed. [tones] sounds each note a press selects or places and each tone a drag reaches.
  */
-context(editor: NotationEditor, model: NoteEditor)
+context(editor: NotationEditor, model: MelodyEditor)
 private fun wireNoteDrag(
     canvasElement: HTMLCanvasElement,
     sourceState: Tap<MusicSource?>,
@@ -180,7 +180,7 @@ private fun wireNoteDrag(
 
     // the note the AddNote tool would place over a rest at [x] and [y], centered on [x] but kept within the rest, cut
     // short only where the rest is shorter than it; none off a rest
-    fun placementAt(x: Double, y: Double): NotePlacement? {
+    fun placementAt(x: Double, y: Double): MelodyPlacement? {
         val source = sourceState.now ?: return null
         val phrase = editor.notationState.now as? Phrase ?: return null
         val noteCanvas = noteCanvas() ?: return null
@@ -191,7 +191,7 @@ private fun wireNoteDrag(
         val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2)
         val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
         val midi = source.key.scaleMidiNear(noteCanvas.keyAt(y).toDouble())
-        return NotePlacement(tick, Beats(minOf(beats, restEnd - tick)), midi)
+        return MelodyPlacement(tick, Beats(minOf(beats, restEnd - tick)), midi)
     }
 
     canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
@@ -314,7 +314,7 @@ private fun wireNoteDrag(
  * end, dimmed and disabled while one more would not fit a section the phrase plays in, and remove the last, dimmed
  * and disabled while it holds a note.
  */
-context(editor: NotationEditor, model: NoteEditor)
+context(editor: NotationEditor, model: MelodyEditor)
 private fun ViewScope.noteToolbar(
     sourceState: Tap<MusicSource?>,
     trackType: TrackType,
@@ -382,7 +382,7 @@ private fun ViewScope.noteToolbar(
  * Renders a bar of a fixed height describing the note of the music in [sourceState] that [model] selects, or while none
  * is, the phrase [editor] edits: its measures, against the most its sections hold, its key and its time.
  */
-context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
+context(config: MusicConfig, editor: NotationEditor, model: MelodyEditor)
 private fun ViewScope.noteStatus(sourceState: Tap<MusicSource?>) = flowBlock(
     model.selectedNotePositionState.combine(sourceState) { notePosition, source ->
         notePosition?.let { source?.tracks?.firstOrNull()?.notes?.getOrNull(it) }
@@ -426,7 +426,7 @@ private fun ViewScope.statusPair(label: String, value: String) = row(modify(Alig
  * [timeline], up to [ADD_TRACK_UNITS] wide, then its length as a fraction of the measure. A press or drag on the track
  * sets its length by sixteenths, up to the measure.
  */
-context(model: NoteEditor)
+context(model: MelodyEditor)
 private fun ViewScope.addStatus(
     sourceState: Tap<MusicSource?>,
     trackType: TrackType,
@@ -618,7 +618,7 @@ private fun HTMLCanvasElement.drawPlacement(
     source: MusicSource,
     track: TrackSource,
     window: TimeWindow,
-    placement: NotePlacement?,
+    placement: MelodyPlacement?,
 ) {
     placement ?: return
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
