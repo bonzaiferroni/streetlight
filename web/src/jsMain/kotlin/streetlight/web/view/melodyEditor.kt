@@ -3,7 +3,9 @@ package streetlight.web.view
 import kampfire.model.Tap
 import kampfire.model.combine
 import kampfire.model.tapOf
+import koala.SvgFile
 import koala.dom.ViewScope
+import koala.page.Id
 import koala.dom.component.*
 import koala.dom.flowText
 import koala.dom.layout.flowBlock
@@ -15,6 +17,7 @@ import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
 import streetlight.model.music.Interval
 import streetlight.model.music.MelodyType
+import streetlight.model.music.NotationId
 import streetlight.model.music.Phrase
 import streetlight.model.music.restAfterOf
 import streetlight.model.music.restBeforeOf
@@ -37,6 +40,8 @@ import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.NotationEditor
 import streetlight.web.model.MelodyEditor
+import streetlight.web.model.NoteListener
+import streetlight.web.model.getNoteListener
 import streetlight.web.model.NoteEditorTool
 import streetlight.web.model.MelodyPlacement
 import streetlight.web.model.TimeWindow
@@ -62,11 +67,24 @@ import kotlin.math.roundToInt
 /**
  * Renders the first track of the music in [sourceState] under [timeline], a pill for each note in the pigment of
  * [trackType] across the lane through the timeline's window, with a mark at each measure, over a status bar naming the
- * note [model] selects on a press, whose place and length [editor] changes.
+ * note [model] selects on a press, whose place and length [editor] changes. The listener of the notation [notationId]
+ * adds notes sung or played.
  */
 context(config: MusicConfig, editor: NotationEditor, model: MelodyEditor)
-fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) =
+fun ViewScope.melodyEditor(
+    notationId: NotationId,
+    sourceState: Tap<MusicSource?>,
+    trackType: TrackType,
+    timeline: Timeline,
+) =
     column(modify(Zen, BorderRadius1, OverflowClip)) {
+        val listener = app.getNoteListener(
+            contentScope,
+            config,
+            sourceState,
+            editor.notationState.tapOf { it as? Phrase },
+            editor.maxLengthState,
+        )
         val outlineMod = Outline(1.px, KoalaVar.Ink.opacity(.1))
         context(timeline) { timeline() }
         // layers kept through every edit and drawn again, so an edit never shows a blank canvas: the notation, over it the
@@ -76,7 +94,13 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
         lateinit var playbackElement: HTMLCanvasElement
         lateinit var selectionElement: HTMLCanvasElement
         column(modify(Gap0, VoidBg, BorderRadius1, OverflowClip, Border(2.px, KoalaVar.Ink.opacity(.05) ))) {
-            melodyToolbar(sourceState, trackType, modify(Height(5), CardBg, MoonShadow, outlineMod))
+            melodyToolbar(
+                Id("listener-$notationId"),
+                listener,
+                sourceState,
+                trackType,
+                modify(Height(5), CardBg, MoonShadow, outlineMod),
+            )
             lanesElement = div(modify(PositionRelative, ColorFg(trackType.pigment.color), TextSmall)) {
                 val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
                 notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
@@ -325,11 +349,17 @@ private fun wireNoteDrag(
 
 /**
  * Renders a bar of a fixed height over the canvas, holding the play button, the note tools in the pigment of
- * [trackType], and the measure buttons, which change the phrase [editor] edits, whose last measure is removable while it
- * is all rest.
+ * [trackType], the measure buttons, which change the phrase [editor] edits, whose last measure is removable while it
+ * is all rest, and the button that opens [listener] as the popover [listenerId].
  */
 context(editor: NotationEditor, model: MelodyEditor)
-private fun ViewScope.melodyToolbar(sourceState: Tap<MusicSource?>, trackType: TrackType, mod: Modifier) =
+private fun ViewScope.melodyToolbar(
+    listenerId: Id,
+    listener: NoteListener,
+    sourceState: Tap<MusicSource?>,
+    trackType: TrackType,
+    mod: Modifier,
+) =
     row(modify(AlignItemsCenter, PaddingX(1), mod)) {
         playToggle(sourceState)
         noteTools(trackType)
@@ -343,6 +373,13 @@ private fun ViewScope.melodyToolbar(sourceState: Tap<MusicSource?>, trackType: T
             measure != null && (notation as? Phrase)?.isLastMeasureEmpty(measure) == true
         }
         measureButtons(isRemovableState, { editMeasures { addMeasure(it) } }, { editMeasures { removeMeasure(it) } })
+        button(null, modify(Attribute.AriaLabel.to("Listener"), BorderRadius1, Width(3), Height(3))) {
+            icon(SvgFile.Microphone.small)
+            setPopoverTarget(listenerId, true)
+        }
+        popover(listenerId, BorderRadius1) {
+            context(listener) { noteListenerMenu() }
+        }
     }
 
 /**

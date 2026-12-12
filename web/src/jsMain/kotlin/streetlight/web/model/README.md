@@ -40,6 +40,8 @@ A notation's text is its measures alone. Its name, the sections it plays and the
 
 A chord editor draws a lane for each of its `laneChords`, filled from the progression's chords when it opens and changed only through the chord menu. A chord the progression holds keeps its lane, so removing a note never removes a lane.
 
+A `NoteListener` listens through the shared recorder, as `MixPedal` hears it, against a click that starts at the press with no lead-in, so the notes it reads are placed by where they fall against the click's measures and snapped as `MusicConfig` sets. It stops itself once the click passes what the phrase can take. It is built with its editor, so its notes outlive the popover that shows them.
+
 A track's composer fills its sections with motifs: its notations and the arrangements that belong to no section. A motif dropped from the shelf plays after what its section plays already, when it fits in the room left; a second motif makes an arrangement that belongs to the section, which the grid draws as a subcell per part. A section's motif moves only to an empty section, so what a section plays is cleared before it is replaced. A section's motif dragged out of the grid clears the section, and one that belongs to its section goes with it. A motif is drawn as wide as it plays in the grid, and a section draws its motif followed by the room left.
 
 A music sits upstream of what is built on it and knows nothing of it. `MusicEditor` holds no clips; `ClipMenuEditor` and `ClipMic` read its sheet. A track removed takes its track clips and studies with it when the removal is saved, and what still names it, such as a focus, skips a track the music no longer holds. A rename needs no following, since a track keeps its id.

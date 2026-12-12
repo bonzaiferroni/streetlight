@@ -7,13 +7,16 @@ import kotlinx.coroutines.CoroutineScope
 import streetlight.model.ui.MusicStudioRoute
 import org.koin.dsl.module
 import kampfire.model.Tap
+import streetlight.model.music.Beats
 import streetlight.model.music.Clip
 import streetlight.model.music.Mix
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
+import streetlight.model.music.Phrase
 import streetlight.model.music.TrackId
 import streetlight.model.music.MusicId
 import streetlight.model.music.MusicStudy
+import streetlight.model.music.ui.MusicSource
 import streetlight.model.studio.StudioDb
 
 /** The services of the Studio section, one of each, loaded into the app's Koin by [loadStudioModule]. */
@@ -43,6 +46,18 @@ fun AppContainer.getClipMic(scope: CoroutineScope, sheetState: Tap<MusicSheet>, 
         scope, sheetState, trackId, notationId,
         koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
     )
+
+/**
+ * The [NoteListener] of the phrase in [phraseState] of the music in [sourceState], within [maxLengthState], snapped as
+ * [config] sets.
+ */
+fun AppContainer.getNoteListener(
+    scope: CoroutineScope,
+    config: MusicConfig,
+    sourceState: Tap<MusicSource?>,
+    phraseState: Tap<Phrase?>,
+    maxLengthState: Tap<Beats?>,
+) = NoteListener(scope, koin.get(), koin.get(), config, sourceState, phraseState, maxLengthState)
 
 fun AppContainer.getMusicEditor(scope: CoroutineScope, host: MusicHost) =
     MusicEditor(scope, host, koin.get(), koin.get(), koin.get())

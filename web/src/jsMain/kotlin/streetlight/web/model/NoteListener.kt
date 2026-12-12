@@ -83,7 +83,7 @@ class NoteListener(
         sourceState.now?.let { read(it) }
         audio.recorder.stop()
         analyzer = null
-        state.set { copy(phase = ListenPhase.Stopped) }
+        state.set { copy(phase = ListenPhase.Recorded) }
     }
 
     /** Schedules the click's pulses a little ahead of the clock from [downbeatClock], the downbeats accented. */
@@ -123,8 +123,6 @@ class NoteListener(
         if (clickTick > first.tick + beats.ticks && state.now.phase == ListenPhase.Recording) scope.launch { stop() }
     }
 }
-
-enum class ListenPhase { Idle, Recording, Stopped }
 
 data class NoteListenerState(
     val phase: ListenPhase = ListenPhase.Idle,

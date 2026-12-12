@@ -94,7 +94,9 @@ private fun ViewScope.notationItem(notationId: NotationId, track: Track, isNamed
             is ChordTrack -> context(model, ChordEditor(model.notationState.tapOf { it as? Progression })) {
                 chordEditor(notationId, model.musicSourceState, track.trackType, model.timeline)
             }
-            else -> context(model, MelodyEditor()) { melodyEditor(model.musicSourceState, track.trackType, model.timeline) }
+            else -> context(model, MelodyEditor()) {
+                melodyEditor(notationId, model.musicSourceState, track.trackType, model.timeline)
+            }
         }
     }
 }
