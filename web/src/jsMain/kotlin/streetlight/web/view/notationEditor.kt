@@ -88,7 +88,7 @@ private fun ViewScope.notationItem(notationId: NotationId, track: Track, isNamed
         background = null,
     )
     notationPanes(track.notationLabel, model.notationTextEditor.textState, model.errorsState, config.notationViewState) {
-        context(model, MelodyEditor()) { noteEditor(model.musicSourceState, track.trackType, model.timeline) }
+        context(model, MelodyEditor()) { melodyEditor(model.musicSourceState, track.trackType, model.timeline) }
     }
 }
 

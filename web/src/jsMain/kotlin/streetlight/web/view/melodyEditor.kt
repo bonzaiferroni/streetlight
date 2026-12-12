@@ -12,7 +12,6 @@ import koala.dom.layout.flowBlock
 import koala.external.resizeFlow
 import koala.modifier.*
 import kotlinx.coroutines.flow.merge
-import kotlinx.css.Color
 import kotlinx.css.px
 import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
@@ -37,9 +36,7 @@ import streetlight.model.music.text.label
 import streetlight.model.music.text.measureFractionText
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.text.scaleMidiNear
-import streetlight.model.music.ui.MeasureMark
 import streetlight.model.music.ui.MusicSource
-import streetlight.model.music.ui.measureMarkOf
 import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.NotationEditor
@@ -49,7 +46,6 @@ import streetlight.web.model.MelodyPlacement
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.TonePlayer
 import streetlight.web.model.Timeline
-import streetlight.web.model.leadSecondsOf
 import web.canvas.CanvasRenderingContext2D
 import web.canvas.ID
 import web.cssom.getComputedStyle
@@ -63,9 +59,7 @@ import web.pointer.POINTER_LEAVE
 import web.pointer.POINTER_MOVE
 import web.pointer.POINTER_UP
 import web.pointer.PointerEvent
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -75,7 +69,7 @@ import kotlin.math.roundToInt
  * note [model] selects on a press, whose place and length [editor] changes.
  */
 context(config: MusicConfig, editor: NotationEditor, model: MelodyEditor)
-fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) =
+fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) =
     column(modify(Zen, BorderRadius1, OverflowClip)) {
         val outlineMod = Outline(1.px, KoalaVar.Ink.opacity(.1))
         context(timeline) { timeline() }
@@ -102,9 +96,14 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
         wireNoteDrag(selectionElement, sourceState, timeline, app.get<TonePlayer>())
         launchEffect("noteEditor > notes") {
             merge(notesElement.resizeFlow(), sourceState.flow, timeline.windowState.flow).collect {
-                val source = sourceState.now
-                val track = source?.tracks?.firstOrNull() ?: return@collect notesElement.sizeToPixels()
-                notesElement.drawNotes(source, track, timeline.windowState.now)
+                notesElement.sizeToPixels()
+                val source = sourceState.now ?: return@collect
+                val track = source.tracks.firstOrNull() ?: return@collect
+                val keys = melodyKeysOf(source, track)
+                val noteCanvas = notesElement.melodyCanvasOf(source, track, timeline.windowState.now, keys)
+                notesElement.drawScaleLanes(noteCanvas, keys, source)
+                notesElement.drawMeasureMarks(noteCanvas, source)
+                notesElement.drawNotes(noteCanvas)
             }
         }
         launchEffect("noteEditor > playback") {
@@ -114,9 +113,11 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
                 timeline.windowState.flow,
                 editor.playheadState.flow
             ).collect {
-                val source = sourceState.now
-                val track = source?.tracks?.firstOrNull() ?: return@collect playbackElement.sizeToPixels()
-                playbackElement.drawSounding(source, track, timeline.windowState.now, editor.playheadState.now)
+                playbackElement.sizeToPixels()
+                val source = sourceState.now ?: return@collect
+                val track = source.tracks.firstOrNull() ?: return@collect
+                val noteCanvas = playbackElement.melodyCanvasOf(source, track, timeline.windowState.now)
+                playbackElement.drawSounding(noteCanvas, editor.playheadState.now)
             }
         }
         launchEffect("noteEditor > selection") {
@@ -131,20 +132,27 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
                 model.placementState.flow,
                 model.hoveredNotePositionState.flow,
             ).collect {
-                val source = sourceState.now
-                val track = source?.tracks?.firstOrNull() ?: return@collect selectionElement.sizeToPixels()
+                selectionElement.sizeToPixels()
+                val source = sourceState.now ?: return@collect
+                val track = source.tracks.firstOrNull() ?: return@collect
+                val keys = melodyKeysOf(source, track)
+                val noteCanvas = selectionElement.melodyCanvasOf(source, track, timeline.windowState.now, keys)
                 selectionElement.drawSelection(
-                    source = source,
-                    track = track,
-                    window = timeline.windowState.now,
+                    noteCanvas = noteCanvas,
                     selected = model.selectedNotePositionState.now,
                     shiftTicks = model.shiftTicksState.now,
                     stretchTicks = model.stretchTicksState.now,
-                    tone = model.toneState.now,
+                    row = model.toneState.now?.let { keys.last - it },
                 )
-                selectionElement.drawPlacement(source, track, timeline.windowState.now, model.placementState.now)
-                val hovered = model.hoveredNotePositionState.now
-                selectionElement.drawHovered(source, track, timeline.windowState.now, hovered)
+                model.placementState.now?.let { placement ->
+                    selectionElement.drawPlacement(
+                        noteCanvas,
+                        noteCanvas.origin + placement.tick,
+                        placement.beats.ticks,
+                        keys.last - placement.midi,
+                    )
+                }
+                selectionElement.drawHovered(noteCanvas, model.hoveredNotePositionState.now)
             }
         }
     }
@@ -175,7 +183,7 @@ private fun wireNoteDrag(
     fun noteCanvas(): NoteCanvas? {
         val source = sourceState.now ?: return null
         val track = track() ?: return null
-        return NoteCanvas(source, track, timeline.windowState.now, canvasElement.width, canvasElement.height)
+        return canvasElement.melodyCanvasOf(source, track, timeline.windowState.now)
     }
 
     // the note the AddNote tool would place over a rest at [x] and [y], centered on [x] but kept within the rest, cut
@@ -183,14 +191,16 @@ private fun wireNoteDrag(
     fun placementAt(x: Double, y: Double): MelodyPlacement? {
         val source = sourceState.now ?: return null
         val phrase = editor.notationState.now as? Phrase ?: return null
-        val noteCanvas = noteCanvas() ?: return null
+        val track = track() ?: return null
+        val keys = melodyKeysOf(source, track)
+        val noteCanvas = canvasElement.melodyCanvasOf(source, track, timeline.windowState.now, keys)
         val pointerTick = noteCanvas.tickAt(x)
         val restStart = phrase.restStartAt(pointerTick) ?: return null
         val restEnd = pointerTick + phrase.restBeatsAt(pointerTick).ticks
         val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
         val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2)
         val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
-        val midi = source.key.scaleMidiNear(noteCanvas.keyAt(y).toDouble())
+        val midi = source.key.scaleMidiNear((keys.last - noteCanvas.rowAt(y)).toDouble())
         return MelodyPlacement(tick, Beats(minOf(beats, restEnd - tick)), midi)
     }
 
@@ -264,7 +274,7 @@ private fun wireNoteDrag(
         if (vertical) {
             val key = sourceState.now?.key ?: return@addEventListener
             val midi = track()?.notes?.getOrNull(notePosition)?.midi ?: return@addEventListener
-            val tone = key.scaleMidiNear(midi - noteCanvas.keysOf(dy))
+            val tone = key.scaleMidiNear(midi - noteCanvas.rowsOf(dy))
             if (tone != (model.toneState.now ?: midi)) tones.playNotes(listOf(tone))
             model.pitch(tone.takeIf { it != midi })
             return@addEventListener
@@ -492,267 +502,41 @@ private fun ViewScope.addStatus(
     }
 }
 
-/**
- * Draws each note of [track] of [source] as a pill on its key, over the marks of its measures in the system color mixed
- * toward the void, each as tall and wide as its weight in the measure, over a darker lane for each key outside the
- * scale, through [window].
- */
-private fun HTMLCanvasElement.drawNotes(source: MusicSource, track: TrackSource, window: TimeWindow) {
-    sizeToPixels()
-    val noteCanvas = NoteCanvas(source, track, window, width, height)
+/** Shades the row of each of [keys] outside the scale of [source] through [noteCanvas], in ink at low strength. */
+private fun HTMLCanvasElement.drawScaleLanes(noteCanvas: NoteCanvas, keys: IntRange, source: MusicSource) {
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
     context.globalAlpha = LANE_ALPHA
-    // a darker lane for each key outside the scale
-    for (key in noteCanvas.lanes) {
+    for (key in keys) {
         if (source.key.isInScale(key)) continue
-        context.fillRect(0.0, noteCanvas.topOf(key), width.toDouble(), noteCanvas.keyHeight)
+        context.fillRect(0.0, noteCanvas.topOf(keys.last - key), width.toDouble(), noteCanvas.rowHeight)
     }
-
-    // the system color mixed toward the canvas's ground rather than see-through, so a mark never shows a lane through it
-    context.fillStyle = readColorOf(ColorMix(KoalaVar.SystemFg, MEASURE_MARK_PERCENT, KoalaVar.VoidBg))
     context.globalAlpha = 1.0
-    // each pulse from the first downbeat to the end, its mark as tall and wide as its weight in the measure, centered
-    // on its tick across the middle
-    for (tick in 0..source.measureTickOf(source.measureCount + 1) step source.time.pulse.ticks) {
-        val mark = measureMarkOf(tick, source.time) ?: continue
-        val markHeight = height * when (mark) {
-            MeasureMark.Bar -> 1.0
-            MeasureMark.Half -> HALF_MARK_SHARE
-            MeasureMark.Pulse -> PULSE_MARK_SHARE
-        }
-        val markWidth = devicePixelRatio * when (mark) {
-            MeasureMark.Bar -> BAR_MARK_PIXELS
-            MeasureMark.Half -> HALF_MARK_PIXELS
-            MeasureMark.Pulse -> PULSE_MARK_PIXELS
-        }
-        context.fillRect(noteCanvas.xOf(tick) - markWidth / 2, (height - markHeight) / 2, markWidth, markHeight)
-    }
-
-    context.fillStyle = readColor()
-    context.globalAlpha = 1.0
-    for (note in track.notes) {
-        val key = note.midi ?: continue
-        context.drawNote(
-            noteCanvas.xOf(note.tick),
-            noteCanvas.topOf(key),
-            noteCanvas.lengthOf(note.beats.ticks),
-            noteCanvas.keyHeight
-        )
-        context.fill()
-    }
 }
 
 /**
- * Draws each note of [track] of [source] sounding at [playhead] in ticks through [window], over where [drawNotes] draws
- * it: a pill in ink, lit for as long as it is held. Draws nothing without [playhead].
+ * The keys a melody canvas draws for [track] of [source], from its lowest note to its highest, and at least the octave
+ * up from the tonic near middle C, two octaves lower for a bass, with a key to spare on each side.
  */
-private fun HTMLCanvasElement.drawSounding(
+private fun melodyKeysOf(source: MusicSource, track: TrackSource): IntRange {
+    val octaves = if (track.melodyType == MelodyType.Bass) BASS_OCTAVES else 0
+    val tonic = Interval(octaves * OCTAVE_KEYS).toMidi(source.key)
+    val keys = track.notes.mapNotNull { it.midi } + listOf(tonic, tonic + OCTAVE_KEYS)
+    return keys.min() - 1..keys.max() + 1
+}
+
+/** The notes of [track] of [source] as this canvas shows them through [window], a row for each of [keys], highest on top. */
+private fun HTMLCanvasElement.melodyCanvasOf(
     source: MusicSource,
     track: TrackSource,
     window: TimeWindow,
-    playhead: Double?
-) {
-    sizeToPixels()
-    if (playhead == null) return
-    val context = getContext(CanvasRenderingContext2D.ID) ?: return
-    val noteCanvas = NoteCanvas(source, track, window, width, height)
-    context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
-    for (note in track.notes) {
-        if (playhead < note.tick || playhead >= note.tick + note.held.ticks) continue
-        val key = note.midi ?: continue
-        context.drawNote(
-            noteCanvas.xOf(note.tick),
-            noteCanvas.topOf(key),
-            noteCanvas.lengthOf(note.beats.ticks),
-            noteCanvas.keyHeight
-        )
-        context.fill()
-    }
-}
-
-/**
- * Draws the note of [track] of [source] at the note position [selected] through [window], over where [drawNotes] draws
- * it: a pill in ink at half strength, [shiftTicks] from where it stands, [stretchTicks] longer and on [tone] when given,
- * with its anchor at full strength. Draws nothing without [selected].
- */
-private fun HTMLCanvasElement.drawSelection(
-    source: MusicSource,
-    track: TrackSource,
-    window: TimeWindow,
-    selected: Int?,
-    shiftTicks: Int,
-    stretchTicks: Int,
-    tone: Int?,
-) {
-    sizeToPixels()
-    val note = selected?.let { track.notes.getOrNull(it) } ?: return
-    // a tone past the canvas's keys is drawn off its edge, as the keys hold until the change is applied
-    val key = tone ?: note.midi ?: return
-    val context = getContext(CanvasRenderingContext2D.ID) ?: return
-    val noteCanvas = NoteCanvas(source, track, window, width, height)
-    context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
-    val tick = note.tick + shiftTicks
-    val ticks = note.beats.ticks + stretchTicks
-    // half seen, so what lies under it shows through
-    context.globalAlpha = SELECTED_ALPHA
-    context.drawNote(noteCanvas.xOf(tick), noteCanvas.topOf(key), noteCanvas.lengthOf(ticks), noteCanvas.keyHeight)
-    context.fill()
-    context.globalAlpha = 1.0
-    context.beginPath()
-    context.arc(
-        noteCanvas.anchorXOf(tick, ticks),
-        noteCanvas.middleOf(key),
-        ANCHOR_RADIUS_PIXELS * devicePixelRatio,
-        0.0,
-        2 * PI
-    )
-    context.fill()
-}
-
-/**
- * Draws the note [placement] would place among [track] of [source] through [window], over what is drawn already: a pill
- * in the canvas's color at half strength. Draws nothing without [placement].
- */
-private fun HTMLCanvasElement.drawPlacement(
-    source: MusicSource,
-    track: TrackSource,
-    window: TimeWindow,
-    placement: MelodyPlacement?,
-) {
-    placement ?: return
-    val context = getContext(CanvasRenderingContext2D.ID) ?: return
-    val noteCanvas = NoteCanvas(source, track, window, width, height)
-    context.fillStyle = readColor()
-    context.globalAlpha = SELECTED_ALPHA
-    context.drawNote(
-        noteCanvas.xOf(noteCanvas.origin + placement.tick),
-        noteCanvas.topOf(placement.midi),
-        noteCanvas.lengthOf(placement.beats.ticks),
-        noteCanvas.keyHeight
-    )
-    context.fill()
-    context.globalAlpha = 1.0
-}
-
-/**
- * Draws the note of [track] of [source] at the note position [hovered] through [window], over where [drawNotes] draws
- * it: a pill in red, the note a press would remove. Draws nothing without [hovered].
- */
-private fun HTMLCanvasElement.drawHovered(source: MusicSource, track: TrackSource, window: TimeWindow, hovered: Int?) {
-    val note = hovered?.let { track.notes.getOrNull(it) } ?: return
-    val key = note.midi ?: return
-    val context = getContext(CanvasRenderingContext2D.ID) ?: return
-    val noteCanvas = NoteCanvas(source, track, window, width, height)
-    context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--red").trim()})"
-    context.drawNote(
-        noteCanvas.xOf(note.tick),
-        noteCanvas.topOf(key),
-        noteCanvas.lengthOf(note.beats.ticks),
-        noteCanvas.keyHeight
-    )
-    context.fill()
-}
-
-/**
- * The notes of [track] of [source] as a canvas [width] by [height] pixels shows them through [window], from its lowest
- * note to its highest, and at least the octave up from the tonic near middle C, two octaves lower for a bass, with a
- * key to spare on each side, shared by what draws them and what finds one under a pointer.
- */
-private class NoteCanvas(
-    private val source: MusicSource,
-    private val track: TrackSource,
-    private val window: TimeWindow,
-    width: Int,
-    height: Int,
-) {
-    private val notes = track.notes
-    private val keys = run {
-        val octaves = if (track.melodyType == MelodyType.Bass) BASS_OCTAVES else 0
-        val tonic = Interval(octaves * OCTAVE_KEYS).toMidi(source.key)
-        notes.mapNotNull { it.midi } + listOf(tonic, tonic + OCTAVE_KEYS)
-    }
-    private val highKey = keys.max() + 1
-    // every key drawn, from the spare below the lowest to the spare above the highest
-    val lanes = keys.min() - 1..highKey
-    val keyHeight = height.toDouble() / (highKey - keys.min() + 2)
-    // the first event's tick, where a phrase's ticks count from
-    val origin = track.events.firstOrNull()?.tick ?: 0
-    private val leadSeconds = leadSecondsOf(source)
-    private val pixelsPerSecond = width / window.spanSeconds
-
-    fun xOf(tick: Int) = (leadSeconds + tick * source.secondsPerTick - window.startSeconds) * pixelsPerSecond
-    fun lengthOf(ticks: Int) = ticks * source.secondsPerTick * pixelsPerSecond
-    fun ticksOf(pixels: Double) = pixels / pixelsPerSecond / source.secondsPerTick
-    fun keysOf(pixels: Double) = pixels / keyHeight
-    fun topOf(key: Int) = (highKey - key) * keyHeight
-    fun middleOf(key: Int) = topOf(key) + keyHeight / 2
-
-    /** The tick of the phrase at [x], on the snap grid at or before it. */
-    fun tickAt(x: Double): Int {
-        val tick = (x / pixelsPerSecond + window.startSeconds - leadSeconds) / source.secondsPerTick - origin
-        return floor(tick / SNAP_TICKS).toInt() * SNAP_TICKS
-    }
-
-    /** The key at [y]. */
-    fun keyAt(y: Double) = highKey - floor(y / keyHeight).toInt()
-
-    /** The x of the middle of the anchor of a note at [tick] [ticks] long, just past its end. */
-    fun anchorXOf(tick: Int, ticks: Int) = xOf(tick) + lengthOf(ticks) + ANCHOR_RADIUS_PIXELS * devicePixelRatio
-
-    /** Whether [x] and [y] fall within reach of the anchor of the note at [notePosition]. */
-    fun isAnchorAt(x: Double, y: Double, notePosition: Int): Boolean {
-        val note = notes.getOrNull(notePosition) ?: return false
-        val key = note.midi ?: return false
-        val reach = ANCHOR_HIT_PIXELS * devicePixelRatio
-        return hypot(x - anchorXOf(note.tick, note.beats.ticks), y - middleOf(key)) <= reach
-    }
-
-    /** The position of the note whose pill holds [x] and [y], the last drawn where pills overlap, `null` for none. */
-    fun notePositionAt(x: Double, y: Double) = notes.indices.lastOrNull { isNoteAt(x, y, it) }
-
-    /** Whether the pill of the note at [notePosition] holds [x] and [y]. */
-    fun isNoteAt(x: Double, y: Double, notePosition: Int): Boolean {
-        val note = notes.getOrNull(notePosition) ?: return false
-        val key = note.midi ?: return false
-        val left = xOf(note.tick)
-        val top = topOf(key)
-        return x in left..left + lengthOf(note.beats.ticks) && y in top..top + keyHeight
-    }
-}
-
-/** The events of this track that sound a note, each at its note position. */
-private val TrackSource.notes get() = events.filter { it.midi != null }
-
-/** The color [color] takes on this canvas, read through its text color so a mix of other colors arrives resolved. */
-private fun HTMLCanvasElement.readColorOf(color: Color): String {
-    val before = style.color
-    style.color = color.toString()
-    val resolved = readColor()
-    style.color = before
-    return resolved
-}
-
-/** Starts a path of a note's pill at [left] and [top], [width] by [height], to fill or stroke. */
-private fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width: Double, height: Double) {
-    beginPath()
-    roundRect(left, top, width, height, (minOf(width, height) / 2).toJsNumber())
-}
+    keys: IntRange = melodyKeysOf(source, track),
+) = NoteCanvas(source, track, window, width, height, keys.count()) { event -> event.midi?.let { keys.last - it } }
 
 private const val CANVAS_HEIGHT = 32
 private const val DRAG_THRESHOLD_PIXELS = 6.0
-private const val SNAP_TICKS = Beats.TICKS_PER_BEAT / 4
-private const val SELECTED_ALPHA = 0.5
-private const val ANCHOR_RADIUS_PIXELS = 5.0
-private const val ANCHOR_HIT_PIXELS = 16.0
 private const val BAR_HEIGHT = 5
 private const val OCTAVE_KEYS = 12
 private const val BASS_OCTAVES = -2
 private const val ADD_TRACK_UNITS = 16
-private const val BAR_MARK_PIXELS = 4.0
-private const val HALF_MARK_PIXELS = 2.0
-private const val PULSE_MARK_PIXELS = 1.0
-private const val MEASURE_MARK_PERCENT = 25
 private const val LANE_ALPHA = 0.05
-private const val HALF_MARK_SHARE = 0.25
-private const val PULSE_MARK_SHARE = 0.125

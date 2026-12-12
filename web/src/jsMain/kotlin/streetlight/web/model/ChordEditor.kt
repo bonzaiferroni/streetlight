@@ -1,7 +1,6 @@
 package streetlight.web.model
 
 import kampfire.model.Tap
-import kampfire.model.combine
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import streetlight.model.music.Beats
@@ -16,7 +15,7 @@ import streetlight.model.music.Seventh
  * selected note to another lane's chord.
  */
 class ChordEditor(progressionState: Tap<Progression?>) : NoteEditor {
-    private val state = storeOf(ChordEditorState())
+    private val state = storeOf(ChordEditorState(addedChords = progressionState.now.chords))
 
     override val selectedNotePositionState = state.tapOf { it.selectedNotePosition }
     override val shiftTicksState = state.tapOf { it.shiftTicks }
@@ -27,15 +26,11 @@ class ChordEditor(progressionState: Tap<Progression?>) : NoteEditor {
     override val addBeatsState = state.tapOf { it.addBeats }
     override val hoveredNotePositionState = state.tapOf { it.hoveredNotePosition }
 
-    /** The chords the progression holds, which keep their lanes. */
-    val usedChordsState = progressionState.tapOf { progression ->
-        progression?.notes.orEmpty().mapNotNull { it.chord }.toSet()
-    }
+    /** The chords the progression holds, whose lanes stay. */
+    val usedChordsState = progressionState.tapOf { it.chords }
 
-    /** The chord of each lane, lowest first: those the progression holds and those added, by root from the tonic. */
-    val lanesState = usedChordsState.combine(state.tapOf { it.addedChords }) { used, added ->
-        (used + added).sortedWith(laneOrder)
-    }
+    /** The chord of each lane, lowest first, by root from the tonic. */
+    val lanesState = state.tapOf { it.addedChords.sortedWith(laneOrder) }
 
     override fun select(notePosition: Int?) = state.set { copy(selectedNotePosition = notePosition) }
 
@@ -63,8 +58,9 @@ class ChordEditor(progressionState: Tap<Progression?>) : NoteEditor {
     fun place(placement: ChordPlacement?) = state.set { copy(placement = placement) }
 
     /** Adds a lane for [chord], or removes its lane unless the progression holds it. */
-    fun toggleLane(chord: Chord) = state.set {
-        copy(addedChords = if (chord in addedChords) addedChords - chord else addedChords + chord)
+    fun toggleLane(chord: Chord) {
+        if (chord in usedChordsState.now) return
+        state.set { copy(addedChords = if (chord in addedChords) addedChords - chord else addedChords + chord) }
     }
 
     override fun clearDrag() = state.set { copy(shiftTicks = 0, stretchTicks = 0, chord = null) }
@@ -79,6 +75,7 @@ data class ChordEditorState(
     val placement: ChordPlacement? = null,
     val addBeats: Beats? = null,
     val hoveredNotePosition: Int? = null,
+    /** The chords with a lane, from the progression's own when the editor opens. */
     val addedChords: Set<Chord> = emptySet(),
 )
 
@@ -98,6 +95,9 @@ fun menuChordsOf(root: Chroma) = listOf(
 
 private fun chordOf(root: Chroma, quality: ChordQuality, seventh: Seventh? = null) =
     Chord(root, quality, seventh, extension = null, alterations = emptySet(), additions = emptySet(), bass = null)
+
+/** The chords this progression holds, none for `null`. */
+private val Progression?.chords get() = this?.notes.orEmpty().mapNotNull { it.chord }.toSet()
 
 // by root from the tonic, then as the menu offers them, any it does not offer last on their root
 private val laneOrder = compareBy<Chord>({ it.root.value }, { chord ->
