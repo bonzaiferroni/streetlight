@@ -170,12 +170,6 @@ fun Phrase.isLastMeasureEmpty(measure: Beats): Boolean {
     return restBeatsAt(lastStart).ticks == startsOf().last() - lastStart
 }
 
-/** Where the last measure of [measure] past this phrase's downbeat starts, `null` when it has none. */
-private fun Phrase.lastMeasureStartOf(measure: Beats): Int? {
-    if (length.ticks <= 0) return null
-    return downbeat.ticks + (length.ticks - 1) / measure.ticks * measure.ticks
-}
-
 /**
  * This phrase with the note at [index] [length] ticks long, [offset] ticks into the room of it and the rests beside
  * it, which become a rest before it and a rest after it, each left out when empty. Unchanged for a placement outside

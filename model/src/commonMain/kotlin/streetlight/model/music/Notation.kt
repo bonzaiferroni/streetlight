@@ -82,3 +82,9 @@ fun pickupCountOf(noteTicks: List<Int>, downbeat: Beats): Int {
     var tick = 0
     return noteTicks.takeWhile { ticks -> (tick < downbeat.ticks).also { tick += ticks } }.size
 }
+
+/** Where the last measure of [measure] past this notation's downbeat starts, `null` when it has none. */
+internal fun Notation.lastMeasureStartOf(measure: Beats): Int? {
+    if (length.ticks <= 0) return null
+    return downbeat.ticks + (length.ticks - 1) / measure.ticks * measure.ticks
+}
