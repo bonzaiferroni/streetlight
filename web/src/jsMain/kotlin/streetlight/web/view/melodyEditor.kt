@@ -31,7 +31,7 @@ import streetlight.model.music.TrackType
 import streetlight.model.music.resizeNote
 import streetlight.model.music.text.isInScale
 import streetlight.model.music.text.noteStatusText
-import streetlight.model.music.text.scaleMidiNear
+import streetlight.model.music.text.snapMidi
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.MusicConfig
@@ -86,7 +86,7 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
                     .unsafeCast<HTMLCanvasElement>()
             }
             flowBlock(model.toolState, modify(ZenBg, MoonShadow, Height(4), outlineMod)) { tool ->
-                if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement)
+                if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement, config.timeSnapState)
                 else melodyStatus(sourceState)
             }
         }
@@ -170,7 +170,7 @@ fun ViewScope.melodyEditor(sourceState: Tap<MusicSource?>, trackType: TrackType,
  * and a pointer passing shows what it would change: the AddNote tool places a note at a rest, the RemoveNote tool
  * removes the note pressed. [tones] sounds each note a press selects or places and each tone a drag reaches.
  */
-context(editor: NotationEditor, model: MelodyEditor)
+context(config: MusicConfig, editor: NotationEditor, model: MelodyEditor)
 private fun wireNoteDrag(
     canvasElement: HTMLCanvasElement,
     sourceState: Tap<MusicSource?>,
@@ -198,13 +198,14 @@ private fun wireNoteDrag(
         val track = track() ?: return null
         val keys = melodyKeysOf(source, track)
         val noteCanvas = canvasElement.melodyCanvasOf(source, track, timeline.windowState.now, keys)
-        val pointerTick = noteCanvas.tickAt(x)
+        val snapTicks = config.timeSnapState.now.beats.ticks
+        val pointerTick = noteCanvas.tickAt(x, snapTicks)
         val restStart = phrase.restStartAt(pointerTick) ?: return null
         val restEnd = pointerTick + phrase.restBeatsAt(pointerTick).ticks
         val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
-        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2)
+        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2, snapTicks)
         val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
-        val midi = source.key.scaleMidiNear((keys.last - noteCanvas.rowAt(y)).toDouble())
+        val midi = source.key.snapMidi((keys.last - noteCanvas.rowAt(y)).toDouble(), config.pitchSnapState.now)
         return MelodyPlacement(tick, Beats(minOf(beats, restEnd - tick)), midi)
     }
 
@@ -278,20 +279,21 @@ private fun wireNoteDrag(
         if (vertical) {
             val key = sourceState.now?.key ?: return@addEventListener
             val midi = track()?.notes?.getOrNull(notePosition)?.midi ?: return@addEventListener
-            val tone = key.scaleMidiNear(midi - noteCanvas.rowsOf(dy))
+            val tone = key.snapMidi(midi - noteCanvas.rowsOf(dy), config.pitchSnapState.now)
             if (tone != (model.toneState.now ?: midi)) tones.playNotes(listOf(tone))
             model.pitch(tone.takeIf { it != midi })
             return@addEventListener
         }
         val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
-        val highest = phrase.restAfterOf(notePosition).ticks / SNAP_TICKS
+        val snapTicks = config.timeSnapState.now.beats.ticks
+        val highest = phrase.restAfterOf(notePosition).ticks / snapTicks
         val lowest = if (isStretching) {
             val ticks = track()?.notes?.getOrNull(notePosition)?.beats?.ticks ?: return@addEventListener
-            -((ticks - SNAP_TICKS).coerceAtLeast(0) / SNAP_TICKS)
+            -((ticks - snapTicks).coerceAtLeast(0) / snapTicks)
         } else {
-            -phrase.restBeforeOf(notePosition).ticks / SNAP_TICKS
+            -phrase.restBeforeOf(notePosition).ticks / snapTicks
         }
-        val ticks = (noteCanvas.ticksOf(dx) / SNAP_TICKS).roundToInt().coerceIn(lowest, highest) * SNAP_TICKS
+        val ticks = (noteCanvas.ticksOf(dx) / snapTicks).roundToInt().coerceIn(lowest, highest) * snapTicks
         if (isStretching) model.stretch(ticks) else model.shift(ticks)
     })
 

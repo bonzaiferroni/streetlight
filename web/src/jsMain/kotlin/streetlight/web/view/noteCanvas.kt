@@ -2,7 +2,6 @@ package streetlight.web.view
 
 import koala.modifier.*
 import kotlinx.css.Color
-import streetlight.model.music.Beats
 import streetlight.model.music.ui.MeasureMark
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.NotationEvent
@@ -58,10 +57,10 @@ internal class NoteCanvas(
     /** The row of the note at [notePosition], `null` for none. */
     fun rowOf(notePosition: Int) = notes.getOrNull(notePosition)?.let(rowOfEvent)
 
-    /** The tick of the notation at [x], on the snap grid at or before it. */
-    fun tickAt(x: Double): Int {
+    /** The tick of the notation at [x], on the grid [snapTicks] apart at or before it. */
+    fun tickAt(x: Double, snapTicks: Int): Int {
         val tick = (x / pixelsPerSecond + window.startSeconds - leadSeconds) / source.secondsPerTick - origin
-        return floor(tick / SNAP_TICKS).toInt() * SNAP_TICKS
+        return floor(tick / snapTicks).toInt() * snapTicks
     }
 
     /** The row at [y]. */
@@ -272,7 +271,6 @@ internal const val LANE_UNITS = 3
 internal const val LANES_MAX_UNITS = 48
 private const val LANES_PADDING_UNITS = 1
 internal const val DRAG_THRESHOLD_PIXELS = 6.0
-internal const val SNAP_TICKS = Beats.TICKS_PER_BEAT / 4
 private const val SELECTED_ALPHA = 0.5
 private const val LABEL_SHARE = 0.6
 private const val LABEL_GAP_UNITS = 1

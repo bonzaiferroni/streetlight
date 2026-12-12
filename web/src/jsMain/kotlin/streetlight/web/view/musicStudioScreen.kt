@@ -127,6 +127,8 @@ context(config: MusicConfig)
 fun ViewScope.musicConfigMenu() {
     dropMenu(config.notationStyleState)
     dropMenu(config.notationViewState)
+    dropMenu(config.pitchSnapState)
+    dropMenu(config.timeSnapState)
     switch("Lyrics", config.isLyricsShownState)
     switch("Click", config.isClickOnState)
 }

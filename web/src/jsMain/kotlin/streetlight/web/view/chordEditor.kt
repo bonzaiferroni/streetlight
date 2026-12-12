@@ -2,6 +2,7 @@ package streetlight.web.view
 
 import kampfire.model.Tap
 import kampfire.model.combine
+import kampfire.model.storeOf
 import kampfire.model.tapOf
 import koala.SvgFile
 import koala.dom.ViewScope
@@ -33,6 +34,7 @@ import streetlight.model.music.toMidi
 import streetlight.model.music.isLastMeasureEmpty
 import streetlight.model.music.removeMeasure
 import streetlight.model.music.text.ChordParser
+import streetlight.model.music.text.TimeSnap
 import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
@@ -90,7 +92,7 @@ fun ViewScope.chordEditor(
                 .unsafeCast<HTMLCanvasElement>()
         }
         flowBlock(model.toolState, modify(ZenBg, MoonShadow, Height(4), outlineMod)) { tool ->
-            if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement)
+            if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement, storeOf(TimeSnap.Sixteenth))
             else chordStatus(sourceState)
         }
     }
@@ -208,11 +210,11 @@ private fun wireChordDrag(
         val noteCanvas = noteCanvas() ?: return null
         val lanes = model.lanesState.now
         val chord = lanes.getOrNull(lanes.lastIndex - noteCanvas.rowAt(y)) ?: return null
-        val pointerTick = noteCanvas.tickAt(x)
+        val pointerTick = noteCanvas.tickAt(x, SNAP_TICKS)
         val restStart = progression.restStartAt(pointerTick) ?: return null
         val restEnd = pointerTick + progression.restBeatsAt(pointerTick).ticks
         val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
-        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2)
+        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2, SNAP_TICKS)
         val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
         return ChordPlacement(tick, Beats(minOf(beats, restEnd - tick)), chord)
     }
@@ -385,3 +387,5 @@ private fun HTMLCanvasElement.chordCanvasOf(source: MusicSource, track: TrackSou
 
 /** The row of the lane of [chord] among these lanes, lowest first, highest on top, `null` without one. */
 private fun List<Chord>.rowOf(chord: Chord) = indexOf(chord).takeIf { it >= 0 }?.let { lastIndex - it }
+
+private val SNAP_TICKS = TimeSnap.Sixteenth.beats.ticks

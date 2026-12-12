@@ -16,6 +16,7 @@ import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
 import streetlight.model.music.TrackType
 import streetlight.model.music.text.label
+import streetlight.model.music.text.TimeSnap
 import streetlight.model.music.text.measureFractionText
 import streetlight.model.music.ui.MusicSource
 import streetlight.web.model.NotationEditor
@@ -118,7 +119,7 @@ private fun ViewScope.statusPair(label: String, value: String) = row(modify(Alig
  * Renders a bar of a fixed height holding the note the AddNote tool of [model] places, in the pigment of [trackType]
  * over a track a measure long, at the scale [notesElement] draws the music in [sourceState] through the window of
  * [timeline], up to [ADD_TRACK_UNITS] wide, then its length as a fraction of the measure. A press or drag on the track
- * sets its length by sixteenths, up to the measure.
+ * sets its length on the grid of [timeSnapState], up to the measure.
  */
 context(model: NoteEditor)
 internal fun ViewScope.addStatus(
@@ -126,6 +127,7 @@ internal fun ViewScope.addStatus(
     trackType: TrackType,
     timeline: Timeline,
     notesElement: HTMLCanvasElement,
+    timeSnapState: Tap<TimeSnap>,
 ) = row(modify(AlignItemsCenter, PaddingX(1), Height100Pct)) {
     val trackElement = canvas {
         addModifiers(
@@ -162,7 +164,8 @@ internal fun ViewScope.addStatus(
         val source = sourceState.now ?: return
         val measureTicks = source.time.measure.ticks
         val ticks = event.offsetX * devicePixelRatio / trackElement.width * measureTicks
-        model.setAddBeats(Beats(((ticks / SNAP_TICKS).roundToInt() * SNAP_TICKS).coerceIn(SNAP_TICKS, measureTicks)))
+        val snapTicks = timeSnapState.now.beats.ticks
+        model.setAddBeats(Beats(((ticks / snapTicks).roundToInt() * snapTicks).coerceIn(snapTicks, measureTicks)))
     }
     trackElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
         trackElement.setPointerCapture(event.pointerId)
