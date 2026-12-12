@@ -127,7 +127,7 @@ private fun ViewScope.vocalStrips(
     onNote: ((Int, HTMLElement) -> Unit)?,
 ) {
     val vocals = track.events.filterIsInstance<VocalEvent>()
-    val sectionIds = if (source.targetId == null) listOf(null) else vocals.map { it.sectionId }.distinct()
+    val sectionIds = if (source.target.notationId == null) listOf(null) else vocals.map { it.sectionId }.distinct()
     sectionIds.forEach { sectionId ->
         div(modify(mod, MeasureStyle.Strip, MeasureStyle.VocalStrip, TextSmall)) {
             for (index in line.measureStart until line.measureEnd) {

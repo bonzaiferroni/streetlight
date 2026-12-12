@@ -1,5 +1,6 @@
 package streetlight.web.model
 
+import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.Beats
 import streetlight.model.music.Drum
 import streetlight.model.music.Music
@@ -20,7 +21,7 @@ fun MusicSheet.exportMidi() {
  * channel 10, as General MIDI keeps it.
  */
 fun MusicSheet.writeMidi(): ByteArray {
-    val named = tracks.map { it.name }.zip(musicSourceOf(null, null).musicTonesOf(tracks.map { it.trackId }))
+    val named = tracks.map { it.name }.zip(musicSourceOf(MusicTarget()).musicTonesOf(tracks.map { it.trackId }))
         .filter { (_, layer) -> layer.isNotEmpty }
     // a pickup starts before tick 0, and a MIDI file cannot, so every event shifts by the earliest
     val firstTick = named.mapNotNull { (_, layer) -> layer.firstTick }.minOrNull() ?: 0

@@ -6,6 +6,7 @@ import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackId
 import streetlight.model.music.ui.MeasureLine
@@ -30,7 +31,7 @@ class LaneEditor(
     val sheetState = host.sheetState
 
     /** The music of every track, which the lanes are drawn from. */
-    val sourceState = sheetState.tapOf { it.musicSourceOf(null, null) }
+    val sourceState = sheetState.tapOf { it.musicSourceOf(MusicTarget()) }
 
     val lanesState = sourceState.tapOf { lanesOf(it) }
 

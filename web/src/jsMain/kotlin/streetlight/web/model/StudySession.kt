@@ -9,6 +9,7 @@ import kampfire.model.tapOf
 import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
 import streetlight.model.music.MusicStudy
@@ -49,7 +50,7 @@ class StudySession(
     private val playheadStore = storeOf<Double?>(null)
     private val progressStore = storeOf<Progress?>(null)
     /** The music the study sings, its track alone. */
-    val source = sheet.musicSourceOf(study.notationId, study.trackId)
+    val source = sheet.musicSourceOf(MusicTarget(trackId = study.trackId, notationId = study.notationId))
     /** The takes saved in the clip library, oldest first. */
     val clipIdsState = state.tapOf { it.clipIds }
     /** The study's latest take, kept in the clip library apart from the saved takes until the next overwrites it. */

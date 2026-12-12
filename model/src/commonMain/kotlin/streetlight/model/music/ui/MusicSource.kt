@@ -14,12 +14,12 @@ import streetlight.model.music.TrackId
 import streetlight.model.music.TrackType
 
 /**
- * The target [targetId] of a song, the whole song when `null`, unfolded into [tracks] over a grid of [measureCount]
- * measures after a [pickup], tick 0 at the target's first downbeat.
+ * The [target] of a song unfolded into [tracks] over a grid of [measureCount] measures after a [pickup], tick 0 at the
+ * target's first downbeat.
  */
 data class MusicSource(
     val name: String,
-    val targetId: NotationId?,
+    val target: MusicTarget,
     val pickup: Beats,
     val measureCount: Int,
     val tracks: List<TrackSource>,
@@ -28,6 +28,9 @@ data class MusicSource(
     val bpm: Int,
     val capo: Int?,
 ) {
+    /** The track of the [target], `null` when it holds none. */
+    val targetTrack get() = tracks.firstOrNull { it.trackId == target.trackId }
+
     /** The ticks from the first downbeat to the end. */
     val duration get() = measureCount * time.measure.ticks
 

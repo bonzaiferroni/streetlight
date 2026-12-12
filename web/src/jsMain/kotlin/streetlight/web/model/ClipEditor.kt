@@ -1,5 +1,6 @@
 package streetlight.web.model
 
+import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.Clip
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.trackOf
@@ -15,7 +16,7 @@ class ClipEditor(
     private var feedback: List<NoteFeedback?>? = null
 
     /** The music the take was sung to, its track alone. */
-    val source = sheet.musicSourceOf(clip.notationId, clip.trackId)
+    val source = sheet.musicSourceOf(MusicTarget(trackId = clip.trackId, notationId = clip.notationId))
 
     private val secondsPerTick get() = sheet.music.secondsPerTick
     /** The seconds from the first downbeat back to the start of the pickup, negative. */

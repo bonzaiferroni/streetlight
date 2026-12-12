@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.TrackId
 import koala.dom.component.revealPopover
 import web.dom.document
@@ -197,7 +198,7 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
             else model.readTrack(trackId)?.let { track ->
                 contentScope.launch {
                     val sheet = model.sheetState.now
-                    sheet.musicSourceOf(null, track.trackId).musicPlanOf(listOf(track.trackId), waveShelf.musicWavesOf(sheet))?.let {
+                    sheet.musicSourceOf(MusicTarget(trackId = track.trackId)).musicPlanOf(listOf(track.trackId), waveShelf.musicWavesOf(sheet))?.let {
                         player.play(it)
                     }
                 }

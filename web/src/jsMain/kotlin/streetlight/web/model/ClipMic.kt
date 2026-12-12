@@ -9,6 +9,7 @@ import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.ui.musicSourceOf
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
@@ -153,7 +154,7 @@ class ClipMic(
         val secondsPerTick = music.secondsPerTick
         val measureTicks = music.time.measure.ticks
         // the whole track is led in by the first tone it plays
-        val guideMidis = sheet.musicSourceOf(notationId, trackId).firstToneOf(trackId)?.midi
+        val guideMidis = sheet.musicSourceOf(MusicTarget(trackId = trackId, notationId = notationId)).firstToneOf(trackId)?.midi
         return CapturePlan(
             music = music,
             bpm = music.bpm,

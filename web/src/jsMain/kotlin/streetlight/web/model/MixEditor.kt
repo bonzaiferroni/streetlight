@@ -6,6 +6,7 @@ import kampfire.model.Tap
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
+import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.Mix
 import streetlight.model.music.MixNotation
 import streetlight.model.music.MusicSheet
@@ -27,7 +28,7 @@ class MixEditor(
 ) {
     private val scope = ModelScope(scope, this::class)
     private val mixStore = storeOf(initialMix)
-    private val source = sheet.musicSourceOf(null, null)
+    private val source = sheet.musicSourceOf(MusicTarget())
     val mixState: Tap<Mix> = mixStore
     val itemsState = mixStore.tapOf { it.items }
     /** The overview of the mix's session, its captures then its performance. */

@@ -99,7 +99,7 @@ fun MusicSource.musicTonesOf(
     clips: Collection<TrackClip> = emptyList(),
 ): List<ToneLayer> = tracks.filter { it.trackId in trackIds }.map { track ->
     val trackClips = clips.filter { it.trackId == track.trackId }
-    if (targetId == null && trackClips.any { it.notationId == null }) return@map ToneLayer(emptyList())
+    if (target.notationId == null && trackClips.any { it.notationId == null }) return@map ToneLayer(emptyList())
     val clipped = track.notations.filter { span -> trackClips.any { it.notationId == span.notationId } }
     val silenced = track.notations.filter { span -> !span.isArrangement && clipped.any { span.start in it.start until it.start + it.ticks } }
     val capo = (capo ?: 0) + (track.capo ?: 0)

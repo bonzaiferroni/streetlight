@@ -4,6 +4,7 @@ import kampfire.model.Ok
 import kampfire.model.Outcome
 import kampfire.model.Problem
 import kampfire.model.toDataOr
+import streetlight.model.music.ui.MusicTarget
 import streetlight.web.utility.downloadFile
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.TrackClip
@@ -14,7 +15,7 @@ import streetlight.model.music.ui.musicSourceOf
  * or gives the problem. This is the deliberate second encode of any take it holds.
  */
 suspend fun exportOgg(player: MusicPlayer, sheet: MusicSheet, musicWaves: Map<TrackClip, MusicWave>): Outcome<Unit> {
-    val plan = sheet.musicSourceOf(null, null).musicPlanOf(sheet.tracks.map { it.trackId }, musicWaves)
+    val plan = sheet.musicSourceOf(MusicTarget()).musicPlanOf(sheet.tracks.map { it.trackId }, musicWaves)
         ?: return Problem("The song has nothing to play yet")
     val wave = player.render(plan)
     val bytes = encodeOggOpus(wave).toDataOr { return it }

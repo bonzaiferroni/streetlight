@@ -8,6 +8,7 @@ import kampfire.model.tapOf
 import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
 import streetlight.model.music.Mix
@@ -40,7 +41,7 @@ class MixSession(
     /** The audio of the latest take, read from the clip library the first time it is played when it predates the session. */
     private var clipWave: MusicWave? = null
     /** The whole music the mix performs. */
-    val source = sheet.musicSourceOf(null, null)
+    val source = sheet.musicSourceOf(MusicTarget())
     val timeline: MixTimeline = source.mixTimelineOf(mix, LEAD_MEASURES)
     val secondsPerTick get() = source.secondsPerTick
     val isRecordingState = audio.recorder.isRecordingState
@@ -191,7 +192,7 @@ class MixSession(
         val guidedIds = mix.items.filter { it.isGuided }.map { it.notationId }.toSet()
         val guidedTones = timeline.captures.filter { it.notationId in guidedIds }
             .flatMap { capture ->
-                sheet.musicSourceOf(capture.notationId, capture.trackId).musicTonesOf(listOf(capture.trackId))
+                sheet.musicSourceOf(MusicTarget(trackId = capture.trackId, notationId = capture.notationId)).musicTonesOf(listOf(capture.trackId))
                     .map { it.shiftedBy(capture.startTick) }
             }
         return (listOfNotNull(drummer, guide).map { it.shiftedBy(firstCapture.startTick) } + guidedTones).filter { it.isNotEmpty }

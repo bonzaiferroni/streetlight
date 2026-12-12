@@ -12,22 +12,19 @@ import streetlight.model.music.Progression
 import streetlight.model.music.SectionId
 import streetlight.model.music.Stanza
 import streetlight.model.music.Track
-import streetlight.model.music.TrackId
 import streetlight.model.music.toMidi
 import streetlight.model.music.trackOf
-import streetlight.model.music.trackOrNullOf
 
-fun MusicSheet.musicSourceOf(
-    targetNotationId: NotationId?,
-    targetTrackId: TrackId?,
-): MusicSource {
+/** The [MusicSource] of [target]. */
+fun MusicSheet.musicSourceOf(target: MusicTarget): MusicSource {
+    val targetNotationId = target.notationId
     val measureTicks = music.time.measure.ticks
     // tick 0 is the first downbeat of the target: the notation, or the song
     val targetTicks = targetNotationId?.let { trackOf(it).notationSpansOf(it, measureTicks)?.firstOrNull()?.ticks }
         ?: music.arrangement.sumOf { music.lengthOf(it)?.ticks ?: 0 }
     val measureCount = (targetTicks + measureTicks - 1) / measureTicks
     val trackSources = tracks.mapNotNull { track ->
-        if (targetTrackId != null && track.trackId != targetTrackId) return@mapNotNull null
+        if (target.trackId != null && track.trackId != target.trackId) return@mapNotNull null
         val lyrics = tracks.lyricsOf(track)
 
         val notationSpans: List<NotationSpan>
@@ -70,7 +67,7 @@ fun MusicSheet.musicSourceOf(
 
     return MusicSource(
         name = music.name,
-        targetId = targetNotationId,
+        target = target,
         pickup = Beats(pickupTicks),
         measureCount = measureCount,
         tracks = trackSources,
@@ -81,10 +78,8 @@ fun MusicSheet.musicSourceOf(
     )
 }
 
-fun MusicSheet.musicSourceOf(notationId: NotationId): MusicSource? {
-    val track = trackOrNullOf(notationId) ?: return null
-    return musicSourceOf(notationId, track.trackId)
-}
+/** The [MusicSource] of the notation [notationId], targeted as [targetOf] gives it, `null` when no track holds it. */
+fun MusicSheet.musicSourceOf(notationId: NotationId): MusicSource? = targetOf(notationId)?.let { musicSourceOf(it) }
 
 /**
  * Each notation and arrangement [track] plays through the song, placed from its first downbeat, or what [spansOf] makes

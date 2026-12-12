@@ -40,7 +40,7 @@ fun MusicSource.musicPlanOf(playing: Collection<TrackId>, musicWaves: Map<TrackC
     val waveStarts = playingWaves.flatMap { (trackClip, musicWave) ->
         val track = tracks.firstOrNull { it.trackId == trackClip.trackId } ?: return@flatMap emptyList()
         val starts = trackClip.notationId?.let { notationId -> track.notations.filter { it.notationId == notationId }.map { it.start } }
-            ?: listOf(0).takeIf { targetId == null }.orEmpty()
+            ?: listOf(0).takeIf { target.notationId == null }.orEmpty()
         starts.map { it to musicWave }
     }
     return planOf(layers, waveStarts, secondsPerTick)
