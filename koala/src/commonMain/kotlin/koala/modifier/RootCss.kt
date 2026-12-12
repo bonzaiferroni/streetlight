@@ -121,9 +121,9 @@ private fun KoalaVar.setRootBackgrounds() {
 
 context(css: CssBuilder)
 private fun KoalaVar.setRootOutlines() {
-    OutlineLow.set(Border(2.px, OutlineLowFg))
-    OutlineMid.set(Border(2.px, OutlineMidFg))
-    OutlineHigh.set(Border(2.px, OutlineHighFg))
+    OutlineLow.set(borderOf(2.px, OutlineLowFg))
+    OutlineMid.set(borderOf(2.px, OutlineMidFg))
+    OutlineHigh.set(borderOf(2.px, OutlineHighFg))
     VoidBorderColor.set(ColorMix(VoidBg, 90, InkFg))
 }
 

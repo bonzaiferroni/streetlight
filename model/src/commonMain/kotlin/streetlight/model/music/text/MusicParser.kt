@@ -54,7 +54,7 @@ object MusicParser {
 
     /** Writes [music] as the text [read] reads. */
     fun write(music: Music) = buildString {
-        appendLine("$KEY: ${Chromatic.ofPitch(music.key.tonic.value).label} ${music.key.mode.name}")
+        appendLine("$KEY: ${music.key.label}")
         appendLine("$TIME: ${music.time.beats}/${music.time.beatUnit}")
         appendLine("$TEMPO: ${music.bpm}")
         appendLine("$CAPO: ${music.capo ?: ""}".trimEnd())

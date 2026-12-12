@@ -3,6 +3,7 @@ package koala.modifier
 import kampfire.model.Url
 import koala.Asset
 import kotlinx.css.Align
+import kotlinx.css.Border
 import kotlinx.css.Color
 import kotlinx.css.ContainerType
 import kotlinx.css.Display
@@ -58,6 +59,8 @@ object Css {
     val MarginTop = Property<LinearDimension>("margin-top")
     val MarginInline = Property<LinearDimension>("margin-inline")
     val Gap = Property<LinearDimension>("gap")
+    val Border = Property<Border>("border")
+    val Outline = Property<Border>("outline")
     val BorderRadius = Property<LinearDimension>("border-radius")
     val AnchorName = Property<PositionAnchor>("anchor-name")
     val ZIndex = Property<Int>("z-index")

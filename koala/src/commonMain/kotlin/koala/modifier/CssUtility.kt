@@ -39,7 +39,7 @@ fun ColorMix(color: Color, percent: Int, other: Color) = Color("color-mix(in srg
 
 fun ColorMix(color: Var<Color>, percent: Int, other: Var<Color>) = Color("color-mix(in srgb, $color $percent%, $other)")
 
-fun Border(width: LinearDimension, color: Var<Color>) = Border(width, BorderStyle.solid, color.color)
+fun borderOf(width: LinearDimension, color: Var<Color>) = Border(width, BorderStyle.solid, color.color)
 
 fun BoxShadow(opacity: Number, radius: LinearDimension) =
     BoxShadow(Black(opacity), 0.px, 0.px, radius, radius)
@@ -72,6 +72,8 @@ class AnimationValue(value: String) : CssValue(value) {
 
 /** The custom property [this] read as a [Color]. */
 val Var<Color>.color get() = Color(toString())
+
+fun Var<Rgb>.opacity(value: Number) = Rgba(this, value)
 
 /** The custom property [this] read as a [LinearDimension]. */
 val Var<LinearDimension>.length get() = LinearDimension(toString())

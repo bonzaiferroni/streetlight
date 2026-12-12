@@ -42,6 +42,8 @@ class NotationEditor(
     val nameState = trackState.tapOf { it.nameOf(notationId) }
     val errorsState = state.tapOf { it.errors }
 
+    val maxLengthState = sheetState.tapOf { it.maxLengthOf(notationId) }
+
     /** Whether a measure added to the phrase still fits every section it plays in. */
     val isMeasureAddableState = sheetState.tapOf { sheet ->
         val phrase = sheet.notationOrNullOf(notationId) as? Phrase ?: return@tapOf false

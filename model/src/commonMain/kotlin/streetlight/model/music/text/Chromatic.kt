@@ -32,6 +32,9 @@ enum class Chromatic(val pitch: Int, val label: String, val diatonic: Diatonic, 
 
 // Do, Di, Re, Ri, Mi, Fa, Fi, Sol, Si, La, Li, Ti
 
+/** This key as the music's text writes it, its tonic and mode, as `G Major`. */
+val Key.label get() = "${Chromatic.ofPitch(tonic.value).label} ${mode.name}"
+
 /** Whether [midi] is a tone of this key's scale. */
 fun Key.isInScale(midi: Int) = !Chromatic.ofPitch(midi - majorTonic.value).isSharp
 

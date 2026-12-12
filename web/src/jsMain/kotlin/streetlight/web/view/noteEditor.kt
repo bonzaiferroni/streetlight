@@ -33,6 +33,7 @@ import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
 import streetlight.model.music.resizeNote
 import streetlight.model.music.text.isInScale
+import streetlight.model.music.text.label
 import streetlight.model.music.text.measureFractionText
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.text.scaleMidiNear
@@ -76,14 +77,15 @@ import kotlin.math.roundToInt
 context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
 fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, timeline: Timeline) =
     column(modify(Zen, BorderRadius1, OverflowClip)) {
+        val outlineMod = Outline(1.px, KoalaVar.Ink.opacity(.1))
         context(timeline) { timeline() }
         // layers kept through every edit and drawn again, so an edit never shows a blank canvas: the notation, over it the
         // notes sounding, which playback redraws alone, and over both the selection, which a drag redraws alone
         lateinit var notesElement: HTMLCanvasElement
         lateinit var playbackElement: HTMLCanvasElement
         lateinit var selectionElement: HTMLCanvasElement
-        column(modify(Gap0, VoidBg)) {
-            noteToolbar(sourceState, trackType)
+        column(modify(Gap0, VoidBg, BorderRadius1, OverflowClip, Border(2.px, KoalaVar.Ink.opacity(.05) ))) {
+            noteToolbar(sourceState, trackType, modify(Height(5), CardBg, MoonShadow, outlineMod))
             div(modify(PositionRelative, ColorFg(trackType.pigment.color), Height(CANVAS_HEIGHT))) {
                 val layerMod = modify(PositionAbsolute, Css.Top.of(0.px), Css.Left.of(0.px), Width100Pct, Height100Pct)
                 notesElement = canvas { addModifiers(layerMod) }.unsafeCast<HTMLCanvasElement>()
@@ -92,7 +94,7 @@ fun ViewScope.noteEditor(sourceState: Tap<MusicSource?>, trackType: TrackType, t
                 selectionElement = canvas { addModifiers(modify(layerMod, Css.TouchAction.of("none"))) }
                     .unsafeCast<HTMLCanvasElement>()
             }
-            flowBlock(model.toolState) { tool ->
+            flowBlock(model.toolState, modify(ZenBg, MoonShadow, Height(4), outlineMod)) { tool ->
                 if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement)
                 else noteStatus(sourceState)
             }
@@ -313,8 +315,12 @@ private fun wireNoteDrag(
  * and disabled while it holds a note.
  */
 context(editor: NotationEditor, model: NoteEditor)
-private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>, trackType: TrackType) =
-    row(modify(AlignItemsCenter, PaddingX(1), Height(BAR_HEIGHT), OverflowClip, ZenBg, Outline)) {
+private fun ViewScope.noteToolbar(
+    sourceState: Tap<MusicSource?>,
+    trackType: TrackType,
+    mod: Modifier,
+) =
+    row(modify(AlignItemsCenter, PaddingX(1), mod)) {
         iconToggle("Play", editor.isPlayingState, SvgFile.PlayerStop.filled, SvgFile.PlayerPlay.filled, {
             val track = sourceState.now?.tracks?.firstOrNull()
             editor.play(model.selectedNotePositionState.now?.let { track?.notes?.getOrNull(it)?.tick })
@@ -373,21 +379,45 @@ private fun ViewScope.noteToolbar(sourceState: Tap<MusicSource?>, trackType: Tra
     }
 
 /**
- * Renders a bar of a fixed height describing the note of the music in [sourceState] that [model] selects, empty while
- * none is.
+ * Renders a bar of a fixed height describing the note of the music in [sourceState] that [model] selects, or while none
+ * is, the phrase [editor] edits: its measures, against the most its sections hold, its key and its time.
  */
-context(config: MusicConfig, model: NoteEditor)
+context(config: MusicConfig, editor: NotationEditor, model: NoteEditor)
 private fun ViewScope.noteStatus(sourceState: Tap<MusicSource?>) = flowBlock(
     model.selectedNotePositionState.combine(sourceState) { notePosition, source ->
         notePosition?.let { source?.tracks?.firstOrNull()?.notes?.getOrNull(it) }
     },
     // its place kept whether or not a note is shown, so the editor never changes height
-    modify(FlexRow, AlignItemsCenter, PaddingX(1), Height(BAR_HEIGHT), OverflowClip),
+    modify(FlexRow, AlignItemsCenter, PaddingX(1), Height100Pct, OverflowClip),
 ) { note ->
     val key = sourceState.now?.key ?: return@flowBlock
-    val midi = note?.midi ?: return@flowBlock
+    val midi = note?.midi ?: run {
+        phraseStatus()
+        return@flowBlock
+    }
     val text = config.notationStyleState.tapOf { key.noteStatusText(midi, it) }
     textBlock(text.now, TextSmall).flowText(text, contentScope)
+}
+
+/** Renders the measures of the phrase [editor] edits, against the most its sections hold, its key and its time. */
+context(editor: NotationEditor)
+private fun ViewScope.phraseStatus() = flowBlock(
+    editor.sheetState,
+    modify(FlexRow, AlignItemsCenter, Gap(2)),
+) { sheet ->
+    val phrase = editor.notationState.now as? Phrase ?: return@flowBlock
+    val measure = sheet.music.time.measure.ticks
+    val measures = (phrase.length.ticks + measure - 1) / measure
+    val max = editor.maxLengthState.now?.let { it.ticks / measure }
+    statusPair("Measures", if (max != null) "$measures of $max" else "$measures")
+    statusPair("Key", sheet.music.key.label)
+    statusPair("Time", "${sheet.music.time.beats}/${sheet.music.time.beatUnit}")
+}
+
+/** Renders [label] muted, then [value] in full ink. */
+private fun ViewScope.statusPair(label: String, value: String) = row(modify(AlignItemsCenter, Gap(1))) {
+    textBlock(label, modify(TextSmall, InkDimFg))
+    textBlock(value, TextSmall)
 }
 
 /**
@@ -402,7 +432,7 @@ private fun ViewScope.addStatus(
     trackType: TrackType,
     timeline: Timeline,
     notesElement: HTMLCanvasElement,
-) = row(modify(AlignItemsCenter, PaddingX(1), Height(BAR_HEIGHT))) {
+) = row(modify(AlignItemsCenter, PaddingX(1), Height100Pct)) {
     val trackElement = canvas {
         addModifiers(
             modify(MaxWidth(ADD_TRACK_UNITS), Height(2), ColorFg(trackType.pigment.color), Css.TouchAction.of("none"))

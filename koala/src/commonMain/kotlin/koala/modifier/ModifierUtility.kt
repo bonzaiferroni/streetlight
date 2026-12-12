@@ -154,6 +154,18 @@ val VisibilityHidden = Css.Visibility.of(Visibility.hidden)
 val Opacity0 = Css.Opacity.of(0)
 val Opacity1 = Css.Opacity.of(1)
 
+/** A solid border [width] wide in [color] on all four sides. */
+fun Border(width: LinearDimension, color: Color) = Css.Border.of(Border(width, BorderStyle.solid, color))
+
+/** A solid border [width] wide in [color] on all four sides. */
+fun Border(width: LinearDimension, color: Var<Color>) = Border(width, color.color)
+
+/** A solid outline [width] wide in [color], drawn outside the border. */
+fun Outline(width: LinearDimension, color: Color) = Css.Outline.of(Border(width, BorderStyle.solid, color))
+
+/** A solid outline [width] wide in [color], drawn outside the border. */
+fun Outline(width: LinearDimension, color: Var<Color>) = Outline(width, color.color)
+
 val BorderRadius0 = Css.BorderRadius(0)
 val BorderRadius1 = Css.BorderRadius.curve(1)
 val BorderRadius2 = Css.BorderRadius.curve(2)
