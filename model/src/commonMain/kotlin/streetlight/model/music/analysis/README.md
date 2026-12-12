@@ -17,3 +17,8 @@ A recording is first checked for music, and `listenAnalysisOutcomeOf` gives `Lis
 ## Sections
 
 A section's bounds are kept wherever the music changes, and sections are grouped by aligning one against another, two sharing a group only when each covers most of the other. Neighbors of one group are one section. Each section's role comes from its place in the song and its group, and a role heard more than once is numbered from 1, as `Verse 2`; an intro and an outro never are.
+
+## Listened Notes
+
+`listenedNotesOf` reads the notes of a single voice or instrument recorded against a click, in ticks on the grid the user snaps to, splitting a note at an onset as well as where its pitch strays. It is a separate pipeline from `heardNotesOf`, free to take on new ideas without disturbing stored analyses, and the two are meant to merge: the listen pipeline is to move to ticks and onsets and to `ListenedNote`, and `HeardNote` to retire.
+

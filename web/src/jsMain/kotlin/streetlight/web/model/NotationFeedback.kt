@@ -250,7 +250,7 @@ private fun costOf(expected: Int?, sung: Double): Double = when {
 }
 
 /** The semitone of this frame, or `null` when it is too faint or unsteady to be sung. */
-private val PitchFrame.voicedSemitone
+internal val PitchFrame.voicedSemitone
     get() = hertz?.takeIf { confidence >= MIN_CONFIDENCE && rms >= MIN_RMS }?.let(::semitoneOf)
 
 /** The semitone of [hertz] on the MIDI scale. */

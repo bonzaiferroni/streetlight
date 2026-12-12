@@ -1,5 +1,7 @@
 package streetlight.web.model
 
+import streetlight.model.music.analysis.FrameTimeline
+import streetlight.model.music.analysis.MelodyLine
 import streetlight.model.music.analysis.transformFourier
 import kotlin.math.abs
 import kotlin.math.floor
@@ -221,3 +223,14 @@ private const val LOUD_REFRESH_FRAMES = 100
 private const val CHROMA_SECONDS = 0.15
 private const val ONSET_HISTORY = 10
 private const val ONSET_RATIO = 1.5
+
+/**
+ * The [MelodyLine] of the frames read so far: each frame's voiced semitone, or NaN where it is unvoiced, quieter than
+ * [quietRms] or outside [range].
+ */
+fun MusicAnalyzer.melodyLineOf(quietRms: Double, range: IntRange): MelodyLine {
+    val midis = frames.map { frame ->
+        frame.voicedSemitone?.takeIf { frame.rms >= quietRms && it.roundToInt() in range } ?: Double.NaN
+    }
+    return MelodyLine(midis.toDoubleArray(), FrameTimeline(hopSeconds, frames.firstOrNull()?.seconds ?: 0.0))
+}
