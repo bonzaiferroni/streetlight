@@ -216,6 +216,7 @@ internal fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width:
 }
 
 internal const val CANVAS_HEIGHT = 32
+internal const val DRAG_THRESHOLD_PIXELS = 6.0
 internal const val SNAP_TICKS = Beats.TICKS_PER_BEAT / 4
 private const val SELECTED_ALPHA = 0.5
 private const val ANCHOR_RADIUS_PIXELS = 5.0

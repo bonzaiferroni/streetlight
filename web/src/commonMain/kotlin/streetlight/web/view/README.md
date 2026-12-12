@@ -308,6 +308,10 @@ fun main() {
 | [`RouteDockStyle`](RouteDockCss.kt) | The route dock |
 | [`CommentClass`](TalkLogCss.kt) | The talk log |
 
+## Note Editors
+
+A notation's notes are edited on a canvas by a variant of `NoteEditor`, each in its own file: `melodyEditor.kt` and `chordEditor.kt`. The variant is chosen where the editor is called, so no shared function branches on it. What every variant shares takes a `NoteEditor` or a `NoteCanvas` and lives in `noteEditor.kt` and `noteCanvas.kt`. A `NoteCanvas` places notes in rows, and each variant's factory maps a note to its row: a melody's by key, a chord's by lane.
+
 ## Known Issues
 
-The note editor's canvas shows the octave up from the tonic and its notes, with one key to spare on each side, so a note placed with the AddNote tool reaches one key past them, and each placement widens the range by one. A placement further out takes several in a row.
+The melody editor's canvas shows the octave up from the tonic and its notes, with one key to spare on each side, so a note placed with the AddNote tool reaches one key past them, and each placement widens the range by one. A placement further out takes several in a row.

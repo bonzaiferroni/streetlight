@@ -20,6 +20,16 @@ import streetlight.model.music.NotationId
 import streetlight.model.music.Progression
 import streetlight.model.music.TrackType
 import streetlight.model.music.addMeasure
+import streetlight.model.music.addNote
+import streetlight.model.music.rechordNote
+import streetlight.model.music.removeNote
+import streetlight.model.music.resizeNote
+import streetlight.model.music.restAfterOf
+import streetlight.model.music.restBeatsAt
+import streetlight.model.music.restBeforeOf
+import streetlight.model.music.restStartAt
+import streetlight.model.music.shiftNote
+import streetlight.model.music.toMidi
 import streetlight.model.music.isLastMeasureEmpty
 import streetlight.model.music.removeMeasure
 import streetlight.model.music.text.ChordParser
@@ -27,12 +37,25 @@ import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.TrackSource
 import streetlight.web.model.ChordEditor
+import streetlight.web.model.ChordPlacement
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.NotationEditor
 import streetlight.web.model.NoteEditorTool
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.Timeline
+import streetlight.web.model.TonePlayer
+import web.device.devicePixelRatio
+import web.events.addEventListener
 import web.html.HTMLCanvasElement
+import web.pointer.POINTER_CANCEL
+import web.pointer.POINTER_DOWN
+import web.pointer.POINTER_LEAVE
+import web.pointer.POINTER_MOVE
+import web.pointer.POINTER_UP
+import web.pointer.PointerEvent
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * Renders the first track of the music in [sourceState] under [timeline], a lane for each chord of [model] and a pill
@@ -69,6 +92,7 @@ fun ViewScope.chordEditor(
             else chordStatus(sourceState)
         }
     }
+    wireChordDrag(selectionElement, sourceState, timeline, app.get<TonePlayer>())
     launchEffect("chordEditor > notes") {
         merge(
             notesElement.resizeFlow(),
@@ -134,6 +158,167 @@ fun ViewScope.chordEditor(
 }
 
 /**
+ * Listens on [canvasElement] for a press of a note of the music in [sourceState] through the window of [timeline]. A
+ * press on the note [model] selects drags it once past a threshold, along the axis it leaves by: along time by
+ * sixteenths from where it stands and within the rests beside it, or to the lane nearest the pointer. A press on its
+ * anchor stretches it along time, no shorter than a sixteenth. A release applies the change through [editor]. A press
+ * elsewhere selects the note pressed, or none. With a tool in hand, a press uses it instead, and a pointer passing shows
+ * what it would change: the AddNote tool places a note of the lane under it at a rest, the RemoveNote tool removes the
+ * note pressed. [tones] sounds each chord a press selects or places and each lane a drag reaches.
+ */
+context(editor: NotationEditor, model: ChordEditor)
+private fun wireChordDrag(
+    canvasElement: HTMLCanvasElement,
+    sourceState: Tap<MusicSource?>,
+    timeline: Timeline,
+    tones: TonePlayer,
+) {
+    var pointerId: Int? = null
+    var startX = 0.0
+    var startY = 0.0
+    // the axis a drag locks to once past the threshold, `null` until then
+    var isVertical: Boolean? = null
+    var isStretching = false
+    fun track() = sourceState.now?.tracks?.firstOrNull()
+    fun noteCanvas(): NoteCanvas? {
+        val source = sourceState.now ?: return null
+        val track = track() ?: return null
+        return canvasElement.chordCanvasOf(source, track, timeline.windowState.now, model.lanesState.now)
+    }
+    fun chordOf(notePosition: Int) = (track()?.notes?.getOrNull(notePosition) as? ChordEvent)?.chord
+    fun sound(chord: Chord) {
+        val key = sourceState.now?.key ?: return
+        tones.playNotes(chord.toMidi(key))
+    }
+
+    // the note the AddNote tool would place over a rest at [x] and [y], on the lane there, centered on [x] but kept
+    // within the rest, cut short only where the rest is shorter than it; none off a rest or a lane
+    fun placementAt(x: Double, y: Double): ChordPlacement? {
+        val source = sourceState.now ?: return null
+        val progression = editor.notationState.now as? Progression ?: return null
+        val noteCanvas = noteCanvas() ?: return null
+        val lanes = model.lanesState.now
+        val chord = lanes.getOrNull(lanes.lastIndex - noteCanvas.rowAt(y)) ?: return null
+        val pointerTick = noteCanvas.tickAt(x)
+        val restStart = progression.restStartAt(pointerTick) ?: return null
+        val restEnd = pointerTick + progression.restBeatsAt(pointerTick).ticks
+        val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
+        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2)
+        val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
+        return ChordPlacement(tick, Beats(minOf(beats, restEnd - tick)), chord)
+    }
+
+    canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
+        val x = event.offsetX * devicePixelRatio
+        val y = event.offsetY * devicePixelRatio
+        if (model.toolState.now == NoteEditorTool.AddNote) {
+            val placement = placementAt(x, y) ?: return@addEventListener
+            val progression = editor.notationState.now as? Progression ?: return@addEventListener
+            editor.update(progression.addNote(placement.tick, placement.beats, placement.chord))
+            sound(placement.chord)
+            model.place(null)
+            return@addEventListener
+        }
+        if (model.toolState.now == NoteEditorTool.RemoveNote) {
+            val notePosition = noteCanvas()?.notePositionAt(x, y) ?: return@addEventListener
+            val progression = editor.notationState.now as? Progression ?: return@addEventListener
+            editor.update(progression.removeNote(notePosition))
+            model.hoverNote(null)
+            return@addEventListener
+        }
+        if (model.toolState.now != null) return@addEventListener
+        val noteCanvas = noteCanvas() ?: return@addEventListener
+        val selected = model.selectedNotePositionState.now
+        // the selected pill first, so its anchor's reach never takes a short note's drag, then the anchor, which sits
+        // over the next note's start when no rest parts them
+        val isOnSelected = selected != null && noteCanvas.isNoteAt(x, y, selected)
+        val isAnchor = !isOnSelected && selected != null && noteCanvas.isAnchorAt(x, y, selected)
+        if (!isOnSelected && !isAnchor) {
+            val pressed = noteCanvas.notePositionAt(x, y)
+            pressed?.let { chordOf(it) }?.let { sound(it) }
+            model.select(pressed)
+            return@addEventListener
+        }
+        canvasElement.setPointerCapture(event.pointerId)
+        pointerId = event.pointerId
+        startX = x
+        startY = y
+        isVertical = null
+        isStretching = isAnchor
+    })
+
+    // with a tool in hand, a pointer passing over the canvas shows what a press would change: the note the AddNote tool
+    // would place at a rest, or the note the RemoveNote tool would remove
+    canvasElement.addEventListener(PointerEvent.POINTER_MOVE, { event ->
+        if (pointerId != null) return@addEventListener
+        val x = event.offsetX * devicePixelRatio
+        val y = event.offsetY * devicePixelRatio
+        when (model.toolState.now) {
+            NoteEditorTool.AddNote -> model.place(placementAt(x, y))
+            NoteEditorTool.RemoveNote -> model.hoverNote(noteCanvas()?.notePositionAt(x, y))
+            null -> Unit
+        }
+    })
+    canvasElement.addEventListener(PointerEvent.POINTER_LEAVE, {
+        model.place(null)
+        model.hoverNote(null)
+    })
+
+    canvasElement.addEventListener(PointerEvent.POINTER_MOVE, { event ->
+        if (event.pointerId != pointerId) return@addEventListener
+        val dx = event.offsetX * devicePixelRatio - startX
+        val dy = event.offsetY * devicePixelRatio - startY
+        val vertical = isVertical ?: run {
+            if (hypot(dx, dy) < DRAG_THRESHOLD_PIXELS * devicePixelRatio) return@addEventListener
+            (!isStretching && abs(dy) > abs(dx)).also { isVertical = it }
+        }
+        val notePosition = model.selectedNotePositionState.now ?: return@addEventListener
+        val noteCanvas = noteCanvas() ?: return@addEventListener
+        if (vertical) {
+            val own = chordOf(notePosition) ?: return@addEventListener
+            val row = noteCanvas.rowOf(notePosition) ?: return@addEventListener
+            val lanes = model.lanesState.now
+            val reached = (row + noteCanvas.rowsOf(dy).roundToInt()).coerceIn(0, lanes.lastIndex)
+            val chord = lanes[lanes.lastIndex - reached]
+            if (chord != (model.chordState.now ?: own)) sound(chord)
+            model.rechord(chord.takeIf { it != own })
+            return@addEventListener
+        }
+        val progression = editor.notationState.now as? Progression ?: return@addEventListener
+        val highest = progression.restAfterOf(notePosition).ticks / SNAP_TICKS
+        val lowest = if (isStretching) {
+            val ticks = track()?.notes?.getOrNull(notePosition)?.beats?.ticks ?: return@addEventListener
+            -((ticks - SNAP_TICKS).coerceAtLeast(0) / SNAP_TICKS)
+        } else {
+            -progression.restBeforeOf(notePosition).ticks / SNAP_TICKS
+        }
+        val ticks = (noteCanvas.ticksOf(dx) / SNAP_TICKS).roundToInt().coerceIn(lowest, highest) * SNAP_TICKS
+        if (isStretching) model.stretch(ticks) else model.shift(ticks)
+    })
+
+    fun release(event: PointerEvent, isApplied: Boolean) {
+        if (event.pointerId != pointerId) return
+        pointerId = null
+        val shiftTicks = model.shiftTicksState.now
+        val stretchTicks = model.stretchTicksState.now
+        val chord = model.chordState.now
+        val notePosition = model.selectedNotePositionState.now
+        val note = notePosition?.let { track()?.notes?.getOrNull(it) }
+        val progression = editor.notationState.now as? Progression
+        if (isApplied && notePosition != null && note != null && progression != null) {
+            if (shiftTicks != 0) editor.update(progression.shiftNote(notePosition, shiftTicks))
+            if (stretchTicks != 0) editor.update(
+                progression.resizeNote(notePosition, Beats(note.beats.ticks + stretchTicks))
+            )
+            if (chord != null) editor.update(progression.rechordNote(notePosition, chord))
+        }
+        model.clearDrag()
+    }
+    canvasElement.addEventListener(PointerEvent.POINTER_UP, { release(it, true) })
+    canvasElement.addEventListener(PointerEvent.POINTER_CANCEL, { release(it, false) })
+}
+
+/**
  * Renders a bar of a fixed height over the canvas, holding the play button, the note tools in the pigment of
  * [trackType], the measure buttons, which change the progression [editor] edits, whose last measure is removable while
  * it is all rest, and the button that opens the chord menu as the popover [menuId].
@@ -175,7 +360,10 @@ private fun ViewScope.chordStatus(sourceState: Tap<MusicSource?>) = flowBlock(
     modify(FlexRow, AlignItemsCenter, PaddingX(1), Height100Pct, OverflowClip),
 ) { chord ->
     val key = sourceState.now?.key ?: return@flowBlock
-    chord ?: return@flowBlock notationStatus()
+    if (chord == null) {
+        notationStatus()
+        return@flowBlock
+    }
     val text = config.notationStyleState.tapOf { ChordParser(key).writeChord(chord, it) }
     textBlock(text.now, TextSmall).flowText(text, contentScope)
 }

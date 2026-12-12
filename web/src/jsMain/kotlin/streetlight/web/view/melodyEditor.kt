@@ -386,7 +386,6 @@ private fun HTMLCanvasElement.melodyCanvasOf(
     keys: IntRange = melodyKeysOf(source, track),
 ) = NoteCanvas(source, track, window, width, height, keys.count()) { event -> event.midi?.let { keys.last - it } }
 
-private const val DRAG_THRESHOLD_PIXELS = 6.0
 private const val BAR_HEIGHT = 5
 private const val OCTAVE_KEYS = 12
 private const val BASS_OCTAVES = -2

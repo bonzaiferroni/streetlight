@@ -351,12 +351,6 @@ private fun CanvasRenderingContext2D.drawSyllable(text: String, left: Double, to
     restore()
 }
 
-/** Starts a path of a note's pill at [left] and [top], [width] by [height], to fill or stroke. */
-private fun CanvasRenderingContext2D.drawNote(left: Double, top: Double, width: Double, height: Double) {
-    beginPath()
-    roundRect(left, top, width, height, (minOf(width, height) / 2).toJsNumber())
-}
-
 private const val SYLLABLE_GAP_PIXELS = 4.0
 private const val EXPECTED_DIMMING = 0.6
 private const val SOUNDING_ALPHA = 0.4
