@@ -14,9 +14,11 @@ data class ListenedNote(val tick: Int, val beats: Beats, val midi: Int)
 /**
  * The notes of [line] listened for from [startSeconds] into it, at [secondsPerTick]: a note
  * lasts while the pitch stays within [NOTE_SPREAD] semitones of its median so far, through gaps without pitch up to
- * [MAX_GAP_SECONDS], until an onset of [onsetSeconds] comes with a new pitch; notes under [MIN_NOTE_SECONDS] are let go, and each is pitched at [snapMidi] of its median and placed on the
- * nearest tick of a grid [snapTicks] apart. A note that would start where the one before still holds begins where it
- * ends; one left without length is let go.
+ * [MAX_GAP_SECONDS], until an onset of [onsetSeconds] comes with a new pitch; notes under [MIN_NOTE_SECONDS] are let
+ * go.
+ * Each starts at its attack, holds on to the next across a short silence as a sung line runs together, is pitched at
+ * [snapMidi] of its median and is placed on the nearest tick of a grid [snapTicks] apart. A note that would start where
+ * the one before still holds begins where it ends; one left without length is let go.
  */
 fun listenedNotesOf(
     line: MelodyLine,
@@ -30,7 +32,7 @@ fun listenedNotesOf(
         ((seconds - startSeconds) / secondsPerTick / snapTicks).roundToInt() * snapTicks
     val notes = mutableListOf<ListenedNote>()
     var end = Int.MIN_VALUE
-    for (span in listenedSpansOf(line, onsetSeconds)) {
+    for (span in heldSpansOf(attackedSpansOf(listenedSpansOf(line, onsetSeconds), onsetSeconds))) {
         val start = maxOf(end, snappedTickOf(span.startSeconds))
         val stop = snappedTickOf(span.endSeconds)
         if (stop <= start) continue
@@ -42,6 +44,28 @@ fun listenedNotesOf(
 
 /** A span of one pitch, [midi] at the median of its frames, sung from [startSeconds] to [endSeconds]. */
 private class ListenedSpan(val startSeconds: Double, val endSeconds: Double, val midi: Double)
+
+/**
+ * [spans] each started at the last onset of [onsetSeconds] up to [ATTACK_REACH_SECONDS] before it, or else
+ * [PITCH_LAG_SECONDS] earlier, as a sung pitch settles a moment after its attack; never before the span ahead starts.
+ */
+private fun attackedSpansOf(spans: List<ListenedSpan>, onsetSeconds: List<Double>): List<ListenedSpan> {
+    var floor = Double.NEGATIVE_INFINITY
+    return spans.map { span ->
+        val reach = span.startSeconds - ATTACK_REACH_SECONDS..span.startSeconds + ONSET_SLACK_SECONDS
+        val attack = onsetSeconds.firstOrNull { it in reach }
+        val start = maxOf(attack ?: (span.startSeconds - PITCH_LAG_SECONDS), floor)
+        floor = start + START_SPACING_SECONDS
+        ListenedSpan(start, span.endSeconds, span.midi)
+    }
+}
+
+/** [spans] each held on to the next when the silence between them is no more than [LEGATO_GAP_SECONDS]. */
+private fun heldSpansOf(spans: List<ListenedSpan>) = spans.mapIndexed { index, span ->
+    val next = spans.getOrNull(index + 1)
+    if (next == null || next.startSeconds - span.endSeconds > LEGATO_GAP_SECONDS) span
+    else ListenedSpan(span.startSeconds, next.startSeconds, span.midi)
+}
 
 /**
  * The spans of one pitch in [line], each cut where it strays from its median, at a gap without pitch longer than
@@ -161,4 +185,10 @@ private fun medianOf(values: List<Double>) = values.sorted()[values.size / 2]
 private const val NOTE_SPREAD = 1.0
 private const val ONSET_CHANGE = 0.5
 private const val MAX_GAP_SECONDS = 0.12
+private const val ATTACK_REACH_SECONDS = 0.15
+private const val PITCH_LAG_SECONDS = 0.08
+private const val LEGATO_GAP_SECONDS = 0.4
+// an onset this near past a span's start still counts as its attack
+private const val ONSET_SLACK_SECONDS = 0.02
+private const val START_SPACING_SECONDS = 0.05
 private const val MIN_NOTE_SECONDS = 0.1
