@@ -207,11 +207,12 @@ def song_markdown(song, notes, grid, total_bars):
     return text, found, tracks
 
 
-def transcription(model, wav, folder, audio_sha):
-    """MuScriptor's note events for [wav], kept in [folder] so a later step's failure costs no second run."""
+def transcription(model, wav, folder, audio_sha, instruments):
+    """MuScriptor's note events for [wav], listening for [instruments] when given (else for any), kept in [folder] so a
+    later step's failure costs no second run."""
     from muscriptor import NoteEndEvent, NoteStartEvent
     cache = os.path.join(folder, ".transcription.json")
-    settings = {"audio": audio_sha, "model": MODEL, "dtype": DTYPE, "cfg": CFG}
+    settings = {"audio": audio_sha, "model": MODEL, "dtype": DTYPE, "cfg": CFG, "instruments": instruments}
     if os.path.exists(cache):
         held = json.load(open(cache))
         if held["settings"] == settings:
@@ -220,7 +221,7 @@ def transcription(model, wav, folder, audio_sha):
                 start = NoteStartEvent(pitch=p, start_time=s, index=index, instrument=i)
                 events += [start, NoteEndEvent(end_time=e, start_event=start)]
             return events, True
-    events = [ev for ev in model().transcribe(audio=wav, cfg_coef=CFG)
+    events = [ev for ev in model().transcribe(audio=wav, cfg_coef=CFG, instruments=instruments)
               if isinstance(ev, (NoteStartEvent, NoteEndEvent))]
     notes = [[ev.start_event.start_time, ev.end_time, ev.start_event.pitch, ev.start_event.instrument,
               ev.start_event.index] for ev in events if isinstance(ev, NoteEndEvent)]
@@ -297,7 +298,10 @@ def scribe(model, name, audio, spec):
         steps["beats"] = time.time() - t
 
         t = time.time()
-        events, cached = transcription(model, wav, folder, sha(audio))
+        # unguided, the model can miss a part it has not settled on: a voice for half a take
+        named = [t.instruments for t in song.tracks]
+        instruments = sorted({i for n in named for i in n}) if named and all(named) else None
+        events, cached = transcription(model, wav, folder, sha(audio), instruments)
         steps["transcribe"] = time.time() - t
 
         onsets = [ev.start_time for ev in events if isinstance(ev, NoteStartEvent)]
