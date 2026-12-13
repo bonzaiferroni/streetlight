@@ -109,6 +109,10 @@ fun ViewScope.melodyEditor(
                 selectionElement = canvas { addModifiers(modify(layerMod, Css.TouchAction.of("none"))) }
                     .unsafeCast<HTMLCanvasElement>()
             }
+            // sized as it is built, so the editor never grows a frame later
+            sourceState.now?.let { source ->
+                source.targetTrack?.let { lanesElement.fitRows(melodyKeysOf(source, it).count()) }
+            }
             flowBlock(model.toolState, modify(ZenBg, MoonShadow, Height(4), outlineMod)) { tool ->
                 if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement, config.timeSnapState)
                 else melodyStatus(sourceState)

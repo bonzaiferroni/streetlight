@@ -15,7 +15,6 @@ import streetlight.model.music.Key
 import streetlight.model.music.TrackType
 import streetlight.model.music.toMidi
 import streetlight.model.music.text.isInScale
-import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.Interval
 import streetlight.model.music.MelodyType
 import streetlight.model.music.Phrase
@@ -168,12 +167,15 @@ data class NoteListenerState(
 private val MusicSource.chordTrack
     get() = tracks.firstOrNull { it.trackType == TrackType.Chords && it.trackId != target.trackId }
 
-/** The keys of the chord sounding at the downbeat of [source], or the tonic triad of its key without one. */
+/**
+ * The keys of the chord sounding at the downbeat of [source] as the player sounds it, capos applied, or the tonic triad
+ * of its key, raised by its capo, without one.
+ */
 private fun guideMidisOf(source: MusicSource): List<Int> {
-    val downbeatChord = source.chordTrack?.events?.filterIsInstance<ChordEvent>()?.firstOrNull { event ->
-        event.midis.isNotEmpty() && event.tick <= 0 && 0 < event.tick + event.beats.ticks
-    }
-    return downbeatChord?.midis ?: source.key.tonicTriadMidis()
+    val chordTrackId = source.chordTrack?.trackId
+    val downbeatTone = chordTrackId?.let { source.musicTonesOf(listOf(it)) }?.flatMap { it.tones }
+        ?.filterIsInstance<NoteTone>()?.firstOrNull { it.startTick <= 0 && 0 < it.endTick }
+    return downbeatTone?.midi ?: source.key.tonicTriadMidis().map { it + (source.capo ?: 0) }
 }
 
 /** The keys of the triad on this key's tonic, minor where the scale's third is. */

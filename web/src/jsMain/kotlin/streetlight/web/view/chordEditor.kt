@@ -91,6 +91,8 @@ fun ViewScope.chordEditor(
             selectionElement = canvas { addModifiers(modify(layerMod, Css.TouchAction.of("none"))) }
                 .unsafeCast<HTMLCanvasElement>()
         }
+        // sized as it is built, so the editor never grows a frame later
+        lanesElement.fitRows(model.lanesState.now.size)
         flowBlock(model.toolState, modify(ZenBg, MoonShadow, Height(4), outlineMod)) { tool ->
             if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement, storeOf(TimeSnap.Sixteenth))
             else chordStatus(sourceState)
