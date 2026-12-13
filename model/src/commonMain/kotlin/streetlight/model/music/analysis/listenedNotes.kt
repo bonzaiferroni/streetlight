@@ -13,8 +13,8 @@ data class ListenedNote(val tick: Int, val beats: Beats, val midi: Int)
 
 /**
  * The notes of [line] listened for from [startSeconds] into it, at [secondsPerTick]: a note
- * lasts while the pitch stays within [NOTE_SPREAD] semitones of its median so far and no onset of [onsetSeconds] cuts
- * it, notes under [MIN_NOTE_SECONDS] are let go, and each is pitched at [snapMidi] of its median and placed on the
+ * lasts while the pitch stays within [NOTE_SPREAD] semitones of its median so far, through gaps without pitch up to
+ * [MAX_GAP_SECONDS], until an onset of [onsetSeconds] comes with a new pitch; notes under [MIN_NOTE_SECONDS] are let go, and each is pitched at [snapMidi] of its median and placed on the
  * nearest tick of a grid [snapTicks] apart. A note that would start where the one before still holds begins where it
  * ends; one left without length is let go.
  */
@@ -43,12 +43,16 @@ fun listenedNotesOf(
 /** A span of one pitch, [midi] at the median of its frames, sung from [startSeconds] to [endSeconds]. */
 private class ListenedSpan(val startSeconds: Double, val endSeconds: Double, val midi: Double)
 
-/** The spans of one pitch in [line], each cut where it strays from its median or at an onset of [onsetSeconds]. */
+/**
+ * The spans of one pitch in [line], each cut where it strays from its median, at a gap without pitch longer than
+ * [MAX_GAP_SECONDS], or at an onset of [onsetSeconds] that changes the pitch.
+ */
 private fun listenedSpansOf(line: MelodyLine, onsetSeconds: List<Double>): List<ListenedSpan> {
     val onsetFrames = onsetSeconds.map { line.timeline.frameAt(it) }.toSet()
     val spans = mutableListOf<ListenedSpan>()
     val frames = mutableListOf<Double>()
     var first = 0
+    var gapStart: Int? = null
     fun close(next: Int) {
         if (frames.isEmpty()) return
         val start = line.timeline.secondsOf(first)
@@ -57,13 +61,20 @@ private fun listenedSpansOf(line: MelodyLine, onsetSeconds: List<Double>): List<
         frames.clear()
     }
     line.midis.forEachIndexed { frame, midi ->
-        if (midi.isNaN()) return@forEachIndexed close(frame)
-        if (frame in onsetFrames) close(frame)
-        if (frames.isNotEmpty() && abs(midi - medianOf(frames)) > NOTE_SPREAD) close(frame)
+        if (midi.isNaN()) {
+            // a consonant or a breath leaves the pitch for a moment without ending the note
+            val gap = gapStart ?: frame.also { gapStart = it }
+            if (line.timeline.secondsOf(frame) - line.timeline.secondsOf(gap) > MAX_GAP_SECONDS) close(gap)
+            return@forEachIndexed
+        }
+        gapStart = null
+        val drift = if (frames.isEmpty()) 0.0 else abs(midi - medianOf(frames))
+        if (frame in onsetFrames && drift > ONSET_CHANGE) close(frame)
+        else if (drift > NOTE_SPREAD) close(frame)
         if (frames.isEmpty()) first = frame
         frames.add(midi)
     }
-    close(line.midis.size)
+    close(gapStart ?: line.midis.size)
     return spans
 }
 
@@ -147,5 +158,7 @@ private fun Phrase.keptNotesOf(start: Int): List<MelodyNote> {
 private fun medianOf(values: List<Double>) = values.sorted()[values.size / 2]
 
 // how far, in semitones, a pitch may stray from its note before it starts the next
-private const val NOTE_SPREAD = 0.6
+private const val NOTE_SPREAD = 1.0
+private const val ONSET_CHANGE = 0.5
+private const val MAX_GAP_SECONDS = 0.12
 private const val MIN_NOTE_SECONDS = 0.1
