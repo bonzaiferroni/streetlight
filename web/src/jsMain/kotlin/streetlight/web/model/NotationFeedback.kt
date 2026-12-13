@@ -264,8 +264,8 @@ const val BAND_SECONDS = 1.0
 // what a step off the diagonal costs, so the path bends only where it meets the notes better
 private const val STEP_COST = 0.2
 private const val SNAP_SECONDS = 0.06
-private const val MIN_CONFIDENCE = 0.8
-private const val MIN_RMS = 0.01
+internal const val MIN_CONFIDENCE = 0.8
+internal const val MIN_RMS = 0.01
 // the share of a frame's energy on a chord's tones to play it
 private const val MIN_MATCH = 0.4
 // a chord's frame quieter than this share of the take playing out is silence, at any volume

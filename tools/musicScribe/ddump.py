@@ -8,7 +8,6 @@ notes beside listen.json.
 """
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -19,10 +18,9 @@ NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 
 
 def spec_of(dump):
-    """The input file of the dump: its Kotlin key and meter read back from their printed form."""
-    tonic = int(re.search(r"Chroma\(value=(\d+)\)", dump["key"]).group(1))
-    mode = re.search(r"mode=(\w+)", dump["key"]).group(1)
-    beats, unit = re.search(r"beats=(\d+), beatUnit=(\d+)", dump["time"]).groups()
+    """The input file of the dump, from its key, meter and tempo."""
+    tonic, mode = dump["key"]["tonic"], dump["key"]["mode"]
+    beats, unit = dump["time"]["beats"], dump["time"]["beatUnit"]
     return "\n".join([
         "# Listener dump", "",
         f"Key: {NAMES[tonic]} {mode}",

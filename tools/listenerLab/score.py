@@ -2,6 +2,9 @@
 
     data/listen/envs/yourmt3/bin/python score.py [variant ...]
 
+The "kt" row scores kotlin.notes.json, which ListenedNotesLab writes (./gradlew :model:jvmTest --tests
+"*ListenedNotesLab*"); the "kotlin" variant is the port of what the Kotlin chain does now, to match it against.
+
 Each dump folder under data/ddump with a scribe.notes.json is scored. Notes are scored with mir_eval's transcription
 metrics (onset within 50 ms, pitch within 50 cents after snapping to whole semitones); "+off" also asks the offset to
 land within 20% of the note or 50 ms. Frames are scored as melody extraction is: voicing recall/false alarm and raw
@@ -42,6 +45,7 @@ VARIANTS = {
     "settle.3": dict(settle=0.3),
     "onset.15+lead.08+legato.40": dict(onset_reach=0.15, lead=0.08, legato_gap=0.40),
     "onset.15+lead.08+legato.40+settle.3": dict(onset_reach=0.15, lead=0.08, legato_gap=0.40, settle=0.3),
+    "kotlin": dict(onset_reach=0.15, lead=0.08, legato_gap=0.40),
 }
 AUDIO = {}
 
@@ -128,13 +132,15 @@ def main(names):
             line, spans, notes = chain.run(dump, frames_of(folder, dump, v),
                                            **{k: x for k, x in v.items() if k not in ("yin", "pyin")})
             rec, fa, pitch, octv = frame_scores(dump, line, ref)
-            app = [(dump["startSeconds"] + n["tick"] * dump["secondsPerTick"],
-                    dump["startSeconds"] + (n["tick"] + n["ticks"]) * dump["secondsPerTick"], n["midi"])
-                   for n in dump["notes"]]
+            at = lambda tick: dump["startSeconds"] + tick * dump["secondsPerTick"]
+            app = [(at(n["tick"]), at(n["tick"] + n["ticks"]), n["midi"]) for n in dump["notes"]]
             sp = [(a, b, round(m)) for a, b, m in spans]
+            kotlin_path = os.path.join(folder, "kotlin.notes.json")
+            kotlin = [(at(n["tick"]), at(n["tick"] + n["ticks"]), n["midi"]) for n in json.load(open(kotlin_path))] \
+                if os.path.exists(kotlin_path) else []
             print(f"  {os.path.basename(folder)[15:34]}  frames: voiced {rec:.2f} false {fa:.2f} pitch {pitch:.2f} "
                   f"octave {octv:.2f}")
-            for label, est in (("app", app), ("spans", sp), ("notes", notes)):
+            for label, est in (("app", app), ("spans", sp), ("notes", notes), ("kt", kotlin)):
                 on, off = note_scores(ref, est)
                 g0, g1 = grid_scores(dump, ref, est)
                 lens = statistics.median(b - a for a, b, _ in est) if est else 0
