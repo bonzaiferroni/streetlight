@@ -33,6 +33,7 @@ fun ViewScope.noteListenerMenu() = column(Gap0) {
         textBlock(countText.now, modify(TextSmall, Flex1)).flowText(countText, contentScope)
         flowBlock(listener.phaseState, modify(FlexRow, Gap(1))) { phase ->
             if (phase != ListenPhase.Recorded) return@flowBlock
+            button("dump", { listener.dumpZip() })
             button("clear", { listener.clear() })
             button("add", {
                 listener.phraseWithNotes()?.let { editor.update(it) }

@@ -1,12 +1,14 @@
 package streetlight.web.model
 
 import kampfire.model.Tap
+import kampfire.model.toDataOr
 import kampfire.model.storeOf
 import kampfire.model.tapOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import streetlight.model.music.Beats
 import streetlight.model.music.Chord
 import streetlight.model.music.ChordQuality
@@ -25,6 +27,8 @@ import streetlight.model.music.analysis.listenedNotesOf
 import streetlight.model.music.analysis.withListenedNotes
 import streetlight.model.music.text.snapMidi
 import streetlight.model.music.ui.MusicSource
+import streetlight.web.utility.ZipContent
+import streetlight.web.utility.debugDump
 
 /**
  * Listens through the shared recorder of [audio] for the notes of the phrase in [phraseState], sung or played from
@@ -50,6 +54,7 @@ class NoteListener(
     val notesState = state.tapOf { it.notes }
 
     private var analyzer: MusicAnalyzer? = null
+    private var captured: CapturedPcm? = null
     private var clickJob: Job? = null
 
     /** Starts listening afresh, clearing the notes, or stops while listening. */
@@ -58,7 +63,11 @@ class NoteListener(
     }
 
     /** Clears the notes and returns to idle. */
-    fun clear() = state.set { NoteListenerState() }
+    fun clear() {
+        analyzer = null
+        captured = null
+        state.set { NoteListenerState() }
+    }
 
     /** The phrase with the notes listened for added, or `null` without a phrase or notes. */
     fun phraseWithNotes(): Phrase? {
@@ -74,6 +83,7 @@ class NoteListener(
         if (audio.recorder.isRecordingState.now) return
         val listening = MusicAnalyzer(audio.sampleRate)
         analyzer = listening
+        captured = null
         var readFrames = 0
         state.set { NoteListenerState(phase = ListenPhase.Recording) }
         scope.launch {
@@ -114,9 +124,40 @@ class NoteListener(
         player.stop()
         tones.stop()
         sourceState.now?.let { read(it) }
-        audio.recorder.stop()
-        analyzer = null
+        captured = audio.recorder.stop()
         state.set { copy(phase = ListenPhase.Recorded) }
+    }
+
+    /** The seconds into the recording begun at [captureClock] where the clock's [startClock] arrives. */
+    // what sounds on the clock arrives in the recording a round trip later
+    private fun startSecondsOf(startClock: Double, captureClock: Double) =
+        startClock + (audio.latencySecondsState.now ?: 0.0) - captureClock
+
+    /** Hands the viewer the recording and what was read from it as a debug dump, once a recording is kept. */
+    fun dumpZip() {
+        val listening = analyzer ?: return
+        val capture = captured ?: return
+        val source = sourceState.now ?: return
+        val startClock = state.now.startClock ?: return
+        scope.launch {
+            val audioBytes = encodeOggOpus(capture.pcm).toDataOr { return@launch }
+            val dump = listenDumpOf(
+                source = source,
+                listening = listening,
+                notes = state.now.notes,
+                startClock = startClock,
+                captureClock = capture.startClock,
+                latencySeconds = audio.latencySecondsState.now,
+                startSeconds = startSecondsOf(startClock, capture.startClock),
+                quietRms = listening.loudRms * QUIET_SHARE,
+                range = listenRangeOf(source),
+                config = config,
+            )
+            debugDump("listener", listOf(
+                ZipContent("audio.ogg", audioBytes),
+                ZipContent("listen.json", Json.encodeToString(dump).encodeToByteArray()),
+            ))
+        }
     }
 
     /** Schedules the click's pulses a little ahead of the clock from [firstClock], each measure's first accented. */
@@ -138,13 +179,11 @@ class NoteListener(
         val listening = analyzer ?: return
         val captureClock = audio.recorder.liveStartClock ?: return
         val startClock = state.now.startClock ?: return
-        val latency = audio.latencySecondsState.now ?: 0.0
         val pitchSnap = config.pitchSnapState.now
         val notes = listenedNotesOf(
             line = listening.melodyLineOf(listening.loudRms * QUIET_SHARE, listenRangeOf(source)),
             onsetSeconds = listening.onsets,
-            // what sounds on the clock arrives in the recording a round trip later
-            startSeconds = startClock + latency - captureClock,
+            startSeconds = startSecondsOf(startClock, captureClock),
             secondsPerTick = source.secondsPerTick,
             snapTicks = config.timeSnapState.now.beats.ticks,
             snapMidi = { source.key.snapMidi(it, pitchSnap) },
