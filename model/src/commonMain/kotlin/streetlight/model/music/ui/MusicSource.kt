@@ -31,6 +31,9 @@ data class MusicSource(
     /** The track of the [target], `null` when it holds none. */
     val targetTrack get() = tracks.firstOrNull { it.trackId == target.trackId }
 
+    /** The chord track accompanying the [target], `null` for none. */
+    val chordTrack get() = tracks.firstOrNull { it.trackType == TrackType.Chords && it.trackId != target.trackId }
+
     /** The ticks from the first downbeat to the end. */
     val duration get() = measureCount * time.measure.ticks
 

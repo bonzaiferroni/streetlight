@@ -14,7 +14,6 @@ import streetlight.model.music.Chord
 import streetlight.model.music.ChordQuality
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
-import streetlight.model.music.TrackType
 import streetlight.model.music.toMidi
 import streetlight.model.music.text.isInScale
 import streetlight.model.music.Interval
@@ -201,10 +200,6 @@ data class NoteListenerState(
     /** The audio clock where listening starts, `null` before it is set. */
     val startClock: Double? = null,
 )
-
-/** The chord track accompanying the target of this source, `null` for none. */
-private val MusicSource.chordTrack
-    get() = tracks.firstOrNull { it.trackType == TrackType.Chords && it.trackId != target.trackId }
 
 /**
  * The keys of the chord sounding at the downbeat of [source] as the player sounds it, capos applied, or the tonic triad

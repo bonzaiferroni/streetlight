@@ -44,8 +44,10 @@ class ArrangementEditor(
     val studyState = host.studiesState.tapOf { studies -> studies.firstOrNull { it.notationId == notationId } }
     val isActiveStudy = studyState.handledTapOf({ it?.isActive ?: false }) { setIsActiveStudy(it) }
 
-    /** Plays the notes of the whole run as tones, or stops what is playing instead. */
-    fun play() = player.toggle(musicSourceState.now?.musicPlanOf(listOf(trackId), emptyMap()))
+    /** Plays the whole run as tones with the chords accompanying it, or stops what is playing instead. */
+    fun play() = player.toggle(musicSourceState.now?.let { source ->
+        source.musicPlanOf(listOfNotNull(source.chordTrack?.trackId, trackId), emptyMap())
+    })
 
     private fun setRepeats(repeats: Int) {
         val track = host.readTrack(trackId)

@@ -74,13 +74,14 @@ class NotationEditor(
     fun update(notation: Notation) = host.update(host.readTrack(trackId).withNotation(notation))
 
     /**
-     * Plays the notation's notes as tones from [fromTick] to the end, or from the start when `null`, following them with
-     * the playhead, taking the player over from anything else it plays. Stops instead while this editor plays.
+     * Plays the notation's notes as tones with the chords accompanying them, from [fromTick] to the end or from the
+     * start when `null`, following them with the playhead, taking the player over from anything else it plays. Stops
+     * instead while this editor plays.
      */
     fun play(fromTick: Int? = null) {
         if (isPlayingState.now) return player.stop()
         val source = musicSourceState.now ?: return
-        val plan = source.musicPlanOf(listOf(trackId), emptyMap()) ?: return
+        val plan = source.musicPlanOf(listOfNotNull(source.chordTrack?.trackId, trackId), emptyMap()) ?: return
         player.play(plan, fromTick?.let { it * source.secondsPerTick })
         playJob?.cancel()
         playJob = scope.launch { followPlayback(source) }
