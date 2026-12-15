@@ -2,6 +2,7 @@ package streetlight.web.model
 
 import streetlight.model.music.Drum
 import streetlight.model.music.DrumHit
+import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
 import streetlight.model.music.Music
 import streetlight.model.music.TimeSignature
@@ -31,19 +32,20 @@ data class ToneLayer(
 /** The seconds a tick of this music lasts at its tempo. */
 val Music.secondsPerTick get() = 60.0 / bpm / time.pulse.ticks
 
-/** A sound of a [ToneLayer], from [startTick] to [endTick] at [volume], an amplitude from 0 to 1. */
+/** A sound of a [ToneLayer], from [startTick] to [endTick] at [volume], an amplitude, 1 for a melody at mezzo-forte. */
 sealed interface Tone {
     val startTick: Int
     val endTick: Int
     val volume: Double
 }
 
-/** The MIDI numbers of [midi] sounding together on [instrument] from [startTick] for [ticks]. */
+/** The MIDI numbers of [midi] sounding together on [instrument], struck at [strike] from 0 to 1, from [startTick] for [ticks]. */
 class NoteTone(
     override val startTick: Int,
     val ticks: Int,
     val midi: List<Int>,
     val instrument: SynthInstrument,
+    val strike: Double,
     override val volume: Double,
 ) : Tone {
     override val endTick get() = startTick + ticks
@@ -65,10 +67,14 @@ val DrumHit.volume get() = when (this) {
     DrumHit.Ghost -> 0.4 / 1.3
 }
 
+/** The volume a note at this dynamic sounds at, beside one at mezzo-forte. */
+private val Dynamic.volume get() = strike / Dynamic.MezzoForte.strike
+
 /** [midis] held by a voice for a measure of [time], three measures before the downbeat, to give the pitch to start on. */
 fun guideLayerOf(time: TimeSignature, midis: List<Int>): ToneLayer {
     val measure = time.measure.ticks
-    return ToneLayer(listOf(NoteTone(-3 * measure, measure, midis, SynthInstrument.Voice, MELODY_VOLUME)))
+    val tone = NoteTone(-3 * measure, measure, midis, SynthInstrument.Voice, Dynamic.MezzoForte.strike, MELODY_VOLUME)
+    return ToneLayer(listOf(tone))
 }
 
 /**
@@ -127,10 +133,15 @@ private fun toneOf(
     noteVolume: Double,
 ): Tone? = when (event) {
     is NoteEvent -> event.midi?.let { midi ->
-        instrument?.let { NoteTone(event.tick, event.held.ticks, listOf(midi + capo), it, noteVolume) }
+        instrument?.let {
+            NoteTone(event.tick, event.held.ticks, listOf(midi + capo), it, event.dynamic.strike, noteVolume * event.dynamic.volume)
+        }
     }
     is ChordEvent -> event.chord?.let { chord ->
-        instrument?.let { NoteTone(event.tick, event.beats.ticks, chord.toMidi(key).map { it + capo }, it, CHORD_VOLUME) }
+        val midis = chord.toMidi(key).map { it + capo }
+        instrument?.let {
+            NoteTone(event.tick, event.beats.ticks, midis, it, event.dynamic.strike, CHORD_VOLUME * event.dynamic.volume)
+        }
     }
     is DrumEvent -> event.hit?.let { DrumTone(event.tick, event.drum, it.volume) }
     is VocalEvent -> null

@@ -33,10 +33,10 @@ data class Passage(
     override val length: Beats,
     override val downbeat: Beats = Beats(0),
     override val measuresPerLine: Int = 4,
+    override val dynamic: Dynamic = Dynamic.MezzoForte,
 ) : Notation {
     override val trackType get() = TrackType.Poly
     override val articulation get() = Articulation.Normal
-    override val dynamic get() = Dynamic.MezzoForte
 }
 
 /** A note at [interval] held for [beats], [start] after its passage's first downbeat, or before it when negative. */

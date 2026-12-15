@@ -86,6 +86,7 @@ class PolyParser(
             length = Beats(maxOf(end, notes.maxOfOrNull { it.end } ?: 0) - downbeat),
             downbeat = Beats(downbeat),
             measuresPerLine = measuresPerLineOf(notation.lines, MEASURES_PER_LINE),
+            dynamic = notation.dynamic,
         )
     }
 

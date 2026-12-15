@@ -205,7 +205,7 @@ private fun MusicPlan.tonesFrom(tick: Int) = layers.flatMap { it.tones }
 
 /** The notes this tone sounds, the lowest first, none for a drum. */
 private fun Tone.toSynthNotes() = when (this) {
-    is NoteTone -> midi.sorted().map { SynthNote(instrument, it) }
+    is NoteTone -> midi.sorted().map { SynthNote(instrument, it, strike) }
     is DrumTone -> emptyList()
 }
 

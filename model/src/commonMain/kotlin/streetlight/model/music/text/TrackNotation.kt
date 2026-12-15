@@ -2,6 +2,7 @@ package streetlight.model.music.text
 
 import streetlight.model.music.Arrangement
 import streetlight.model.music.Beats
+import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
 import streetlight.model.music.NotationId
 import streetlight.model.music.Section
@@ -57,6 +58,7 @@ internal data class NotationText(
     val notationId: NotationId,
     val name: String?,
     val lines: List<NotationLine>,
+    val dynamic: Dynamic = Dynamic.MezzoForte,
 )
 
 /** A property line of a track's text, as `-capo: 2`: its [label] without the mark, and its [value], on [line]. */
@@ -98,7 +100,8 @@ internal data class TrackText(
  * notation or holds itself is reported and left out. A name holds no comma.
  *
  * A label led by `-` is a property, as `-capo: 2`. The track's come before its first notation, and [trackLabels]
- * names those it keeps besides its capo. A notation or arrangement states the sections it plays with `-sections:`
+ * names those it keeps besides its capo. A notation states its dynamic with `-dynamic:`, as `-dynamic: p`, where the
+ * track [hasDynamics]. A notation or arrangement states the sections it plays with `-sections:`
  * after its measures. Without one, a notation no arrangement holds plays the section of its name. An arrangement no
  * other holds may instead belong to one section with `-section:`, and one that cannot is reported and plays none. A
  * section played twice is reported and played by the first.
@@ -108,6 +111,7 @@ internal fun readTrackText(
     errors: MutableList<NotationError>,
     names: SectionNames,
     trackLabels: Set<String> = emptySet(),
+    hasDynamics: Boolean = true,
 ): TrackText {
     val parts = mutableListOf<PartText>()
     var part: PartText? = null
@@ -137,6 +141,9 @@ internal fun readTrackText(
                     current is ArrangementPart && property.label.equals(SECTION, ignoreCase = true) -> current.sectionLine = property
                     current is NotationPart && property.label.equals(SECTION, ignoreCase = true) ->
                         error("${property.label} needs an arrangement")
+                    current is NotationPart && hasDynamics && property.label.equals(DYNAMIC, ignoreCase = true) ->
+                        Dynamic.entries.firstOrNull { it.mark.equals(value, ignoreCase = true) }?.let { current.dynamic = it }
+                            ?: error("Unknown dynamic $value")
                     current is ArrangementPart && property.label.equals(REPEATS, ignoreCase = true) ->
                         value.toIntOrNull()?.takeIf { it >= 1 }?.let { current.repeats = it } ?: error("Unknown repeats $value")
                     current is ArrangementPart && property.label.equals(WAIT, ignoreCase = true) ->
@@ -207,7 +214,7 @@ internal fun readTrackText(
     }
 
     return TrackText(
-        notations = kept.filterIsInstance<NotationPart>().map { NotationText(ids.getValue(it), it.name, it.measureLines) },
+        notations = kept.filterIsInstance<NotationPart>().map { NotationText(ids.getValue(it), it.name, it.measureLines, it.dynamic) },
         arrangements = arrangements.map { (part, arrangement) -> arrangement.copy(sectionId = locks[part]) },
         sections = claims.mapValues { (_, part) -> ids.getValue(part) },
         capo = capo,
@@ -226,6 +233,7 @@ private sealed class PartText(val name: String?, val line: Int) {
 /** A notation of a track's text and the lines of measures under it, as they are read. */
 private class NotationPart(name: String?, line: Int) : PartText(name, line) {
     val measureLines = mutableListOf<NotationLine>()
+    var dynamic = Dynamic.MezzoForte
 }
 
 /** An arrangement of a track's text, playing the [notations] it names in order, as it is read. */
@@ -381,8 +389,9 @@ internal fun writeTrackText(
 ) = writeTrackBodies(track, lines.map { NotationBody(it.notationId, it.name, it.toLines()) }, names, properties)
 
 /**
- * Writes the text of [track] as [writeTrackText] does, from the [bodies] of its notations. A notation or arrangement
- * states the sections it plays after its lines, unless its name plays them alone.
+ * Writes the text of [track] as [writeTrackText] does, from the [bodies] of its notations. After its lines, a notation
+ * states its dynamic unless it is mezzo-forte, and a notation or arrangement the sections it plays unless its name plays
+ * them alone.
  */
 internal fun writeTrackBodies(
     track: Track,
@@ -411,6 +420,8 @@ internal fun writeTrackBodies(
     for (body in bodies.sortedBy { it.name != null }) {
         body.name?.let { appendLine("$it:") }
         body.lines.forEach { appendLine(it) }
+        track.notations.firstOrNull { it.notationId == body.notationId }?.dynamic?.takeIf { it != Dynamic.MezzoForte }
+            ?.let { appendLine("$PROPERTY_MARK$DYNAMIC: ${it.mark}") }
         appendSections(body.notationId, body.name)
         appendLine()
     }
@@ -497,6 +508,7 @@ internal fun readCapo(text: String) = text.toIntOrNull()?.takeIf { it in -MAX_CA
 private const val PROPERTY_MARK = "-"
 
 private const val CAPO = "capo"
+private const val DYNAMIC = "dynamic"
 private const val SECTION = "section"
 private const val SECTIONS = "sections"
 private const val REPEATS = "repeats"

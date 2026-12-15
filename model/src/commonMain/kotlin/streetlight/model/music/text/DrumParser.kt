@@ -34,7 +34,7 @@ object DrumParser {
         names: SectionNames,
     ): NotationParse<DrumTrack> {
         val errors = mutableListOf<NotationError>()
-        val trackText = readTrackText(text, errors, names)
+        val trackText = readTrackText(text, errors, names, hasDynamics = false)
         val grooves = trackText.notations.map { notation -> readGroove(notation, time, errors) }
         val track = DrumTrack(trackId, musicId, name, grooves, trackText.arrangements, trackText.sections, trackText.capo)
         return NotationParse(track, errors)

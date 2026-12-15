@@ -166,6 +166,14 @@ fun Track.nextNotationName(): String? {
     return generateSequence(2) { it + 1 }.map { "Part $it" }.first { it !in names }
 }
 
+/** This notation played at [dynamic], unchanged when its type has none. */
+fun Notation.withDynamic(dynamic: Dynamic): Notation = when (this) {
+    is Progression -> copy(dynamic = dynamic)
+    is Phrase -> copy(dynamic = dynamic)
+    is Passage -> copy(dynamic = dynamic)
+    is Stanza, is Groove -> this
+}
+
 /** A notation [notationId] of this track's type named [name], holding nothing. */
 fun Track.emptyNotationOf(notationId: NotationId, name: String?): Notation = when (this) {
     is ChordTrack -> Progression(notationId, name, emptyList())

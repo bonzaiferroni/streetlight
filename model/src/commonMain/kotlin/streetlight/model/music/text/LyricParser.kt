@@ -38,7 +38,7 @@ object LyricParser {
         melody: MelodyTrack? = null,
     ): NotationParse<LyricTrack> {
         val errors = mutableListOf<NotationError>()
-        val trackText = readTrackText(text, errors, names)
+        val trackText = readTrackText(text, errors, names, hasDynamics = false)
         val stanzas = trackText.notations.map { notation ->
             val sectionId = trackText.sections.entries.firstOrNull { it.value == notation.notationId }?.key
             val phraseId = sectionId?.let { melody?.sections?.get(it) }

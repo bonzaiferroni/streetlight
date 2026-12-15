@@ -39,13 +39,14 @@ Each track type has a text notation, read and written by its `FooParser`, as `Ch
 
 A notation or arrangement plays the sections its `-sections:` names. Without one, a notation no arrangement holds plays the section of its own name, and an empty `-sections:` plays none. An arrangement that belongs to a section names it with `-section:` in place of `-sections:`. A section played by two of a track's notations is reported and kept by the first.
 
-Each parser also reads and writes one notation alone, as the lines of its measures with no heading, property or arrangement. `notationParseOf` and `notationTextOf` choose the parser by the notation's type, and a notation read keeps its id and name. The track's whole text is for a song's markdown.
+Each parser also reads and writes one notation alone, as the lines of its measures with no heading, property or arrangement. `notationParseOf` and `notationTextOf` choose the parser by the notation's type, and a notation read keeps its id, name and dynamic. The track's whole text is for a song's markdown.
 
 A lyric track read against a melody is checked by section: each syllable starts on a note of the phrase the melody plays there, and the stanza ends with the phrase or before.
 
 | Property | Belongs to | States |
 |---|---|---|
 | `-capo: 2` | A track | The track's own capo |
+| `-dynamic: p` | A notation of chords, a melody or a poly track | Its dynamic, from `pp` to `ff`, `mf` when left out |
 | `-instrument: Bass` | A melody or poly track | Its instrument, `Vocal` or `Piano` when left out |
 | `-lyrics: Lyrics` | A melody track | The lyric track sung with it, the first of its music when left out |
 | `-section: Verse A` | An arrangement | The section it belongs to |

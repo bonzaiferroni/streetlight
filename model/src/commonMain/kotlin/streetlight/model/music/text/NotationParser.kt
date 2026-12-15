@@ -1,5 +1,6 @@
 package streetlight.model.music.text
 
+import streetlight.model.music.Dynamic
 import streetlight.model.music.Groove
 import streetlight.model.music.Key
 import streetlight.model.music.MelodyTrack
@@ -16,22 +17,27 @@ import streetlight.model.music.TrackType
 import streetlight.model.music.sectionIdsOf
 import streetlight.model.music.trackOf
 import streetlight.model.music.ui.lyricsOf
+import streetlight.model.music.withDynamic
 
 /**
  * Reads [text], the measures of [notation] alone, in the notation of its track type against [music]. The notation read
- * keeps its id and name, and a stanza is checked against [phrase], the melody sung with it.
+ * keeps its id, its name and its [dynamic], `null` for none, and a stanza is checked against the melody sung with it.
  */
 fun MusicSheet.notationParseOf(
     notationId: NotationId,
     trackType: TrackType,
     name: String?,
+    dynamic: Dynamic?,
     text: String,
-): NotationParse<Notation> = when (trackType) {
-    TrackType.Chords -> ChordParser(music.key).readNotation(notationId, name, text, music.time)
-    TrackType.Melody -> MelodyParser(music.key).readNotation(notationId, name, text, music.time)
-    TrackType.Lyrics -> LyricParser.readNotation(notationId, name, text, music.time, getMelody(notationId))
-    TrackType.Drums -> DrumParser.readNotation(notationId, name, text, music.time)
-    TrackType.Poly -> PolyParser(music.key).readNotation(notationId, name, text, music.time)
+): NotationParse<Notation> {
+    val parse: NotationParse<Notation> = when (trackType) {
+        TrackType.Chords -> ChordParser(music.key).readNotation(notationId, name, text, music.time)
+        TrackType.Melody -> MelodyParser(music.key).readNotation(notationId, name, text, music.time)
+        TrackType.Lyrics -> LyricParser.readNotation(notationId, name, text, music.time, getMelody(notationId))
+        TrackType.Drums -> DrumParser.readNotation(notationId, name, text, music.time)
+        TrackType.Poly -> PolyParser(music.key).readNotation(notationId, name, text, music.time)
+    }
+    return if (dynamic == null) parse else parse.copy(value = parse.value.withDynamic(dynamic))
 }
 
 /** Writes [notation] as the text */

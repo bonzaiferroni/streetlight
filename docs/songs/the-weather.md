@@ -15,3 +15,4 @@ Verse 1:
 | z [cc'] z [cc'] | z [cc'] z [cc'] | z [cc'] z [cc'] | z [cc'] z [cc'] |
 | z [cc'] z [cc'] | z [cc'] z [cc'] | z [cc'] z [cc'] | z [cc'] z [cc'] |
 | z [cc'] z [cc'] | z [cc'] z [cc'] | z [cc'] z [cc'] | z [cc'] z [cc'] |
+-dynamic: p

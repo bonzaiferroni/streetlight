@@ -85,7 +85,10 @@ class MelodyParser(
             measureProblemOf(read.ticks, index == segments.measures.lastIndex, time)?.let(::error)
         }
         if (isSlurred) errors.add(NotationError((segments.measures.lastOrNull() ?: segments.pickup)?.line ?: 0, "A slur left open"))
-        return Phrase(notation.notationId, notation.name, notes, downbeat, measuresPerLineOf(notation.lines, MEASURES_PER_LINE))
+        return Phrase(
+            notation.notationId, notation.name, notes, downbeat,
+            measuresPerLineOf(notation.lines, MEASURES_PER_LINE), notation.dynamic,
+        )
     }
 
     /** The ticks a segment of jianpu filled, and whether it ends on a tie to the next note or within a slur. */

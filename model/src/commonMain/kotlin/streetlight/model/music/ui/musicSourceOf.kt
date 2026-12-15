@@ -172,15 +172,22 @@ private fun Track.eventsOf(span: NotationSpan, key: Key): List<NotationEvent> {
     when (notation) {
         is Phrase -> notation.notes.forEachIndexed { index, note ->
             val held = (note.articulation ?: notation.articulation).heldOf(note.beats)
-            addEvent(NoteEvent(note.interval?.toMidi(key), tick, note.beats, held, note.articulation, notationId, index, span.sectionId))
+            addEvent(
+                NoteEvent(
+                    note.interval?.toMidi(key), tick, note.beats, held, note.articulation, notation.dynamic,
+                    notationId, index, span.sectionId,
+                ),
+            )
         }
         is Progression -> notation.notes.forEachIndexed { index, note ->
-            addEvent(ChordEvent(note.chord, note.chord?.toMidi(key).orEmpty(), tick, note.beats, notationId, index, span.sectionId))
+            val midis = note.chord?.toMidi(key).orEmpty()
+            addEvent(ChordEvent(note.chord, midis, tick, note.beats, notation.dynamic, notationId, index, span.sectionId))
         }
         is Passage -> notation.notes.forEachIndexed { index, note ->
             val held = notation.articulation.heldOf(note.beats)
             val start = span.start + note.start.ticks
-            events.add(NoteEvent(note.interval.toMidi(key), start, note.beats, held, null, notationId, index, span.sectionId))
+            val midi = note.interval.toMidi(key)
+            events.add(NoteEvent(midi, start, note.beats, held, null, notation.dynamic, notationId, index, span.sectionId))
         }
         is Stanza -> notation.notes.forEachIndexed { index, note ->
             addEvent(VocalEvent(note.text, tick, note.beats, notationId, index, span.sectionId))

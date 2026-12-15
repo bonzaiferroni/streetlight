@@ -105,7 +105,7 @@ private fun Drum.toMidi() = when (this) {
 }
 
 /** The velocity of [volume], an amplitude, which loudness follows roughly as its square. */
-private fun velocityOf(volume: Double) = (sqrt(volume) * FULL_VELOCITY).roundToInt()
+private fun velocityOf(volume: Double) = (sqrt(volume) * FULL_VELOCITY).roundToInt().coerceAtMost(MAX_VELOCITY)
 
 /** The channel of the pitched track at [index], passing over channel 10, which General MIDI keeps for drums. */
 private fun channelOf(index: Int) = (if (index >= DRUM_CHANNEL) index + 1 else index) % 16
@@ -152,5 +152,6 @@ private fun MutableList<Byte>.variableLength(value: Int) {
 private const val DRUM_CHANNEL = 9
 private const val DRUM_NOTE_TICKS = 120
 private const val FULL_VELOCITY = 120
+private const val MAX_VELOCITY = 127
 
 private const val MIDI_TYPE = "audio/midi"

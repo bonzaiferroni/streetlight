@@ -5,6 +5,7 @@ import streetlight.model.music.Beats
 import streetlight.model.music.Chord
 import streetlight.model.music.Drum
 import streetlight.model.music.DrumHit
+import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
 import streetlight.model.music.NotationId
 import streetlight.model.music.SectionId
@@ -77,6 +78,9 @@ sealed interface NotationEvent {
     /** How long it sounds, its whole [beats] unless it says otherwise. */
     val held: Beats get() = beats
 
+    /** The loudness it is played at, `null` for one that has none. */
+    val dynamic: Dynamic? get() = null
+
     /** The key that stands for it as a single line, a chord's root, `null` for none. */
     val midi: Int? get() = null
 }
@@ -91,6 +95,7 @@ data class NoteEvent(
     override val beats: Beats,
     override val held: Beats,
     val articulation: Articulation?,
+    override val dynamic: Dynamic,
     override val notationId: NotationId,
     override val index: Int,
     override val sectionId: SectionId?,
@@ -112,6 +117,7 @@ data class ChordEvent(
     val midis: List<Int>,
     override val tick: Int,
     override val beats: Beats,
+    override val dynamic: Dynamic,
     override val notationId: NotationId,
     override val index: Int,
     override val sectionId: SectionId?,

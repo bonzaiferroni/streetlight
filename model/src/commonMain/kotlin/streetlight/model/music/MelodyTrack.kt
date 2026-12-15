@@ -38,11 +38,11 @@ data class Phrase(
     val notes: List<MelodyNote>,
     override val downbeat: Beats = Beats(0),
     override val measuresPerLine: Int = 4,
+    override val dynamic: Dynamic = Dynamic.MezzoForte,
 ) : Notation {
     override val length get() = Beats(notes.sumOf { it.beats.ticks } - downbeat.ticks)
     override val trackType get() = TrackType.Melody
     override val articulation get() = Articulation.Normal
-    override val dynamic get() = Dynamic.MezzoForte
 }
 
 /**

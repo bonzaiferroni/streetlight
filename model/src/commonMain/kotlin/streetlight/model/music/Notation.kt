@@ -44,15 +44,15 @@ enum class Articulation {
 private val RELEASE = Beats.of(1, 8)
 private val STACCATO_HELD = Beats.of(1, 2)
 
-/** The loudness a note is played at, softest first. */
+/** The loudness a note is played at, softest first, written as [mark] and struck at [strike] from 0 to 1. */
 @Serializable
-enum class Dynamic {
-    Pianissimo,
-    Piano,
-    MezzoPiano,
-    MezzoForte,
-    Forte,
-    Fortissimo,
+enum class Dynamic(val mark: String, val strike: Double) {
+    Pianissimo("pp", 0.15),
+    Piano("p", 0.3),
+    MezzoPiano("mp", 0.45),
+    MezzoForte("mf", 0.6),
+    Forte("f", 0.8),
+    Fortissimo("ff", 1.0),
 }
 
 /** The identity of a notation or an arrangement of a track. */

@@ -4,6 +4,7 @@ package streetlight.web.model
 
 import js.buffer.ArrayBuffer
 import js.typedarrays.Float32Array
+import streetlight.model.music.Dynamic
 import streetlight.model.music.sound.SynthInstrument
 import streetlight.model.music.sound.RingingSound
 import streetlight.model.music.sound.renderNote
@@ -15,7 +16,7 @@ import kotlin.math.abs
 data class SynthNote(
     val instrument: SynthInstrument,
     val midi: Int,
-    val strike: Double = MODERATE_STRIKE,
+    val strike: Double = Dynamic.MezzoForte.strike,
 )
 
 /** The notes rendered so far, each rendered once and kept until many others have been played since. */
@@ -43,9 +44,6 @@ class SynthCache {
         return buffer
     }
 }
-
-/** The strike of a note played neither softly nor loudly. */
-private const val MODERATE_STRIKE = 0.6
 
 private const val RENDER_RATE = 48_000
 

@@ -209,7 +209,7 @@ sealed interface MixStage {
 /** This layer with each tone [ticks] later. */
 private fun ToneLayer.shiftedBy(ticks: Int) = ToneLayer(tones.map { tone ->
     when (tone) {
-        is NoteTone -> NoteTone(tone.startTick + ticks, tone.ticks, tone.midi, tone.instrument, tone.volume)
+        is NoteTone -> NoteTone(tone.startTick + ticks, tone.ticks, tone.midi, tone.instrument, tone.strike, tone.volume)
         is DrumTone -> DrumTone(tone.startTick + ticks, tone.drum, tone.volume)
     }
 })

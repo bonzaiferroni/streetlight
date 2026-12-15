@@ -63,7 +63,10 @@ class ChordParser(
             barLine.measures.forEach { readMeasure(it, time.measure, notes, ::error) }
         }
         val downbeat = Beats(pickup.sumOf { it.beats.ticks })
-        return Progression(notation.notationId, notation.name, pickup + notes, downbeat, measuresPerLineOf(notation.lines, MEASURES_PER_LINE))
+        return Progression(
+            notation.notationId, notation.name, pickup + notes, downbeat,
+            measuresPerLineOf(notation.lines, MEASURES_PER_LINE), notation.dynamic,
+        )
     }
 
     /** Writes [track] as the text [read] reads, with measures cut by [time] and sections named by [names]. */
