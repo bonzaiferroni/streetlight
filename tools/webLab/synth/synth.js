@@ -125,17 +125,23 @@ function addBody(samples, amount, rate) {
 /** Where along a piano's string its hammer lands. */
 const HAMMER_PLACE = 1 / 8;
 
+/** The strike of mezzo-forte, which a hammer's soft settings start below. */
+const MODERATE_STRIKE = 0.6;
+
 /**
  * A struck string, as a stack of partials: each a little sharp of its harmonic, fading sooner the higher it is, and
- * sounded by up to three strings barely out of tune with one another.
+ * sounded by up to three strings barely out of tune with one another. Below a moderate [strike] the hammer, sustain and
+ * detune move toward their soft shares, reached at a strike of 0.
  */
 function renderHammer(midi, seconds, strike, settings, rate) {
     const hz = hzOf(midi);
     const out = new Float32Array(Math.round(seconds * rate));
     const stiffness = settings.stiffness * 0.0004 * 2 ** (Math.max(midi - 60, -12) / 9);
-    const ring = settings.sustain * 2 ** (-(midi - 60) / 14);
+    const softness = Math.max(0, 1 - strike / MODERATE_STRIKE);
+    const ring = settings.sustain * settings.softSustain ** softness * 2 ** (-(midi - 60) / 14);
+    const detune = settings.detune * settings.softDetune ** softness;
     // hammers grow harder toward the top
-    const hammerHz = settings.hammer * (0.4 + strike) * 2 ** ((midi - 60) / 36);
+    const hammerHz = settings.hammer * settings.softHammer ** softness * (0.4 + strike) * 2 ** ((midi - 60) / 36);
     const strings = midi < 36 ? [0] : midi < 48 ? [-0.5, 0.5] : [0, 1, -0.7];
     for (let n = 1; n <= 40; n++) {
         const partialHz = n * hz * Math.sqrt((1 + stiffness * n * n) / (1 + stiffness));
@@ -148,7 +154,7 @@ function renderHammer(midi, seconds, strike, settings, rate) {
         const fastFall = Math.exp(-6.9 / (partialRing * 0.4 * rate));
         const slowFall = Math.exp(-6.9 / (partialRing * rate));
         for (const string of strings) {
-            const w = 2 * Math.PI * partialHz * 2 ** (string * settings.detune / 1200) / rate;
+            const w = 2 * Math.PI * partialHz * 2 ** (string * detune / 1200) / rate;
             const turn = 2 * Math.cos(w);
             let before = -Math.sin(w);
             let now = 0;
@@ -224,10 +230,16 @@ export const MODELS = {
             detune: { label: "Detune", hint: "cents between paired strings", min: 0, max: 8, step: 0.1 },
             stiffness: { label: "Stiffness", hint: "pure to bell-like", min: 0, max: 6, step: 0.1 },
             release: { label: "Release", hint: "seconds to fade when let go", min: 0.02, max: 0.8, step: 0.01 },
+            softHammer: { label: "Soft hammer", hint: "share of the hammer left at the softest", min: 0.02, max: 1, step: 0.01 },
+            softSustain: { label: "Soft sustain", hint: "times the sustain at the softest", min: 0.5, max: 8, step: 0.1 },
+            softDetune: { label: "Soft detune", hint: "share of the detune left at the softest", min: 0.02, max: 1, step: 0.01 },
         },
     },
     tone: { render: renderTone, isLengthBound: true, controls: {} },
 };
+
+/** The soft settings of a hammer that keeps its sound at every strike. */
+const EVEN_TOUCH = { softHammer: 1, softSustain: 1, softDetune: 1 };
 
 /** Each instrument: its model, the settings it starts from, and the seconds between the notes of a chord. */
 export const INSTRUMENTS = {
@@ -241,13 +253,16 @@ export const INSTRUMENTS = {
         label: "Keyboard",
         model: "hammer",
         strum: 0,
-        settings: { sustain: 9, fade: 0.4, hammer: 2000, bloom: 4, knock: 1.2, detune: 1.2, stiffness: 1, release: 0.15 },
+        settings: { sustain: 9, fade: 0.4, hammer: 2000, bloom: 4, knock: 1.2, detune: 1.2, stiffness: 1, release: 0.15, ...EVEN_TOUCH },
     },
     piano: {
         label: "Piano",
         model: "hammer",
         strum: 0,
-        settings: { sustain: 5, fade: 0.5, hammer: 2300, bloom: 5, knock: 4.7, detune: 3.3, stiffness: 1.9, release: 0.15 },
+        settings: {
+            sustain: 5, fade: 0.5, hammer: 2300, bloom: 5, knock: 4.7, detune: 3.3, stiffness: 1.9, release: 0.15,
+            softHammer: 0.12, softSustain: 4, softDetune: 0.25,
+        },
     },
     bass: {
         label: "Bass",

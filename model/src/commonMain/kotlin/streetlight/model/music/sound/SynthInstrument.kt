@@ -46,6 +46,9 @@ enum class SynthInstrument(
             detuneCents = 3.3,
             stiffness = 1.9,
             releaseSeconds = 0.15,
+            softHammer = 0.12,
+            softSustain = 4.0,
+            softDetune = 0.25,
         ),
     ),
     Bass(

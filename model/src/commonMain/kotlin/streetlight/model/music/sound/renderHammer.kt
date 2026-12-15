@@ -1,5 +1,6 @@
 package streetlight.model.music.sound
 
+import streetlight.model.music.Dynamic
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -13,16 +14,18 @@ import kotlin.math.sqrt
 
 /**
  * Renders the strike of a hammer on a string as a stack of partials, each a little sharp of its harmonic and fading
- * sooner the higher it is, sounded by up to three strings barely out of tune with one another.
+ * sooner the higher it is, sounded by up to three strings barely out of tune with one another. A [strike] below
+ * mezzo-forte takes on the soft settings of this sound.
  */
 internal fun HammerSound.renderHammer(midi: Int, strike: Double, seconds: Double, sampleRate: Int): FloatArray {
     val hertz = hertzOf(midi)
     val samples = FloatArray((seconds * sampleRate).roundToInt())
     val stretch = stiffness * STRETCH * 2.0.pow(max(midi - MIDDLE_C, -12) / 9.0)
-    val ring = sustainSeconds * 2.0.pow(-(midi - MIDDLE_C) / 14.0)
+    val softness = max(0.0, 1 - strike / Dynamic.MezzoForte.strike)
+    val ring = sustainSeconds * softSustain.pow(softness) * 2.0.pow(-(midi - MIDDLE_C) / 14.0)
     // hammers grow harder toward the top
-    val strikeHertz = hammerHertz * strikeScaleOf(strike) * 2.0.pow((midi - MIDDLE_C) / 36.0)
-    val stringCents = stringCentsOf(midi)
+    val strikeHertz = hammerHertz * softHammer.pow(softness) * strikeScaleOf(strike) * 2.0.pow((midi - MIDDLE_C) / 36.0)
+    val stringCents = stringCentsOf(midi, detuneCents * softDetune.pow(softness))
 
     // sound each partial on each string
     for (number in 1..MAX_PARTIALS) {
@@ -82,8 +85,11 @@ private fun HammerSound.addKnock(samples: FloatArray, midi: Int, strike: Double,
     for (index in 0 until min(thump.size, samples.size)) samples[index] = (samples[index] + thump[index] * gain).toFloat()
 }
 
-/** How far each string of the note [midi] is tuned from its pitch, in cents: one low down, then two, then three. */
-private fun HammerSound.stringCentsOf(midi: Int) = when {
+/**
+ * How far each string of the note [midi] is tuned from its pitch, in cents, for strings about [detuneCents] apart: one
+ * low down, then two, then three.
+ */
+private fun stringCentsOf(midi: Int, detuneCents: Double) = when {
     midi < 36 -> listOf(0.0)
     midi < 48 -> listOf(-0.5 * detuneCents, 0.5 * detuneCents)
     else -> listOf(0.0, detuneCents, -0.7 * detuneCents)

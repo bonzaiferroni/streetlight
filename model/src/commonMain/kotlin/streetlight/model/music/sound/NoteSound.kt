@@ -28,6 +28,9 @@ data class StringSound(
  * A string struck by a hammer. Middle C rings for [sustainSeconds], higher notes for less, and highs fade sooner for a
  * greater [highsFade]. The hammer is harder for a higher [hammerHertz], takes [bloomSeconds] to speak, and thumps by
  * [knock]. The strings of a note lie about [detuneCents] apart, and [stiffness] runs from pure at 0 to bell-like.
+ *
+ * Below mezzo-forte the hammer, sustain and detune move toward [softHammer], [softSustain] and [softDetune] times their
+ * own, reached at the softest strike, each 1 for a sound that keeps them.
  */
 data class HammerSound(
     val sustainSeconds: Double,
@@ -38,6 +41,9 @@ data class HammerSound(
     val detuneCents: Double,
     val stiffness: Double,
     override val releaseSeconds: Double,
+    val softHammer: Double = 1.0,
+    val softSustain: Double = 1.0,
+    val softDetune: Double = 1.0,
 ) : RingingSound
 
 /** A plain tone, held steady for the length of its note. */

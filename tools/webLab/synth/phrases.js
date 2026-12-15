@@ -27,7 +27,7 @@ const WEATHER_CHORDS = "Db3+F3+Ab3+Db4 4 Gb3+Bb3+Db4 4 F3+Ab3+Db4 4 Eb3+Ab3+C4 4
 const STRUMS = ["C3+E3+G3+C4+E4", "G2+B2+D3+G3+B3+G4", "A2+E3+A3+C4+E4", "F2+C3+F3+A3+C4+F4"];
 
 export const PHRASES = [
-    { name: "The Weather, chime", note: "The octave on 2 and 4", bpm: 92, beats: 16, notes: line(CHIME.repeat(4), { strike: 0.45 }) },
+    { name: "The Weather, chime", note: "The octave on 2 and 4", bpm: 92, beats: 16, notes: line(CHIME.repeat(4), { strike: 0.3 }) },
     {
         name: "The Weather, together",
         note: "Keyboard chime over guitar chords, whichever instrument is chosen",
