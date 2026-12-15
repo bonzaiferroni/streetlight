@@ -1,13 +1,15 @@
 package streetlight.model.music
 
-import kotlinx.serialization.SerialName
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 import kotlin.jvm.JvmInline
 
 /**
  * A melody track sounded by [instrument], a single line of notes, sung with the lyric track [lyricsId], or the first of its
  * music when `null`.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class MelodyTrack(
     override val trackId: TrackId,
@@ -18,7 +20,8 @@ data class MelodyTrack(
     override val sections: Map<SectionId, NotationId>,
     override val capo: Int? = null,
     val lyricsId: TrackId? = null,
-    @SerialName("melodyType") val instrument: MelodyInstrument = MelodyInstrument.Vocal,
+    // tracks saved before its rename hold it as melodyType
+    @JsonNames("melodyType") val instrument: MelodyInstrument = MelodyInstrument.Vocal,
 ) : Track {
     override val trackType get() = TrackType.Melody
 }

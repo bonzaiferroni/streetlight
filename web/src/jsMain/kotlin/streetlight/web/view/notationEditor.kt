@@ -19,6 +19,7 @@ import streetlight.model.music.DrumTrack
 import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.NotationId
+import streetlight.model.music.PolyTrack
 import streetlight.model.music.Progression
 import streetlight.model.music.Track
 import streetlight.model.music.text.NotationError
@@ -157,4 +158,5 @@ private val Track.notationLabel get() = when (this) {
     is MelodyTrack -> "jianpu"
     is LyricTrack -> "lyrics"
     is DrumTrack -> "drums"
+    is PolyTrack -> "abc"
 }

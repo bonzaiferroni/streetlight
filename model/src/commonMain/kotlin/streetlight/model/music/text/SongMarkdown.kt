@@ -9,6 +9,7 @@ import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Music
 import streetlight.model.music.MusicSheet
+import streetlight.model.music.PolyTrack
 import streetlight.model.music.Song
 import streetlight.model.music.Track
 import streetlight.model.music.TrackId
@@ -66,6 +67,7 @@ object SongMarkdown {
                     .read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names, lyricTrackIds)
                 TrackType.Lyrics -> LyricParser.read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names)
                 TrackType.Drums -> DrumParser.read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names)
+                TrackType.Poly -> PolyParser(readMusic.key).read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names)
             }.value
         }
 
@@ -91,6 +93,7 @@ object SongMarkdown {
             is MelodyTrack -> MelodyParser(music.key).write(track, music.time, names, trackNames)
             is LyricTrack -> LyricParser.write(track, music.time, names)
             is DrumTrack -> DrumParser.write(track, music.time, names)
+            is PolyTrack -> PolyParser(music.key).write(track, music.time, names)
         }
     }
 }

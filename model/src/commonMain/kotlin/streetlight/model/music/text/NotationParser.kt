@@ -7,6 +7,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.Notation
 import streetlight.model.music.NotationId
+import streetlight.model.music.Passage
 import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
 import streetlight.model.music.Stanza
@@ -30,6 +31,7 @@ fun MusicSheet.notationParseOf(
     TrackType.Melody -> MelodyParser(music.key).readNotation(notationId, name, text, music.time)
     TrackType.Lyrics -> LyricParser.readNotation(notationId, name, text, music.time, getMelody(notationId))
     TrackType.Drums -> DrumParser.readNotation(notationId, name, text, music.time)
+    TrackType.Poly -> PolyParser(music.key).readNotation(notationId, name, text, music.time)
 }
 
 /** Writes [notation] as the text */
@@ -42,6 +44,7 @@ fun notationTextOf(
     is Phrase -> MelodyParser(key).writeNotation(notation, time)
     is Stanza -> LyricParser.writeNotation(notation, time)
     is Groove -> DrumParser.writeNotation(notation, time)
+    is Passage -> PolyParser(key).writeNotation(notation, time)
 }
 
 private fun MusicSheet.getMelody(notationId: NotationId): Phrase? {
