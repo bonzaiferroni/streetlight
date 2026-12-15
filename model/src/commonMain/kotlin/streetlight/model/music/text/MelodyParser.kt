@@ -5,6 +5,7 @@ import streetlight.model.music.Beats
 import streetlight.model.music.pickupCountOf
 import streetlight.model.music.Interval
 import streetlight.model.music.Key
+import streetlight.model.music.MelodyInstrument
 import streetlight.model.music.MelodyNote
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Phrase
@@ -23,7 +24,8 @@ import streetlight.model.music.TrackId
  * [Articulation.Legato] into the next; a slur may cross bar lines but not the end of its phrase.
  * The notes before the first bar line of a phrase are its pickup. A token that cannot be read is reported and skipped.
  *
- * The track's `-lyrics:` property names the lyric track sung to it, as `-lyrics: Lyrics`.
+ * The track's `-lyrics:` property names the lyric track sung to it, as `-lyrics: Lyrics`, and `-instrument:` its
+ * [MelodyInstrument], a voice when left out.
  */
 class MelodyParser(
     private val key: Key,
@@ -42,13 +44,16 @@ class MelodyParser(
         lyricTrackIds: Map<String, TrackId> = emptyMap(),
     ): NotationParse<MelodyTrack> {
         val errors = mutableListOf<NotationError>()
-        val trackText = readTrackText(text, errors, names, setOf(LYRICS))
+        val trackText = readTrackText(text, errors, names, setOf(LYRICS, INSTRUMENT))
         val phrases = trackText.notations.map { readNotation(it, time, errors) }
         val lyrics = trackText.propertyOf(LYRICS)?.let { property ->
             lyricTrackIds[property.value]
                 ?: null.also { errors.add(NotationError(property.line, "No lyric track named ${property.value}")) }
         }
-        val track = MelodyTrack(trackId, musicId, name, phrases, trackText.arrangements, trackText.sections, trackText.capo, lyrics)
+        val instrument = trackText.instrumentOf(MelodyInstrument.entries, errors) ?: MelodyInstrument.Vocal
+        val track = MelodyTrack(
+            trackId, musicId, name, phrases, trackText.arrangements, trackText.sections, trackText.capo, lyrics, instrument,
+        )
         return NotationParse(track, errors)
     }
 
@@ -165,8 +170,11 @@ class MelodyParser(
      * track named by [trackNames].
      */
     fun write(track: MelodyTrack, time: TimeSignature, names: SectionNames, trackNames: Map<TrackId, String> = emptyMap()): String {
-        val lyrics = track.lyricsId?.let { trackNames[it] }?.let { mapOf(LYRICS to it) }.orEmpty()
-        return writeTrackText(track, track.notations.map { linesOf(it, time) }, names, lyrics)
+        val properties = buildMap {
+            track.lyricsId?.let { trackNames[it] }?.let { put(LYRICS, it) }
+            if (track.instrument != MelodyInstrument.Vocal) put(INSTRUMENT, track.instrument.name)
+        }
+        return writeTrackText(track, track.notations.map { linesOf(it, time) }, names, properties)
     }
 
     /** Writes [phrase] as the jianpu [readNotation] reads, with measures cut by [time]. */

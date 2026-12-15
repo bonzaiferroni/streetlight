@@ -23,6 +23,9 @@ internal const val EIGHTH = "\\"
 /** The mark that quarters a note's length. */
 internal const val SIXTEENTH = "\\\\"
 
+/** The label of the property naming what plays a track. */
+internal const val INSTRUMENT = "instrument"
+
 /** A problem found on [line] of a text, counted from 1. */
 data class NotationError(
     val line: Int,
@@ -76,6 +79,13 @@ internal data class TrackText(
 ) {
     /** The property [label] of the track, or `null` when the text does not state it. */
     fun propertyOf(label: String) = properties.firstOrNull { it.label.equals(label, ignoreCase = true) }
+
+    /** The one of [instruments] the track names, or `null` for none, reporting into [errors] one it does not know. */
+    fun <T : Enum<T>> instrumentOf(instruments: List<T>, errors: MutableList<NotationError>): T? {
+        val property = propertyOf(INSTRUMENT) ?: return null
+        return instruments.firstOrNull { it.name.equals(property.value, ignoreCase = true) }
+            ?: null.also { errors.add(NotationError(property.line, "Unknown instrument ${property.value}")) }
+    }
 }
 
 /**

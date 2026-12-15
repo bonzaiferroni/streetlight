@@ -1,10 +1,11 @@
 package streetlight.model.music
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 
 /**
- * A melody track of [melodyType], a single line of notes, sung with the lyric track [lyricsId], or the first of its
+ * A melody track sounded by [instrument], a single line of notes, sung with the lyric track [lyricsId], or the first of its
  * music when `null`.
  */
 @Serializable
@@ -17,14 +18,14 @@ data class MelodyTrack(
     override val sections: Map<SectionId, NotationId>,
     override val capo: Int? = null,
     val lyricsId: TrackId? = null,
-    val melodyType: MelodyType = MelodyType.Vocal,
+    @SerialName("melodyType") val instrument: MelodyInstrument = MelodyInstrument.Vocal,
 ) : Track {
     override val trackType get() = TrackType.Melody
 }
 
 /** What sounds a melody track's line: a voice, or a bass. */
 @Serializable
-enum class MelodyType { Vocal, Bass }
+enum class MelodyInstrument { Vocal, Bass }
 
 /** The [notes] of a melody notation, those before its [downbeat] a pickup that sounds at the end of the measure before it. */
 @Serializable

@@ -78,7 +78,7 @@ private fun ViewScope.trackDetails() {
             val played = music.sections.count { it.sectionId in track.sections }
             cell("Sections", "$played of ${music.sections.size}")
             if (track is MelodyTrack) {
-                cell("Melody", track.melodyType.name)
+                cell("Melody", track.instrument.name)
                 cell("Lyrics", sheet.tracks.lyricsOf(track)?.name ?: "none")
             }
         }

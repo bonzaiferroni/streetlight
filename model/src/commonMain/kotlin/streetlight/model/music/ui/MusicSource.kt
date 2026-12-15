@@ -1,6 +1,6 @@
 package streetlight.model.music.ui
 
-import streetlight.model.music.MelodyType
+import streetlight.model.music.MelodyInstrument
 import streetlight.model.music.Articulation
 import streetlight.model.music.Beats
 import streetlight.model.music.Chord
@@ -64,7 +64,7 @@ data class TrackSource(
     val trackType: TrackType,
     val capo: Int?,
     /** What sounds the line of a melody track, `null` for any other. */
-    val melodyType: MelodyType? = null,
+    val melodyInstrument: MelodyInstrument? = null,
 )
 
 sealed interface NotationEvent {

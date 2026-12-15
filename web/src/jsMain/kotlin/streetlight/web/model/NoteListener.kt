@@ -17,7 +17,7 @@ import streetlight.model.music.Key
 import streetlight.model.music.toMidi
 import streetlight.model.music.text.isInScale
 import streetlight.model.music.Interval
-import streetlight.model.music.MelodyType
+import streetlight.model.music.MelodyInstrument
 import streetlight.model.music.Phrase
 import streetlight.model.music.analysis.ListenedNote
 import streetlight.model.music.analysis.listenBeatsOf
@@ -223,7 +223,7 @@ private fun Key.tonicTriadMidis(): List<Int> {
  * octaves lower for a bass, and an octave more on each side.
  */
 private fun listenRangeOf(source: MusicSource): IntRange {
-    val octaves = if (source.targetTrack?.melodyType == MelodyType.Bass) BASS_OCTAVES else 0
+    val octaves = if (source.targetTrack?.melodyInstrument == MelodyInstrument.Bass) BASS_OCTAVES else 0
     val tonic = Interval(octaves * OCTAVE_KEYS).toMidi(source.key)
     return tonic - OCTAVE_KEYS..tonic + 2 * OCTAVE_KEYS
 }

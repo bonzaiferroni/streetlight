@@ -93,7 +93,7 @@ private fun MusicSheet.trackSourceOf(
     val layout = NotationLayout(notationSpans.flatMap { track.linesOf(it, measureTicks) }, staffWindowOf(track.trackId))
     return TrackSource(
         track.trackId, track.name, events, measures, notationSpans, layout, track.trackType, track.capo,
-        (track as? MelodyTrack)?.melodyType,
+        (track as? MelodyTrack)?.instrument,
     )
 }
 

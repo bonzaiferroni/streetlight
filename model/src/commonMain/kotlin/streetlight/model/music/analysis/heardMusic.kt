@@ -14,7 +14,7 @@ import streetlight.model.music.Groove
 import streetlight.model.music.Interval
 import streetlight.model.music.MelodyNote
 import streetlight.model.music.MelodyTrack
-import streetlight.model.music.MelodyType
+import streetlight.model.music.MelodyInstrument
 import streetlight.model.music.Music
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
@@ -64,7 +64,7 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, tracks: ExpectedTracks)
             sections = progressions.entries.associate { (section, progression) -> section.sectionId to progression.notationId },
         )
     }
-    val lineTrackOf = { notes: List<HeardNote>, name: String, melodyType: MelodyType ->
+    val lineTrackOf = { notes: List<HeardNote>, name: String, instrument: MelodyInstrument ->
         val phrases = sections.associateWith { section ->
             val first = firsts.getValue(section)
             Phrase(
@@ -82,14 +82,14 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, tracks: ExpectedTracks)
                 notations = phrases.values.toList(),
                 arrangements = emptyList(),
                 sections = phrases.entries.associate { (section, phrase) -> section.sectionId to phrase.notationId },
-                melodyType = melodyType,
+                instrument = instrument,
             )
         }
     }
     val added = listOfNotNull(
         chordTrack,
-        if (tracks.melody) lineTrackOf(analysis.melody, "Melody", MelodyType.Vocal) else null,
-        if (tracks.bass) lineTrackOf(analysis.bass, "Bass", MelodyType.Bass) else null,
+        if (tracks.melody) lineTrackOf(analysis.melody, "Melody", MelodyInstrument.Vocal) else null,
+        if (tracks.bass) lineTrackOf(analysis.bass, "Bass", MelodyInstrument.Bass) else null,
         if (tracks.drums) drumTrackOf(analysis, firsts.mapValues { it.value.clip }, music, grid) else null,
     )
     return MusicSheet(

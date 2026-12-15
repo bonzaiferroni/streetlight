@@ -2,7 +2,7 @@ package streetlight.model.music
 
 import kotlinx.serialization.Serializable
 
-/** A polyphonic track of [polyType], any number of notes sounding together, each on its own. */
+/** A polyphonic track played on [instrument], any number of notes sounding together, each on its own. */
 @Serializable
 data class PolyTrack(
     override val trackId: TrackId,
@@ -12,14 +12,14 @@ data class PolyTrack(
     override val arrangements: List<Arrangement>,
     override val sections: Map<SectionId, NotationId>,
     override val capo: Int? = null,
-    val polyType: PolyType = PolyType.Piano,
+    val instrument: PolyInstrument = PolyInstrument.Piano,
 ) : Track {
     override val trackType get() = TrackType.Poly
 }
 
 /** The instrument that sounds a poly track. */
 @Serializable
-enum class PolyType { Piano, Guitar }
+enum class PolyInstrument { Piano, Guitar }
 
 /**
  * The [notes] of a poly notation, sorted by start and then by pitch, with no two of one pitch sounding at once. Those

@@ -7,7 +7,7 @@ import streetlight.model.music.Drum
 import streetlight.model.music.DrumTrack
 import streetlight.model.music.Key
 import streetlight.model.music.MelodyTrack
-import streetlight.model.music.MelodyType
+import streetlight.model.music.MelodyInstrument
 import streetlight.model.music.Mode
 import streetlight.model.music.Music
 import streetlight.model.music.MusicId
@@ -62,8 +62,8 @@ class HeardMusicTest {
     fun `a bass line becomes a melody track of the bass type`() {
         val heard = heardSheetOf(G_MUSIC, ANALYSIS, TRACKS)!!
 
-        assertEquals(MelodyType.Vocal, heard.melodyTrack.melodyType)
-        assertEquals(MelodyType.Bass, heard.bassTrack.melodyType)
+        assertEquals(MelodyInstrument.Vocal, heard.melodyTrack.instrument)
+        assertEquals(MelodyInstrument.Bass, heard.bassTrack.instrument)
         assertEquals("Bass", heard.bassTrack.name)
     }
 
@@ -95,7 +95,7 @@ class HeardMusicTest {
 
         assertEquals(listOf("Verse", "Chorus"), heard.music.sections.map { it.name })
         assertEquals(null, heard.tracks.filterIsInstance<ChordTrack>().firstOrNull())
-        assertEquals(MelodyType.Vocal, heard.melodyTrack.melodyType)
+        assertEquals(MelodyInstrument.Vocal, heard.melodyTrack.instrument)
     }
 }
 
@@ -109,8 +109,8 @@ private fun chord(root: Int) = HeardChord(Chroma.of(root), ChordQuality.Major)
 private val G_MUSIC = Music(MusicId.random(), SongId.random(), "Test", Key(Chroma.of(7), Mode.Major), TimeSignature(4, 4))
 
 private val MusicSheet.chordTrack get() = tracks.filterIsInstance<ChordTrack>().single()
-private val MusicSheet.melodyTrack get() = tracks.filterIsInstance<MelodyTrack>().single { it.melodyType == MelodyType.Vocal }
-private val MusicSheet.bassTrack get() = tracks.filterIsInstance<MelodyTrack>().single { it.melodyType == MelodyType.Bass }
+private val MusicSheet.melodyTrack get() = tracks.filterIsInstance<MelodyTrack>().single { it.instrument == MelodyInstrument.Vocal }
+private val MusicSheet.bassTrack get() = tracks.filterIsInstance<MelodyTrack>().single { it.instrument == MelodyInstrument.Bass }
 private val MusicSheet.drumTrack get() = tracks.filterIsInstance<DrumTrack>().single()
 private val MusicSheet.drumTrackOrNull get() = tracks.filterIsInstance<DrumTrack>().singleOrNull()
 
