@@ -57,7 +57,10 @@ import kotlinx.coroutines.launch
 import streetlight.model.music.LyricTrack
 import streetlight.model.music.MusicStudy
 import streetlight.model.ui.MusicStudyRoute
+import streetlight.model.music.MelodyInstrument
 import streetlight.model.music.MelodyTrack
+import streetlight.model.music.PolyInstrument
+import streetlight.model.music.PolyTrack
 import streetlight.model.music.Track
 import streetlight.model.music.nameOf
 import streetlight.model.music.TrackType
@@ -256,8 +259,8 @@ private fun ViewScope.notationRows(track: Track) {
 }
 
 /**
- * A popover with [id] holding the name and capo of [track], and the lyric track a melody is sung with, which its save
- * button applies.
+ * A popover with [id] holding the name and capo of [track], the instrument of a melody or poly track, and the lyric
+ * track a melody is sung with, which its save button applies.
  */
 context(model: MusicEditor)
 private fun ViewScope.trackEditPopover(id: Id, track: Track) {
@@ -267,10 +270,14 @@ private fun ViewScope.trackEditPopover(id: Id, track: Track) {
         val lyricTracks = model.lyricTracksState.now
         val lyricNames = listOf(FIRST_LYRICS) + lyricTracks.map { it.name }
         val lyricsState = storeOf((track as? MelodyTrack)?.lyricsId?.let { id -> lyricTracks.firstOrNull { it.trackId == id }?.name } ?: FIRST_LYRICS)
+        val melodyInstrumentState = storeOf((track as? MelodyTrack)?.instrument ?: MelodyInstrument.Vocal)
+        val polyInstrumentState = storeOf((track as? PolyTrack)?.instrument ?: PolyInstrument.Piano)
         val save = save@{
             val capo = readCapoText(capoTextState.now) ?: return@save toaster.deliver(MusicFormProblem.capo)
             val lyrics = lyricTracks.firstOrNull { it.name == lyricsState.now }?.trackId
-            model.editTrack(track.trackId, nameState.now, capo.value, lyrics)
+            model.editTrack(
+                track.trackId, nameState.now, capo.value, lyrics, melodyInstrumentState.now, polyInstrumentState.now,
+            )
             popover.close()
         }
         column(Padding(2)) {
@@ -278,7 +285,11 @@ private fun ViewScope.trackEditPopover(id: Id, track: Track) {
                 textField(nameState, "name", Flex1, onEnterSubmit = save)
                 textField(capoTextState, "capo", size = 4)
             }
-            if (track is MelodyTrack) dropMenu(lyricNames, lyricsState)
+            if (track is PolyTrack) dropMenu(polyInstrumentState)
+            if (track is MelodyTrack) {
+                dropMenu(melodyInstrumentState)
+                dropMenu(lyricNames, lyricsState)
+            }
             button("Save", save)
         }
     }

@@ -9,6 +9,7 @@ import koala.model.IconAction
 import koala.modifier.*
 import koala.page.Id
 import streetlight.model.music.MelodyTrack
+import streetlight.model.music.PolyTrack
 import streetlight.model.music.nameOf
 import streetlight.model.music.trackOrNullOf
 import streetlight.model.music.ui.lyricsOf
@@ -65,7 +66,7 @@ fun ViewScope.trackEditor(focus: TrackFocus, setFocus: (MusicEditorFocus?) -> Un
 
 /**
  * Renders the properties of the track of [model] as cells: its capo, the capo it sounds at when the music has one, the
- * sections it plays, and for a melody its type and the lyrics sung with it.
+ * sections it plays, the instrument of a melody or poly track, and the lyrics sung with a melody.
  */
 context(model: TrackEditor, host: MusicHost)
 private fun ViewScope.trackDetails() {
@@ -77,8 +78,9 @@ private fun ViewScope.trackDetails() {
             music.capo?.let { cell("Sounds", "capo ${it + (track.capo ?: 0)}") }
             val played = music.sections.count { it.sectionId in track.sections }
             cell("Sections", "$played of ${music.sections.size}")
+            if (track is PolyTrack) cell("Instrument", track.instrument.label)
             if (track is MelodyTrack) {
-                cell("Melody", track.instrument.name)
+                cell("Instrument", track.instrument.label)
                 cell("Lyrics", sheet.tracks.lyricsOf(track)?.name ?: "none")
             }
         }

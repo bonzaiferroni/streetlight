@@ -1,5 +1,6 @@
 package streetlight.model.music
 
+import kampfire.model.Labeled
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
@@ -28,7 +29,11 @@ data class MelodyTrack(
 
 /** What sounds a melody track's line: a voice, or a bass. */
 @Serializable
-enum class MelodyInstrument { Vocal, Bass }
+enum class MelodyInstrument : Labeled {
+    Vocal, Bass;
+
+    override val label get() = name
+}
 
 /** The [notes] of a melody notation, those before its [downbeat] a pickup that sounds at the end of the measure before it. */
 @Serializable

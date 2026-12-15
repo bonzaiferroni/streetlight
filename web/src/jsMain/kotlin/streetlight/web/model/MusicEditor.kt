@@ -11,9 +11,12 @@ import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
 import streetlight.model.music.ListenClip
 import streetlight.model.music.LyricTrack
+import streetlight.model.music.MelodyInstrument
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Music
 import streetlight.model.music.NotationId
+import streetlight.model.music.PolyInstrument
+import streetlight.model.music.PolyTrack
 import streetlight.model.music.emptyNotationOf
 import streetlight.model.music.withNotation
 import streetlight.model.music.withoutNotation
@@ -94,12 +97,27 @@ class MusicEditor(
         state.update { it.copy(focus = TrackFocus(track.trackId)) }
     }
 
-    fun editTrack(trackId: TrackId, name: String, capo: Int?, lyrics: TrackId?) {
+    /**
+     * Gives the track [trackId] the name [name], or the next one free, and [capo]; a melody is sung with [lyrics] and
+     * sounded by [melodyInstrument], and a poly track by [polyInstrument], each keeping its instrument when `null`.
+     */
+    fun editTrack(
+        trackId: TrackId,
+        name: String,
+        capo: Int?,
+        lyrics: TrackId?,
+        melodyInstrument: MelodyInstrument?,
+        polyInstrument: PolyInstrument?,
+    ) {
         val tracks = tracksState.now
         val trackNow = tracks.firstOrNull { it.trackId == trackId } ?: return
         val base = name.trim().takeIf { it.isNotEmpty() && it != trackNow.name }
         val freeName = base?.let { tracks.filter { it.trackId != trackId }.newTrackName(it) } ?: trackNow.name
-        val track = trackNow.copyTrack(name = freeName, capo = capo).let { (it as? MelodyTrack)?.copy(lyricsId = lyrics) ?: it }
+        val track = when (val named = trackNow.copyTrack(name = freeName, capo = capo)) {
+            is MelodyTrack -> named.copy(lyricsId = lyrics, instrument = melodyInstrument ?: named.instrument)
+            is PolyTrack -> named.copy(instrument = polyInstrument ?: named.instrument)
+            else -> named
+        }
         host.update(track)
     }
 

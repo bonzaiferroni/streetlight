@@ -1,5 +1,6 @@
 package streetlight.model.music
 
+import kampfire.model.Labeled
 import kotlinx.serialization.Serializable
 
 /** A polyphonic track played on [instrument], any number of notes sounding together, each on its own. */
@@ -19,7 +20,11 @@ data class PolyTrack(
 
 /** The instrument that sounds a poly track. */
 @Serializable
-enum class PolyInstrument { Piano, Keyboard, Guitar }
+enum class PolyInstrument : Labeled {
+    Piano, Keyboard, Guitar;
+
+    override val label get() = name
+}
 
 /**
  * The [notes] of a poly notation, sorted by start and then by pitch, with no two of one pitch sounding at once. Those

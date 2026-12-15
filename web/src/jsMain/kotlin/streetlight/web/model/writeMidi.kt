@@ -17,8 +17,8 @@ fun MusicSheet.exportMidi() {
 
 /**
  * Writes the tracks of this sheet as a Standard MIDI File of format 1: a conductor track holding the tempo and time
- * signature of its music, then a track of notes for each track that sounds, each on its own channel. Drums share
- * channel 10, as General MIDI keeps it.
+ * signature of its music, then a track of notes for each track that sounds, each on its own channel with the General
+ * MIDI program of its instrument. Drums share channel 10, as General MIDI keeps it.
  */
 fun MusicSheet.writeMidi(): ByteArray {
     val named = tracks.map { it.name }.zip(musicSourceOf(MusicTarget()).musicTonesOf(tracks.map { it.trackId }))
@@ -56,12 +56,17 @@ private fun conductorChunk(music: Music) = buildBytes {
     }
 }
 
-/** The track [name] holding the notes of [layer] on [channel] and its drums on channel 10, each moved [shift] ticks. */
+/**
+ * The track [name] holding the notes of [layer] on [channel], set to the program of their instrument, and its drums on
+ * channel 10, each moved [shift] ticks.
+ */
 private fun noteChunk(name: String, layer: ToneLayer, channel: Int, shift: Int) = buildBytes {
     chunk("MTrk") {
         val nameBytes = name.encodeToByteArray()
         event(0, 0xFF, 0x03, nameBytes.size)
         addAll(nameBytes.toList())
+        val instrument = layer.tones.firstNotNullOfOrNull { (it as? NoteTone)?.instrument }
+        instrument?.let { event(0, 0xC0 or channel, it.program) }
         val events = layer.tones.flatMap { tone ->
             when (tone) {
                 is NoteTone -> tone.midi.flatMap { midi ->
