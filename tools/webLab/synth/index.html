@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Synth Lab</title>
+    <link rel="stylesheet" href="../lab.css">
+    <link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main class="synth">
+    <h1>Synth Lab</h1>
+    <nav class="instruments" id="instruments" aria-label="Instrument"></nav>
+    <div class="bench">
+        <section class="card" aria-labelledby="settings-title">
+            <header>
+                <h2 id="settings-title">Settings</h2>
+                <button id="copy">Copy all</button>
+                <button id="reset">Reset</button>
+            </header>
+            <div id="settings"></div>
+        </section>
+        <section class="card" aria-labelledby="phrases-title">
+            <header>
+                <h2 id="phrases-title">Phrases</h2>
+                <label><input type="checkbox" id="loop" checked> Loop</label>
+            </header>
+            <div id="phrases"></div>
+        </section>
+    </div>
+    <div class="keyboard" id="keyboard"></div>
+    <p class="hint">Click the keys, or play them from A to K on yours. Z and X shift the octave. <span id="octave"></span></p>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
