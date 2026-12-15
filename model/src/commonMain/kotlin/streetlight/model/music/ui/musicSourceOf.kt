@@ -13,6 +13,7 @@ import streetlight.model.music.Progression
 import streetlight.model.music.SectionId
 import streetlight.model.music.Stanza
 import streetlight.model.music.Track
+import streetlight.model.music.synthInstrument
 import streetlight.model.music.toMidi
 import streetlight.model.music.trackOf
 
@@ -97,7 +98,7 @@ private fun MusicSheet.trackSourceOf(
     val layout = NotationLayout(notationSpans.flatMap { track.linesOf(it, measureTicks) }, staffWindowOf(track.trackId))
     return TrackSource(
         track.trackId, track.name, events, measures, notationSpans, layout, track.trackType, track.capo,
-        (track as? MelodyTrack)?.instrument,
+        track.synthInstrument,
     )
 }
 

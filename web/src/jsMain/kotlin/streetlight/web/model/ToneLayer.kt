@@ -8,6 +8,7 @@ import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackClip
 import streetlight.model.music.TrackId
 import streetlight.model.music.TrackType
+import streetlight.model.music.sound.SynthInstrument
 import streetlight.model.music.toMidi
 import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.DrumEvent
@@ -37,11 +38,12 @@ sealed interface Tone {
     val volume: Double
 }
 
-/** The MIDI numbers of [midi] sounding together from [startTick] for [ticks]. */
+/** The MIDI numbers of [midi] sounding together on [instrument] from [startTick] for [ticks]. */
 class NoteTone(
     override val startTick: Int,
     val ticks: Int,
     val midi: List<Int>,
+    val instrument: SynthInstrument,
     override val volume: Double,
 ) : Tone {
     override val endTick get() = startTick + ticks
@@ -63,10 +65,10 @@ val DrumHit.volume get() = when (this) {
     DrumHit.Ghost -> 0.4 / 1.3
 }
 
-/** [midis] held a measure of [time], three measures before the downbeat, to give the pitch to start on. */
+/** [midis] held by a voice for a measure of [time], three measures before the downbeat, to give the pitch to start on. */
 fun guideLayerOf(time: TimeSignature, midis: List<Int>): ToneLayer {
     val measure = time.measure.ticks
-    return ToneLayer(listOf(NoteTone(-3 * measure, measure, midis, MELODY_VOLUME)))
+    return ToneLayer(listOf(NoteTone(-3 * measure, measure, midis, SynthInstrument.Voice, MELODY_VOLUME)))
 }
 
 /**
@@ -106,18 +108,29 @@ fun MusicSource.musicTonesOf(
     val capo = (capo ?: 0) + (track.capo ?: 0)
     val heard = track.events.filter { event -> silenced.none { it.holds(event) } }
     val noteVolume = if (track.trackType == TrackType.Poly) POLY_VOLUME else MELODY_VOLUME
-    ToneLayer(heard.mapNotNull { toneOf(it, key, capo, noteVolume) })
+    ToneLayer(heard.mapNotNull { toneOf(it, key, capo, track.synthInstrument, noteVolume) })
 }
 
 /** The first pitched tone of the track [trackId] of this source, with both capos applied, or `null` for none. */
 fun MusicSource.firstToneOf(trackId: TrackId): NoteTone? =
     musicTonesOf(listOf(trackId)).firstOrNull()?.tones?.filterIsInstance<NoteTone>()?.firstOrNull()
 
-/** The tone [event] sounds in [key] raised [capo] semitones, a single note at [noteVolume], or `null` for a rest or a syllable. */
-private fun toneOf(event: NotationEvent, key: Key, capo: Int, noteVolume: Double): Tone? = when (event) {
-    is NoteEvent -> event.midi?.let { NoteTone(event.tick, event.held.ticks, listOf(it + capo), noteVolume) }
+/**
+ * The tone [event] sounds in [key] raised [capo] semitones, its notes on [instrument] and a single one at [noteVolume], or
+ * `null` for a rest or a syllable.
+ */
+private fun toneOf(
+    event: NotationEvent,
+    key: Key,
+    capo: Int,
+    instrument: SynthInstrument?,
+    noteVolume: Double,
+): Tone? = when (event) {
+    is NoteEvent -> event.midi?.let { midi ->
+        instrument?.let { NoteTone(event.tick, event.held.ticks, listOf(midi + capo), it, noteVolume) }
+    }
     is ChordEvent -> event.chord?.let { chord ->
-        NoteTone(event.tick, event.beats.ticks, chord.toMidi(key).map { it + capo }, CHORD_VOLUME)
+        instrument?.let { NoteTone(event.tick, event.beats.ticks, chord.toMidi(key).map { it + capo }, it, CHORD_VOLUME) }
     }
     is DrumEvent -> event.hit?.let { DrumTone(event.tick, event.drum, it.volume) }
     is VocalEvent -> null

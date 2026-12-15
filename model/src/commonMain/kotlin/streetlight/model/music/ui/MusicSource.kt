@@ -1,6 +1,5 @@
 package streetlight.model.music.ui
 
-import streetlight.model.music.MelodyInstrument
 import streetlight.model.music.Articulation
 import streetlight.model.music.Beats
 import streetlight.model.music.Chord
@@ -12,6 +11,7 @@ import streetlight.model.music.SectionId
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackId
 import streetlight.model.music.TrackType
+import streetlight.model.music.sound.SynthInstrument
 
 /**
  * The [target] of a song unfolded into [tracks] over a grid of [measureCount] measures after a [pickup], tick 0 at the
@@ -63,8 +63,8 @@ data class TrackSource(
     val layout: NotationLayout,
     val trackType: TrackType,
     val capo: Int?,
-    /** What sounds the line of a melody track, `null` for any other. */
-    val melodyInstrument: MelodyInstrument? = null,
+    /** What sounds the track's notes, `null` for a track with none to sound. */
+    val synthInstrument: SynthInstrument?,
 )
 
 sealed interface NotationEvent {

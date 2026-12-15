@@ -5,6 +5,7 @@ import koala.SvgFile
 import koala.SvgPack
 import koala.modifier.Pigment
 import kotlinx.serialization.Serializable
+import streetlight.model.music.sound.SynthInstrument
 import kotlin.jvm.JvmInline
 import kotlin.uuid.Uuid
 
@@ -39,6 +40,21 @@ enum class TrackType(val svg: SvgPack, val pigment: Pigment): Labeled {
     Poly(SvgFile.Piano, Pigment.Violet);
 
     override val label get() = name
+}
+
+/** The instrument that sounds this track's notes, `null` for a track with none to sound. */
+val Track.synthInstrument: SynthInstrument? get() = when (this) {
+    is ChordTrack -> SynthInstrument.Guitar
+    is MelodyTrack -> when (instrument) {
+        MelodyInstrument.Vocal -> SynthInstrument.Voice
+        MelodyInstrument.Bass -> SynthInstrument.Bass
+    }
+    is PolyTrack -> when (instrument) {
+        PolyInstrument.Piano -> SynthInstrument.Piano
+        PolyInstrument.Keyboard -> SynthInstrument.Keyboard
+        PolyInstrument.Guitar -> SynthInstrument.Guitar
+    }
+    is LyricTrack, is DrumTrack -> null
 }
 
 /** The identity of a track, which it keeps through a change of its name. */

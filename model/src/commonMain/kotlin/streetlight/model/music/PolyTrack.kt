@@ -19,7 +19,7 @@ data class PolyTrack(
 
 /** The instrument that sounds a poly track. */
 @Serializable
-enum class PolyInstrument { Piano, Guitar }
+enum class PolyInstrument { Piano, Keyboard, Guitar }
 
 /**
  * The [notes] of a poly notation, sorted by start and then by pitch, with no two of one pitch sounding at once. Those

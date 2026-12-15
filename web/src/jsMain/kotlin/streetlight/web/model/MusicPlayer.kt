@@ -10,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import streetlight.model.music.sound.SynthInstrument
 import web.audio.AudioNode
 import web.audio.BaseAudioContext
 import web.audio.OfflineAudioContext
@@ -80,7 +79,9 @@ class MusicPlayer(
         val seconds = plan.endClockOf(startClock) + RENDER_TAIL_SECONDS
         val context = OfflineAudioContext(1, ceil(seconds * RENDER_RATE).toInt(), RENDER_RATE.toFloat())
         scheduleWaves(context, context.destination, plan, plan.firstTick, startClock) { }
-        plan.tonesFrom(plan.firstTick).forEach { scheduleTone(context, context.destination, plan, it, plan.firstTick, startClock) { } }
+        plan.tonesFrom(plan.firstTick).forEach { tone ->
+            scheduleTone(context, context.destination, plan, tone, plan.firstTick, startClock) { }
+        }
         val buffer = context.startRendering()
         return Wave(RENDER_RATE, listOf(buffer.getChannelData(0).unsafeCast<FloatArray>()))
     }
@@ -124,13 +125,15 @@ class MusicPlayer(
         when (tone) {
             is DrumTone -> synth.strike(context, bus, tone.drum, tone.volume, toneClock).forEach(keep)
             is NoteTone -> {
-                // a note already sounding where playback begins, or rendered too late, sounds what is left of it
-                val start = maxOf(toneClock, startClock + startTick * plan.secondsPerTick, context.currentTime)
-                val duration = startClock + tone.endTick * plan.secondsPerTick - start
-                if (duration <= 0) return
+                val playClock = startClock + startTick * plan.secondsPerTick
+                val endClock = startClock + tone.endTick * plan.secondsPerTick
                 val voiceLevel = ToneSynth.VOICE_LEVEL * tone.volume / sqrt(tone.midi.size.toDouble())
-                tone.toSynthNotes().forEach { note ->
-                    synth.voice(context, bus, note, start, duration, voiceLevel, start - toneClock).forEach(keep)
+                tone.toSynthNotes().forEachIndexed { index, note ->
+                    val noteClock = toneClock + index * tone.instrument.strumSeconds
+                    // a note already sounding where playback begins, or rendered too late, sounds what is left of it
+                    val start = maxOf(noteClock, playClock, context.currentTime)
+                    if (start >= endClock) return@forEachIndexed
+                    synth.voice(context, bus, note, start, endClock - start, voiceLevel, start - noteClock).forEach(keep)
                 }
             }
         }
@@ -200,9 +203,9 @@ private fun MusicPlan.tonesFrom(tick: Int) = layers.flatMap { it.tones }
     .filter { if (it is NoteTone) it.endTick > tick else it.startTick >= tick }
     .sortedBy { it.startTick }
 
-/** The notes this tone sounds, none for a drum. */
+/** The notes this tone sounds, the lowest first, none for a drum. */
 private fun Tone.toSynthNotes() = when (this) {
-    is NoteTone -> midi.map { SynthNote(SynthInstrument.Voice, it) }
+    is NoteTone -> midi.sorted().map { SynthNote(instrument, it) }
     is DrumTone -> emptyList()
 }
 

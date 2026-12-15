@@ -16,7 +16,7 @@ import kotlinx.css.px
 import kotlinx.html.js.canvas
 import streetlight.model.music.Beats
 import streetlight.model.music.Interval
-import streetlight.model.music.MelodyInstrument
+import streetlight.model.music.sound.SynthInstrument
 import streetlight.model.music.NotationId
 import streetlight.model.music.Phrase
 import streetlight.model.music.restAfterOf
@@ -416,7 +416,7 @@ private fun ViewScope.melodyStatus(sourceState: Tap<MusicSource?>) = flowBlock(
  * up from the tonic near middle C, two octaves lower for a bass, with a key to spare on each side.
  */
 private fun melodyKeysOf(source: MusicSource, track: TrackSource): IntRange {
-    val octaves = if (track.melodyInstrument == MelodyInstrument.Bass) BASS_OCTAVES else 0
+    val octaves = if (track.synthInstrument == SynthInstrument.Bass) BASS_OCTAVES else 0
     val tonic = Interval(octaves * OCTAVE_KEYS).toMidi(source.key)
     val keys = track.notes.mapNotNull { it.midi } + listOf(tonic, tonic + OCTAVE_KEYS)
     return keys.min() - 1..keys.max() + 1
