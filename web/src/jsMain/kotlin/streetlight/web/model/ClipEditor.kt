@@ -27,11 +27,11 @@ class ClipEditor(
     /** The audio of the take, read from the clip library the first time, or `null` when none is stored. */
     suspend fun readWave() = wave ?: clipLibrary.readWave(clip.clipId)?.also { wave = it }
 
-    /** The feedback on the take, read from its audio the first time, or `null` when none is stored. */
+    /** The feedback on the take, read from its audio the first time, or `null` when none is stored or it is not scored. */
     suspend fun readFeedback(): List<NoteFeedback?>? {
         feedback?.let { return it }
+        val track = source.targetTrack?.takeIf { it.isScorable } ?: return null
         val wave = readWave() ?: return null
-        val track = source.targetTrack ?: return null
         val analyzer = MusicAnalyzer(wave.sampleRate)
         analyzer.add(wave.channels.toTypedArray())
         return notationFeedbackOf(track, capo, analyzer, -clip.leadSeconds, secondsPerTick).also { feedback = it }

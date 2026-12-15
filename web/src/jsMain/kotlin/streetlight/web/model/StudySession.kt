@@ -117,7 +117,8 @@ class StudySession(
 
     /**
      * Records a new take over the lead-in and the click, kept as the study's latest take once it reaches the end,
-     * overwriting the last, and scored in [progressState] once the setup is calibrated. One stopped early is discarded.
+     * overwriting the last, and scored in [progressState] once the setup is calibrated, if its track can be.
+     * One stopped early is discarded.
      */
     fun record() {
         scope.cancelAndLaunch("playback", messenger) {
@@ -142,7 +143,7 @@ class StudySession(
     /** The audio of the take [clipId], read from the clip library the first time, or `null` when none is stored. */
     suspend fun readWave(clipId: ClipId) = waves[clipId] ?: clipLibrary.readWave(clipId)?.also { waves[clipId] = it }
 
-    /** The feedback on the take [clipId], read again from its audio the first time, or `null` when none is stored. */
+    /** The feedback on the take [clipId], read again from its audio the first time, or `null` when none is stored or it is not scored. */
     suspend fun readFeedback(clipId: ClipId): List<NoteFeedback?>? {
         feedbacks[clipId]?.let { return it }
         val clip = clips[clipId] ?: return null
@@ -232,7 +233,7 @@ class StudySession(
 
         val captured = audio.recorder.stop() ?: return
         val feedback = feedbackOf(analyzer, captured.startClock - latency - downbeat)
-        val drift = feedback?.let { notes -> source.targetTrack?.let { driftOf(it, notes, music.time.pulse) } }
+        val drift = feedback?.let { notes -> scoredTrack?.let { driftOf(it, notes, music.time.pulse) } }
         // kept from as far ahead of the pickup as scoring reads, so the stored take scores again the same
         val untrimmedLead = downbeat - captured.startClock + latency
         val sampleRate = captured.pcm.sampleRate
@@ -285,18 +286,21 @@ class StudySession(
         progressDao.saveProgress(next)
     }
 
+    /** The study track, `null` when takes of it are not scored. */
+    private val scoredTrack get() = source.targetTrack?.takeIf { it.isScorable }
+
     /** The feedback on the study track from what [analyzer] read of a take, its frames [offsetSeconds] after the music. */
-    private fun feedbackOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.targetTrack?.let {
+    private fun feedbackOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = scoredTrack?.let {
         notationFeedbackOf(it, capo, analyzer, offsetSeconds, secondsPerTick)
     }
 
     /** The pitch [analyzer] has read of a take so far, its frames [offsetSeconds] after the music. */
-    private fun traceOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = source.targetTrack?.let {
+    private fun traceOf(analyzer: MusicAnalyzer, offsetSeconds: Double) = scoredTrack?.let {
         pitchTraceOf(it, analyzer, capo, offsetSeconds, secondsPerTick)
     }
 
     /** The notes of the study track [trace] has hit, each of its points a frame of [analyzer]. */
-    private fun hitsOf(trace: List<SungPitch>, analyzer: MusicAnalyzer) = source.targetTrack
+    private fun hitsOf(trace: List<SungPitch>, analyzer: MusicAnalyzer) = scoredTrack
         ?.let { hitIndicesOf(it, trace, analyzer.hopSeconds / secondsPerTick) }.orEmpty()
 
     /** The semitones the study track is raised to sound. */

@@ -45,13 +45,13 @@ private fun ViewScope.clipWave() {
     }
 }
 
-/** Renders the pitch of the take against the notes it was sung to, once its feedback is read. */
+/** Renders the pitch of the take against the notes it was sung to, or the notes alone when it has no feedback. */
 context(model: ClipEditor)
 private fun ViewScope.clipPitch() {
     val track = model.source.targetTrack ?: return
     val canvasElement = canvas { addModifiers(PrimaryFg, ZenBg, Height(48), Width100Pct) }.unsafeCast<HTMLCanvasElement>()
     launchEffect("clipPitch") {
-        val feedback = model.readFeedback() ?: return@launchEffect
+        val feedback = model.readFeedback()
         canvasElement.resizeFlow().collect { canvasElement.drawPitchRoll(model.source, track, feedback) }
     }
 }

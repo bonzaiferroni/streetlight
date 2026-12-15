@@ -2,6 +2,7 @@ package streetlight.web.model
 
 import streetlight.model.music.Beats
 import streetlight.model.music.Drift
+import streetlight.model.music.TrackType
 import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.NotationEvent
 import streetlight.model.music.ui.TrackSource
@@ -34,6 +35,9 @@ fun driftOf(track: TrackSource, feedback: List<NoteFeedback?>, pulse: Beats): Dr
 
 /** Whether a take is scored against this event: a note or a chord on its root, not a rest, a drum or a syllable. */
 val NotationEvent.isScored get() = midi != null
+
+/** Whether a take sung to this track can be scored: not a poly track, as a take is read as one note or chord at a time. */
+val TrackSource.isScorable get() = trackType != TrackType.Poly
 
 /** The pitch classes of this event's chord raised [capo] semitones to sound, or `null` when it is no chord. */
 private fun NotationEvent.chordClassesOf(capo: Int) =
