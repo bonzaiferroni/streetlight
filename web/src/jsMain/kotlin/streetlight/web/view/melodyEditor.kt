@@ -28,6 +28,8 @@ import streetlight.model.music.addNote
 import streetlight.model.music.isLastMeasureEmpty
 import streetlight.model.music.removeMeasure
 import streetlight.model.music.removeNote
+import streetlight.model.music.trimmedPickup
+import streetlight.model.music.withPickupBeats
 import streetlight.model.music.repitchNote
 import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
@@ -227,14 +229,17 @@ private fun wireNoteDrag(
         val keys = melodyKeysOf(source, track)
         val noteCanvas = canvasElement.melodyCanvasOf(source, track, timeline.windowState.now, keys)
         val snapTicks = config.timeSnapState.now.beats.ticks
-        val pointerTick = noteCanvas.tickAt(x, snapTicks)
-        val restStart = phrase.restStartAt(pointerTick) ?: return null
-        val restEnd = pointerTick + phrase.restBeatsAt(pointerTick).ticks
+        // read over a measure of pickup, so a note may be placed before the downbeat
+        val padded = phrase.withPickupBeats(source.time.measure)
+        val pad = padded.downbeat.ticks - phrase.downbeat.ticks
+        val pointerTick = noteCanvas.tickAt(x, snapTicks) + pad
+        val restStart = padded.restStartAt(pointerTick) ?: return null
+        val restEnd = pointerTick + padded.restBeatsAt(pointerTick).ticks
         val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
-        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2, snapTicks)
+        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2, snapTicks) + pad
         val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
         val midi = source.key.snapMidi((keys.last - noteCanvas.rowAt(y)).toDouble(), config.pitchSnapState.now)
-        return MelodyPlacement(tick, Beats(minOf(beats, restEnd - tick)), midi)
+        return MelodyPlacement(tick - pad, Beats(minOf(beats, restEnd - tick)), midi)
     }
 
     canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
@@ -242,9 +247,12 @@ private fun wireNoteDrag(
         val y = event.offsetY * devicePixelRatio
         if (model.toolState.now == NoteEditorTool.AddNote) {
             val placement = placementAt(x, y) ?: return@addEventListener
-            val key = sourceState.now?.key ?: return@addEventListener
+            val source = sourceState.now ?: return@addEventListener
             val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
-            editor.update(phrase.addNote(placement.tick, placement.beats, Interval.ofMidi(placement.midi, key)))
+            val padded = phrase.withPickupBeats(source.time.measure)
+            val tick = placement.tick + padded.downbeat.ticks - phrase.downbeat.ticks
+            val interval = Interval.ofMidi(placement.midi, source.key)
+            editor.update(padded.addNote(tick, placement.beats, interval).trimmedPickup())
             tones.playNotes(listOf(placement.midi))
             model.place(null)
             return@addEventListener
@@ -252,7 +260,7 @@ private fun wireNoteDrag(
         if (model.toolState.now == NoteEditorTool.RemoveNote) {
             val notePosition = noteCanvas()?.notePositionAt(x, y) ?: return@addEventListener
             val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
-            editor.update(phrase.removeNote(notePosition))
+            editor.update(phrase.removeNote(notePosition).trimmedPickup())
             model.hoverNote(null)
             return@addEventListener
         }

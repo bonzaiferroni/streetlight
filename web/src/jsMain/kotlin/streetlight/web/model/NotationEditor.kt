@@ -37,7 +37,7 @@ class NotationEditor(
     val sheetState = host.sheetState
     val notationState = sheetState.tapOf { it.notationOf(notationId) }
     val musicSourceState = sheetState.tapOf { it.musicSourceOf(notationId) }
-    val timeline = Timeline(musicSourceState.tapOf { source -> source?.let { endSecondsOf(it) }?.takeIf { it > 0 } }, player)
+    val timeline = Timeline(musicSourceState.tapOf { source -> source?.let { notationEndSecondsOf(it) }?.takeIf { it > 0 } }, player)
     val trackState = sheetState.tapOf { it.trackOf(notationId) }
     val nameState = trackState.tapOf { it.nameOf(notationId) }
     val errorsState = state.tapOf { it.errors }
@@ -93,7 +93,7 @@ class NotationEditor(
             while (player.isPlayingState.now) {
                 val seconds = player.readSeconds()
                 state.set { copy(playhead = seconds / source.secondsPerTick) }
-                timeline.follow(leadSecondsOf(source) + seconds)
+                timeline.follow(notationLeadSecondsOf(source) + seconds)
                 awaitAnimationFrame()
             }
         } finally {

@@ -39,7 +39,7 @@ import streetlight.web.model.NotationFocus
 import streetlight.web.model.NotationView
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.Timeline
-import streetlight.web.model.leadSecondsOf
+import streetlight.web.model.notationLeadSecondsOf
 import web.html.HTMLElement
 
 /**
@@ -116,7 +116,7 @@ private fun ViewScope.notationStrip(sourceState: Tap<MusicSource?>, model: Timel
             }
         }
         fun place(window: TimeWindow) =
-            stripElement.placeSpan(leadSecondsOf(source), source.duration * source.secondsPerTick, window)
+            stripElement.placeSpan(notationLeadSecondsOf(source), source.duration * source.secondsPerTick, window)
         // placed as it is built, so the frame before the effect runs shows it in place
         place(model.windowState.now)
         launchEffect("notationStrip") { model.windowState.flow.collect { place(it) } }

@@ -24,6 +24,8 @@ import streetlight.model.music.addMeasure
 import streetlight.model.music.addNote
 import streetlight.model.music.rechordNote
 import streetlight.model.music.removeNote
+import streetlight.model.music.trimmedPickup
+import streetlight.model.music.withPickupBeats
 import streetlight.model.music.resizeNote
 import streetlight.model.music.restAfterOf
 import streetlight.model.music.restBeatsAt
@@ -212,13 +214,16 @@ private fun wireChordDrag(
         val noteCanvas = noteCanvas() ?: return null
         val lanes = model.lanesState.now
         val chord = lanes.getOrNull(lanes.lastIndex - noteCanvas.rowAt(y)) ?: return null
-        val pointerTick = noteCanvas.tickAt(x, SNAP_TICKS)
-        val restStart = progression.restStartAt(pointerTick) ?: return null
-        val restEnd = pointerTick + progression.restBeatsAt(pointerTick).ticks
+        // read over a measure of pickup, so a chord may be placed before the downbeat
+        val padded = progression.withPickupBeats(source.time.measure)
+        val pad = padded.downbeat.ticks - progression.downbeat.ticks
+        val pointerTick = noteCanvas.tickAt(x, SNAP_TICKS) + pad
+        val restStart = padded.restStartAt(pointerTick) ?: return null
+        val restEnd = pointerTick + padded.restBeatsAt(pointerTick).ticks
         val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
-        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2, SNAP_TICKS)
+        val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2, SNAP_TICKS) + pad
         val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
-        return ChordPlacement(tick, Beats(minOf(beats, restEnd - tick)), chord)
+        return ChordPlacement(tick - pad, Beats(minOf(beats, restEnd - tick)), chord)
     }
 
     canvasElement.addEventListener(PointerEvent.POINTER_DOWN, { event ->
@@ -226,8 +231,11 @@ private fun wireChordDrag(
         val y = event.offsetY * devicePixelRatio
         if (model.toolState.now == NoteEditorTool.AddNote) {
             val placement = placementAt(x, y) ?: return@addEventListener
+            val source = sourceState.now ?: return@addEventListener
             val progression = editor.notationState.now as? Progression ?: return@addEventListener
-            editor.update(progression.addNote(placement.tick, placement.beats, placement.chord))
+            val padded = progression.withPickupBeats(source.time.measure)
+            val tick = placement.tick + padded.downbeat.ticks - progression.downbeat.ticks
+            editor.update(padded.addNote(tick, placement.beats, placement.chord).trimmedPickup())
             sound(placement.chord)
             model.place(null)
             return@addEventListener
@@ -235,7 +243,7 @@ private fun wireChordDrag(
         if (model.toolState.now == NoteEditorTool.RemoveNote) {
             val notePosition = noteCanvas()?.notePositionAt(x, y) ?: return@addEventListener
             val progression = editor.notationState.now as? Progression ?: return@addEventListener
-            editor.update(progression.removeNote(notePosition))
+            editor.update(progression.removeNote(notePosition).trimmedPickup())
             model.hoverNote(null)
             return@addEventListener
         }

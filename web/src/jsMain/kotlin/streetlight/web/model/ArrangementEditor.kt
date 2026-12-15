@@ -32,7 +32,7 @@ class ArrangementEditor(
         track.notationsOf(notationId).orEmpty().map { it.notationId }.distinct()
     }
     val musicSourceState = host.sheetState.tapOf { it.musicSourceOf(notationId) }
-    val timeline = Timeline(musicSourceState.tapOf { source -> source?.let { endSecondsOf(it) }?.takeIf { it > 0 } }, player)
+    val timeline = Timeline(musicSourceState.tapOf { source -> source?.let { notationEndSecondsOf(it) }?.takeIf { it > 0 } }, player)
 
     /** The times the arrangement plays through, once for a notation. */
     val repeatsState = trackState.handledTapOf({ track ->

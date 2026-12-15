@@ -102,6 +102,32 @@ fun Progression.addNote(tick: Int, beats: Beats, chord: Chord): Progression {
     return copy(notes = notes.subList(0, first) + placed + notes.subList(last + 1, notes.size))
 }
 
+/** This progression with its pickup filled out with rest to [beats], unchanged when it already reaches them. */
+fun Progression.withPickupBeats(beats: Beats): Progression {
+    val added = beats.ticks - downbeat.ticks
+    if (added <= 0) return this
+    return copy(notes = listOf(ChordNote(null, Beats(added))) + notes, downbeat = beats)
+}
+
+/** This progression with the rests that lead its pickup dropped, its downbeat moved in to match. */
+fun Progression.trimmedPickup(): Progression {
+    // whole rests before the downbeat go, and one that crosses it keeps only its part after it
+    var dropped = 0
+    var index = 0
+    while (true) {
+        val note = notes.getOrNull(index)?.takeIf { it.chord == null && dropped + it.beats.ticks <= downbeat.ticks }
+            ?: break
+        dropped += note.beats.ticks
+        index++
+    }
+    val kept = notes.drop(index).toMutableList()
+    val crossing = kept.firstOrNull()?.takeIf { it.chord == null }
+    val cut = if (crossing != null) downbeat.ticks - dropped else 0
+    if (crossing != null && cut > 0) kept[0] = crossing.copy(beats = Beats(crossing.beats.ticks - cut))
+    if (dropped + cut == 0) return this
+    return copy(notes = kept, downbeat = Beats(downbeat.ticks - dropped - cut))
+}
+
 /** This progression with the note at [notePosition] made a rest, joined with the rests beside it. */
 fun Progression.removeNote(notePosition: Int): Progression {
     val index = indexOfNote(notePosition) ?: return this

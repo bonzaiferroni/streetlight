@@ -8,7 +8,7 @@ import streetlight.model.music.ui.NotationEvent
 import streetlight.model.music.ui.TrackSource
 import streetlight.model.music.ui.measureMarkOf
 import streetlight.web.model.TimeWindow
-import streetlight.web.model.leadSecondsOf
+import streetlight.web.model.notationLeadSecondsOf
 import web.canvas.CanvasRenderingContext2D
 import web.canvas.CanvasTextAlign
 import web.canvas.CanvasTextBaseline
@@ -44,7 +44,7 @@ internal class NoteCanvas(
     val rowHeight = (height - 2 * padding) / rowCount.coerceAtLeast(1)
     // the first event's tick, where a notation's ticks count from
     val origin = track.events.firstOrNull()?.tick ?: 0
-    private val leadSeconds = leadSecondsOf(source)
+    private val leadSeconds = notationLeadSecondsOf(source)
     private val pixelsPerSecond = width / window.spanSeconds
 
     fun xOf(tick: Int) = (leadSeconds + tick * source.secondsPerTick - window.startSeconds) * pixelsPerSecond
@@ -92,12 +92,14 @@ internal class NoteCanvas(
 
 /**
  * Draws a mark at each pulse of [source] from its first downbeat to its end through [noteCanvas], in the system color
- * mixed toward the void, each as tall and wide as its weight in the measure.
+ * mixed toward the void, each as tall and wide as its weight in the measure, the first downbeat's brighter.
  */
 internal fun HTMLCanvasElement.drawMeasureMarks(noteCanvas: NoteCanvas, source: MusicSource) {
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
     // the system color mixed toward the canvas's ground rather than see-through, so a mark never shows a lane through it
-    context.fillStyle = readColorOf(ColorMix(KoalaVar.SystemFg, MEASURE_MARK_PERCENT, KoalaVar.VoidBg))
+    val markColor = readColorOf(ColorMix(KoalaVar.SystemFg, MEASURE_MARK_PERCENT, KoalaVar.VoidBg))
+    // the first downbeat brighter, where the pickup gives way to the first measure
+    val downbeatColor = readColorOf(ColorMix(KoalaVar.SystemFg, DOWNBEAT_MARK_PERCENT, KoalaVar.VoidBg))
     context.globalAlpha = 1.0
     // centered on its tick across the middle
     for (tick in 0..source.measureTickOf(source.measureCount + 1) step source.time.pulse.ticks) {
@@ -112,6 +114,7 @@ internal fun HTMLCanvasElement.drawMeasureMarks(noteCanvas: NoteCanvas, source: 
             MeasureMark.Half -> HALF_MARK_PIXELS
             MeasureMark.Pulse -> PULSE_MARK_PIXELS
         }
+        context.fillStyle = if (tick == 0) downbeatColor else markColor
         context.fillRect(noteCanvas.xOf(tick) - markWidth / 2, (height - markHeight) / 2, markWidth, markHeight)
     }
 }
@@ -280,5 +283,6 @@ private const val BAR_MARK_PIXELS = 4.0
 private const val HALF_MARK_PIXELS = 2.0
 private const val PULSE_MARK_PIXELS = 1.0
 private const val MEASURE_MARK_PERCENT = 25
+private const val DOWNBEAT_MARK_PERCENT = 60
 private const val HALF_MARK_SHARE = 0.25
 private const val PULSE_MARK_SHARE = 0.125

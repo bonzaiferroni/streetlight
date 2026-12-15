@@ -108,6 +108,16 @@ fun endSecondsOf(source: MusicSource) = leadSecondsOf(source) + source.duration 
 /** The lead-in before [source]'s first downbeat: its pickup, and room before it. */
 fun leadSecondsOf(source: MusicSource) = source.pickup.ticks * source.secondsPerTick + LEAD_ROOM_SECONDS
 
+/** The end of a notation editor's view of [source], after its lead-in. */
+fun notationEndSecondsOf(source: MusicSource) = notationLeadSecondsOf(source) + source.duration * source.secondsPerTick
+
+/**
+ * The lead-in before [source]'s first downbeat in a notation editor: a measure, or its pickup if longer, so a pickup
+ * may be placed there, and room before it.
+ */
+fun notationLeadSecondsOf(source: MusicSource) =
+    maxOf(source.pickup.ticks, source.time.measure.ticks) * source.secondsPerTick + LEAD_ROOM_SECONDS
+
 private fun lanesOf(source: MusicSource): List<Lane> {
     val leadSeconds = leadSecondsOf(source)
     return source.tracks.map { track ->
