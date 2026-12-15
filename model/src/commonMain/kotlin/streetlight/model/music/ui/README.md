@@ -16,7 +16,7 @@ A `MusicSource` is a snapshot of the sheet focused on a `MusicTarget`: a track, 
 
 A target holding a notation and a section is accompanied: each other track's notation for that section joins on the target's grid, its pickup the target's own and its events cut to the target's span. The source holds the accompaniment whether or not a view shows it; a reader of the target's own notes takes `targetTrack`, never a track by its place in the list. `targetOf` builds a notation's target, with its track and the first section it plays in.
 
-A track's events are sorted by tick, each carrying the `notationId` and index of the note it comes from, so an edit traces back to its notation. A melody track carries the syllables of its lyric track among its events.
+A track's events are sorted by tick, and those of a poly track overlap, with no event for a rest. Each carries the `notationId` and index of the note it comes from, so an edit traces back to its notation. A melody track carries the syllables of its lyric track among its events.
 
 A track's measures and lines are spans of indices: a measure over the track's events, and a line over the measures, broken by each notation's `measuresPerLine`.
 

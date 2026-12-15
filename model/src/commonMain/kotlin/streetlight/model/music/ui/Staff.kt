@@ -6,6 +6,7 @@ import streetlight.model.music.Key
 import streetlight.model.music.LyricTrack
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.Notation
+import streetlight.model.music.Passage
 import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
 import streetlight.model.music.TrackId
@@ -57,6 +58,7 @@ fun midiChordOf(chord: Chord, key: Key) = chord.toMidi(key).map { it + CHORD_DRA
 /** The MIDI numbers of every note [notation] draws in [key]. */
 private fun drawnMidisOf(notation: Notation, key: Key): List<Int> = when (notation) {
     is Phrase -> notation.notes.mapNotNull { it.interval?.toMidi(key) }
+    is Passage -> notation.notes.map { it.interval.toMidi(key) }
     is Progression -> notation.notes.flatMap { note -> note.chord?.let { midiChordOf(it, key) }.orEmpty() }
     else -> emptyList()
 }

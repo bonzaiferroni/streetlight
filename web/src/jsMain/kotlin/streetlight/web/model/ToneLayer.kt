@@ -7,6 +7,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackClip
 import streetlight.model.music.TrackId
+import streetlight.model.music.TrackType
 import streetlight.model.music.toMidi
 import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.DrumEvent
@@ -104,16 +105,17 @@ fun MusicSource.musicTonesOf(
     val silenced = track.notations.filter { span -> !span.isArrangement && clipped.any { span.start in it.start until it.start + it.ticks } }
     val capo = (capo ?: 0) + (track.capo ?: 0)
     val heard = track.events.filter { event -> silenced.none { it.holds(event) } }
-    ToneLayer(heard.mapNotNull { toneOf(it, key, capo) })
+    val noteVolume = if (track.trackType == TrackType.Poly) POLY_VOLUME else MELODY_VOLUME
+    ToneLayer(heard.mapNotNull { toneOf(it, key, capo, noteVolume) })
 }
 
 /** The first pitched tone of the track [trackId] of this source, with both capos applied, or `null` for none. */
 fun MusicSource.firstToneOf(trackId: TrackId): NoteTone? =
     musicTonesOf(listOf(trackId)).firstOrNull()?.tones?.filterIsInstance<NoteTone>()?.firstOrNull()
 
-/** The tone [event] sounds in [key] raised [capo] semitones, or `null` for a rest or a syllable. */
-private fun toneOf(event: NotationEvent, key: Key, capo: Int): Tone? = when (event) {
-    is NoteEvent -> event.midi?.let { NoteTone(event.tick, event.held.ticks, listOf(it + capo), MELODY_VOLUME) }
+/** The tone [event] sounds in [key] raised [capo] semitones, a single note at [noteVolume], or `null` for a rest or a syllable. */
+private fun toneOf(event: NotationEvent, key: Key, capo: Int, noteVolume: Double): Tone? = when (event) {
+    is NoteEvent -> event.midi?.let { NoteTone(event.tick, event.held.ticks, listOf(it + capo), noteVolume) }
     is ChordEvent -> event.chord?.let { chord ->
         NoteTone(event.tick, event.beats.ticks, chord.toMidi(key).map { it + capo }, CHORD_VOLUME)
     }
@@ -124,3 +126,5 @@ private fun toneOf(event: NotationEvent, key: Key, capo: Int): Tone? = when (eve
 // a melody sounds over the chords beneath it
 private const val MELODY_VOLUME = 1.0
 private const val CHORD_VOLUME = 2.0 / 3
+// each note of a poly track sounds alone, so this leaves room for many at once
+private const val POLY_VOLUME = 1.0 / 2

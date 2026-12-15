@@ -7,6 +7,7 @@ import streetlight.model.music.LyricTrack
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
+import streetlight.model.music.Passage
 import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
 import streetlight.model.music.SectionId
@@ -55,7 +56,10 @@ fun MusicSheet.musicSourceOf(target: MusicTarget): MusicSource {
         val events = notationSpans.flatMap { track.eventsOf(it, music.key) } + lyricEvents
         trackSourceOf(track, notationSpans, events, measureCount)
     }
-    val pickupTicks = trackSources.maxOfOrNull { -(it.events.firstOrNull()?.tick ?: 0) }?.coerceAtLeast(0) ?: 0
+    // a passage's pickup may open with a rest, which is no event, so its span says where it starts
+    val pickupTicks = trackSources.maxOfOrNull { track ->
+        maxOf(-(track.events.firstOrNull()?.tick ?: 0), track.notations.maxOfOrNull { it.pickup.ticks - it.start } ?: 0)
+    }?.coerceAtLeast(0) ?: 0
 
     return MusicSource(
         name = music.name,
@@ -171,6 +175,11 @@ private fun Track.eventsOf(span: NotationSpan, key: Key): List<NotationEvent> {
         }
         is Progression -> notation.notes.forEachIndexed { index, note ->
             addEvent(ChordEvent(note.chord, note.chord?.toMidi(key).orEmpty(), tick, note.beats, notationId, index, span.sectionId))
+        }
+        is Passage -> notation.notes.forEachIndexed { index, note ->
+            val held = notation.articulation.heldOf(note.beats)
+            val start = span.start + note.start.ticks
+            events.add(NoteEvent(note.interval.toMidi(key), start, note.beats, held, null, notationId, index, span.sectionId))
         }
         is Stanza -> notation.notes.forEachIndexed { index, note ->
             addEvent(VocalEvent(note.text, tick, note.beats, notationId, index, span.sectionId))
