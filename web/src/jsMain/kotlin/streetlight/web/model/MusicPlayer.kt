@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import streetlight.model.music.StrumStroke
 import web.audio.AudioNode
 import web.audio.BaseAudioContext
 import web.audio.OfflineAudioContext
@@ -203,9 +204,10 @@ private fun MusicPlan.tonesFrom(tick: Int) = layers.flatMap { it.tones }
     .filter { if (it is NoteTone) it.endTick > tick else it.startTick >= tick }
     .sortedBy { it.startTick }
 
-/** The notes this tone sounds, the lowest first, none for a drum. */
+/** The notes this tone sounds, in the order its stroke crosses them, none for a drum. */
 private fun Tone.toSynthNotes() = when (this) {
-    is NoteTone -> midi.sorted().map { SynthNote(instrument, it, strike) }
+    is NoteTone -> (if (stroke == StrumStroke.Up) midi.sortedDescending() else midi.sorted())
+        .map { SynthNote(instrument, it, strike) }
     is DrumTone -> emptyList()
 }
 

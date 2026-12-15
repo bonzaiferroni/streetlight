@@ -9,6 +9,7 @@ import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
 import streetlight.model.music.NotationId
 import streetlight.model.music.SectionId
+import streetlight.model.music.StrumStroke
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackId
 import streetlight.model.music.TrackType
@@ -111,10 +112,14 @@ data class DrumEvent(
     override val sectionId: SectionId?,
 ): NotationEvent
 
-/** A [chord] sounding at [midis], root first, or a rest when it is `null`; a voice follows it on its root. */
+/**
+ * A [chord] sounding at [midis], root first, played by its [strokes] in order, or a rest with none when it is `null`; a
+ * voice follows it on its root.
+ */
 data class ChordEvent(
     val chord: Chord?,
     val midis: List<Int>,
+    val strokes: List<ChordStroke>,
     override val tick: Int,
     override val beats: Beats,
     override val dynamic: Dynamic,
@@ -124,6 +129,13 @@ data class ChordEvent(
 ): NotationEvent {
     override val midi get() = midis.firstOrNull()
 }
+
+/** A [stroke] of a chord at [tick], ringing for [beats] until the next or the chord's end. */
+data class ChordStroke(
+    val tick: Int,
+    val beats: Beats,
+    val stroke: StrumStroke,
+)
 
 data class VocalEvent(
     val text: String?,

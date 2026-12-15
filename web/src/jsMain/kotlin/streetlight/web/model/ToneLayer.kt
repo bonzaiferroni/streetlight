@@ -5,6 +5,7 @@ import streetlight.model.music.DrumHit
 import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
 import streetlight.model.music.Music
+import streetlight.model.music.StrumStroke
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackClip
 import streetlight.model.music.TrackId
@@ -39,7 +40,10 @@ sealed interface Tone {
     val volume: Double
 }
 
-/** The MIDI numbers of [midi] sounding together on [instrument], struck at [strike] from 0 to 1, from [startTick] for [ticks]. */
+/**
+ * The MIDI numbers of [midi] sounding together on [instrument], struck at [strike] from 0 to 1 in the direction of
+ * [stroke], from [startTick] for [ticks].
+ */
 class NoteTone(
     override val startTick: Int,
     val ticks: Int,
@@ -47,6 +51,7 @@ class NoteTone(
     val instrument: SynthInstrument,
     val strike: Double,
     override val volume: Double,
+    val stroke: StrumStroke = StrumStroke.Down,
 ) : Tone {
     override val endTick get() = startTick + ticks
 }
@@ -114,7 +119,7 @@ fun MusicSource.musicTonesOf(
     val capo = (capo ?: 0) + (track.capo ?: 0)
     val heard = track.events.filter { event -> silenced.none { it.holds(event) } }
     val noteVolume = if (track.trackType == TrackType.Poly) POLY_VOLUME else MELODY_VOLUME
-    ToneLayer(heard.mapNotNull { toneOf(it, key, capo, track.synthInstrument, noteVolume) })
+    ToneLayer(heard.flatMap { tonesOf(it, key, capo, track.synthInstrument, noteVolume) })
 }
 
 /** The first pitched tone of the track [trackId] of this source, with both capos applied, or `null` for none. */
@@ -122,29 +127,31 @@ fun MusicSource.firstToneOf(trackId: TrackId): NoteTone? =
     musicTonesOf(listOf(trackId)).firstOrNull()?.tones?.filterIsInstance<NoteTone>()?.firstOrNull()
 
 /**
- * The tone [event] sounds in [key] raised [capo] semitones, its notes on [instrument] and a single one at [noteVolume], or
- * `null` for a rest or a syllable.
+ * The tones [event] sounds in [key] raised [capo] semitones, its notes on [instrument] and a single one at [noteVolume]: one
+ * for each stroke of a chord, and none for a rest or a syllable.
  */
-private fun toneOf(
+private fun tonesOf(
     event: NotationEvent,
     key: Key,
     capo: Int,
     instrument: SynthInstrument?,
     noteVolume: Double,
-): Tone? = when (event) {
-    is NoteEvent -> event.midi?.let { midi ->
+): List<Tone> = when (event) {
+    is NoteEvent -> listOfNotNull(event.midi?.let { midi ->
         instrument?.let {
             NoteTone(event.tick, event.held.ticks, listOf(midi + capo), it, event.dynamic.strike, noteVolume * event.dynamic.volume)
         }
-    }
-    is ChordEvent -> event.chord?.let { chord ->
-        val midis = chord.toMidi(key).map { it + capo }
-        instrument?.let {
-            NoteTone(event.tick, event.beats.ticks, midis, it, event.dynamic.strike, CHORD_VOLUME * event.dynamic.volume)
+    })
+    is ChordEvent -> {
+        val midis = event.chord?.toMidi(key).orEmpty().map { it + capo }
+        val volume = CHORD_VOLUME * event.dynamic.volume
+        if (instrument == null) emptyList()
+        else event.strokes.map {
+            NoteTone(it.tick, it.beats.ticks, midis, instrument, event.dynamic.strike, volume, it.stroke)
         }
     }
-    is DrumEvent -> event.hit?.let { DrumTone(event.tick, event.drum, it.volume) }
-    is VocalEvent -> null
+    is DrumEvent -> listOfNotNull(event.hit?.let { DrumTone(event.tick, event.drum, it.volume) })
+    is VocalEvent -> emptyList()
 }
 
 // a melody sounds over the chords beneath it

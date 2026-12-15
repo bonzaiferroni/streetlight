@@ -12,6 +12,8 @@ import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
 import streetlight.model.music.SectionId
 import streetlight.model.music.Stanza
+import streetlight.model.music.StrumPattern
+import streetlight.model.music.StrumStroke
 import streetlight.model.music.Track
 import streetlight.model.music.synthInstrument
 import streetlight.model.music.toMidi
@@ -53,8 +55,8 @@ fun MusicSheet.musicSourceOf(target: MusicTarget): MusicSource {
                 }
             }.orEmpty()
         }
-        val lyricEvents = lyrics?.let { lyricTrack -> lyricSpans.flatMap { lyricTrack.eventsOf(it, music.key) } }.orEmpty()
-        val events = notationSpans.flatMap { track.eventsOf(it, music.key) } + lyricEvents
+        val lyricEvents = lyrics?.let { lyricTrack -> lyricSpans.flatMap { lyricTrack.eventsOf(it, music.key, measureTicks) } }.orEmpty()
+        val events = notationSpans.flatMap { track.eventsOf(it, music.key, measureTicks) } + lyricEvents
         trackSourceOf(track, notationSpans, events, measureCount)
     }
     // a passage's pickup may open with a rest, which is no event, so its span says where it starts
@@ -119,7 +121,7 @@ private fun MusicSheet.accompanimentOf(
         if (track.trackId == target.trackId || track is LyricTrack) return@mapNotNull null
         val notationId = track.sections[sectionId] ?: return@mapNotNull null
         val spans = track.notationSpansOf(notationId, measureTicks) ?: return@mapNotNull null
-        val events = spans.flatMap { track.eventsOf(it, music.key) }.filter { it.tick in -pickupTicks until targetTicks }
+        val events = spans.flatMap { track.eventsOf(it, music.key, measureTicks) }.filter { it.tick in -pickupTicks until targetTicks }
         trackSourceOf(track, spans, events, measureCount)
     }
 }
@@ -159,8 +161,11 @@ private fun LyricTrack.lyricSpansOf(sectionId: SectionId, spans: List<NotationSp
 private fun Track.notationOf(span: NotationSpan) =
     notations.firstOrNull { it.notationId == span.notationId }.takeIf { !span.isArrangement }
 
-/** The events [span] plays in this track, its pitches in [key], none for an arrangement. */
-private fun Track.eventsOf(span: NotationSpan, key: Key): List<NotationEvent> {
+/**
+ * The events [span] plays in this track, its pitches in [key] and its strums over measures [measureTicks] long, none for
+ * an arrangement.
+ */
+private fun Track.eventsOf(span: NotationSpan, key: Key, measureTicks: Int): List<NotationEvent> {
     val notation = notationOf(span) ?: return emptyList()
     val notationId = notation.notationId
     val events = mutableListOf<NotationEvent>()
@@ -181,7 +186,11 @@ private fun Track.eventsOf(span: NotationSpan, key: Key): List<NotationEvent> {
         }
         is Progression -> notation.notes.forEachIndexed { index, note ->
             val midis = note.chord?.toMidi(key).orEmpty()
-            addEvent(ChordEvent(note.chord, midis, tick, note.beats, notation.dynamic, notationId, index, span.sectionId))
+            val strokes = if (note.chord == null) emptyList()
+            else strokesOf(notation.strum, tick, note.beats, span.start, measureTicks)
+            addEvent(
+                ChordEvent(note.chord, midis, strokes, tick, note.beats, notation.dynamic, notationId, index, span.sectionId),
+            )
         }
         is Passage -> notation.notes.forEachIndexed { index, note ->
             val held = notation.articulation.heldOf(note.beats)
@@ -200,6 +209,26 @@ private fun Track.eventsOf(span: NotationSpan, key: Key): List<NotationEvent> {
         }
     }
     return events
+}
+
+/**
+ * The strokes of a chord at [tick] for [beats], as [strum] places them in each measure of [measureTicks] from
+ * [downbeat], with a stroke down at its start where there is none. Without a strum that stroke is the only one.
+ */
+private fun strokesOf(strum: StrumPattern?, tick: Int, beats: Beats, downbeat: Int, measureTicks: Int): List<ChordStroke> {
+    val end = tick + beats.ticks
+    val slots = strum?.strokes.orEmpty()
+    val measures = (tick - downbeat).floorDiv(measureTicks)..(end - 1 - downbeat).floorDiv(measureTicks)
+    val patternStrokes = measures.flatMap { measure ->
+        val measureStart = downbeat + measure * measureTicks
+        slots.mapIndexedNotNull { slot, stroke -> stroke?.let { measureStart + measureTicks * slot / slots.size to it } }
+    }.filter { (start) -> start in tick until end }
+    val strokes = if (patternStrokes.firstOrNull()?.first == tick) patternStrokes
+    else listOf(tick to StrumStroke.Down) + patternStrokes
+    return strokes.mapIndexed { index, (start, stroke) ->
+        val next = strokes.getOrNull(index + 1)?.first ?: end
+        ChordStroke(start, Beats(next - start), stroke)
+    }
 }
 
 /** The lines [span] fills in this track, as spans of measures [measureTicks] long, none for an arrangement. */
