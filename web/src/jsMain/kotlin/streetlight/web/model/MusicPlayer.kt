@@ -6,6 +6,11 @@ import js.buffer.ArrayBuffer
 import js.typedarrays.Float32Array
 import kampfire.model.Tap
 import kampfire.model.storeOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import streetlight.model.music.sound.SynthInstrument
 import web.audio.AudioNode
 import web.audio.BaseAudioContext
 import web.audio.OfflineAudioContext
@@ -17,14 +22,18 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.sqrt
 
-/** Plays a [MusicPlan] through the speakers on [audio], its tones sounded by [synth]. */
+/** Plays a [MusicPlan] through the speakers on [audio], its tones sounded by [synth], rendering notes ahead in [scope]. */
 class MusicPlayer(
+    private val scope: CoroutineScope,
     private val audio: StudioAudio,
     private val synth: ToneSynth,
 ) {
     private val sources = mutableListOf<AudioScheduledSourceNode>()
     private var bus: GainNode? = null
     private var startClock = 0.0
+
+    // renders and schedules the notes not ready when playback began
+    private var renderJob: Job? = null
 
     private val playingStore = storeOf(false)
     val isPlayingState: Tap<Boolean> = playingStore
@@ -39,9 +48,30 @@ class MusicPlayer(
         val runBus = context.createGain().also { it.connect(context.destination) }
         bus = runBus
         val startTick = fromSeconds?.let { (it / plan.secondsPerTick).toInt() } ?: plan.firstTick
-        startClock = context.currentTime + START_DELAY_SECONDS - startTick * plan.secondsPerTick
-        schedule(context, runBus, plan, startTick, startClock) { keep(it) }
-        playingStore.set(sources.isNotEmpty())
+
+        // render the first notes before reading the clock, so they start on time
+        val leadTick = startTick + (RENDER_LEAD_SECONDS / plan.secondsPerTick).toInt()
+        val tones = plan.tonesFrom(startTick)
+        tones.takeWhile { it.startTick < leadTick }.flatMap { it.toSynthNotes() }.forEach { synth.prepareNote(context, it) }
+        val (readyTones, laterTones) = tones.partition { tone -> tone.toSynthNotes().all { synth.isReady(it) } }
+
+        val runClock = context.currentTime + START_DELAY_SECONDS - startTick * plan.secondsPerTick
+        startClock = runClock
+        scheduleWaves(context, runBus, plan, startTick, runClock, ::keep)
+        readyTones.forEach { scheduleTone(context, runBus, plan, it, startTick, runClock, ::keep) }
+        if (laterTones.isNotEmpty()) renderJob = scope.launch {
+            laterTones.forEach { tone ->
+                tone.toSynthNotes().filterNot { synth.isReady(it) }.forEach { note ->
+                    // let the page draw between notes
+                    delay(1)
+                    synth.prepareNote(context, note)
+                }
+                scheduleTone(context, runBus, plan, tone, startTick, runClock, ::keep)
+            }
+            renderJob = null
+            endWhenSilent()
+        }
+        playingStore.set(sources.isNotEmpty() || renderJob != null)
     }
 
     /** Renders [plan] from its first sound to the end of its last into mono PCM at [RENDER_RATE]. */
@@ -49,16 +79,17 @@ class MusicPlayer(
         val startClock = -plan.firstTick * plan.secondsPerTick
         val seconds = plan.endClockOf(startClock) + RENDER_TAIL_SECONDS
         val context = OfflineAudioContext(1, ceil(seconds * RENDER_RATE).toInt(), RENDER_RATE.toFloat())
-        schedule(context, context.destination, plan, plan.firstTick, startClock) { }
+        scheduleWaves(context, context.destination, plan, plan.firstTick, startClock) { }
+        plan.tonesFrom(plan.firstTick).forEach { scheduleTone(context, context.destination, plan, it, plan.firstTick, startClock) { } }
         val buffer = context.startRendering()
         return Wave(RENDER_RATE, listOf(buffer.getChannelData(0).unsafeCast<FloatArray>()))
     }
 
     /**
-     * Schedules [plan] into [bus] of [context] from [startTick], tick 0 falling at [startClock], handing each source it
-     * starts to [keep].
+     * Schedules the waves of [plan] into [bus] of [context] from [startTick], tick 0 falling at [startClock], handing each
+     * source it starts to [keep].
      */
-    private fun schedule(
+    private fun scheduleWaves(
         context: BaseAudioContext,
         bus: AudioNode,
         plan: MusicPlan,
@@ -74,19 +105,32 @@ class MusicPlayer(
             val offset = max(playClock - at, 0.0)
             if (offset < musicWave.wave.durationSeconds) keep(waveSource(context, bus, musicWave.wave, at + offset, offset))
         }
-        plan.layers.flatMap { it.tones }.forEach { tone ->
-            when (tone) {
-                is DrumTone -> if (tone.startTick >= startTick) {
-                    val start = startClock + tone.startTick * secondsPerTick
-                    synth.strike(context, bus, tone.drum, tone.volume, start).forEach(keep)
-                }
-                // a note already sounding where playback begins sounds what is left of it
-                is NoteTone -> if (tone.endTick > startTick) {
-                    val toneStart = max(tone.startTick, startTick)
-                    val start = startClock + toneStart * secondsPerTick
-                    val duration = (tone.endTick - toneStart) * secondsPerTick
-                    val voiceLevel = ToneSynth.VOICE_LEVEL * tone.volume / sqrt(tone.midi.size.toDouble())
-                    tone.midi.forEach { midi -> synth.voice(context, bus, midi, start, duration, voiceLevel).forEach(keep) }
+    }
+
+    /**
+     * Schedules [tone] of [plan] into [bus] of [context], in a playback from [startTick] with tick 0 falling at
+     * [startClock], handing each source it starts to [keep].
+     */
+    private fun scheduleTone(
+        context: BaseAudioContext,
+        bus: AudioNode,
+        plan: MusicPlan,
+        tone: Tone,
+        startTick: Int,
+        startClock: Double,
+        keep: (AudioScheduledSourceNode) -> Unit,
+    ) {
+        val toneClock = startClock + tone.startTick * plan.secondsPerTick
+        when (tone) {
+            is DrumTone -> synth.strike(context, bus, tone.drum, tone.volume, toneClock).forEach(keep)
+            is NoteTone -> {
+                // a note already sounding where playback begins, or rendered too late, sounds what is left of it
+                val start = maxOf(toneClock, startClock + startTick * plan.secondsPerTick, context.currentTime)
+                val duration = startClock + tone.endTick * plan.secondsPerTick - start
+                if (duration <= 0) return
+                val voiceLevel = ToneSynth.VOICE_LEVEL * tone.volume / sqrt(tone.midi.size.toDouble())
+                tone.toSynthNotes().forEach { note ->
+                    synth.voice(context, bus, note, start, duration, voiceLevel, start - toneClock).forEach(keep)
                 }
             }
         }
@@ -102,6 +146,8 @@ class MusicPlayer(
 
     /** Stops every tone playing, silencing their release tails at once. */
     fun stop() {
+        renderJob?.cancel()
+        renderJob = null
         bus?.disconnect()
         bus = null
         val current = sources.toList()
@@ -140,10 +186,29 @@ class MusicPlayer(
 
     private fun endSource(source: AudioScheduledSourceNode) {
         sources.remove(source)
-        if (sources.isEmpty()) playingStore.set(false)
+        endWhenSilent()
+    }
+
+    /** Ends playback once nothing sounds and no note is left to render. */
+    private fun endWhenSilent() {
+        if (sources.isEmpty() && renderJob == null) playingStore.set(false)
     }
 }
 
+/** The tones of this plan that sound in a playback from [tick], in the order they start. */
+private fun MusicPlan.tonesFrom(tick: Int) = layers.flatMap { it.tones }
+    .filter { if (it is NoteTone) it.endTick > tick else it.startTick >= tick }
+    .sortedBy { it.startTick }
+
+/** The notes this tone sounds, none for a drum. */
+private fun Tone.toSynthNotes() = when (this) {
+    is NoteTone -> midi.map { SynthNote(SynthInstrument.Voice, it) }
+    is DrumTone -> emptyList()
+}
+
 private const val START_DELAY_SECONDS = 0.1
+
+/** How far into a playback notes are rendered before it starts. */
+private const val RENDER_LEAD_SECONDS = 1.5
 private const val RENDER_RATE = 48_000
 private const val RENDER_TAIL_SECONDS = 1.0

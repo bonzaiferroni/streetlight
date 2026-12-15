@@ -154,7 +154,7 @@ function renderHammer(midi, seconds, strike, settings, rate) {
             let now = 0;
             let fast = amplitude * 0.65;
             let slow = amplitude * 0.35;
-            for (let i = 0; i < out.length && slow > 1e-6; i++) {
+            for (let i = 0; i < out.length && slow > 1e-4; i++) {
                 out[i] += now * (fast + slow);
                 const next = turn * now - before;
                 before = now;
@@ -237,11 +237,17 @@ export const INSTRUMENTS = {
         strum: 0.018,
         settings: { sustain: 5, highs: 0.6, pickTone: 3000, pickPlace: 0.18, pickNoise: 0.25, body: 1.2, release: 0.12 },
     },
+    keyboard: {
+        label: "Keyboard",
+        model: "hammer",
+        strum: 0,
+        settings: { sustain: 9, fade: 0.4, hammer: 2000, bloom: 4, knock: 1.2, detune: 1.2, stiffness: 1, release: 0.15 },
+    },
     piano: {
         label: "Piano",
         model: "hammer",
         strum: 0,
-        settings: { sustain: 9, fade: 0.4, hammer: 2000, bloom: 4, knock: 1.2, detune: 1.2, stiffness: 1, release: 0.15 },
+        settings: { sustain: 5, fade: 0.5, hammer: 2300, bloom: 5, knock: 4.7, detune: 3.3, stiffness: 1.9, release: 0.15 },
     },
     bass: {
         label: "Bass",

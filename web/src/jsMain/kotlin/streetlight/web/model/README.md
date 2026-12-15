@@ -136,7 +136,8 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 | [`writeMidi`](writeMidi.kt) | A song's tones as a Standard MIDI File, and its export as a download |
 | [`StudioAudio`](StudioAudio.kt) | The audio context the studio shares, resumed as recording or playback starts, with the recorder and PCM player on it, its calibration and latency |
 | [`DrumKit`](DrumKit.kt) | The synthesized drums `ToneSynth` strikes |
-| [`ToneSynth`](ToneSynth.kt) | The synthesized tones and drums, sounded into a live or offline context |
+| [`ToneSynth`](ToneSynth.kt) | The synthesized notes and drums, each note sounded as its instrument into a live or offline context |
+| [`SynthCache`](SynthCache.kt) | The notes `ToneSynth` has rendered, kept to play again |
 | [`TonePlayer`](TonePlayer.kt) | Plays notes and clicks live, apart from any song |
 | [`MusicPlan`](MusicPlan.kt) | What a playback sounds: the tones and waves of a song's tracks through its arrangement, or of one notation |
 | [`MusicPlayer`](MusicPlayer.kt) | Plays a `MusicPlan` with synthesized tones, or renders it offline for an export |

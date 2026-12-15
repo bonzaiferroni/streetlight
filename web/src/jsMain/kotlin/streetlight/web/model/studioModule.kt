@@ -23,7 +23,7 @@ import streetlight.model.studio.StudioDb
 val studioModule = module {
     single { StudioAudio(get()) }
     single { ToneSynth() }
-    single { MusicPlayer(get(), get()) }
+    single { MusicPlayer(get(), get(), get()) }
     single { TonePlayer(get(), get()) }
     single { BackgroundWorker(bundleUrlOf(LISTEN_WORKER_FILE)) }
     single<StudioDb> { StudioIdbDb() }

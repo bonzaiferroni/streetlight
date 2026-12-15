@@ -2,6 +2,7 @@ package streetlight.web.model
 
 import streetlight.model.music.Drum
 import streetlight.model.music.DrumHit
+import streetlight.model.music.sound.SynthInstrument
 import web.audio.AudioScheduledSourceNode
 import web.audio.GainNode
 import kotlin.math.sqrt
@@ -24,7 +25,10 @@ class TonePlayer(
         val bus = context.createGain().also { it.connect(context.destination) }
         noteBus = bus
         val level = ToneSynth.VOICE_LEVEL / sqrt(midis.size.toDouble())
-        midis.forEach { synth.voice(context, bus, it, startClock ?: context.currentTime, seconds, level) }
+        val notes = midis.map { SynthNote(SynthInstrument.Voice, it) }
+        notes.forEach { synth.prepareNote(context, it) }
+        val start = startClock ?: context.currentTime
+        notes.forEach { synth.voice(context, bus, it, start, seconds, level) }
     }
 
     /** Clicks sticks at [startClock] on the audio clock, louder for an [accent]. */

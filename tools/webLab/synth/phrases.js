@@ -30,11 +30,11 @@ export const PHRASES = [
     { name: "The Weather, chime", note: "The octave on 2 and 4", bpm: 92, beats: 16, notes: line(CHIME.repeat(4), { strike: 0.45 }) },
     {
         name: "The Weather, together",
-        note: "Piano chime over guitar chords, whichever instrument is chosen",
+        note: "Keyboard chime over guitar chords, whichever instrument is chosen",
         bpm: 92,
         beats: 16,
         notes: [
-            ...line(CHIME.repeat(4), { strike: 0.35, instrument: "piano" }),
+            ...line(CHIME.repeat(4), { strike: 0.35, instrument: "keyboard" }),
             ...line(WEATHER_CHORDS, { strike: 0.6, instrument: "guitar" }),
         ],
     },
