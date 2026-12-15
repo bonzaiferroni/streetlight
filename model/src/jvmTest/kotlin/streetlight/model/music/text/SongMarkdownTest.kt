@@ -23,6 +23,9 @@ class SongMarkdownTest {
     fun `row your boat is written back as it was read`() = assertWrittenAsRead("row-your-boat.md")
 
     @Test
+    fun `a minuet is written back as it was read, each hand on its own lines`() = assertWrittenAsRead("minuet-in-g.md")
+
+    @Test
     fun `each track plays a notation for every section of the arrangement`() {
         val read = readSong("amazing-grace.md")
         val arrangement = read.sheet.music.arrangement

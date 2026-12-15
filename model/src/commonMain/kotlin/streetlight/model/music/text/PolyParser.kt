@@ -11,6 +11,7 @@ import streetlight.model.music.PolyNote
 import streetlight.model.music.PolyTrack
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackId
+import streetlight.model.music.end
 
 /**
  * The parser of a poly track's ABC, its letters raised and lowered by the signature of [key].
@@ -190,14 +191,14 @@ class PolyParser(
     fun writeNotation(passage: Passage, time: TimeSignature) = linesOf(passage, time).toLines().joinToString("\n")
 
     private fun linesOf(passage: Passage, time: TimeSignature): NotationLines {
-        val spans = passage.notes.map { Span(it.interval.toMidi(key), it.start.ticks, (it.start + it.beats).ticks) }
+        val hands = handsOf(passage.notes).map { notes -> notes.map { Span(it.interval.toMidi(key), it.start.ticks, it.end.ticks) } }
         val length = passage.length.ticks
         return NotationLines(
             notationId = passage.notationId,
             name = passage.name,
-            pickup = passage.downbeat.ticks.takeIf { it > 0 }?.let { writeSegment(spans, -it, 0) },
+            pickup = passage.downbeat.ticks.takeIf { it > 0 }?.let { writeSegment(hands, -it, 0) },
             measures = (0 until length step time.measure.ticks).map { start ->
-                writeSegment(spans, start, minOf(start + time.measure.ticks, length))
+                writeSegment(hands, start, minOf(start + time.measure.ticks, length))
             },
             measuresPerLine = passage.measuresPerLine,
         )
@@ -206,21 +207,27 @@ class PolyParser(
     /** Notes of one start and end in a segment, written as one, [isTied] when they carry on past it. */
     private data class Chord(val start: Int, val end: Int, val isTied: Boolean)
 
+    /** Writes what [hands] sound from [start] to [end], each hand on lines of its own, the higher first. */
+    private fun writeSegment(hands: List<List<Span>>, start: Int, end: Int): String {
+        val lines = hands.flatMap { segmentLinesOf(it, start, end) }.ifEmpty { listOf(SegmentLine(start)) }
+        lines.first().restTo(end)
+        return lines.joinToString(" $LINE_MARK ") { it.tokens.joinToString(" ") }
+    }
+
     /**
-     * Writes what [spans] sound from [start] to [end]: notes that start and end together as a chord, each on the first
-     * line with room for it, the highest first.
+     * The lines of what [spans] sound from [start] to [end]: notes that start and end together as a chord, each on the
+     * first line with room for it, the highest first.
      */
-    private fun writeSegment(spans: List<Span>, start: Int, end: Int): String {
+    private fun segmentLinesOf(spans: List<Span>, start: Int, end: Int): List<SegmentLine> {
         val chords = spans.filter { it.start < end && it.end > start }
             .groupBy({ Chord(maxOf(it.start, start), minOf(it.end, end), it.end > end) }, { it.midi })
             .entries.sortedWith(compareBy({ it.key.start }, { -it.value.max() }))
-        val lines = mutableListOf(SegmentLine(start))
+        val lines = mutableListOf<SegmentLine>()
         for ((chord, midis) in chords) {
             val line = lines.firstOrNull { it.tick <= chord.start } ?: SegmentLine(start).also { lines.add(it) }
             line.add(chord, midis.sorted())
         }
-        lines.first().restTo(end)
-        return lines.joinToString(" $LINE_MARK ") { it.tokens.joinToString(" ") }
+        return lines
     }
 
     /** A line of notes of a segment as it is written, filled up to [tick]. */

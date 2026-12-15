@@ -132,7 +132,8 @@ fun Passage.isLastMeasureEmpty(measure: Beats): Boolean {
 /** Where the last measure of [measure] starts from this passage's downbeat, `null` when it has none. */
 private fun Passage.lastMeasureOf(measure: Beats) = lastMeasureStartOf(measure)?.let { Beats(it) - downbeat }
 
-private val PolyNote.end get() = start + beats
+/** Where this note ends, counted as its start is. */
+internal val PolyNote.end get() = start + beats
 
 /** Whether a note at [interval] sounds at any time from [start] until [end]. */
 private fun Passage.soundsIn(start: Beats, end: Beats, interval: Interval) =
