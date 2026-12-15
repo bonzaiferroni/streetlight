@@ -28,7 +28,7 @@ A section's length is its measures, stated by the music and never taken from a t
 
 A `Track` is identified by its `TrackId` everywhere in the model and shown under its `name`, which no other track of its music holds, so a rename changes one name and every reference follows.
 
-`TrackType` mirrors the sealed types of `Track`, one entry each, and holds what stands for the type wherever it is shown: its icon and its `Palette` color. A track gives its entry as `trackType`, and a song's markdown names a track's type by the entry's name.
+`TrackType` mirrors the sealed types of `Track`, one entry each, and holds what stands for the type wherever it is shown: its icon and its `Pigment`. A track gives its entry as `trackType`, and a song's markdown names a track's type by the entry's name.
 
 A track holds its `notations`, the notes it plays, and its `arrangements`, each an `Arrangement` playing other notations or arrangements in order, so content repeated is written once. Each is identified by a `NotationId` of its own, unique across every track. `notationsOf` resolves an id into the notations it stands for.
 
@@ -37,6 +37,8 @@ A track holds its `notations`, the notes it plays, and its `arrangements`, each 
 A notation's `name` is shown with it, and need not be unique beyond its track. A track has at most one unnamed notation, which `nameOf` shows by the names of its music and track, as `Amazing Grace Chords`.
 
 Notations play end to end, so an onset is the running sum of the lengths before it and is never stored. The same holds within a `Progression`: each `ChordNote` carries its `beats`, a `null` chord is a rest, and the progression's length is the sum of its notes.
+
+A `Passage` is the exception. Each `PolyNote` carries its own `start`, counted from the passage's first downbeat and negative in its pickup, so notes overlap freely and a rest is only the time no note fills. The passage states its `length`, since its notes do not give it. Its notes are kept sorted by start and then by pitch, and two notes of one pitch never overlap.
 
 A note of a `Phrase` moves and resizes within its room: itself and the rests straight beside it, however many rests they are written as. An edit trades length with those rests, merged into one before the note and one after, so the phrase keeps its length and a note with no rest beside it has no room to move.
 

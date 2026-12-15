@@ -3,7 +3,6 @@ package streetlight.model.music
 import kampfire.model.Labeled
 import koala.SvgFile
 import koala.SvgPack
-import koala.modifier.Palette
 import koala.modifier.Pigment
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
@@ -31,12 +30,13 @@ sealed interface Track: Labeled {
     override val label get() = name
 }
 
-/** The types of [Track], each with the [svg], [color] and [pigment] that stand for it. */
-enum class TrackType(val svg: SvgPack, val color: Palette, val pigment: Pigment): Labeled {
-    Chords(SvgFile.AcousticGuitar, Palette.Gold, Pigment.Gold),
-    Melody(SvgFile.Music, Palette.Cyan, Pigment.Blue),
-    Lyrics(SvgFile.Microphone, Palette.Magenta, Pigment.Coral),
-    Drums(SvgFile.Drum, Palette.SeaGreen, Pigment.Green);
+/** The types of [Track], each with the [svg] and [pigment] that stand for it. */
+enum class TrackType(val svg: SvgPack, val pigment: Pigment): Labeled {
+    Chords(SvgFile.AcousticGuitar, Pigment.Gold),
+    Melody(SvgFile.Music, Pigment.Blue),
+    Lyrics(SvgFile.Microphone, Pigment.Coral),
+    Drums(SvgFile.Drum, Pigment.Green),
+    Poly(SvgFile.Piano, Pigment.Violet);
 
     override val label get() = name
 }
@@ -64,6 +64,7 @@ fun Track.copyTrack(
     is MelodyTrack -> copy(name = name, arrangements = arrangements, sections = sections, capo = capo)
     is LyricTrack -> copy(name = name, arrangements = arrangements, sections = sections, capo = capo)
     is DrumTrack -> copy(name = name, arrangements = arrangements, sections = sections, capo = capo)
+    is PolyTrack -> copy(name = name, arrangements = arrangements, sections = sections, capo = capo)
 }
 
 /**
@@ -75,6 +76,7 @@ fun Track.withNotation(notation: Notation): Track = when (this) {
     is MelodyTrack -> (notation as? Phrase)?.let { copy(notations = notations.withNotation(it)) }
     is LyricTrack -> (notation as? Stanza)?.let { copy(notations = notations.withNotation(it)) }
     is DrumTrack -> (notation as? Groove)?.let { copy(notations = notations.withNotation(it)) }
+    is PolyTrack -> (notation as? Passage)?.let { copy(notations = notations.withNotation(it)) }
 } ?: this
 
 private fun <T : Notation> List<T>.withNotation(notation: T) =
@@ -87,6 +89,7 @@ fun Track.withoutNotation(notationId: NotationId): Track = when (this) {
     is MelodyTrack -> copy(notations = notations.filter { it.notationId != notationId })
     is LyricTrack -> copy(notations = notations.filter { it.notationId != notationId })
     is DrumTrack -> copy(notations = notations.filter { it.notationId != notationId })
+    is PolyTrack -> copy(notations = notations.filter { it.notationId != notationId })
 }.copyTrack(
     arrangements = arrangements.filter { it.notationId != notationId },
     sections = sections.filterValues { it != notationId },
@@ -136,6 +139,7 @@ fun emptyTrackOf(trackType: TrackType, musicId: MusicId, name: String): Track {
         TrackType.Melody -> MelodyTrack(trackId, musicId, name, emptyList(), emptyList(), emptyMap())
         TrackType.Lyrics -> LyricTrack(trackId, musicId, name, emptyList(), emptyList(), emptyMap())
         TrackType.Drums -> DrumTrack(trackId, musicId, name, emptyList(), emptyList(), emptyMap())
+        TrackType.Poly -> PolyTrack(trackId, musicId, name, emptyList(), emptyList(), emptyMap())
     }
 }
 
@@ -152,6 +156,7 @@ fun Track.emptyNotationOf(notationId: NotationId, name: String?): Notation = whe
     is MelodyTrack -> Phrase(notationId, name, emptyList())
     is LyricTrack -> Stanza(notationId, name, emptyList())
     is DrumTrack -> Groove(notationId, name, emptyList())
+    is PolyTrack -> Passage(notationId, name, emptyList(), Beats(0))
 }
 
 /**
