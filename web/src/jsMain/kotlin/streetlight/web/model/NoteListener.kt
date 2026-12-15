@@ -100,7 +100,7 @@ class NoteListener(
             val leadTick = startTick - measureTicks
             val zeroClock = leadIn(source, leadTick)
             fun clockOf(tick: Int) = zeroClock + tick * source.secondsPerTick
-            if (isEmpty) tones.playNotes(guideMidisOf(source), clockOf(leadTick), measureSeconds)
+            if (isEmpty) tones.playNotes(guideMidisOf(source), SynthInstrument.Voice, clockOf(leadTick), measureSeconds)
             state.set { copy(startClock = clockOf(startTick)) }
             clickJob = scope.launch { keepClicks(source, clockOf(if (isEmpty) startTick else leadTick)) }
         }

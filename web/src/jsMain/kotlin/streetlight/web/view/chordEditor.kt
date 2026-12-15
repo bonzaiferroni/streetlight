@@ -202,8 +202,11 @@ private fun wireChordDrag(
     }
     fun chordOf(notePosition: Int) = (track()?.notes?.getOrNull(notePosition) as? ChordEvent)?.chord
     fun sound(chord: Chord) {
-        val key = sourceState.now?.key ?: return
-        tones.playNotes(chord.toMidi(key))
+        val source = sourceState.now ?: return
+        val track = track() ?: return
+        val instrument = track.synthInstrument ?: return
+        val capo = (source.capo ?: 0) + (track.capo ?: 0)
+        tones.playNotes(chord.toMidi(source.key).map { it + capo }, instrument)
     }
 
     // the note the AddNote tool would place over a rest at [x] and [y], on the lane there, centered on [x] but kept

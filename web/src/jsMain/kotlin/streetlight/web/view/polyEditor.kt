@@ -192,6 +192,12 @@ private fun wireNoteDrag(
         val track = source.targetTrack ?: return null
         return canvasElement.polyCanvasOf(source, track, timeline.windowState.now)
     }
+    fun sound(midi: Int) {
+        val source = sourceState.now ?: return
+        val track = source.targetTrack ?: return
+        val instrument = track.synthInstrument ?: return
+        tones.playNotes(listOf(midi + (source.capo ?: 0) + (track.capo ?: 0)), instrument)
+    }
 
     // the note the AddNote tool would place at [x] and [y], centered on [x] but kept within the gap its pitch leaves
     // there, cut short only where the gap is shorter than it; none over a note of its pitch
@@ -222,7 +228,7 @@ private fun wireNoteDrag(
             val passage = passage() ?: return@addEventListener
             val interval = Interval.ofMidi(placement.midi, source.key)
             editor.update(passage.addNote(placement.start, placement.beats, interval, source.time.measure))
-            tones.playNotes(listOf(placement.midi))
+            sound(placement.midi)
             model.place(null)
             return@addEventListener
         }
@@ -242,7 +248,7 @@ private fun wireNoteDrag(
         val isAnchor = !isOnSelected && selected != null && noteCanvas.isAnchorAt(x, y, selected)
         if (!isOnSelected && !isAnchor) {
             val pressed = noteCanvas.notePositionAt(x, y)
-            pressed?.let { noteCanvas.notes.getOrNull(it)?.midi }?.let { tones.playNotes(listOf(it)) }
+            pressed?.let { noteCanvas.notes.getOrNull(it)?.midi }?.let { sound(it) }
             model.select(pressed)
             return@addEventListener
         }
@@ -290,7 +296,7 @@ private fun wireNoteDrag(
             // over a tone taken while the note sounds, it stays on the last one free
             val isFree = tone == midi || passage.repitchNote(notePosition, Interval.ofMidi(tone, source.key)) != passage
             if (!isFree) return@addEventListener
-            if (tone != (model.toneState.now ?: midi)) tones.playNotes(listOf(tone))
+            if (tone != (model.toneState.now ?: midi)) sound(tone)
             model.pitch(tone.takeIf { it != midi })
             return@addEventListener
         }

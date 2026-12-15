@@ -2,6 +2,7 @@ package streetlight.web.model
 
 import streetlight.model.music.Drum
 import streetlight.model.music.DrumHit
+import streetlight.model.music.sound.RingingSound
 import streetlight.model.music.sound.SynthInstrument
 import web.audio.AudioScheduledSourceNode
 import web.audio.GainNode
@@ -16,19 +17,28 @@ class TonePlayer(
     private val clicks = mutableListOf<AudioScheduledSourceNode>()
 
     /**
-     * Sounds [midis] together for [seconds] from [startClock] on the audio clock, or briefly from now, cutting off
-     * what this last sounded.
+     * Sounds [midis] together on [instrument] for [seconds] from [startClock] on the audio clock, or briefly from now,
+     * fading out what this last sounded.
      */
-    fun playNotes(midis: List<Int>, startClock: Double? = null, seconds: Double = NOTE_SECONDS) {
+    fun playNotes(
+        midis: List<Int>,
+        instrument: SynthInstrument,
+        startClock: Double? = null,
+        seconds: Double = if (instrument.sound is RingingSound) RING_SECONDS else NOTE_SECONDS,
+    ) {
         val context = audio.startContext()
-        noteBus?.disconnect()
+        val notes = midis.sorted().map { SynthNote(instrument, it) }
+        notes.forEach { synth.prepareNote(context, it) }
+
+        noteBus?.gain?.setTargetAtTime(0f, context.currentTime, FADE_TIME_CONSTANT)
         val bus = context.createGain().also { it.connect(context.destination) }
         noteBus = bus
+
         val level = ToneSynth.VOICE_LEVEL / sqrt(midis.size.toDouble())
-        val notes = midis.map { SynthNote(SynthInstrument.Voice, it) }
-        notes.forEach { synth.prepareNote(context, it) }
         val start = startClock ?: context.currentTime
-        notes.forEach { synth.voice(context, bus, it, start, seconds, level) }
+        notes.forEachIndexed { index, note ->
+            synth.voice(context, bus, note, start + index * instrument.strumSeconds, seconds, level)
+        }
     }
 
     /** Clicks sticks at [startClock] on the audio clock, louder for an [accent]. */
@@ -47,3 +57,7 @@ class TonePlayer(
 }
 
 private const val NOTE_SECONDS = 0.35
+
+/** How long a brief note is held on an instrument that rings. */
+private const val RING_SECONDS = 1.0
+private const val FADE_TIME_CONSTANT = 0.01f

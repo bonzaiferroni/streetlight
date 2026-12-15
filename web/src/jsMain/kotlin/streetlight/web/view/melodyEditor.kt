@@ -215,6 +215,12 @@ private fun wireNoteDrag(
         val track = track() ?: return null
         return canvasElement.melodyCanvasOf(source, track, timeline.windowState.now)
     }
+    fun sound(midi: Int) {
+        val source = sourceState.now ?: return
+        val track = track() ?: return
+        val instrument = track.synthInstrument ?: return
+        tones.playNotes(listOf(midi + (source.capo ?: 0) + (track.capo ?: 0)), instrument)
+    }
 
     // the note the AddNote tool would place over a rest at [x] and [y], centered on [x] but kept within the rest, cut
     // short only where the rest is shorter than it; none off a rest
@@ -249,7 +255,7 @@ private fun wireNoteDrag(
             val tick = placement.tick + padded.downbeat.ticks - phrase.downbeat.ticks
             val interval = Interval.ofMidi(placement.midi, source.key)
             editor.update(padded.addNote(tick, placement.beats, interval).trimmedPickup())
-            tones.playNotes(listOf(placement.midi))
+            sound(placement.midi)
             model.place(null)
             return@addEventListener
         }
@@ -269,7 +275,7 @@ private fun wireNoteDrag(
         val isAnchor = !isOnSelected && selected != null && noteCanvas.isAnchorAt(x, y, selected)
         if (!isOnSelected && !isAnchor) {
             val pressed = noteCanvas.notePositionAt(x, y)
-            pressed?.let { track()?.notes?.getOrNull(it)?.midi }?.let { tones.playNotes(listOf(it)) }
+            pressed?.let { track()?.notes?.getOrNull(it)?.midi }?.let { sound(it) }
             model.select(pressed)
             return@addEventListener
         }
@@ -312,7 +318,7 @@ private fun wireNoteDrag(
             val key = sourceState.now?.key ?: return@addEventListener
             val midi = track()?.notes?.getOrNull(notePosition)?.midi ?: return@addEventListener
             val tone = key.snapMidi(midi - noteCanvas.rowsOf(dy), config.pitchSnapState.now)
-            if (tone != (model.toneState.now ?: midi)) tones.playNotes(listOf(tone))
+            if (tone != (model.toneState.now ?: midi)) sound(tone)
             model.pitch(tone.takeIf { it != midi })
             return@addEventListener
         }

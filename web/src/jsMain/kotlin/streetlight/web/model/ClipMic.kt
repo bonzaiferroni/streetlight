@@ -24,6 +24,7 @@ import streetlight.model.studio.StudioDb
 import streetlight.model.music.TrackId
 import streetlight.model.music.lengthOf
 import streetlight.model.music.nameOf
+import streetlight.model.music.sound.SynthInstrument
 import streetlight.model.music.soundingKeyOf
 import web.animations.awaitAnimationFrame
 import kotlin.math.abs
@@ -107,7 +108,7 @@ class ClipMic(
         val leadStart = context.currentTime + START_DELAY_SECONDS
         val downbeat = leadStart + plan.leadSeconds
         val end = downbeat + plan.clipSeconds
-        plan.guideMidis?.let { tones.playNotes(it, leadStart, plan.measureSeconds) }
+        plan.guideMidis?.let { tones.playNotes(it, SynthInstrument.Voice, leadStart, plan.measureSeconds) }
         scheduleClicks(plan, leadStart + plan.guideSeconds)
 
         state.set(ClipMicState(ClipMicPhase.LeadIn))
