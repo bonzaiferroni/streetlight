@@ -15,7 +15,10 @@ data class ChordTrack(
     override val trackType get() = TrackType.Chords
 }
 
-/** The [notes] of a chord notation, those before its [downbeat] a pickup that sounds at the end of the measure before it. */
+/**
+ * The [notes] of a chord notation, those before its [downbeat] a pickup that sounds at the end of the measure before it.
+ * Its chords are played as [strum], or each held for its length when `null`.
+ */
 @Serializable
 data class Progression(
     override val notationId: NotationId,
@@ -24,6 +27,7 @@ data class Progression(
     override val downbeat: Beats = Beats(0),
     override val measuresPerLine: Int = 4,
     override val dynamic: Dynamic = Dynamic.MezzoForte,
+    val strum: StrumPattern? = null,
 ) : Notation {
     override val length get() = Beats(notes.sumOf { it.beats.ticks } - downbeat.ticks)
     override val trackType get() = TrackType.Chords

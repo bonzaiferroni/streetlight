@@ -46,6 +46,8 @@ A note of a `Phrase` moves and resizes within its room: itself and the rests str
 
 A notation's `articulation` and `dynamic` are directions for the whole passage, as `legato` or `mf` written over a staff. A notation whose notes do not sound for a length, such as a drum pattern, has no articulation. A melody note's own `articulation` takes the place of its phrase's, and a slur marks each of its notes but the last `Legato`.
 
+A `Progression` may carry a `strum`, a `StrumPattern` every measure repeats from its downbeat. A chord that starts where the pattern has no stroke sounds there with a stroke down.
+
 A notation may open with a `pickup`, notes that sound at the end of the measure before it. A pickup is shorter than a measure and does not count toward the notation's length, and an arrangement takes the pickup of its first notation. A notation's `measuresPerLine` is the layout of its text, read from the measures on its first line.
 
 A melody note's `Interval` and a chord's root count from the tonic of the key, so a change of key transposes every track. The key and every track are written as played, and sound `Music.capo` semitones higher, as chord shapes behind a guitar capo. A track's own `capo` adds to it, and a `null` capo counts as none. A track's text opens with its properties, such as `-capo: 2`, before its first notation.

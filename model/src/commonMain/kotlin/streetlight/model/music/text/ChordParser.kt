@@ -10,6 +10,7 @@ import streetlight.model.music.Chroma
 import streetlight.model.music.Key
 import streetlight.model.music.Progression
 import streetlight.model.music.Seventh
+import streetlight.model.music.StrumPattern
 import streetlight.model.music.NotationId
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.MusicId
@@ -21,6 +22,9 @@ import streetlight.model.music.TrackId
  * Each measure's beats are shared evenly by its tokens: a chord, `.` to hold the note before, or `_` for a rest. The
  * tokens before the first bar line of a progression are its pickup, a [TimeSignature.pulse] each. A token that
  * cannot be read is reported and skipped.
+ *
+ * A progression's `-strum:` property is a measure of its [StrumPattern], as `-strum: D--U-U-U`: each character an even
+ * slot of it, `D` a stroke down, `U` a stroke up, and `-` the stroke before ringing on.
  */
 class ChordParser(
     private val key: Key,
@@ -38,7 +42,7 @@ class ChordParser(
         names: SectionNames,
     ): NotationParse<ChordTrack> {
         val errors = mutableListOf<NotationError>()
-        val trackText = readTrackText(text, errors, names)
+        val trackText = readTrackText(text, errors, names, hasStrums = true)
         val progressions = trackText.notations.map { readNotation(it, time, errors) }
         val track = ChordTrack(trackId, musicId, name, progressions, trackText.arrangements, trackText.sections, trackText.capo)
         return NotationParse(track, errors)
@@ -65,7 +69,7 @@ class ChordParser(
         val downbeat = Beats(pickup.sumOf { it.beats.ticks })
         return Progression(
             notation.notationId, notation.name, pickup + notes, downbeat,
-            measuresPerLineOf(notation.lines, MEASURES_PER_LINE), notation.dynamic,
+            measuresPerLineOf(notation.lines, MEASURES_PER_LINE), notation.dynamic, notation.strum,
         )
     }
 

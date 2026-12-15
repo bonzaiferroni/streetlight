@@ -5,8 +5,11 @@ import streetlight.model.music.Beats
 import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
 import streetlight.model.music.NotationId
+import streetlight.model.music.Progression
 import streetlight.model.music.Section
 import streetlight.model.music.SectionId
+import streetlight.model.music.StrumPattern
+import streetlight.model.music.StrumStroke
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.Track
 import streetlight.model.music.UNNAMED_SECTION
@@ -59,6 +62,7 @@ internal data class NotationText(
     val name: String?,
     val lines: List<NotationLine>,
     val dynamic: Dynamic = Dynamic.MezzoForte,
+    val strum: StrumPattern? = null,
 )
 
 /** A property line of a track's text, as `-capo: 2`: its [label] without the mark, and its [value], on [line]. */
@@ -101,8 +105,8 @@ internal data class TrackText(
  *
  * A label led by `-` is a property, as `-capo: 2`. The track's come before its first notation, and [trackLabels]
  * names those it keeps besides its capo. A notation states its dynamic with `-dynamic:`, as `-dynamic: p`, where the
- * track [hasDynamics]. A notation or arrangement states the sections it plays with `-sections:`
- * after its measures. Without one, a notation no arrangement holds plays the section of its name. An arrangement no
+ * track [hasDynamics], and its strum with `-strum:` where the track [hasStrums]. A notation or arrangement states the
+ * sections it plays with `-sections:` after its measures. Without one, a notation no arrangement holds plays the section of its name. An arrangement no
  * other holds may instead belong to one section with `-section:`, and one that cannot is reported and plays none. A
  * section played twice is reported and played by the first.
  */
@@ -112,6 +116,7 @@ internal fun readTrackText(
     names: SectionNames,
     trackLabels: Set<String> = emptySet(),
     hasDynamics: Boolean = true,
+    hasStrums: Boolean = false,
 ): TrackText {
     val parts = mutableListOf<PartText>()
     var part: PartText? = null
@@ -144,6 +149,8 @@ internal fun readTrackText(
                     current is NotationPart && hasDynamics && property.label.equals(DYNAMIC, ignoreCase = true) ->
                         Dynamic.entries.firstOrNull { it.mark.equals(value, ignoreCase = true) }?.let { current.dynamic = it }
                             ?: error("Unknown dynamic $value")
+                    current is NotationPart && hasStrums && property.label.equals(STRUM, ignoreCase = true) ->
+                        readStrum(value)?.let { current.strum = it } ?: error("Unknown strum $value")
                     current is ArrangementPart && property.label.equals(REPEATS, ignoreCase = true) ->
                         value.toIntOrNull()?.takeIf { it >= 1 }?.let { current.repeats = it } ?: error("Unknown repeats $value")
                     current is ArrangementPart && property.label.equals(WAIT, ignoreCase = true) ->
@@ -214,7 +221,7 @@ internal fun readTrackText(
     }
 
     return TrackText(
-        notations = kept.filterIsInstance<NotationPart>().map { NotationText(ids.getValue(it), it.name, it.measureLines, it.dynamic) },
+        notations = kept.filterIsInstance<NotationPart>().map { NotationText(ids.getValue(it), it.name, it.measureLines, it.dynamic, it.strum) },
         arrangements = arrangements.map { (part, arrangement) -> arrangement.copy(sectionId = locks[part]) },
         sections = claims.mapValues { (_, part) -> ids.getValue(part) },
         capo = capo,
@@ -234,6 +241,7 @@ private sealed class PartText(val name: String?, val line: Int) {
 private class NotationPart(name: String?, line: Int) : PartText(name, line) {
     val measureLines = mutableListOf<NotationLine>()
     var dynamic = Dynamic.MezzoForte
+    var strum: StrumPattern? = null
 }
 
 /** An arrangement of a track's text, playing the [notations] it names in order, as it is read. */
@@ -390,8 +398,8 @@ internal fun writeTrackText(
 
 /**
  * Writes the text of [track] as [writeTrackText] does, from the [bodies] of its notations. After its lines, a notation
- * states its dynamic unless it is mezzo-forte, and a notation or arrangement the sections it plays unless its name plays
- * them alone.
+ * states its dynamic unless it is mezzo-forte, its strum when it has one, and a notation or arrangement the sections it
+ * plays unless its name plays them alone.
  */
 internal fun writeTrackBodies(
     track: Track,
@@ -420,8 +428,9 @@ internal fun writeTrackBodies(
     for (body in bodies.sortedBy { it.name != null }) {
         body.name?.let { appendLine("$it:") }
         body.lines.forEach { appendLine(it) }
-        track.notations.firstOrNull { it.notationId == body.notationId }?.dynamic?.takeIf { it != Dynamic.MezzoForte }
-            ?.let { appendLine("$PROPERTY_MARK$DYNAMIC: ${it.mark}") }
+        val notation = track.notations.firstOrNull { it.notationId == body.notationId }
+        notation?.dynamic?.takeIf { it != Dynamic.MezzoForte }?.let { appendLine("$PROPERTY_MARK$DYNAMIC: ${it.mark}") }
+        (notation as? Progression)?.strum?.let { appendLine("$PROPERTY_MARK$STRUM: ${writeStrum(it)}") }
         appendSections(body.notationId, body.name)
         appendLine()
     }
@@ -504,11 +513,34 @@ internal fun measureSlotsOf(onsets: List<Int>, measure: Beats): List<List<Int>> 
 /** Reads a capo, a shift of up to 12 semitones up or down, or returns `null`. */
 internal fun readCapo(text: String) = text.toIntOrNull()?.takeIf { it in -MAX_CAPO..MAX_CAPO }
 
+/** Reads a strum from [text], a character for each slot of its measure, or returns `null` when one cannot be read. */
+internal fun readStrum(text: String): StrumPattern? {
+    val strokes = text.filterNot { it.isWhitespace() }.map { mark ->
+        when (mark.uppercaseChar()) {
+            STROKE_DOWN -> StrumStroke.Down
+            STROKE_UP -> StrumStroke.Up
+            STROKE_RING -> null
+            else -> return null
+        }
+    }
+    return strokes.takeIf { it.isNotEmpty() }?.let { StrumPattern(it) }
+}
+
+/** Writes [strum] as the text [readStrum] reads. */
+internal fun writeStrum(strum: StrumPattern) = strum.strokes.joinToString("") { stroke ->
+    when (stroke) {
+        StrumStroke.Down -> STROKE_DOWN
+        StrumStroke.Up -> STROKE_UP
+        null -> STROKE_RING
+    }.toString()
+}
+
 /** The mark that leads the label of a property. */
 private const val PROPERTY_MARK = "-"
 
 private const val CAPO = "capo"
 private const val DYNAMIC = "dynamic"
+private const val STRUM = "strum"
 private const val SECTION = "section"
 private const val SECTIONS = "sections"
 private const val REPEATS = "repeats"
@@ -516,6 +548,10 @@ private const val WAIT = "wait"
 private const val NAME_SEPARATOR = ','
 private const val NAME_SEPARATOR_TEXT = ", "
 private const val MAX_CAPO = 12
+
+private const val STROKE_DOWN = 'D'
+private const val STROKE_UP = 'U'
+private const val STROKE_RING = '-'
 
 internal tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
 

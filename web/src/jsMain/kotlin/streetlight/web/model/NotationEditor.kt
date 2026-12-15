@@ -62,8 +62,7 @@ class NotationEditor(
 
     init {
         notationTextEditor.textState.reactIn(scope, 1) { text ->
-            val notation = notationState.now
-            val parse = sheetState.now.notationParseOf(notationId, initialTrack.trackType, notation.name, notation.dynamic, text)
+            val parse = sheetState.now.notationParseOf(notationState.now, text)
 
             state.set { copy(errors = parse.errors) }
             val track = host.readTrack(trackId).withNotation(parse.value)

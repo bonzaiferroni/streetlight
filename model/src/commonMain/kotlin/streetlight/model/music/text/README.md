@@ -39,7 +39,7 @@ Each track type has a text notation, read and written by its `FooParser`, as `Ch
 
 A notation or arrangement plays the sections its `-sections:` names. Without one, a notation no arrangement holds plays the section of its own name, and an empty `-sections:` plays none. An arrangement that belongs to a section names it with `-section:` in place of `-sections:`. A section played by two of a track's notations is reported and kept by the first.
 
-Each parser also reads and writes one notation alone, as the lines of its measures with no heading, property or arrangement. `notationParseOf` and `notationTextOf` choose the parser by the notation's type, and a notation read keeps its id, name and dynamic. The track's whole text is for a song's markdown.
+Each parser also reads and writes one notation alone, as the lines of its measures with no heading, property or arrangement. `notationParseOf` and `notationTextOf` choose the parser by the notation's type, and a notation read keeps its id, name, dynamic and strum. The track's whole text is for a song's markdown.
 
 A lyric track read against a melody is checked by section: each syllable starts on a note of the phrase the melody plays there, and the stanza ends with the phrase or before.
 
@@ -51,6 +51,7 @@ A lyric track read against a melody is checked by section: each syllable starts 
 | `-lyrics: Lyrics` | A melody track | The lyric track sung with it, the first of its music when left out |
 | `-section: Verse A` | An arrangement | The section it belongs to |
 | `-sections: Verse A, Verse B` | A notation or arrangement | The sections it plays |
+| `-strum: D--U-U-U` | A notation of chords | Its strum: a measure in even slots, `D` a stroke down, `U` a stroke up, `-` the stroke before ringing on |
 
 A notation that names absolute pitches, such as letter chords, adds the tonic when written and subtracts it when read.
 
