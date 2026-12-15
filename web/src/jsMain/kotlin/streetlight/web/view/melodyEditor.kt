@@ -34,7 +34,6 @@ import streetlight.model.music.repitchNote
 import streetlight.model.music.shiftNote
 import streetlight.model.music.TrackType
 import streetlight.model.music.resizeNote
-import streetlight.model.music.text.isInScale
 import streetlight.model.music.text.noteStatusText
 import streetlight.model.music.text.snapMidi
 import streetlight.model.music.ui.MusicSource
@@ -49,9 +48,6 @@ import streetlight.web.model.MelodyPlacement
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.TonePlayer
 import streetlight.web.model.Timeline
-import web.canvas.CanvasRenderingContext2D
-import web.canvas.ID
-import web.cssom.getComputedStyle
 import web.device.devicePixelRatio
 import web.events.addEventListener
 import web.html.HTMLCanvasElement
@@ -415,18 +411,6 @@ private fun ViewScope.melodyStatus(sourceState: Tap<MusicSource?>) = flowBlock(
     textBlock(text.now, TextSmall).flowText(text, contentScope)
 }
 
-/** Shades the row of each of [keys] outside the scale of [source] through [noteCanvas], in ink at low strength. */
-private fun HTMLCanvasElement.drawScaleLanes(noteCanvas: NoteCanvas, keys: IntRange, source: MusicSource) {
-    val context = getContext(CanvasRenderingContext2D.ID) ?: return
-    context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
-    context.globalAlpha = LANE_ALPHA
-    for (key in keys) {
-        if (source.key.isInScale(key)) continue
-        context.fillRect(0.0, noteCanvas.topOf(keys.last - key), width.toDouble(), noteCanvas.rowHeight)
-    }
-    context.globalAlpha = 1.0
-}
-
 /**
  * The keys a melody canvas draws for [track] of [source], from its lowest note to its highest, and at least the octave
  * up from the tonic near middle C, two octaves lower for a bass, with a key to spare on each side.
@@ -449,4 +433,3 @@ private fun HTMLCanvasElement.melodyCanvasOf(
 private const val BAR_HEIGHT = 5
 private const val OCTAVE_KEYS = 12
 private const val BASS_OCTAVES = -2
-private const val LANE_ALPHA = 0.05

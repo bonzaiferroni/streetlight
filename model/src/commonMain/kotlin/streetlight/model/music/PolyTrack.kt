@@ -52,15 +52,25 @@ fun Passage.positionOf(start: Beats, interval: Interval) =
     notes.indexOfFirst { it.start == start && it.interval == interval }.takeIf { it >= 0 }
 
 /**
- * This passage with a note at [interval] [beats] long placed at [start], cut short at the next note of its pitch or the
- * end. Unchanged when its pitch sounds there already, or when [start] is past the end or too early for a pickup in
- * measures of [measure].
+ * The time around [start] no note at [interval] sounds in, from the note of that pitch before it to the one after, or to
+ * the end and to the earliest a pickup may start in measures of [measure]. `null` when its pitch sounds at [start], or
+ * when [start] is outside those edges.
+ */
+fun Passage.gapOf(start: Beats, interval: Interval, measure: Beats): ClosedRange<Beats>? {
+    val earliest = earliestStartOf(measure)
+    if (start < earliest || start >= length || soundsIn(start, start + Beats(1), interval)) return null
+    val before = notes.lastOrNull { it.interval == interval && it.start < start }
+    return maxOf(before?.end ?: earliest, earliest)..endLimitOf(start, interval)
+}
+
+/**
+ * This passage with a note at [interval] [beats] long placed at [start], cut short where its [gapOf] ends, and unchanged
+ * where it has none in measures of [measure].
  */
 fun Passage.addNote(start: Beats, beats: Beats, interval: Interval, measure: Beats): Passage {
-    if (start >= length || start < earliestStartOf(measure) || soundsIn(start, start + Beats(1), interval)) return this
-    val end = minOf(start + beats, endLimitOf(start, interval))
-    if (end <= start) return this
-    return withNotes(notes + PolyNote(start, interval, end - start))
+    val gap = gapOf(start, interval, measure) ?: return this
+    if (beats.ticks <= 0) return this
+    return withNotes(notes + PolyNote(start, interval, minOf(beats, gap.endInclusive - start)))
 }
 
 /** This passage without the note at [notePosition]. */
@@ -68,17 +78,23 @@ fun Passage.removeNote(notePosition: Int) =
     if (notePosition in notes.indices) withNotes(notes.filterIndexed { index, _ -> index != notePosition }) else this
 
 /**
- * This passage with the note at [notePosition] moved [ticks] later, or earlier when negative, as far as the notes of its
- * pitch beside it, the end, and a pickup in measures of [measure] allow.
+ * The ticks the note at [notePosition] may move, earlier ones negative: as far as the notes of its pitch beside it, the
+ * end, and a pickup in measures of [measure] allow.
  */
-fun Passage.shiftNote(notePosition: Int, ticks: Int, measure: Beats): Passage {
-    val note = notes.getOrNull(notePosition) ?: return this
+fun Passage.shiftRangeOf(notePosition: Int, measure: Beats): IntRange {
+    val note = notes.getOrNull(notePosition) ?: return 0..0
     val before = notes.take(notePosition).lastOrNull { it.interval == note.interval }
     val earliest = maxOf(before?.end ?: earliestStartOf(measure), earliestStartOf(measure))
     val latest = endLimitOf(note.start, note.interval) - note.beats
     // a note already past a limit may stay where it is
-    val start = Beats(note.start.ticks + ticks).coerceIn(minOf(earliest, note.start), maxOf(latest, note.start))
-    return withNoteAt(notePosition, note.copy(start = start))
+    return minOf((earliest - note.start).ticks, 0)..maxOf((latest - note.start).ticks, 0)
+}
+
+/** This passage with the note at [notePosition] moved [ticks] later, or earlier when negative, within its [shiftRangeOf]. */
+fun Passage.shiftNote(notePosition: Int, ticks: Int, measure: Beats): Passage {
+    val note = notes.getOrNull(notePosition) ?: return this
+    val shift = ticks.coerceIn(shiftRangeOf(notePosition, measure))
+    return withNoteAt(notePosition, note.copy(start = note.start + Beats(shift)))
 }
 
 /** This passage with the note at [notePosition] [beats] long, cut short at the next note of its pitch or the end. */

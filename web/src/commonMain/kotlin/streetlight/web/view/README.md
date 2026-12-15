@@ -310,7 +310,7 @@ fun main() {
 
 ## Note Editors
 
-A notation's notes are edited on a canvas by a variant of `NoteEditor`, each in its own file: `melodyEditor.kt` and `chordEditor.kt`. The variant is chosen where the editor is called, so no shared function branches on it. What every variant shares takes a `NoteEditor` or a `NoteCanvas` and lives in `noteEditor.kt` and `noteCanvas.kt`. A `NoteCanvas` places notes in rows, and each variant's factory maps a note to its row: a melody's by key, a chord's by lane. A tool an editor's toolbar opens in a popover, such as the chord menu or the listener, keeps its state in a model built with the editor, so closing the popover loses nothing.
+A notation's notes are edited on a canvas by a variant of `NoteEditor`, each in its own file: `melodyEditor.kt`, `chordEditor.kt` and `polyEditor.kt`. The variant is chosen where the editor is called, so no shared function branches on it. What every variant shares takes a `NoteEditor` or a `NoteCanvas` and lives in `noteEditor.kt` and `noteCanvas.kt`. A `NoteCanvas` places notes in rows, and each variant's factory maps a note to its row: a melody's or passage's by key, a chord's by lane. A tool an editor's toolbar opens in a popover, such as the chord menu or the listener, keeps its state in a model built with the editor, so closing the popover loses nothing.
 
 ## Known Issues
 

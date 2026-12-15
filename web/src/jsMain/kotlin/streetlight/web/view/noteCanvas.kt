@@ -2,6 +2,7 @@ package streetlight.web.view
 
 import koala.modifier.*
 import kotlinx.css.Color
+import streetlight.model.music.text.isInScale
 import streetlight.model.music.ui.MeasureMark
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.NotationEvent
@@ -35,6 +36,8 @@ internal class NoteCanvas(
     width: Int,
     height: Int,
     rowCount: Int,
+    // the tick a notation's ticks count from, its first event's unless given
+    val origin: Int = track.events.firstOrNull()?.tick ?: 0,
     private val rowOfEvent: (NotationEvent) -> Int?,
 ) {
     val notes = track.notes
@@ -42,8 +45,6 @@ internal class NoteCanvas(
     val unitPixels = height.toDouble() / boxUnitsOf(rowCount)
     private val padding = unitPixels * LANES_PADDING_UNITS
     val rowHeight = (height - 2 * padding) / rowCount.coerceAtLeast(1)
-    // the first event's tick, where a notation's ticks count from
-    val origin = track.events.firstOrNull()?.tick ?: 0
     private val leadSeconds = notationLeadSecondsOf(source)
     private val pixelsPerSecond = width / window.spanSeconds
 
@@ -88,6 +89,18 @@ internal class NoteCanvas(
         val top = topOf(row)
         return x in left..left + lengthOf(note.beats.ticks) && y in top..top + rowHeight
     }
+}
+
+/** Shades the row of each of [keys] outside the scale of [source] through [noteCanvas], in ink at low strength. */
+internal fun HTMLCanvasElement.drawScaleLanes(noteCanvas: NoteCanvas, keys: IntRange, source: MusicSource) {
+    val context = getContext(CanvasRenderingContext2D.ID) ?: return
+    context.fillStyle = "rgb(${getComputedStyle(this).getPropertyValue("--ink").trim()})"
+    context.globalAlpha = LANE_ALPHA
+    for (key in keys) {
+        if (source.key.isInScale(key)) continue
+        context.fillRect(0.0, noteCanvas.topOf(keys.last - key), width.toDouble(), noteCanvas.rowHeight)
+    }
+    context.globalAlpha = 1.0
 }
 
 /**
@@ -274,6 +287,7 @@ internal const val LANE_UNITS = 3
 internal const val LANES_MAX_UNITS = 48
 private const val LANES_PADDING_UNITS = 1
 internal const val DRAG_THRESHOLD_PIXELS = 6.0
+private const val LANE_ALPHA = 0.05
 private const val SELECTED_ALPHA = 0.5
 private const val LABEL_SHARE = 0.6
 private const val LABEL_GAP_UNITS = 1

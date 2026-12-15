@@ -35,6 +35,7 @@ import streetlight.web.model.MusicEditorFocus
 import streetlight.web.model.MusicHost
 import streetlight.web.model.MusicPlayer
 import streetlight.web.model.NotationEditor
+import streetlight.web.model.PolyEditor
 import streetlight.web.model.MelodyEditor
 import streetlight.web.model.NotationFocus
 import streetlight.web.model.NotationView
@@ -94,6 +95,9 @@ private fun ViewScope.notationItem(notationId: NotationId, track: Track, isNamed
         when (track) {
             is ChordTrack -> context(model, ChordEditor(model.notationState.tapOf { it as? Progression })) {
                 chordEditor(notationId, model.musicSourceState, track.trackType, model.timeline)
+            }
+            is PolyTrack -> context(model, PolyEditor()) {
+                polyEditor(model.musicSourceState, track.trackType, model.timeline)
             }
             else -> context(model, MelodyEditor()) {
                 melodyEditor(notationId, model.musicSourceState, track.trackType, model.timeline)
