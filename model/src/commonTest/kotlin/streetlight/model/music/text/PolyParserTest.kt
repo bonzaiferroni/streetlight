@@ -15,12 +15,13 @@ import kotlin.test.assertEquals
 class PolyParserTest {
 
     @Test
-    fun `a melody over a moving bass is written back as it was read`() {
+    fun `a melody over a moving bass is kept, with notes of one start and length written as a chord`() {
         val text = "| [CEG]2 A/ G/ E & C, G, C, G, | [B,DF]2 [CE]2 & G,, G, C,2 |"
         val read = PolyParser(C_MAJOR).readNotation(NotationId.random(), null, text, FOUR_FOUR)
 
         assertEquals(emptyList(), read.errors)
-        assertEquals(text, PolyParser(C_MAJOR).writeNotation(read.value, FOUR_FOUR))
+        assertEquals(18, read.value.notes.size)
+        assertKept(read.value, "| [CEG]2 A/ G/ [G,E] & C, G, C, | [B,DF]2 [C,CE]2 & G,, G, |")
     }
 
     @Test

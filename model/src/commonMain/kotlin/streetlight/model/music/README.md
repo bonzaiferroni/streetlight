@@ -40,6 +40,8 @@ Notations play end to end, so an onset is the running sum of the lengths before 
 
 A `Passage` is the exception. Each `PolyNote` carries its own `start`, counted from the passage's first downbeat and negative in its pickup, so notes overlap freely and a rest is only the time no note fills. The passage states its `length`, since its notes do not give it. Its notes are kept sorted by start and then by pitch, and two notes of one pitch never overlap.
 
+A note of a `Passage` moves and resizes up to the next note of its pitch or the passage's edge, whatever sounds at other pitches. An edit keeps the notes sorted, so a note it moves may change position, and is found again with `positionOf`. The pickup reaches back to the earliest note after every edit.
+
 A note of a `Phrase` moves and resizes within its room: itself and the rests straight beside it, however many rests they are written as. An edit trades length with those rests, merged into one before the note and one after, so the phrase keeps its length and a note with no rest beside it has no room to move.
 
 A notation's `articulation` and `dynamic` are directions for the whole passage, as `legato` or `mf` written over a staff. A notation whose notes do not sound for a length, such as a drum pattern, has no articulation. A melody note's own `articulation` takes the place of its phrase's, and a slur marks each of its notes but the last `Legato`.

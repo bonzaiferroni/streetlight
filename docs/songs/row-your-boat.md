@@ -5,7 +5,7 @@ Key: D Major
 Time: 6/8
 Tempo: 100
 Capo: -6
-Arrangement: 
+Arrangement:
     Song: 18
 
 ## Melody (Melody)
