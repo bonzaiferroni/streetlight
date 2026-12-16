@@ -32,7 +32,7 @@ import streetlight.model.music.restBeatsAt
 import streetlight.model.music.restBeforeOf
 import streetlight.model.music.restStartAt
 import streetlight.model.music.shiftNote
-import streetlight.model.music.toMidi
+import streetlight.model.music.toGuitarMidi
 import streetlight.model.music.isLastMeasureEmpty
 import streetlight.model.music.removeMeasure
 import streetlight.model.music.text.ChordParser
@@ -65,7 +65,8 @@ import kotlin.math.roundToInt
 /**
  * Renders the first track of the music in [sourceState] under [timeline], a lane for each chord of [model] and a pill
  * for each note on its chord's lane in the pigment of [trackType] through the timeline's window, with a mark at each
- * measure, over a status bar naming the chord [model] selects. The chord menu of the notation [notationId] adds lanes.
+ * measure, over the strum its chords are played with and a status bar naming the chord [model] selects. The chord menu
+ * of the notation [notationId] adds lanes.
  */
 context(config: MusicConfig, editor: NotationEditor, model: ChordEditor)
 fun ViewScope.chordEditor(
@@ -95,6 +96,7 @@ fun ViewScope.chordEditor(
         }
         // sized as it is built, so the editor never grows a frame later
         lanesElement.fitRows(model.lanesState.now.size)
+        strumRow()
         flowBlock(model.toolState, modify(ZenBg, MoonShadow, Height(4), outlineMod)) { tool ->
             if (tool == NoteEditorTool.AddNote) addStatus(sourceState, trackType, timeline, notesElement, storeOf(TimeSnap.Sixteenth))
             else chordStatus(sourceState)
@@ -206,7 +208,7 @@ private fun wireChordDrag(
         val track = track() ?: return
         val instrument = track.synthInstrument ?: return
         val capo = (source.capo ?: 0) + (track.capo ?: 0)
-        tones.playNotes(chord.toMidi(source.key).map { it + capo }, instrument)
+        tones.playNotes(chord.toGuitarMidi(source.key).map { it + capo }, instrument)
     }
 
     // the note the AddNote tool would place over a rest at [x] and [y], on the lane there, centered on [x] but kept

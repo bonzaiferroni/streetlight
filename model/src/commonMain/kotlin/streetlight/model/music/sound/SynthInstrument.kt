@@ -2,8 +2,7 @@ package streetlight.model.music.sound
 
 /**
  * An instrument that sounds notes as its [sound], named in a MIDI file by its General MIDI [program], counted from 0. The
- * notes of a chord start [strumSeconds] apart, the lowest first on a
- * stroke down and last on a stroke up.
+ * notes of a chord start [strumSeconds] apart, the lowest first on a stroke down and last on a stroke up.
  */
 enum class SynthInstrument(
     val program: Int,
@@ -21,7 +20,7 @@ enum class SynthInstrument(
             body = 1.2,
             releaseSeconds = 0.12,
         ),
-        strumSeconds = 0.018,
+        strumSeconds = 0.008,
     ),
     Keyboard(
         program = 4,

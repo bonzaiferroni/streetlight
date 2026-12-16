@@ -40,6 +40,15 @@ data class ChordNote(
     val beats: Beats,
 )
 
+/**
+ * This progression with [stroke] in slot [slot] of its strum, or of one of [slotCount] slots when it has none. A strum
+ * left without a stroke is removed.
+ */
+fun Progression.withStroke(slot: Int, stroke: StrumStroke?, slotCount: Int): Progression {
+    val strokes = (strum?.strokes ?: List(slotCount) { null }).mapIndexed { index, it -> if (index == slot) stroke else it }
+    return copy(strum = if (strokes.all { it == null }) null else StrumPattern(strokes))
+}
+
 /** The rest straight before the note at [notePosition], however many rests it is written as. */
 fun Progression.restBeforeOf(notePosition: Int) =
     Beats(indexOfNote(notePosition)?.let { restsBeforeOf(it) }.orEmpty().sumOf { notes[it].beats.ticks })

@@ -127,10 +127,11 @@ class MusicPlayer(
             is DrumTone -> synth.strike(context, bus, tone.drum, tone.volume, toneClock).forEach(keep)
             is NoteTone -> {
                 val playClock = startClock + startTick * plan.secondsPerTick
-                val endClock = startClock + tone.endTick * plan.secondsPerTick
                 val voiceLevel = ToneSynth.VOICE_LEVEL * tone.volume / sqrt(tone.midi.size.toDouble())
                 tone.toSynthNotes().forEachIndexed { index, note ->
                     val noteClock = toneClock + index * tone.instrument.strumSeconds
+                    val noteTicks = tone.noteTicks[tone.midi.indexOf(note.midi)]
+                    val endClock = toneClock + noteTicks * plan.secondsPerTick
                     // a note already sounding where playback begins, or rendered too late, sounds what is left of it
                     val start = maxOf(noteClock, playClock, context.currentTime)
                     if (start >= endClock) return@forEachIndexed

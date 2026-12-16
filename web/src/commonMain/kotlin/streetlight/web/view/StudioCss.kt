@@ -22,6 +22,9 @@ object StudioStyle {
     val ErrorsPane = Panes.withBemElement("errors")
     val ChordGrid = Class("chord-grid")
     val ChordSquare = ChordGrid.withBemElement("square")
+    val StrumRow = Class("strum-row")
+    val StrumSlot = StrumRow.withBemElement("slot")
+    val PulseSlot = StrumSlot.withBemModifier("pulse")
 }
 
 //language="CSS"
@@ -140,4 +143,25 @@ $ChordSquare {
         cursor: default;
     }
 }
+
+$StrumRow {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    height: ${Units(3)};
+}
+
+$StrumSlot {
+    display: grid;
+    place-items: center;
+    font-weight: ${ButtonStyle.BtnFontWeight};
+
+    &[aria-pressed="true"] {
+        background: color-mix(in srgb, ${KoalaVar.PrimaryButtonBg} 50%, ${KoalaVar.VoidBg});
+        color: ${KoalaVar.WhiteFg};
+        text-shadow: ${ButtonStyle.BtnTextShadow};
+    }
+}
+
+$PulseSlot { border-inline-start: 1px solid rgba(${KoalaVar.Ink}, 0.3); }
 """}

@@ -13,6 +13,7 @@ import streetlight.model.music.Progression
 import streetlight.model.music.SectionId
 import streetlight.model.music.Stanza
 import streetlight.model.music.StrumPattern
+import streetlight.model.music.StrumReach
 import streetlight.model.music.StrumStroke
 import streetlight.model.music.Track
 import streetlight.model.music.synthInstrument
@@ -213,11 +214,13 @@ private fun Track.eventsOf(span: NotationSpan, key: Key, measureTicks: Int): Lis
 
 /**
  * The strokes of a chord at [tick] for [beats], as [strum] places them in each measure of [measureTicks] from
- * [downbeat], with a stroke down at its start where there is none. Without a strum that stroke is the only one.
+ * [downbeat], with a stroke down at its start where there is none. A stroke down reaches the low strings at the start of
+ * a measure and the middle ones after it, and a stroke up the high ones. Without a strum, one full stroke down.
  */
 private fun strokesOf(strum: StrumPattern?, tick: Int, beats: Beats, downbeat: Int, measureTicks: Int): List<ChordStroke> {
+    if (strum == null) return listOf(ChordStroke(tick, StrumStroke.Down, StrumReach.Full))
     val end = tick + beats.ticks
-    val slots = strum?.strokes.orEmpty()
+    val slots = strum.strokes
     val measures = (tick - downbeat).floorDiv(measureTicks)..(end - 1 - downbeat).floorDiv(measureTicks)
     val patternStrokes = measures.flatMap { measure ->
         val measureStart = downbeat + measure * measureTicks
@@ -225,9 +228,13 @@ private fun strokesOf(strum: StrumPattern?, tick: Int, beats: Beats, downbeat: I
     }.filter { (start) -> start in tick until end }
     val strokes = if (patternStrokes.firstOrNull()?.first == tick) patternStrokes
     else listOf(tick to StrumStroke.Down) + patternStrokes
-    return strokes.mapIndexed { index, (start, stroke) ->
-        val next = strokes.getOrNull(index + 1)?.first ?: end
-        ChordStroke(start, Beats(next - start), stroke)
+    return strokes.map { (start, stroke) ->
+        val reach = when {
+            stroke == StrumStroke.Up -> StrumReach.High
+            (start - downbeat).mod(measureTicks) == 0 -> StrumReach.Low
+            else -> StrumReach.Mid
+        }
+        ChordStroke(start, stroke, reach)
     }
 }
 

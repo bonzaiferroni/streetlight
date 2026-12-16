@@ -246,7 +246,7 @@ export const INSTRUMENTS = {
     guitar: {
         label: "Guitar",
         model: "string",
-        strum: 0.018,
+        strum: 0.008,
         settings: { sustain: 5, highs: 0.6, pickTone: 3000, pickPlace: 0.18, pickNoise: 0.25, body: 1.2, release: 0.12 },
     },
     keyboard: {

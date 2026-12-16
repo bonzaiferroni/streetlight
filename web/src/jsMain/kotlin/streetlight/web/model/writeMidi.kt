@@ -69,10 +69,10 @@ private fun noteChunk(name: String, layer: ToneLayer, channel: Int, shift: Int) 
         instrument?.let { event(0, 0xC0 or channel, it.program) }
         val events = layer.tones.flatMap { tone ->
             when (tone) {
-                is NoteTone -> tone.midi.flatMap { midi ->
+                is NoteTone -> tone.midi.zip(tone.noteTicks).flatMap { (midi, ticks) ->
                     listOf(
                         NoteEvent(tone.startTick + shift, 0x90 or channel, midi, velocityOf(tone.volume)),
-                        NoteEvent(tone.endTick + shift, 0x80 or channel, midi, 0),
+                        NoteEvent(tone.startTick + ticks + shift, 0x80 or channel, midi, 0),
                     )
                 }
                 // a drum has no length, so each hit sounds for a short fixed time

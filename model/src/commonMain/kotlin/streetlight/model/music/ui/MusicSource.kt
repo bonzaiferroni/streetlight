@@ -9,6 +9,7 @@ import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
 import streetlight.model.music.NotationId
 import streetlight.model.music.SectionId
+import streetlight.model.music.StrumReach
 import streetlight.model.music.StrumStroke
 import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackId
@@ -130,11 +131,11 @@ data class ChordEvent(
     override val midi get() = midis.firstOrNull()
 }
 
-/** A [stroke] of a chord at [tick], ringing for [beats] until the next or the chord's end. */
+/** A [stroke] of a chord at [tick], striking the strings of its [reach]. */
 data class ChordStroke(
     val tick: Int,
-    val beats: Beats,
     val stroke: StrumStroke,
+    val reach: StrumReach,
 )
 
 data class VocalEvent(

@@ -11,13 +11,14 @@ import streetlight.model.music.TrackClip
 import streetlight.model.music.TrackId
 import streetlight.model.music.TrackType
 import streetlight.model.music.sound.SynthInstrument
-import streetlight.model.music.toMidi
+import streetlight.model.music.toGuitarMidi
 import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.DrumEvent
 import streetlight.model.music.ui.MusicSource
 import streetlight.model.music.ui.NotationEvent
 import streetlight.model.music.ui.NoteEvent
 import streetlight.model.music.ui.VocalEvent
+import kotlin.math.sqrt
 
 /** The [tones] of a layer of sound, in the order they start. */
 data class ToneLayer(
@@ -42,7 +43,7 @@ sealed interface Tone {
 
 /**
  * The MIDI numbers of [midi] sounding together on [instrument], struck at [strike] from 0 to 1 in the direction of
- * [stroke], from [startTick] for [ticks].
+ * [stroke], from [startTick] for [ticks], or each for its own of [noteTicks], the longest [ticks].
  */
 class NoteTone(
     override val startTick: Int,
@@ -52,6 +53,7 @@ class NoteTone(
     val strike: Double,
     override val volume: Double,
     val stroke: StrumStroke = StrumStroke.Down,
+    val noteTicks: List<Int> = midi.map { ticks },
 ) : Tone {
     override val endTick get() = startTick + ticks
 }
@@ -143,15 +145,32 @@ private fun tonesOf(
         }
     })
     is ChordEvent -> {
-        val midis = event.chord?.toMidi(key).orEmpty().map { it + capo }
-        val volume = CHORD_VOLUME * event.dynamic.volume
-        if (instrument == null) emptyList()
-        else event.strokes.map {
-            NoteTone(it.tick, it.beats.ticks, midis, instrument, event.dynamic.strike, volume, it.stroke)
-        }
+        val strings = event.chord?.toGuitarMidi(key).orEmpty().map { it + capo }
+        instrument?.let { strumTonesOf(event, strings, it) }.orEmpty()
     }
     is DrumEvent -> listOfNotNull(event.hit?.let { DrumTone(event.tick, event.drum, it.volume) })
     is VocalEvent -> emptyList()
+}
+
+/**
+ * The tone of each stroke of [event] over the [strings] of its chord, lowest first, on [instrument]. A string rings until
+ * a stroke strikes it again or the chord ends.
+ */
+private fun strumTonesOf(event: ChordEvent, strings: List<Int>, instrument: SynthInstrument): List<NoteTone> {
+    val endTick = event.tick + event.beats.ticks
+    return event.strokes.mapIndexed { index, (tick, stroke, reach) ->
+        val struck = reach.stringsOf(strings)
+        val laterStrokes = event.strokes.drop(index + 1)
+        val noteTicks = struck.map { string ->
+            (laterStrokes.firstOrNull { string in it.reach.stringsOf(strings) }?.tick ?: endTick) - tick
+        }
+        // a tone's volume is shared by its notes, so a stroke of fewer strings takes only their share of it
+        val share = sqrt(struck.size.toDouble() / strings.size)
+        NoteTone(
+            tick, noteTicks.max(), struck, instrument, event.dynamic.strike * reach.strength,
+            CHORD_VOLUME * event.dynamic.volume * reach.strength * share, stroke, noteTicks,
+        )
+    }
 }
 
 // a melody sounds over the chords beneath it

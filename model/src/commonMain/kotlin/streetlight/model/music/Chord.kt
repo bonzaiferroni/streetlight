@@ -56,6 +56,38 @@ enum class Addition {
 /** The MIDI numbers of the root, third, fifth and seventh of the chord in [key], rooted below middle C. */
 fun Chord.toMidi(key: Key): List<Int> {
     val root = CHORD_ROOT_MIDI + (key.tonic.value + root.value).mod(12)
+    return toneSemitones.map { root + it }
+}
+
+/**
+ * The MIDI numbers a guitar in standard tuning sounds for the chord in [key], one for each string it strums, lowest
+ * first. The lowest is the chord's bass, or its root without one, and each string above it is fretted near the nut.
+ */
+fun Chord.toGuitarMidi(key: Key): List<Int> {
+    val tones = toneSemitones.map { (key.tonic.value + root.value + it).mod(12) }
+    val fifth = tones[2]
+    // a seventh chord may go without its fifth
+    val neededTones = if (seventh == null) tones else tones - fifth
+    val fifthReach = if (seventh == null) STRING_REACH + 1 else STRING_REACH
+    val bassPitch = key.tonic.value + (bass ?: root).value
+    val midis = mutableListOf(GUITAR_STRINGS.first() + (bassPitch - GUITAR_STRINGS.first()).mod(12))
+    GUITAR_STRINGS.filter { it > midis.first() }.forEach { openMidi ->
+        val lowest = maxOf(openMidi, midis.last() + 1)
+        fun midiOf(tone: Int) = lowest + (tone - lowest).mod(12)
+        val missingMidi = neededTones.filter { tone -> midis.none { it.mod(12) == tone } }.minOfOrNull { midiOf(it) }
+        val midi = when {
+            // a third this low muddies the chord
+            midis.size == 1 && midiOf(fifth) - openMidi <= fifthReach -> midiOf(fifth)
+            missingMidi != null && missingMidi - openMidi <= STRING_REACH -> missingMidi
+            else -> tones.minOf { midiOf(it) }
+        }
+        midis.add(midi)
+    }
+    return midis
+}
+
+/** The semitones of the root, third, fifth and seventh of this chord above its root. */
+private val Chord.toneSemitones: List<Int> get() {
     val third = when (quality) {
         ChordQuality.Minor, ChordQuality.Diminished -> 3
         ChordQuality.Major, ChordQuality.Augmented -> 4
@@ -73,7 +105,13 @@ fun Chord.toMidi(key: Key): List<Int> {
         Seventh.Diminished -> 9
         null -> null
     }
-    return listOfNotNull(0, third, fifth, seventh).map { root + it }
+    return listOfNotNull(0, third, fifth, seventh)
 }
 
 private const val CHORD_ROOT_MIDI = 48
+
+/** The MIDI numbers of the open strings of a guitar in standard tuning. */
+private val GUITAR_STRINGS = listOf(40, 45, 50, 55, 59, 64)
+
+/** The highest fret a string is held at to reach a tone the chord still misses. */
+private const val STRING_REACH = 3
