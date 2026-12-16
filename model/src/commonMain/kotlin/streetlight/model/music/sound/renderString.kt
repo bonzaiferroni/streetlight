@@ -56,7 +56,9 @@ internal fun StringSound.renderString(midi: Int, strike: Double, seconds: Double
         tuned = tune * damped + lastDamped - tune * tuned
         samples[index] = (if (index < burst.size) tuned + burst[index] else tuned).toFloat()
     }
-    return if (body > 0) addBody(samples, body, sampleRate) else samples
+    val bodied = if (body > 0) addBody(samples, body, sampleRate) else samples
+    bloomSamples(bodied, bloomSeconds, sampleRate)
+    return bodied
 }
 
 /** Renders the pick: a pulse with some noise, softened, then notched by where along the string it lands. */

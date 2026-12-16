@@ -15,18 +15,18 @@ data class StrumPattern(
 @Serializable
 enum class StrumStroke { Down, Up }
 
-/** The strings of a chord a stroke strikes, at [strength] beside a full one. */
-enum class StrumReach(val strength: Double) {
-    Full(1.0),
-    Low(1.0),
-    Mid(0.85),
-    High(0.75);
+/** The strings of a chord a stroke strikes, at [strength] beside a full one, plucked or only brushed for [isBrushed]. */
+enum class StrumReach(val strength: Double, val isBrushed: Boolean) {
+    Full(1.0, false),
+    Low(1.0, false),
+    Mid(0.7, true),
+    High(0.6, true);
 
     /** Those of [strings], lowest first, within this reach. */
     fun <T> stringsOf(strings: List<T>) = when (this) {
         Full -> strings
         Low -> strings.take(4)
-        Mid -> strings.drop(1).take(4)
-        High -> strings.takeLast(3)
+        Mid -> strings.drop(2).take(2)
+        High -> strings.takeLast(2)
     }
 }

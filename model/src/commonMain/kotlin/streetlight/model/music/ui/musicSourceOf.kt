@@ -215,7 +215,8 @@ private fun Track.eventsOf(span: NotationSpan, key: Key, measureTicks: Int): Lis
 /**
  * The strokes of a chord at [tick] for [beats], as [strum] places them in each measure of [measureTicks] from
  * [downbeat], with a stroke down at its start where there is none. A stroke down reaches the low strings at the start of
- * a measure and the middle ones after it, and a stroke up the high ones. Without a strum, one full stroke down.
+ * a measure or the chord and the middle ones elsewhere, and a stroke up the high ones. Without a strum, one full stroke
+ * down.
  */
 private fun strokesOf(strum: StrumPattern?, tick: Int, beats: Beats, downbeat: Int, measureTicks: Int): List<ChordStroke> {
     if (strum == null) return listOf(ChordStroke(tick, StrumStroke.Down, StrumReach.Full))
@@ -231,7 +232,7 @@ private fun strokesOf(strum: StrumPattern?, tick: Int, beats: Beats, downbeat: I
     return strokes.map { (start, stroke) ->
         val reach = when {
             stroke == StrumStroke.Up -> StrumReach.High
-            (start - downbeat).mod(measureTicks) == 0 -> StrumReach.Low
+            start == tick || (start - downbeat).mod(measureTicks) == 0 -> StrumReach.Low
             else -> StrumReach.Mid
         }
         ChordStroke(start, stroke, reach)

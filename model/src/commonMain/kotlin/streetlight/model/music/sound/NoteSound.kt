@@ -12,7 +12,7 @@ sealed interface RingingSound : NoteSound {
  * A plucked string. The A below middle C rings for [sustainSeconds] and its brightness for [highsSeconds], higher notes
  * for less. The pick is brighter for a higher [pickHertz], and lands at [pickPlace], a share of the string's length from
  * its bridge. [pickNoise] runs from a clean pluck at 0 to a scratch at 1, and [body] from a solid body at 0 to a hollow
- * one.
+ * one. The note takes [bloomSeconds] to speak, at once for 0.
  */
 data class StringSound(
     val sustainSeconds: Double,
@@ -22,6 +22,7 @@ data class StringSound(
     val pickNoise: Double,
     val body: Double,
     override val releaseSeconds: Double,
+    val bloomSeconds: Double = 0.0,
 ) : RingingSound
 
 /**

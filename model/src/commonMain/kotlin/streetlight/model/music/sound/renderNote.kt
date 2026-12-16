@@ -2,6 +2,7 @@ package streetlight.model.music.sound
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.pow
@@ -48,6 +49,12 @@ internal fun softenSamples(samples: FloatArray, hertz: Double, sampleRate: Int) 
         held = (1 - keep) * samples[index] + keep * held
         samples[index] = held.toFloat()
     }
+}
+
+/** Swells [samples] from silence over their first [seconds], in place. */
+internal fun bloomSamples(samples: FloatArray, seconds: Double, sampleRate: Int) {
+    val bloom = min((seconds * sampleRate).roundToInt(), samples.size)
+    for (index in 0 until bloom) samples[index] = (samples[index] * (0.5 - 0.5 * cos(PI * index / bloom))).toFloat()
 }
 
 /** Scales [samples] in place to a set loudness over their first moments, short of clipping. */

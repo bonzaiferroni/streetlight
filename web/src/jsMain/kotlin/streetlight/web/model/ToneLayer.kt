@@ -11,6 +11,7 @@ import streetlight.model.music.TrackClip
 import streetlight.model.music.TrackId
 import streetlight.model.music.TrackType
 import streetlight.model.music.sound.SynthInstrument
+import streetlight.model.music.sound.brushed
 import streetlight.model.music.toGuitarMidi
 import streetlight.model.music.ui.ChordEvent
 import streetlight.model.music.ui.DrumEvent
@@ -166,8 +167,9 @@ private fun strumTonesOf(event: ChordEvent, strings: List<Int>, instrument: Synt
         }
         // a tone's volume is shared by its notes, so a stroke of fewer strings takes only their share of it
         val share = sqrt(struck.size.toDouble() / strings.size)
+        val struckInstrument = if (reach.isBrushed) instrument.brushed else instrument
         NoteTone(
-            tick, noteTicks.max(), struck, instrument, event.dynamic.strike * reach.strength,
+            tick, noteTicks.max(), struck, struckInstrument, event.dynamic.strike * reach.strength,
             CHORD_VOLUME * event.dynamic.volume * reach.strength * share, stroke, noteTicks,
         )
     }

@@ -41,8 +41,7 @@ internal fun HammerSound.renderHammer(midi: Int, strike: Double, seconds: Double
     }
 
     // the felt gives, so the note blooms rather than snaps
-    val bloom = min((bloomSeconds * sampleRate).roundToInt(), samples.size)
-    for (index in 0 until bloom) samples[index] = (samples[index] * (0.5 - 0.5 * cos(PI * index / bloom))).toFloat()
+    bloomSamples(samples, bloomSeconds, sampleRate)
 
     addKnock(samples, midi, strike, sampleRate)
     return samples

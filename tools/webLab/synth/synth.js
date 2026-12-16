@@ -24,6 +24,12 @@ function soften(samples, hz, rate) {
     for (let i = 0; i < samples.length; i++) samples[i] = held = (1 - keep) * samples[i] + keep * held;
 }
 
+/** Swells [samples] from silence over their first [milliseconds], in place. */
+function bloomSamples(samples, milliseconds, rate) {
+    const bloom = Math.min(Math.round(milliseconds / 1000 * rate), samples.length);
+    for (let i = 0; i < bloom; i++) samples[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / bloom);
+}
+
 /** Scales [samples] so every note starts about as loud, whatever its pitch and settings. */
 function level(samples, rate) {
     const count = Math.min(samples.length, Math.round(rate * 0.25));
@@ -93,7 +99,9 @@ function renderString(midi, seconds, strike, settings, rate) {
         tuned = tune * damped + dampedBefore - tune * tuned;
         out[i] = tuned + (i < burst.length ? burst[i] : 0);
     }
-    return level(settings.body > 0 ? addBody(out, settings.body, rate) : out, rate);
+    const bodied = settings.body > 0 ? addBody(out, settings.body, rate) : out;
+    bloomSamples(bodied, settings.bloom, rate);
+    return level(bodied, rate);
 }
 
 /** The resonances of a guitar's body: its air, its top and its back, in hertz with how sharply each rings. */
@@ -172,8 +180,7 @@ function renderHammer(midi, seconds, strike, settings, rate) {
     }
 
     // the felt gives, so the note blooms rather than snaps
-    const bloom = Math.round(settings.bloom / 1000 * rate);
-    for (let i = 0; i < bloom; i++) out[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / bloom);
+    bloomSamples(out, settings.bloom, rate);
 
     // the knock of the key and hammer
     const noise = noiseOf(midi);
@@ -216,6 +223,7 @@ export const MODELS = {
             pickPlace: { label: "Pick place", hint: "bridge to middle of the string", min: 0.04, max: 0.5, step: 0.01 },
             pickNoise: { label: "Pick noise", hint: "clean to scratchy", min: 0, max: 1, step: 0.05 },
             body: { label: "Body", hint: "solid to hollow", min: 0, max: 4, step: 0.1 },
+            bloom: { label: "Bloom", hint: "milliseconds to speak", min: 0, max: 40, step: 1 },
             release: { label: "Release", hint: "seconds to fade when let go", min: 0.02, max: 0.6, step: 0.01 },
         },
     },
@@ -247,7 +255,13 @@ export const INSTRUMENTS = {
         label: "Guitar",
         model: "string",
         strum: 0.008,
-        settings: { sustain: 5, highs: 0.6, pickTone: 3000, pickPlace: 0.18, pickNoise: 0.25, body: 1.2, release: 0.12 },
+        settings: { sustain: 5, highs: 0.6, pickTone: 3000, pickPlace: 0.18, pickNoise: 0.25, body: 1.2, bloom: 0, release: 0.12 },
+    },
+    brushedGuitar: {
+        label: "Brushed guitar",
+        model: "string",
+        strum: 0.008,
+        settings: { sustain: 5, highs: 0.6, pickTone: 1600, pickPlace: 0.25, pickNoise: 0.05, body: 0.4, bloom: 12, release: 0.12 },
     },
     keyboard: {
         label: "Keyboard",
@@ -268,7 +282,7 @@ export const INSTRUMENTS = {
         label: "Bass",
         model: "string",
         strum: 0,
-        settings: { sustain: 5, highs: 0.25, pickTone: 900, pickPlace: 0.25, pickNoise: 0.15, body: 0, release: 0.08 },
+        settings: { sustain: 5, highs: 0.25, pickTone: 900, pickPlace: 0.25, pickNoise: 0.15, body: 0, bloom: 0, release: 0.08 },
     },
     tone: { label: "Today's tone", model: "tone", strum: 0, settings: { release: 0.3 } },
 };

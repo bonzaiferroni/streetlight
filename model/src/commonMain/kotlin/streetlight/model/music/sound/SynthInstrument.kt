@@ -22,6 +22,20 @@ enum class SynthInstrument(
         ),
         strumSeconds = 0.008,
     ),
+    BrushedGuitar(
+        program = 25,
+        sound = StringSound(
+            sustainSeconds = 5.0,
+            highsSeconds = 0.6,
+            pickHertz = 1600.0,
+            pickPlace = 0.25,
+            pickNoise = 0.05,
+            body = 0.4,
+            releaseSeconds = 0.12,
+            bloomSeconds = 0.012,
+        ),
+        strumSeconds = 0.008,
+    ),
     Keyboard(
         program = 4,
         sound = HammerSound(
@@ -68,3 +82,6 @@ enum class SynthInstrument(
         sound = ToneSound,
     ),
 }
+
+/** This instrument with its strings brushed rather than plucked, itself where it has no such sound. */
+val SynthInstrument.brushed get() = if (this == SynthInstrument.Guitar) SynthInstrument.BrushedGuitar else this
