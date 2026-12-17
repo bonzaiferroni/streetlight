@@ -5,6 +5,7 @@ import com.microsoft.playwright.BrowserType
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.PlaywrightException
+import com.microsoft.playwright.Response
 import com.microsoft.playwright.TimeoutError
 import com.microsoft.playwright.options.LoadState
 import com.microsoft.playwright.options.WaitUntilState
@@ -21,6 +22,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.request
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url as KtorUrl
 import org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy
 import org.apache.hc.core5.util.TimeValue
 import kampfire.model.Ok
@@ -42,8 +44,12 @@ import streetlight.model.data.FetchMode
 import streetlight.model.data.Origin
 import streetlight.model.data.OriginId
 import streetlight.server.daemon.agent.FetchText
+import streetlight.server.external.PublicDnsResolver
+import streetlight.server.external.isPublic
+import streetlight.server.external.isPublicHttpUrl
 import streetlight.server.model.DaoFacade
 import streetlight.server.model.StreetlightAgent
+import java.net.InetAddress
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 
@@ -51,7 +57,7 @@ private val logger = KotlinLogging.logger("page-fetcher")
 
 /**
  * The fetcher of the crawler's pages: each one waits on its origin's robots gate, then is read with a plain request
- * or in a scripted browser.
+ * or in a scripted browser. Only public addresses are read, at the first url and wherever it redirects.
  */
 class PageFetcher(private val dao: DaoFacade) {
 
@@ -61,6 +67,7 @@ class PageFetcher(private val dao: DaoFacade) {
     private val httpClient by lazy {
         HttpClient(Apache5) {
             engine {
+                dnsResolver = PublicDnsResolver
                 customizeClient {
                     setRetryStrategy(DefaultHttpRequestRetryStrategy(1, TimeValue.ofSeconds(30)))
                 }
@@ -139,16 +146,20 @@ class PageFetcher(private val dao: DaoFacade) {
     /** The page at [initialUrl], read in the browser once its visible text has settled, its frames folded in. */
     private suspend fun fetchWithScripting(initialUrl: Url): Outcome<FetchText> = withContext(browserContext) {
         logger.info { "fetching url with scripting: ${initialUrl.value.take(100)}" }
+        if (!isPublicHttpUrl(initialUrl.value)) return@withContext Problem("Not a public address: $initialUrl")
         val start = TimeSource.Monotonic.markNow()
         browser.value.newContext(contextOptions()).use { context ->
             context.setDefaultTimeout(StreetlightAgent.Timeout.toDouble())
             context.setDefaultNavigationTimeout(StreetlightAgent.Timeout.toDouble())
             context.route("**") { route ->
-                when (route.request().resourceType()) {
-                    in blockedTypes -> route.abort()
-                    else -> route.resume()
-                }
+                val request = route.request()
+                val isRefused = request.resourceType() in blockedTypes || request.url().startsWith("http") &&
+                    runCatching { PublicDnsResolver.resolve(KtorUrl(request.url()).host) }.isFailure
+                if (isRefused) route.abort() else route.resume()
             }
+            // the browser follows a redirect without asking the route above, so each document is checked by where it came from
+            val documents = mutableListOf<Response>()
+            context.onResponse { if (it.request().resourceType() == "document") documents += it }
             context.newPage().use { page ->
                 val response = page.navigate(
                     initialUrl.value,
@@ -163,6 +174,8 @@ class PageFetcher(private val dao: DaoFacade) {
                 return@withContext try {
                     page.waitForLoadState(LoadState.LOAD)
                     page.waitForSettledText()
+                    val isPublic = documents.mapNotNull { it.serverAddr()?.ipAddress }.all { InetAddress.getByName(it).isPublic() }
+                    if (!isPublic) return@withContext Problem("Redirected to an address that is not public: $initialUrl")
                     page.foldFrames()
                     Ok(FetchText(
                         page.url().toUrl().normalize(), page.content(), Clock.System.now(),

@@ -141,6 +141,8 @@ An origin is fetched in `Basic` mode until the LM reports a page of it as missin
 
 A `Scripting` fetch blocks images, media and fonts, never stylesheets. It scrolls down with the mouse wheel after the load event until the page's text, its frames included, has held steady for 3 seconds, up to 15 seconds, so content rendered late or loaded on scroll is included. The wheel scrolls whatever container is under the pointer, which a script scrolling the window does not reach. It then folds each iframe holding text into the page as a `div` marked `data-frame-src`, with its relative links made absolute, since the page's html leaves out iframe contents.
 
+A page is read from a public address only, in either mode, at its first url and wherever it redirects. A new way of fetching resolves its hosts with `PublicDnsResolver`.
+
 ## Events
 
 A feed's events are created only with a title, and a start date and time that is still ahead. This is the final guard on what reaches users. An event with no title is dropped and counted under `unnamed`, an event whose start cannot be parsed from its date and time text is dropped, its text noted and counted under `unparsed`, and an event whose start has passed is dropped and counted under `past`. An untitled or unparsed event marks its feed and page `Partial`. Feeds supply what they readily can; other events are posted by hand.
