@@ -63,6 +63,20 @@ tools/bonvoya/bonvoya.py sail publish-studio
 
 `finish` marks a voyage complete. An open page picks up a change within a few seconds.
 
+## Dev Server
+
+`devServer.py` builds the site and runs it on port 8080, apart from any terminal or session:
+
+```sh
+tools/bonvoya/devServer.py refresh
+tools/bonvoya/devServer.py log --find error
+tools/bonvoya/devServer.py stop
+```
+
+`refresh` builds the web bundle and the server, and restarts the server only when what it runs on changed. A change to `jsMain` alone needs only a reload of the page. A failed build prints its errors and leaves the running server as it was. `--koala` also builds `koala.js`, which holds the handlers written in markup, and is needed when those change.
+
+The server's output is in `logs/devServer/server.log`, begun again at each start, and the last build's in `build.log`. The script never stops a server it did not start: it says the port is held, and the navigator stops it.
+
 ## Serving
 
 The page opens from disk as `index.html`. `bonvoya.py serve` serves it at `http://127.0.0.1:8765/`, with `tools`, `logs` and `data` beneath it. A static lab is listed under `labs` in `fleet.js`, which gives it a link on the page and the address `/labs/<id>`. A lab that needs a server of its own keeps it, and is stopped when its work is done.

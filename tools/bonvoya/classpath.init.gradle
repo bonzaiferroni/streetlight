@@ -1,0 +1,14 @@
+// adds :server:devClasspath, which writes the classpath the dev server runs on to the file named by -PclasspathFile
+allprojects { project ->
+    if (project.path == ":server") {
+        project.afterEvaluate {
+            def classpath = project.extensions.getByName("sourceSets").getByName("main").runtimeClasspath
+            def target = project.file(project.property("classpathFile"))
+            project.tasks.register("devClasspath") { task ->
+                task.dependsOn(classpath)
+                task.outputs.upToDateWhen { false }
+                task.doLast { target.text = classpath.asPath }
+            }
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package koala.model
 
+import kampfire.model.HttpProblem
 import kampfire.model.Messenger
 import kampfire.model.Outcome
 import kampfire.model.toDataOr
@@ -12,7 +13,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
-/** Fetches the content of each new route as it arrives, skipping the initial route of a screen with a shell. */
+/**
+ * Fetches the content of each new route as it arrives, skipping the initial route of a screen with a shell.
+ *
+ * A fetch refused for want of a sign-in is delivered empty and without a message, and is made again when the view asks
+ * for its content.
+ */
 class RouteInflator(
     private val scope: CoroutineScope, // appScope
     private val fetcher: ContentFetcher,
@@ -25,8 +31,10 @@ class RouteInflator(
         scope.launch(RouteInflator::class) {
             portal.stateFlow.filter { !it.isInitialRoute || !it.route.screen.hasShell }.map { it.route }.collectLatest { route ->
                 delivery = async {
-                    val content = fetcher.fetchContent(route).toDataOr(messenger) { awaitCancellation() }
-                    RouteDelivery(route, content)
+                    when (val outcome = fetcher.fetchContent(route)) {
+                        HttpProblem.NotAuthorized -> RouteDelivery(route, null)
+                        else -> RouteDelivery(route, outcome.toDataOr(messenger) { awaitCancellation() })
+                    }
                 }
             }
         }
@@ -34,8 +42,8 @@ class RouteInflator(
 
     /** The content fetched for [route]. Throws, after telling the user, when it is missing or another type. */
     suspend inline fun <reified T: FetcherContent> contentFor(route: WebRoute): T {
-        val delivered = delivery?.await()
-        val content = (if (delivered?.route == route) delivered.content else null) as? T
+        val delivered = delivery?.await()?.takeIf { it.route == route }
+        val content = (if (delivered != null && delivered.content == null) refetchContent(route) else delivered?.content) as? T
         if (content == null) {
             messenger.deliver("Something went wrong")
             error("no content for route: $route")
@@ -43,12 +51,16 @@ class RouteInflator(
         return content
     }
 
+    /** Fetches the content of [route] again, waiting forever after telling the user when that fails too. */
+    @PublishedApi internal suspend fun refetchContent(route: WebRoute): FetcherContent =
+        fetcher.fetchContent(route).toDataOr(messenger) { awaitCancellation() }
+
     fun clear() {
         delivery = null
     }
 }
 
-/** The content fetched for a route. */
+/** The content fetched for a route, `null` when it was refused for want of a sign-in. */
 data class RouteDelivery(
     val route: WebRoute,
     val content: FetcherContent?

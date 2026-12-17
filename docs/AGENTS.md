@@ -219,6 +219,7 @@ Run only the commands the agreed plan calls for. Do not compile or run tests to 
 | Editing and creating files | Allowed, particularly when discussed. Every edit is visible in the git diff |
 | Commands that read files | Allowed |
 | Build commands | Left to the user unless discussed or in a long bounty, then allowed |
+| `tools/bonvoya/devServer.py` | Allowed while working with bonvoya: the agent builds and runs the dev server after an edit worth trying |
 | Test commands | Left to the user unless asked |
 | Git commands that read, such as `status`, `diff` and `log` | Allowed |
 | Git commands that change the repository or its working tree | Always left to the user |
