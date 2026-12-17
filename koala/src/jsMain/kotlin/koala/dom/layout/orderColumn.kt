@@ -7,15 +7,13 @@ import koala.dom.component.div
 import koala.dom.createDiv
 import koala.dom.launchEffect
 import koala.dom.mountChildView
+import koala.dom.slideFrom
 import koala.dom.viewTransition
 import koala.layout.OrderColumnStyle
 import koala.modifier.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import js.array.ReadonlyArray
-import js.objects.unsafeJso
 import kampfire.model.Tap
-import web.animations.Keyframe
 import web.animations.awaitAnimationFrame
 import web.cssom.getComputedStyle
 import web.dom.Element
@@ -78,7 +76,7 @@ fun <T, K> ViewScope.orderColumn(
         before.forEach { (key, top) ->
             val element = items[key]?.element ?: return@forEach
             val offset = top - element.getBoundingClientRect().top
-            if (offset != 0.0) element.animate(slideFrom(offset), SLIDE_MS)
+            if (offset != 0.0) element.animate(slideFrom(0.0, offset), SLIDE_MS)
         }
     }
 
@@ -238,15 +236,6 @@ private fun Element.scroller(): Element {
         element = element.parentElement
     }
     return document.scrollingElement ?: document.documentElement
-}
-
-/** The keyframes that slide an element from [offset] pixels away back to its place. */
-private fun slideFrom(offset: Double): ReadonlyArray<Keyframe> {
-    val from = unsafeJso<Keyframe> { easing = "ease-out" }
-    from.asDynamic().transform = "translateY(${offset}px)"
-    val to = unsafeJso<Keyframe>()
-    to.asDynamic().transform = "none"
-    return arrayOf(from, to).unsafeCast<ReadonlyArray<Keyframe>>()
 }
 
 /** The length of a slide in milliseconds. */

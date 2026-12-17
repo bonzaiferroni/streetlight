@@ -21,7 +21,7 @@ import koala.dom.launchEffect
 import koala.dom.onClick
 import koala.dom.querySelector
 import koala.dom.querySelectorAll
-import koala.dom.viewTransition
+import koala.dom.slideFrom
 import kotlin.js.Promise
 
 /** A row of [options] bound to [state], the selected option lighted, wrapping onto more rows as needed. */
@@ -62,6 +62,16 @@ fun ViewScope.switchMenu(
         }
     }
 
+    /** Displays [value], the light sliding to it from where it shows now, a slide under way included. */
+    fun slideTo(value: String) {
+        val before = light?.getBoundingClientRect()
+        light?.getAnimations()?.forEach { it.cancel() }
+        display(value)
+        if (light == null || before == null) return
+        val after = light.getBoundingClientRect()
+        light.animate(slideFrom(before.left - after.left, before.top - after.top), MagicStyle.Interval.toDouble())
+    }
+
     optionElements.forEachIndexed { index, option ->
         option.onClick {
             if (options[index] != currentValue) state.set(options[index])
@@ -71,12 +81,8 @@ fun ViewScope.switchMenu(
     display(currentValue)
 
     launchEffect("switchMenu") {
-        // the value last sent to display, ahead of currentValue while a transition waits to run
-        var requestedValue = currentValue
         state.flow.collect { value ->
-            if (value == requestedValue) return@collect
-            requestedValue = value
-            this@switchMenu.viewTransition { display(value) }
+            if (value != currentValue) slideTo(value)
         }
     }
 
