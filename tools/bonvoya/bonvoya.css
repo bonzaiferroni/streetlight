@@ -1,0 +1,214 @@
+/* An Admiralty chart by day, and its night palette when the system is dark. */
+@import url("https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Fira+Sans:wght@400;500;600&display=swap");
+
+:root {
+    --deep: #f3f9fb;
+    --mid: #d7ebf3;
+    --shallow: #b4d9e8;
+    --land: #efd793;
+    --ink: #1d2f3a;
+    --ink-soft: #4d626e;
+    --rule: #b9ccd5;
+    --route: #b3126c;
+    --page: #ffffff;
+    --chart-face: "Libre Caslon Text", "Libre Caslon", Georgia, serif;
+    color-scheme: light dark;
+    font-family: "Fira Sans", system-ui, sans-serif;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--page);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --deep: #0d2532;
+        --mid: #123241;
+        --shallow: #1a4658;
+        --land: #857040;
+        --ink: #dfe9ec;
+        --ink-soft: #9db2bc;
+        --rule: #2b4a59;
+        --route: #ff7cc0;
+        --page: #091a24;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(24rem, 1fr);
+    min-height: 100vh;
+}
+
+.chart {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    background: var(--deep);
+    border-right: 1px solid var(--ink);
+}
+
+.chart svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.shoal-outer { fill: var(--mid); stroke: var(--mid); stroke-width: 70; stroke-linejoin: round; }
+.shoal-inner { fill: var(--shallow); stroke: var(--shallow); stroke-width: 28; stroke-linejoin: round; }
+.island { fill: var(--land); stroke: var(--ink); stroke-width: 1.5; }
+
+.port-name {
+    font: 700 21px var(--chart-face);
+    fill: var(--ink);
+    text-anchor: middle;
+}
+
+.port-count {
+    font: 15px "Fira Sans", sans-serif;
+    fill: var(--ink);
+    text-anchor: middle;
+}
+
+.route { cursor: pointer; }
+.route path { fill: none; stroke: var(--ink-soft); stroke-width: 2; }
+.route .reach { stroke: transparent; stroke-width: 18; }
+.route .ahead { stroke-dasharray: 2 7; stroke-linecap: round; }
+.route circle { fill: var(--deep); stroke: var(--ink-soft); stroke-width: 2; }
+.route circle.settled { fill: var(--ink-soft); }
+.route.underway path:not(.reach) { stroke: var(--route); stroke-width: 3.5; }
+.route.underway .ahead { stroke-dasharray: 10 8; }
+.route.underway circle { stroke: var(--route); stroke-width: 3; }
+.route.underway circle.settled { fill: var(--route); }
+
+.faded { opacity: 0.22; }
+
+.ship {
+    transition: transform 1.8s ease-in-out;
+    pointer-events: none;
+}
+
+.ship path { fill: var(--route); stroke: var(--deep); stroke-width: 3; paint-order: stroke; }
+
+main {
+    padding: 3rem clamp(1.25rem, 3vw, 3rem) 4rem;
+    max-width: 44rem;
+}
+
+h1, h2 {
+    font-family: var(--chart-face);
+    line-height: 1.2;
+    margin: 0;
+    text-wrap: balance;
+}
+
+h1 { font-size: 2.4rem; }
+h2 { font-size: 1.25rem; }
+p { margin: 0; }
+
+a {
+    color: inherit;
+    text-decoration-color: var(--route);
+    text-underline-offset: 0.2em;
+}
+
+a:focus-visible, .route:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }
+
+.gist { color: var(--ink-soft); max-width: 60ch; }
+h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
+.back { display: inline-block; margin-bottom: 1.5rem; }
+
+/* a chart's scale bar, one block to an item */
+.scale {
+    display: flex;
+    height: 14px;
+    margin: 1.5rem 0 0.5rem;
+    border: 1.5px solid var(--ink);
+}
+
+.scale span { flex: 1; }
+.scale span + span { border-left: 1px solid var(--ink); }
+.scale .done, .scale .dropped { background: var(--route); }
+.scale .partial { background: linear-gradient(to top, var(--route) 50%, transparent 50%); }
+.scale .underway { background: var(--land); }
+
+.now {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: var(--mid);
+}
+
+.group { margin-top: 2.75rem; }
+.group ul, .leg ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.group li { padding: 0.75rem 0; border-top: 1px solid var(--rule); }
+.group li a { font-weight: 600; }
+
+/* the legs hang from one course line */
+.course { margin-top: 2.5rem; }
+
+.leg {
+    position: relative;
+    padding: 0 0 2.25rem 2rem;
+}
+
+.leg::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 0.75rem;
+    bottom: -0.75rem;
+    border-left: 3px dashed var(--route);
+}
+
+.leg.settled::before { border-left-style: solid; }
+.leg:last-child::before { display: none; }
+
+.leg::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.3rem;
+    width: 17px;
+    height: 17px;
+    border: 3px solid var(--route);
+    border-radius: 50%;
+    background: var(--page);
+}
+
+.leg.settled::after { background: var(--route); }
+
+.leg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.leg-head span { color: var(--ink-soft); white-space: nowrap; }
+
+.item {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    padding: 0.4rem 0;
+    overflow-wrap: anywhere;
+}
+
+.item svg { width: 14px; height: 14px; margin-top: 0.3rem; fill: none; stroke: var(--ink); stroke-width: 2; }
+.item svg .fill { fill: var(--ink); stroke: none; }
+.item strong { font-weight: 600; }
+.item .note { color: var(--ink-soft); font-size: 0.92rem; }
+.item.done, .item.dropped { color: var(--ink-soft); }
+.item.done svg, .item.dropped svg { stroke: var(--ink-soft); }
+.item.dropped strong { text-decoration: line-through; }
+.item.underway { background: var(--mid); margin-inline: -0.5rem; padding-inline: 0.5rem; }
+.item.underway svg { stroke: var(--route); }
+.item.underway svg .fill { fill: var(--route); }
+
+@media (max-width: 60rem) {
+    body { display: block; }
+    .chart { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--ink); }
+    main { padding-top: 2rem; }
+    h1 { font-size: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ship { transition: none; }
+}

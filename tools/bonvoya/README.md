@@ -1,0 +1,49 @@
+# Module tools.bonvoya
+
+## Introduction
+
+A page that charts bodies of work: the voyage underway, those planned, and those past. One server holds the page and the static labs.
+
+## Data
+
+The voyages live in `logs/bonvoya`, outside git, since they may name open security issues. `fleet.js` lists the voyages in order, the ports with their place on the chart, and the labs. Every other file is one voyage, named by its id.
+
+| Term | Meaning |
+|---|---|
+| Voyage | A body of work, `planned`, `underway` or `complete`. One is underway at a time |
+| Leg | A part of a voyage, worked in order, that calls at one port |
+| Port | An area of the project, shared by every voyage |
+| Item | One piece of work: a name, a gist of one sentence, a status, and optionally a note and the path of its full document |
+
+An item's status is `open`, `underway`, `partial`, `done`, or `dropped` for work decided against. A planned voyage with no legs yet lists its `ports`.
+
+The page holds only the gist. Detail stays in the item's document.
+
+A data file is a single call, `voyage({...});` or `fleet({...});`, whose argument is strict JSON, so `bonvoya.py` can read it back.
+
+## Workflows
+
+Chart progress, where part of an item's name is enough and the voyage underway is the default:
+
+```sh
+tools/bonvoya/bonvoya.py show
+tools/bonvoya/bonvoya.py underway StarSession
+tools/bonvoya/bonvoya.py done StarSession "Usernames now match without case."
+```
+
+An item whose document is a bounty in `logs/bounty` has it moved to `logs/bounty/complete` when it is marked `done` or `dropped`, and moved back when it is reopened. A voyage whose items share one bounty holds it as its own `doc`, moved by `finish`.
+
+Plan a voyage, then make it the one underway:
+
+```sh
+tools/bonvoya/bonvoya.py new publish-studio "Publish Music Studio" "Put the studio before the public." studio
+tools/bonvoya/bonvoya.py leg "Last details" studio -v publish-studio
+tools/bonvoya/bonvoya.py add "Last details" "Loop trim" "A partial loop plays past its end." -v publish-studio
+tools/bonvoya/bonvoya.py sail publish-studio
+```
+
+`finish` marks a voyage complete. An open page picks up a change within a few seconds.
+
+## Serving
+
+The page opens from disk as `index.html`. `bonvoya.py serve` serves it at `http://127.0.0.1:8765/`, with `tools`, `logs` and `data` beneath it. A static lab is listed under `labs` in `fleet.js`, which gives it a link on the page and the address `/labs/<id>`. A lab that needs a server of its own keeps it, and is stopped when its work is done.
