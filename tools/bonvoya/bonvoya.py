@@ -14,7 +14,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 DATA = os.path.join(ROOT, "logs/bonvoya")
 PORT = 8765
 SERVED = ("tools", "logs", "data")
-RESERVED = ("fleet", "log")
+RESERVED = ("fleet", "log", "porthole")
 STATUSES = ("open", "underway", "partial", "done", "dropped")
 
 
@@ -148,6 +148,19 @@ def link(args):
     save(name, voyage)
 
 
+def porthole(args):
+    """Shows a side quest in the porthole, in place of the item underway, until it is cleared."""
+    if args.clear:
+        save("porthole", None)
+        return
+    if not args.name or not args.gist:
+        sys.exit("the porthole needs a name and a gist, or --clear")
+    links = [{"name": name, "path": path} for name, path in args.link]
+    if any(not it["path"].startswith("/") for it in links):
+        sys.exit("a link's path starts at the site's root, as /galaxy-foundry")
+    save("porthole", {"name": args.name, "gist": args.gist, "links": links, "steps": args.step})
+
+
 def check_port(port):
     ports = [it["id"] for it in load("fleet")["ports"]]
     if port not in ports:
@@ -260,6 +273,12 @@ def main():
     for name in ("item", "name", "path"):
         sub.add_argument(name)
     sub.add_argument("-v", "--voyage")
+    sub = command("porthole", porthole, "show a side quest in the porthole, or --clear it")
+    sub.add_argument("name", nargs="?")
+    sub.add_argument("gist", nargs="?")
+    sub.add_argument("--link", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
+    sub.add_argument("--step", action="append", default=[], help="a step to reproduce it; repeat for each")
+    sub.add_argument("--clear", action="store_true")
     sub = command("leg", leg, "add a leg that calls at a port")
     sub.add_argument("name")
     sub.add_argument("port")

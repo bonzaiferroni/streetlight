@@ -3,6 +3,7 @@ package koala.component
 import koala.SvgPack
 import koala.modifier.Class
 import koala.interop.KoalaFun
+import koala.markdown.isSafeUrl
 import koala.modifier.Modifier
 import koala.modifier.PrimaryFg
 import koala.modifier.addModifiers
@@ -15,7 +16,7 @@ import koala.model.WebRoute
 import koala.page.Id
 import koala.page.setId
 
-/** A link to [href], with an optional [flair] before its content. */
+/** A link to [href], with an optional [flair] before its content. It leads nowhere when [href] fails [isSafeUrl]. */
 fun FlowContent.navigation(
     href: String? = null,
     mod: Modifier? = null,
@@ -37,7 +38,7 @@ internal fun A.configureNavigation(
 ) {
     setId(id)
     addModifiers(modify(ActionKey.Class, mod))
-    href?.let { this.href = href }
+    href?.takeIf(::isSafeUrl)?.let { this.href = it }
     flair?.let { flairIcon(it) }
     config()
 }

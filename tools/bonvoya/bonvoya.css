@@ -164,13 +164,16 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .scale .partial { background: linear-gradient(to top, var(--route) 50%, transparent 50%); }
 .scale .underway { background: var(--land); }
 
-.now {
+.porthole {
     margin-top: 1.5rem;
     padding: 1rem 1.25rem;
     background: var(--mid);
 }
 
-.now .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.5rem; }
+.porthole .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.5rem; }
+
+.porthole .steps { margin: 0.75rem 0 0; padding-left: 1.5rem; }
+.porthole .steps li { padding: 0.15rem 0; }
 
 .group { margin-top: 2.75rem; }
 .group ul, .leg ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }

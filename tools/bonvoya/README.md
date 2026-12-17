@@ -33,10 +33,17 @@ tools/bonvoya/bonvoya.py done StarSession "Usernames now match without case."
 
 An item whose document is a bounty in `logs/bounty` has it moved to `logs/bounty/complete` when it is marked `done` or `dropped`, and moved back when it is reopened. A voyage whose items share one bounty holds it as its own `doc`, moved by `finish`.
 
-Link an item to the pages of the site that show it. The links appear while the item is underway:
+The porthole is the panel that shows the item underway. Link an item to the pages of the site that show it, and the links appear there:
 
 ```sh
 tools/bonvoya/bonvoya.py link serveGalaxies "Found a galaxy" /galaxy-foundry
+```
+
+A side quest takes the porthole's place from the item underway until it is cleared, with the steps that reproduce it:
+
+```sh
+tools/bonvoya/bonvoya.py porthole "Blank page" "The page is blank after a sign-in." --link "Start here" /location-update/foo --step "Sign out." --step "Open the link."
+tools/bonvoya/bonvoya.py porthole --clear
 ```
 
 The voyage log, below the chart, reports bounties added and completed. Completing a bounty as above adds its line. New bounties are logged once their documents are written, those written together on one line:

@@ -17,11 +17,13 @@ let received = {};
 let fleetNow = null;
 let voyages = [];
 let entries = [];
+let sideQuest = null;
 let drawn = "";
 
 // the calls the data files make
 window.fleet = value => { received.fleet = value; };
 window.log = value => { received.log = value; };
+window.porthole = value => { received.porthole = value; };
 window.voyage = value => { received[value.id] = value; };
 
 function svg(tag, attributes = {}, ...children) {
@@ -46,15 +48,16 @@ const load = name => new Promise(resolve => {
 
 async function refresh() {
     received = {};
-    await Promise.all(["fleet", "log"].map(load));
+    await Promise.all(["fleet", "log", "porthole"].map(load));
     if (received.fleet) {
         await Promise.all(received.fleet.voyages.map(load));
-        const state = JSON.stringify([received.fleet, received.log, received.fleet.voyages.map(it => received[it])]);
+        const state = JSON.stringify([received.fleet, received.log, received.porthole, received.fleet.voyages.map(it => received[it])]);
         if (state !== drawn) {
             drawn = state;
             fleetNow = received.fleet;
             voyages = fleetNow.voyages.map(it => received[it]).filter(Boolean);
             entries = received.log ?? [];
+            sideQuest = received.porthole ?? null;
             draw();
             drawConsole();
         }
@@ -230,14 +233,16 @@ function progressOf(voyage) {
         el("p", {}, `${items.filter(isSettled).length} of ${items.length} settled`));
 }
 
-function nowOf(voyage) {
-    const item = itemsOf(voyage).find(it => it.status === "underway");
+/** The porthole: the side quest when there is one, or else the item underway in [voyage]. */
+function portholeOf(voyage) {
+    const item = (voyage.status === "underway" && sideQuest) || itemsOf(voyage).find(it => it.status === "underway");
     if (!item) return null;
     const links = (item.links ?? []).map(it => el("a", { href: fleetNow.site + it.path, target: "_blank" }, it.name));
-    return el("div", { class: "now" },
-        el("p", {}, "Working on ", el("strong", {}, item.name)),
+    return el("div", { class: "porthole" },
+        el("p", {}, item === sideQuest ? "Side quest: " : "Working on ", el("strong", {}, item.name)),
         el("p", {}, item.gist),
-        links.length ? el("p", { class: "links" }, "See it on the site: ", ...links) : null);
+        links.length ? el("p", { class: "links" }, "See it on the site: ", ...links) : null,
+        item.steps?.length ? el("ol", { class: "steps" }, ...item.steps.map(it => el("li", {}, it))) : null);
 }
 
 function groupOf(title, entries) {
@@ -250,7 +255,7 @@ function landingPage() {
     const current = voyages.find(it => it.status === "underway");
     const entriesOf = status => voyages.filter(it => it.status === status).map(it => ({ href: `#${it.id}`, name: it.name, gist: it.gist }));
     const head = current
-        ? [el("h1", {}, el("a", { href: `#${current.id}` }, current.name)), el("p", { class: "gist" }, current.gist), progressOf(current), nowOf(current)]
+        ? [el("h1", {}, el("a", { href: `#${current.id}` }, current.name)), el("p", { class: "gist" }, current.gist), progressOf(current), portholeOf(current)]
         : [el("h1", {}, "In port"), el("p", { class: "gist" }, "No voyage is underway. Pick the next from those planned.")];
     const labs = (fleetNow.labs ?? []).map(it => ({ href: `../../${it.path}`, name: it.name, gist: it.gist }));
     return [...head, groupOf("Planned voyages", entriesOf("planned")), groupOf("Past voyages", entriesOf("complete").reverse()), groupOf("Labs", labs)].filter(Boolean);
@@ -277,8 +282,8 @@ function voyagePage(voyage) {
         el("p", { class: "gist" }, voyage.gist),
         voyage.doc ? el("p", {}, el("a", { href: `../../${voyage.doc}` }, "Read its bounty")) : null,
         progressOf(voyage),
-        nowOf(voyage),
-        legs.length ? el("div", { class: "course" }, ...legs) : el("p", { class: "now" }, "Not charted yet. Its legs are drawn when we plan it."),
+        portholeOf(voyage),
+        legs.length ? el("div", { class: "course" }, ...legs) : el("p", { class: "porthole" }, "Not charted yet. Its legs are drawn when we plan it."),
     ].filter(Boolean);
 }
 

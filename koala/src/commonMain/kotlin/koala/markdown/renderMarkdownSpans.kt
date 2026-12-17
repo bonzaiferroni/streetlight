@@ -37,7 +37,7 @@ fun FlowOrPhrasingContent.renderEmphasis(span: MarkdownEmphasis) {
 
 /** Renders [span] as a link when its url is safe to follow, and as plain text otherwise. */
 fun FlowOrPhrasingContent.renderLink(span: MarkdownLink) {
-    if (!isSafeMarkdownUrl(span.url.value)) {
+    if (!isSafeUrl(span.url.value)) {
         +span.text
         return
     }

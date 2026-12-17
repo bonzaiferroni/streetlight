@@ -44,7 +44,7 @@ Markdown comes from users, so a url it carries is checked before it reaches the 
 
 | Span | Rendered when | Otherwise |
 |---|---|---|
-| Link | `isSafeMarkdownUrl`: `http`, `https`, `mailto`, or no scheme | Its text, unlinked |
+| Link | `isSafeUrl`: `http`, `https`, `mailto`, or no scheme | Its text, unlinked |
 | Lottie image (`.json`) | `isSiteLottiePath`: a file under `lottiePath` | Nothing; the caption stays |
 
 `initLottie` applies the same path check, so a Lottie loads only from the site's own files whatever wrote the attribute. The full Lottie build is loaded because the site's own animations use expressions; the path check is what keeps outside animations off the page.

@@ -5,10 +5,10 @@ import koala.lottiePath
 private val safeLinkSchemes = setOf("http", "https", "mailto")
 
 /**
- * True when [url] is safe to link from user markdown: `http`, `https`, `mailto`, or no scheme, as a site path or an
+ * True when [url] is safe to link from what a user wrote: `http`, `https`, `mailto`, or no scheme, as a site path or an
  * anchor. Whitespace and control characters are ignored, as a browser ignores them in a scheme.
  */
-fun isSafeMarkdownUrl(url: String): Boolean {
+fun isSafeUrl(url: String): Boolean {
     val compact = url.filterNot { it.isWhitespace() || it < ' ' }
     val colon = compact.indexOf(':')
     if (colon < 0) return true
