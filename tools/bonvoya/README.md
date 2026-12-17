@@ -6,7 +6,7 @@ A page that charts bodies of work: the voyage underway, those planned, and those
 
 ## Data
 
-The voyages live in `logs/bonvoya`, outside git, since they may name open security issues. `fleet.js` lists the voyages in order, the ports with their place on the chart, and the labs. Every other file is one voyage, named by its id.
+The voyages live in `logs/bonvoya`, outside git, since they may name open security issues. `fleet.js` lists the voyages in order, the ports with their place on the chart, and the labs. `log.js` holds the lines of the voyage log, oldest first. Every other file is one voyage, named by its id.
 
 | Term | Meaning |
 |---|---|
@@ -19,7 +19,7 @@ An item's status is `open`, `underway`, `partial`, `done`, or `dropped` for work
 
 The page holds only the gist. Detail stays in the item's document.
 
-A data file is a single call, `voyage({...});` or `fleet({...});`, whose argument is strict JSON, so `bonvoya.py` can read it back.
+A data file is a single call, `voyage({...});`, `fleet({...});` or `log([...]);`, whose argument is strict JSON, so `bonvoya.py` can read it back.
 
 ## Workflows
 
@@ -32,6 +32,12 @@ tools/bonvoya/bonvoya.py done StarSession "Usernames now match without case."
 ```
 
 An item whose document is a bounty in `logs/bounty` has it moved to `logs/bounty/complete` when it is marked `done` or `dropped`, and moved back when it is reopened. A voyage whose items share one bounty holds it as its own `doc`, moved by `finish`.
+
+The voyage log, below the chart, reports bounties added and completed. Completing a bounty as above adds its line. New bounties are logged once their documents are written, those written together on one line:
+
+```sh
+tools/bonvoya/bonvoya.py log added data-export data-deletion
+```
 
 Plan a voyage, then make it the one underway:
 

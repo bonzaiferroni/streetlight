@@ -14,6 +14,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 DATA = os.path.join(ROOT, "logs/bonvoya")
 PORT = 8765
 SERVED = ("tools", "logs", "data")
+RESERVED = ("fleet", "log")
 STATUSES = ("open", "underway", "partial", "done", "dropped")
 
 
@@ -30,7 +31,7 @@ def load(name):
 
 
 def save(name, value):
-    call = "fleet" if name == "fleet" else "voyage"
+    call = name if name in RESERVED else "voyage"
     body = json.dumps(value, indent=2, ensure_ascii=False)
     draft = path_of(name) + ".tmp"
     with open(draft, "w", encoding="utf-8") as file:
@@ -73,6 +74,23 @@ def file_doc(record):
         sys.exit(f"{filed} already exists; nothing was marked")
     os.rename(os.path.join(ROOT, doc), os.path.join(ROOT, filed))
     record["doc"] = filed
+    log_bounties("completed" if folder.endswith("complete") else "reopened", [filed])
+
+
+def log_bounties(kind, docs):
+    """Adds a line to the voyage log that names the bounties of [docs], `kind` being `added` or `completed`."""
+    entries = load("log") if os.path.isfile(path_of("log")) else []
+    names = [os.path.splitext(os.path.basename(doc))[0] for doc in docs]
+    entries.append({"at": datetime.datetime.now().isoformat(timespec="minutes"), "kind": kind, "bounties": names})
+    save("log", entries)
+    print(f"logged: {kind} {', '.join(names)}")
+
+
+def log(args):
+    for name in args.bounties:
+        if not any(os.path.isfile(os.path.join(ROOT, folder, f"{name}.md")) for folder in ("logs/bounty", "logs/bounty/complete")):
+            sys.exit(f"no bounty '{name}' in logs/bounty; nothing was logged")
+    log_bounties(args.kind, args.bounties)
 
 
 def today():
@@ -134,7 +152,7 @@ def leg(args):
 
 
 def new(args):
-    if not re.fullmatch(r"[a-z0-9-]+", args.id) or args.id == "fleet" or os.path.exists(path_of(args.id)):
+    if not re.fullmatch(r"[a-z0-9-]+", args.id) or args.id in RESERVED or os.path.exists(path_of(args.id)):
         sys.exit(f"'{args.id}' is taken, or is not lowercase letters, digits and dashes")
     for port in args.ports:
         check_port(port)
@@ -236,6 +254,9 @@ def main():
         sub.add_argument(name)
     sub.add_argument("ports", nargs="+")
     sub.add_argument("--doc", help="path from the repository root")
+    sub = command("log", log, "add a line to the voyage log; completing an item or voyage adds its own")
+    sub.add_argument("kind", choices=("added", "completed"))
+    sub.add_argument("bounties", nargs="+", help="bounty names, as in logs/bounty")
     command("sail", sail, "make a voyage the one underway").add_argument("id")
     command("finish", finish, "mark a voyage complete").add_argument("id")
     command("serve", serve, f"serve the page and the labs on port {PORT}")

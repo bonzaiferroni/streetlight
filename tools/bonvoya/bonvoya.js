@@ -6,6 +6,7 @@ const SVG = "http://www.w3.org/2000/svg";
 
 const chart = document.getElementById("chart");
 const logbook = document.getElementById("logbook");
+const consoleLines = document.getElementById("console");
 const islandLayer = svg("g");
 const routeLayer = svg("g");
 const labelLayer = svg("g");
@@ -15,10 +16,12 @@ chart.append(islandLayer, routeLayer, labelLayer, ship);
 let received = {};
 let fleetNow = null;
 let voyages = [];
+let entries = [];
 let drawn = "";
 
 // the calls the data files make
 window.fleet = value => { received.fleet = value; };
+window.log = value => { received.log = value; };
 window.voyage = value => { received[value.id] = value; };
 
 function svg(tag, attributes = {}, ...children) {
@@ -43,15 +46,17 @@ const load = name => new Promise(resolve => {
 
 async function refresh() {
     received = {};
-    await load("fleet");
+    await Promise.all(["fleet", "log"].map(load));
     if (received.fleet) {
         await Promise.all(received.fleet.voyages.map(load));
-        const state = JSON.stringify([received.fleet, received.fleet.voyages.map(it => received[it])]);
+        const state = JSON.stringify([received.fleet, received.log, received.fleet.voyages.map(it => received[it])]);
         if (state !== drawn) {
             drawn = state;
             fleetNow = received.fleet;
             voyages = fleetNow.voyages.map(it => received[it]).filter(Boolean);
+            entries = received.log ?? [];
             draw();
+            drawConsole();
         }
     } else if (!fleetNow) {
         logbook.replaceChildren(el("h1", {}, "No charts yet"), el("p", { class: "gist" }, "The voyages are read from logs/bonvoya/fleet.js."));
@@ -186,6 +191,19 @@ function drawRoutes(focus) {
         ship.getBoundingClientRect();
         ship.style.transition = "";
     }
+}
+
+// --- the voyage log
+
+const logTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** The log, newest line last and in view. */
+function drawConsole() {
+    consoleLines.replaceChildren(...entries.map(({ at, kind, bounties }) => el("li", {},
+        el("time", { datetime: at }, logTime.format(new Date(at))),
+        el("span", { class: kind }, kind),
+        el("span", {}, bounties.join(", ")))));
+    consoleLines.scrollTop = consoleLines.scrollHeight;
 }
 
 // --- the logbook

@@ -44,13 +44,41 @@ body {
     min-height: 100vh;
 }
 
-.chart {
+/* the chart table: the chart, with the voyage log below it */
+.table {
     position: sticky;
     top: 0;
     height: 100vh;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 12rem;
     background: var(--deep);
     border-right: 1px solid var(--ink);
 }
+
+.console {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.9rem 1.5rem 0;
+    border-top: 1px solid var(--ink);
+    background: var(--page);
+}
+
+.console h2 { font-size: 1rem; }
+
+.console ol {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0.5rem 0 0;
+    padding: 0 0 0.9rem;
+    list-style: none;
+    font: 0.85rem/1.6 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+
+.console li { display: grid; grid-template-columns: 8.5rem 6.5rem 1fr; }
+.console time { color: var(--ink-soft); }
+.console .completed { color: var(--route); }
 
 .chart svg {
     display: block;
@@ -116,7 +144,7 @@ a {
     text-underline-offset: 0.2em;
 }
 
-a:focus-visible, .route:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }
+a:focus-visible, .route:focus-visible, .console ol:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }
 
 .gist { color: var(--ink-soft); max-width: 60ch; }
 h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
@@ -204,7 +232,10 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 
 @media (max-width: 60rem) {
     body { display: block; }
-    .chart { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--ink); }
+    .table { position: static; height: auto; grid-template-rows: auto 11rem; border-right: 0; border-bottom: 1px solid var(--ink); }
+    .console { padding-inline: 1.25rem; }
+    .console li { grid-template-columns: 8.5rem 1fr; }
+    .console li > :last-child { grid-column: 1 / -1; padding-left: 1.5rem; }
     main { padding-top: 2rem; }
     h1 { font-size: 2rem; }
 }
