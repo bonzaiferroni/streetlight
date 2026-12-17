@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cancel Lab: Gather</title>
+    <link rel="stylesheet" href="../webLab/lab.css">
+    <link rel="stylesheet" href="gather.css">
+</head>
+<body>
+<main class="gather">
+    <h1>Gather takes</h1>
+
+    <form class="card settings" id="settings">
+        <label class="wide">Name <input name="name" value="laptop guitar" required></label>
+        <label class="wide">Notes <input name="notes" placeholder="Speaker, mic, distance, instrument"></label>
+        <label>Tempo <input name="bpm" type="number" min="40" max="220" value="90"></label>
+        <label>Beats per measure <input name="beats" type="number" min="2" max="7" value="4"></label>
+        <label>Measures per stage <input name="measures" type="number" min="1" max="8" value="2"></label>
+        <label>Count-in sound
+            <select name="sound">
+                <option value="sticks">Sticks, as the app clicks</option>
+                <option value="kit">Kick, snare and hi-hat</option>
+            </select>
+        </label>
+        <label>Layer 1 playback level <input name="gain" type="number" min="0" max="8" step="0.25" value="1"></label>
+        <label class="check"><input name="clickThrough" type="checkbox"> Keep the click through layer 2</label>
+    </form>
+
+    <section class="card">
+        <ol class="stages" id="stages">
+            <li>Click</li>
+            <li>Layer 1</li>
+            <li>Layer 2</li>
+            <li>Silent replay</li>
+        </ol>
+        <p class="beat" id="beat" aria-hidden="true"></p>
+        <p class="status" id="status" role="status">Measure the latency first, with the speakers on and the mic in place.</p>
+        <div class="actions">
+            <button id="measure">Measure latency</button>
+            <button id="record" disabled>Record take</button>
+            <button id="stop" disabled>Stop</button>
+        </div>
+    </section>
+
+    <section class="card" id="result" hidden>
+        <h2 id="result-name"></h2>
+        <ul id="facts"></ul>
+        <div class="players" id="players"></div>
+    </section>
+</main>
+<script type="module" src="gather.js"></script>
+</body>
+</html>
