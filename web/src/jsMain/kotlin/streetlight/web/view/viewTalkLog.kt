@@ -15,6 +15,7 @@ import streetlight.model.data.Comment
 import streetlight.model.data.CommentCreated
 import streetlight.model.data.CommentUpdated
 import streetlight.model.data.PostOrder
+import streetlight.web.interop.starCheck
 import streetlight.web.io.TalkLog
 import web.html.HTMLElement
 import koala.dom.component.*
@@ -136,7 +137,7 @@ fun ViewScope.updateComment(model: TalkLog, message: CommentUpdated) {
     }
 }
 
-/** A text editor that calls [send] and clears when it returns. */
+/** A text editor that calls [send] and clears when it returns. A signed-out visitor is asked to sign in, and keeps their text. */
 fun ViewScope.commentEditor(
     label: String,
     initialText: Markdown,
@@ -151,6 +152,7 @@ fun ViewScope.commentEditor(
             spacer(Flex1)
             button("send", onClick = {
                 if (text.now.value.isEmpty()) return@button
+                starCheck { return@button }
                 contentScope.launch {
                     val resultText = send(text.now)
                     if (resultText != null) {

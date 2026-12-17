@@ -48,7 +48,6 @@ val webModule = module {
     single { GeoMap(get()) }
     single { TransitMap(get(), get(), get(), get()) }
     single(createdAtStart = true) { StarLocator(get()) }
-    single { ChatRoom(get(), get()) }
     single { OmniClient(get(), get()) }
 }
 

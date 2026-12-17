@@ -13,7 +13,6 @@ fun RouteScope.viewDashPortal() {
         Screen.Onboard -> viewOnboardRoute()
         Screen.StarDash -> viewStarDashRoute()
         Screen.Inbox -> viewInboxRoute()
-        Screen.Chat -> viewChatRoomRoute()
         Screen.Feedback -> viewFrontDeskRoute()
 
         // location

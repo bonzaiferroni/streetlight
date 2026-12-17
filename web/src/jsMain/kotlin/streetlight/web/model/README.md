@@ -184,7 +184,6 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 | [`FeedbackHub`](FeedbackHub.kt) | Lists and sends feedback |
 | [`BugReporter`](BugReporter.kt) | Sends a bug report |
 | [`Inbox`](Inbox.kt) | A star's chats and messages |
-| [`ChatRoom`](ChatRoom.kt) | A live chat over a socket |
 | [`MusicianHub`](MusicianHub.kt) | Lists and adds songs |
 | [`SongProfile`](SongProfile.kt) | Shows and edits a song |
 | [`MusicStudio`](MusicStudio.kt) | Lists, creates and removes the musics in `StudioDb`, and reads the sheet of the one in focus for its `MusicEditor` |

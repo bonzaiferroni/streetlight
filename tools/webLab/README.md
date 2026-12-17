@@ -4,10 +4,10 @@ Prototypes of web UI in plain HTML, CSS and JavaScript, each in a folder of its 
 
 ## Serving
 
-Serve the repository root, so a lab can reach data on disk such as `data/listen/captured`:
+The [bonvoya](../bonvoya/README.md) server serves the labs along with `data`, so a lab can reach files such as `data/listen/captured`:
 
 ```sh
-python3 -m http.server 8765 --bind 127.0.0.1 -d ../..
+../bonvoya/bonvoya.py serve
 ```
 
 A lab is at `http://127.0.0.1:8765/tools/webLab/<lab>/`.

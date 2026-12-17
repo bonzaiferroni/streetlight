@@ -42,7 +42,6 @@ fun Screen.toAppSection() = when (this) {
     Screen.Onboard,
     Screen.Sandbox,
     Screen.SiteMonitor,
-    Screen.Chat,
     Screen.Feedback,
     Screen.VerifyEmail,
     Screen.AccountNotOwned,

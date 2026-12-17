@@ -50,7 +50,6 @@ enum class Screen(
     Home(StaticParse { HomeRoute(readFeedType()) }, "", true),
     MediaUpdate(UuidParse { MediaUpdateRoute(it.toRecordId()) }),
     Sandbox(parseSandboxRoute),
-    Chat(StaticParse { ChatRoute }),
     SongProfile(UuidParse { SongProfileRoute(SongId(it)) }),
     Feedback(StaticParse { FrontDeskRoute }),
     SiteMonitor(StaticParse { SiteMonitorRoute }),
@@ -205,11 +204,6 @@ data class OnboardRoute(val onboardType: OnboardType): StreetlightRoute {
 object ErrorRoute: StreetlightRoute {
     override val screen get() = Screen.Error
     override val title get() = "Alas"
-}
-
-object ChatRoute: StreetlightRoute {
-    override val screen get() = Screen.Chat
-    override val title get() = "Chat"
 }
 
 object SiteMonitorRoute: StreetlightRoute {

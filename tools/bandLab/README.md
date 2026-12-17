@@ -37,4 +37,4 @@ A member reads only the `Conductor`: beats, committed chords, keys, sung notes, 
 
 ## Review Page
 
-`review/` plays a take's stems together, each muted on its own, over a timeline of truth against the band: beats, chords heard and played, key, the piano roll of melody, sung notes, harmony, bass and keys, and the drums. Serve the repository root as for the web labs and open `http://127.0.0.1:8765/tools/bandLab/review/`; `?take=<take>` opens one.
+`review/` plays a take's stems together, each muted on its own, over a timeline of truth against the band: beats, chords heard and played, key, the piano roll of melody, sung notes, harmony, bass and keys, and the drums. Serve it as for the web labs and open `http://127.0.0.1:8765/tools/bandLab/review/`; `?take=<take>` opens one.

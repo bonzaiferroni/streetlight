@@ -161,7 +161,9 @@ Documentation is maintained as the work goes, following the rest of this documen
 
 ### Bounty Documents
 
-A bounty document is written only for a bounty that will be taken up later, not in the current session: a bounty followed in the session is charted by the session itself. It lives at `logs/bounty/<bounty-name>.md`. Once its bounty is complete, it moves to `logs/bounty/complete/`.
+A bounty document is written only for a bounty that will be taken up later, not in the current session: a bounty followed in the session is charted by the session itself. It lives at `logs/bounty/<bounty-name>.md`. Once its bounty is complete, it moves to `logs/bounty/complete/`. A bounty charted in [`bonvoya`](../tools/bonvoya/README.md) is moved by marking its item `done`.
+
+`logs` is ignored by git, so a bounty document may describe an open security issue. A tracked document does not.
 
 A ledger the navigator keeps for future work, such as `web-gremlins.md` or `web-parity.md`, is a bounty document of this kind, added to as items turn up.
 

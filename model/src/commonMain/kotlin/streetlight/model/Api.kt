@@ -143,7 +143,6 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         object ReadChatPreview: GetByIdEndpoint<ChatId, ChatPreview>(this)
     }
 
-    object GroupChat: ApiNode(this) { }
     object Omni: ApiNode(this) {
         object Log: ApiNode(this)
     }
