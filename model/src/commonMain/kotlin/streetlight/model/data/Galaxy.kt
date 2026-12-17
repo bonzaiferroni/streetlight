@@ -52,12 +52,11 @@ value class GalaxyId(override val value: Uuid): RecordId {
     override fun toString() = value.toString()
 }
 
-enum class PostPermission(label: String? = null): Labeled {
-    Everyone,
-    Accounts("Streetlight accounts"),
-    Founder;
-
-    override val label = label ?: name
+/** Who may post to a galaxy. Each also admits those after it. */
+enum class PostPermission(override val label: String): Labeled {
+    Guest("Guests"),
+    Registered("Registered Accounts"),
+    Host("Galaxy Hosts"),
 }
 
 /** The settings of a galaxy its hosts edit, with its marks. */

@@ -156,7 +156,7 @@ context(model: GalaxyEditor)
 fun ViewScope.galaxyAccessFormRow() = formRow {
     formSection("Permissions") {
         formField {
-            dropMenu(model.permissionField)
+            switchMenu(model.permissionField)
             centeredText("You can open up posting to the community or curate the content yourself.")
         }
 

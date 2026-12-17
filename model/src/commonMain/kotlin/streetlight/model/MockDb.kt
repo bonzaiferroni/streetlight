@@ -37,7 +37,7 @@ package streetlight.model
 //        description = "",
 //        center = GeoPoint.Denver,
 //        zoom = 11f,
-//        postPermission = PostPermission.Accounts,
+//        postPermission = PostPermission.Registered,
 //        reviewMode = ReviewMode.PostImmediately,
 //        postGuide = null,
 //        imageRef = null,

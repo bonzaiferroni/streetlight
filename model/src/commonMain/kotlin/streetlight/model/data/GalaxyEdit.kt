@@ -17,7 +17,7 @@ data class GalaxyEdit(
     val tagline: String? = null,
     val description: Markdown? = null,
     val geoRect: GeoRect? = null,
-    val postPermission: PostPermission = PostPermission.Accounts,
+    val postPermission: PostPermission = PostPermission.Guest,
     val reviewCount: Int? = 3,
     val postGuide: Markdown? = null,
     val image: Image? = null,
