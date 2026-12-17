@@ -232,7 +232,12 @@ function progressOf(voyage) {
 
 function nowOf(voyage) {
     const item = itemsOf(voyage).find(it => it.status === "underway");
-    return item && el("div", { class: "now" }, el("p", {}, "Working on ", el("strong", {}, item.name)), el("p", {}, item.gist));
+    if (!item) return null;
+    const links = (item.links ?? []).map(it => el("a", { href: fleetNow.site + it.path, target: "_blank" }, it.name));
+    return el("div", { class: "now" },
+        el("p", {}, "Working on ", el("strong", {}, item.name)),
+        el("p", {}, item.gist),
+        links.length ? el("p", { class: "links" }, "See it on the site: ", ...links) : null);
 }
 
 function groupOf(title, entries) {

@@ -137,6 +137,17 @@ def add(args):
     save(name, voyage)
 
 
+def link(args):
+    """Links an item to a page of the site, replacing a link of the same name."""
+    if not args.path.startswith("/"):
+        sys.exit("a link's path starts at the site's root, as /galaxy-foundry")
+    name = args.voyage or current_id()
+    voyage = load(name)
+    item = match([item for leg in voyage.get("legs", []) for item in leg["items"]], args.item, "items")
+    item["links"] = [it for it in item.get("links", []) if it["name"] != args.name] + [{"name": args.name, "path": args.path}]
+    save(name, voyage)
+
+
 def check_port(port):
     ports = [it["id"] for it in load("fleet")["ports"]]
     if port not in ports:
@@ -244,6 +255,10 @@ def main():
     for name in ("leg", "item", "gist"):
         sub.add_argument(name)
     sub.add_argument("--doc", help="path from the repository root")
+    sub.add_argument("-v", "--voyage")
+    sub = command("link", link, "link an item to a page of the site that shows it")
+    for name in ("item", "name", "path"):
+        sub.add_argument(name)
     sub.add_argument("-v", "--voyage")
     sub = command("leg", leg, "add a leg that calls at a port")
     sub.add_argument("name")
