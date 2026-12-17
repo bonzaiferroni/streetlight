@@ -36,7 +36,7 @@ import kotlin.uuid.Uuid
 class StudioIdbDbTest {
 
     @Test
-    fun `removing a song removes its musics, tracks, track clips and studies`() = runStudioTest {
+    fun `removing a song removes its musics with their tracks and track clips and studies`() = runStudioTest {
         val db = StudioIdbDb(testDbName())
         val records = db.saveRecords()
 
@@ -61,7 +61,7 @@ class StudioIdbDbTest {
     }
 
     @Test
-    fun `a music's tracks emit again when one is saved, and not when another music's track is saved`() = runStudioTest {
+    fun `a music's tracks emit again when one is saved but not when another music's track is saved`() = runStudioTest {
         val db = StudioIdbDb(testDbName())
         val records = db.saveRecords()
         val otherMusic = musicOf(records.song.songId)

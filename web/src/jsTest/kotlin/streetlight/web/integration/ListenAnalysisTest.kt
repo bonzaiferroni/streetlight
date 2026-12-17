@@ -89,7 +89,7 @@ class ListenAnalysisTest {
     }
 
     @Test
-    fun `a passage that returns after another is heard in its first group again, on the bar lines`() {
+    fun `a passage that returns after another is heard in its first group again on the bar lines`() {
         val progression = List(12) { ALTERNATING_PROGRESSION } + List(12) { MINOR_PROGRESSION } + List(12) { ALTERNATING_PROGRESSION }
         val beats = progression.flatMapIndexed { bar, chords -> List(4) { chords[bar % chords.size] } }
         val samples = waveOf(beats, bpm = 100.0)

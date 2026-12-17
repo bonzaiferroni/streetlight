@@ -122,6 +122,12 @@ tasks.named<KotlinJsTest>("jsBrowserTest") {
     }
 }
 
+// the bundling task watches only the entry file, and would keep an old bundle when a module beside it changes
+tasks.named("prepareWebpackBundleForKotlinJsTests") {
+    inputs.dir(layout.buildDirectory.dir("compileSync/js/test/testDevelopmentExecutable/kotlin"))
+        .withPropertyName("testBundle")
+}
+
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform()
     dependsOn("prepareWebpackBundleForKotlinJsTests")

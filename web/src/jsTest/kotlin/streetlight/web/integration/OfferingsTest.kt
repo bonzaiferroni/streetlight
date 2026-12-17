@@ -1,6 +1,8 @@
 package streetlight.web.integration
 
+import kampfire.model.Ok
 import koala.dom.View
+import streetlight.model.Api
 import streetlight.model.data.Offering
 import streetlight.model.data.OfferingId
 import streetlight.model.io.ApiClient
@@ -17,7 +19,11 @@ class OfferingsTest: ViewTest() {
 
     private val offerings = mutableListOf<Offering>()
 
-    override fun api(): ApiClient = TestApiClient { answerOfferings(offerings) }
+    override fun api(): ApiClient = TestApiClient {
+        answerOfferings(offerings)
+        answer(Api.Users.Skills) { Ok(emptyList()) }
+        answer(Api.Offerings.ReadSkillIds) { Ok(emptyList()) }
+    }
 
     @Test
     fun `a star creates an offering and sees it in their list`() = runViewTest {
