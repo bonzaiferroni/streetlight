@@ -4,6 +4,7 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 import kotlin.uuid.Uuid
+import streetlight.model.music.Song
 import streetlight.model.music.SongId
 
 /** A song requested at an event, by name or to join in playing. */
@@ -41,6 +42,6 @@ data class NewRequest(
 /** A song and how often it was played. */
 @Serializable
 data class RequestItem(
-    val song: SongLegacy,
+    val song: Song,
     val plays: Int,
 )

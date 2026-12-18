@@ -34,7 +34,6 @@ import streetlight.model.data.SpaceType
 import streetlight.model.data.toRecordId
 import kotlin.uuid.Uuid
 import streetlight.model.music.MusicId
-import streetlight.model.music.SongId
 
 /**
  * The screens of the app, each with the parse that turns its path into a route.
@@ -50,7 +49,6 @@ enum class Screen(
     Home(StaticParse { HomeRoute(readFeedType()) }, "", true),
     MediaUpdate(UuidParse { MediaUpdateRoute(it.toRecordId()) }),
     Sandbox(parseSandboxRoute),
-    SongProfile(UuidParse { SongProfileRoute(SongId(it)) }),
     Feedback(StaticParse { FrontDeskRoute }),
     SiteMonitor(StaticParse { SiteMonitorRoute }),
     Contribute(StaticParse { ContributeRoute }),
@@ -236,14 +234,6 @@ enum class MixTab(val svg: SvgPack): Labeled {
 }
 
 // data class
-data class SongProfileRoute(
-    val songId: SongId
-): StreetlightRoute, RecordIdRoute {
-    override val screen get() = Screen.SongProfile
-    override val recordId get() = songId
-    override val title get() = "Song"
-}
-
 data class SkillRoute(
     val skillId: SkillId
 ): StreetlightRoute, RecordIdRoute {

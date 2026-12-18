@@ -25,7 +25,6 @@ class ApiClient(transport: ApiTransport) {
     val skill = SkillClient(transport)
     val payment = PaymentClient(transport)
     val customer = CustomerClient(transport)
-    val song = SongClient(transport)
     val star = StarClient(transport)
     val status = StatusClient(transport)
     val talk = TalkClient(transport)

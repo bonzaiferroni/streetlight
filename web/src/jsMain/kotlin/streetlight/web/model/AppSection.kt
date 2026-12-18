@@ -17,7 +17,6 @@ enum class AppSection {
 /** The [AppSection] that holds the screen. */
 fun Screen.toAppSection() = when (this) {
     Screen.Home,
-    Screen.SongProfile,
     Screen.Contribute,
     Screen.Connect,
     Screen.SkillProfile,
