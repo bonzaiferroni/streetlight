@@ -163,7 +163,7 @@ class StudySession(
     /** Saves a copy of the latest take to the clip library, where it joins the saved takes. */
     fun saveLiveClip() {
         val liveId = state.now.liveClipId ?: return
-        val clip = clips[liveId]?.copy(clipId = ClipId.random(), name = "$label · Take ${state.now.clipIds.size + 1}") ?: return
+        val clip = clips[liveId]?.copy(clipId = ClipId.random(), label = "$label · Take ${state.now.clipIds.size + 1}") ?: return
         scope.launch(messenger = messenger) {
             val wave = readWave(liveId) ?: return@launch
             clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return@launch }
@@ -241,7 +241,7 @@ class StudySession(
         val wave = captured.pcm.trimmedFrom(trimFrames)
         val clip = Clip(
             clipId = studyClipId ?: ClipId.random(),
-            name = "$label Study",
+            label = "$label Study",
             bpm = music.bpm,
             meter = music.meter,
             soundingKey = music.soundingKeyOf(track),

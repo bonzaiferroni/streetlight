@@ -4,9 +4,11 @@ import kampfire.model.Messenger
 import kampfire.model.ModelScope
 import kampfire.model.Tap
 import kampfire.model.storeOf
+import kampfire.model.tapIn
 import kampfire.model.tapOf
 import kampfire.model.toDataOr
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import streetlight.model.music.ui.MusicTarget
 import streetlight.model.music.Clip
@@ -54,6 +56,10 @@ class MixSession(
     val stageState = playheadStore.tapOf { playhead -> playhead?.let { stageOf(it) } }
     /** The clip the mix's latest take is kept as, `null` before the first. */
     val clipIdState: Tap<ClipId?> = clipIdStore
+    /** The clips saved of the mix, newest first, its latest take aside. */
+    val clipsState = clipLibrary.flowClipsOf(mix.mixId)
+        .combine(clipIdStore.flow) { clips, latestId -> clips.filter { it.clipId != latestId }.sortedByDescending { it.recordedAt } }
+        .tapIn(scope, emptyList())
 
     /**
      * Records a session from its lead-in to the end of its performance, rendered and kept as the mix's latest take once
@@ -105,7 +111,6 @@ class MixSession(
         val wave = renderWave(MusicWave(captured.pcm, startClock - captured.startClock + latency))
         val clip = Clip(
             clipId = clipIdStore.now ?: ClipId.random(),
-            name = "${mix.name} Take",
             bpm = sheet.music.bpm,
             meter = sheet.music.meter,
             soundingKey = sheet.music.soundingKey,
@@ -148,6 +153,19 @@ class MixSession(
         }
     }
 
+    /** Plays the saved clip [clipId]. */
+    fun playClip(clipId: ClipId) {
+        scope.cancelAndLaunch("session") {
+            val wave = readMusicWave(clipId) ?: return@cancelAndLaunch
+            player.play(MusicPlan(emptyList(), listOf(0 to wave), secondsPerTick))
+        }
+    }
+
+    /** Removes the saved clip [clipId] from the clip library. */
+    fun removeClip(clipId: ClipId) {
+        scope.launch(messenger = messenger) { clipLibrary.removeClip(clipId) }
+    }
+
     /** Saves a copy of the mix's latest take to the clip library. */
     fun saveWave() {
         val clipId = clipIdStore.now ?: return
@@ -163,9 +181,14 @@ class MixSession(
     private suspend fun readClipWave(): MusicWave? {
         clipWave?.let { return it }
         val clipId = clipIdStore.now ?: return null
+        return readMusicWave(clipId)?.also { clipWave = it }
+    }
+
+    /** The audio of the clip [clipId] with its lead, or `null` when none is stored. */
+    private suspend fun readMusicWave(clipId: ClipId): MusicWave? {
         val clip = clipLibrary.readClip(clipId) ?: return null
         val wave = clipLibrary.readWave(clipId) ?: return null
-        return MusicWave(wave, clip.leadSeconds).also { clipWave = it }
+        return MusicWave(wave, clip.leadSeconds)
     }
 
     /** Stores [clip] as the mix's latest take, in place of the last, and binds the mix to it after the first. */

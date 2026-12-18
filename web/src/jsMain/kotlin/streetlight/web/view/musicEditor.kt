@@ -64,6 +64,7 @@ import streetlight.model.music.PolyTrack
 import streetlight.model.music.Track
 import streetlight.model.music.nameOf
 import streetlight.model.music.TrackType
+import streetlight.model.music.labelText
 import streetlight.model.studio.StudioDb
 import streetlight.web.dom.layout.formRow
 import streetlight.web.dom.layout.iconActionsRow
@@ -108,9 +109,9 @@ private fun ViewScope.referenceClipList() {
     actionSection(label = "Reference Clips", level = HeadingLevel.H4, icons = listOf(record)) {
         itemsBlock(model.referenceClipsState, gapRems = null) { clip ->
             val removeId = Id(Uuid.random().toString())
-            confirmPopover(removeId, "Remove ${clip.name}?", "Remove") { model.removeReferenceClip(clip.clipId) }
+            confirmPopover(removeId, "Remove ${clip.labelText}?", "Remove") { model.removeReferenceClip(clip.clipId) }
             actionRow(
-                label = clip.name,
+                label = clip.labelText,
                 onClick = { model.openReference(clip.clipId) },
                 icons = listOf(IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }),
             )

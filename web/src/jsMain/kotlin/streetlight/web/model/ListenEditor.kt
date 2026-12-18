@@ -72,7 +72,7 @@ class ListenEditor(
         scope.launch {
             val clipId = listenClipStore.now.clipId
             val bytes = clipLibrary.readBytes(clipId) ?: return@launch messenger.deliver(ListenProblem.noAudio)
-            val name = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
+            val name = clipLibrary.readClip(clipId)?.label ?: clipId.toString()
             downloadFile(bytes, "$name.opus", OGG_TYPE)
         }
     }
@@ -82,7 +82,7 @@ class ListenEditor(
         scope.launch {
             val clipId = listenClipStore.now.clipId
             val analysis = listener.analysisState.now ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
-            val name = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
+            val name = clipLibrary.readClip(clipId)?.label ?: clipId.toString()
             downloadFile(Json.encodeToString(analysis).encodeToByteArray(), "$name.analysis.json", JSON_TYPE)
         }
     }
@@ -94,7 +94,7 @@ class ListenEditor(
         // td: a box for each property and track the apply carries, so the user picks what changes
         scope.launch {
             val clipId = listenClipStore.now.clipId
-            val clipName = clipLibrary.readClip(clipId)?.name ?: clipId.toString()
+            val clipName = clipLibrary.readClip(clipId)?.label ?: clipId.toString()
             val sheet = listener.sheetOf(host.musicState.now) ?: return@launch messenger.deliver(ListenProblem.noAnalysis)
             host.sheetState.set(sheet)
             messenger.deliverSuccess("Applied $clipName")
@@ -134,7 +134,7 @@ class ListenEditor(
         val music = host.musicState.now
         val clip = Clip(
             clipId = listenClip.clipId,
-            name = nextName(music),
+            label = nextName(music),
             bpm = music.bpm,
             meter = music.meter,
             soundingKey = music.key,
@@ -143,13 +143,13 @@ class ListenEditor(
             type = ClipType.Listen,
         )
         clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return false }
-        messenger.deliverSuccess("Saved ${clip.name}")
+        messenger.deliverSuccess("Saved ${clip.label}")
         return true
     }
 
     /** The name of [music] with the first number from 1 that no kept clip holds. */
     private suspend fun nextName(music: Music): String {
-        val names = clipLibrary.readClips().mapTo(mutableSetOf()) { it.name }
+        val names = clipLibrary.readClips().mapNotNullTo(mutableSetOf()) { it.label }
         return generateSequence(1) { it + 1 }.map { "${music.name} listen $it" }.first { it !in names }
     }
 }

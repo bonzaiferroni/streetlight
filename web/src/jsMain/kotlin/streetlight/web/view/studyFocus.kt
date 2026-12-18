@@ -26,6 +26,7 @@ import streetlight.web.model.MusicPlayer
 import streetlight.web.model.getStudySession
 import streetlight.web.model.StudySession
 import streetlight.model.music.ClipId
+import streetlight.model.music.labelText
 import koala.external.resizeFlow
 import kotlinx.html.js.canvas
 import kotlinx.css.pct
@@ -180,9 +181,9 @@ private fun ViewScope.clipRow(session: StudySession, clipId: ClipId, isLive: Boo
     val clip = session.clips[clipId] ?: return
     column(modify(ZenBg, OpacityHigh.takeIf { isLive })) {
         val removeId = Id(Uuid.random().toString())
-        confirmPopover(removeId, "Remove ${clip.name}?", "Remove") { session.removeClip(clipId) }
+        confirmPopover(removeId, "Remove ${clip.labelText}?", "Remove") { session.removeClip(clipId) }
         actionRow(
-            label = clip.name,
+            label = clip.labelText,
             route = MusicClipRoute(clipId).takeIf { !isLive },
             labelMod = travel(clipTravelKey(clipId)),
             subtitle = clip.drift?.text,

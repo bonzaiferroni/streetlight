@@ -4,11 +4,14 @@ import koala.component.heading6
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
+import koala.dom.layout.itemsBlock
 import koala.dom.layout.lazyTransTabs
 import koala.model.HeadingLevel
+import koala.model.IconAction
 import koala.model.MenuAction
 import koala.modifier.*
 import koala.page.Id
+import streetlight.model.music.Clip
 import streetlight.model.music.Mix
 import streetlight.model.music.MixNotation
 import streetlight.model.music.trackOrNullOf
@@ -17,10 +20,12 @@ import koala.dom.layout.orderColumn
 import koala.dom.flowModifier
 import kampfire.model.tapOf
 import streetlight.model.music.MusicSheet
+import streetlight.model.music.labelText
 import streetlight.model.music.nameOf
 import streetlight.model.ui.MixTab
 import streetlight.model.ui.MusicMixRoute
 import streetlight.model.ui.MusicStudioIndexRoute
+import streetlight.web.dom.component.confirmPopover
 import streetlight.web.dom.layout.actionMenu
 import streetlight.web.dom.layout.actionRow
 import streetlight.web.dom.layout.actionSection
@@ -34,6 +39,7 @@ import streetlight.web.model.MixSession
 import streetlight.web.model.MixStage
 import streetlight.web.model.MusicConfig
 import streetlight.web.model.MusicPlayer
+import streetlight.web.model.TONIC_NAMES
 import streetlight.web.model.getMixSession
 import streetlight.web.model.getMixEditor
 import streetlight.web.model.portal
@@ -173,7 +179,31 @@ fun ViewScope.mixPlayer() {
             textBlock(stageLabelOf(session, stage), modify(TextAlignCenter, TextSmall))
         }
         mixStageStrip(session)
+        mixClips(session)
     }
+}
+
+/** Renders the clips saved of the mix, newest first. */
+private fun ViewScope.mixClips(session: MixSession) {
+    actionSection(label = "Clips") {
+        itemsBlock(session.clipsState, gapRems = null) { clip -> mixClipRow(session, clip) }
+        textBlock("No saved clips yet.", modify(TextAlignCenter, Italic, TextSmall, OpacityHigh))
+            .flowModifier(session.clipsState.tapOf { it.isNotEmpty() }, DisplayNone, contentScope)
+    }
+}
+
+/** Renders [clip] under its label and what it was played at, with its play and remove actions. */
+private fun ViewScope.mixClipRow(session: MixSession, clip: Clip) {
+    val removeId = Id(Uuid.random().toString())
+    confirmPopover(removeId, "Remove ${clip.labelText}?", "Remove") { session.removeClip(clip.clipId) }
+    actionRow(
+        label = clip.labelText,
+        subtitle = "${clip.bpm} bpm · ${clip.meter} · ${TONIC_NAMES[clip.soundingKey.tonic.value]} ${clip.soundingKey.mode.name}",
+        icons = listOf(
+            IconAction(SvgFile.PlayerPlay.small, "Play") { session.playClip(clip.clipId) },
+            IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { },
+        ),
+    )
 }
 
 /**

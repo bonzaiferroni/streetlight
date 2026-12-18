@@ -22,6 +22,7 @@ import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.TrackClip
 import streetlight.model.music.TrackId
+import streetlight.model.music.labelText
 import streetlight.model.studio.StudioDb
 
 /**
@@ -59,7 +60,7 @@ class ClipMenuEditor(
             val boundId = state.now.clip?.clipId
             val clips = db.clip.flowClips().first()
                 .filter { it.clipId == boundId || (it.type == ClipType.Take && fitsSheet(it, sheet)) }
-                .sortedBy { it.name }
+                .sortedBy { it.labelText }
             state.update { it.copy(clips = clips) }
         }
     }

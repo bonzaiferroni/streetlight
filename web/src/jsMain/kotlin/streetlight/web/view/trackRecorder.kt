@@ -20,6 +20,7 @@ import streetlight.web.model.ClipMicPhase
 import streetlight.web.model.MusicEditor
 import streetlight.model.studio.StudioDb
 import streetlight.model.music.nameOf
+import streetlight.model.music.labelText
 import streetlight.web.model.MusicHost
 import streetlight.web.model.getClipMic
 import kotlin.uuid.Uuid
@@ -74,7 +75,7 @@ private fun ViewScope.clipsPopover(id: Id, clipMenuEditor: ClipMenuEditor) {
         }
         flowBlock(clipMenuEditor.clipsState) { choices ->
             actionMenu(listOf(MenuAction(NO_CLIP) { bindClip(null) }) + choices.map { clip ->
-                MenuAction(clip.name) { bindClip(clip) }
+                MenuAction(clip.labelText) { bindClip(clip) }
             })
         }
     }

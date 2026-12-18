@@ -8,6 +8,7 @@ import kotlinx.html.js.canvas
 import streetlight.model.music.Clip
 import streetlight.model.music.ClipId
 import streetlight.model.music.MusicSheet
+import streetlight.model.music.labelText
 import streetlight.model.ui.MusicStudioIndexRoute
 import streetlight.model.ui.MusicStudyRoute
 import streetlight.web.dom.layout.topSection
@@ -21,7 +22,7 @@ fun ViewScope.clipFocus(clip: Clip, sheet: MusicSheet) {
     val model = app.getClipEditor(clip, sheet)
     context(model) {
         topSection(
-            label = clip.name,
+            label = clip.labelText,
             headingMod = travel(clipTravelKey(clip.clipId)),
             onBack = { portal.go(clip.trackId?.let { MusicStudyRoute(it, clip.notationId) } ?: MusicStudioIndexRoute) },
         ) {

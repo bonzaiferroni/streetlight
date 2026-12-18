@@ -128,7 +128,7 @@ class ClipMic(
         val captured = audio.recorder.stop() ?: return
         val clip = Clip(
             clipId = ClipId.random(),
-            name = nameState.now.trim().ifEmpty { nextName() },
+            label = nameState.now.trim().ifEmpty { nextName() },
             bpm = plan.bpm,
             meter = plan.music.meter,
             soundingKey = plan.soundingKey,
@@ -139,7 +139,7 @@ class ClipMic(
         )
         clipLibrary.saveClip(clip, captured.pcm).toDataOr(messenger) { return }
         db.trackClip.saveTrackClip(TrackClip(plan.music.musicId, trackId, notationId, clip.clipId))
-        messenger.deliverSuccess("Saved ${clip.name}")
+        messenger.deliverSuccess("Saved ${clip.label}")
         nameState.set(nextName())
     }
 
@@ -192,7 +192,7 @@ class ClipMic(
         val track = sheet.tracks.firstOrNull { it.trackId == trackId }
         val notationName = notationId?.let { track?.nameOf(it) }
         val base = listOfNotNull(track?.name, notationName).joinToString(" ")
-        val names = clipLibrary.readClips().mapTo(mutableSetOf()) { it.name }
+        val names = clipLibrary.readClips().mapNotNullTo(mutableSetOf()) { it.label }
         return generateSequence(1) { it + 1 }.map { "$base $it" }.first { it !in names }
     }
 }

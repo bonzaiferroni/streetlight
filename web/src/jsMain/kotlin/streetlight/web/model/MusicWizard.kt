@@ -83,7 +83,7 @@ class MusicWizard(
         val sheet = listener.sheetOf(music.copy(name = name)) ?: return null.also { messenger.deliver(ListenProblem.noAnalysis) }
         val clip = Clip(
             clipId = ClipId.random(),
-            name = name,
+            label = name,
             bpm = sheet.music.bpm,
             meter = sheet.music.meter,
             soundingKey = sheet.music.key,
