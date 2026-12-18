@@ -2,6 +2,7 @@ package streetlight.model.data
 
 import kampfire.api.TableId
 import kotlin.uuid.Uuid
+import streetlight.model.music.MusicId
 import streetlight.model.music.SongId
 
 /** The id of a record, wrapping its [Uuid]. Each record type has its own. */
@@ -18,6 +19,7 @@ inline fun <reified T> Uuid.toRecordId(): T = when (T::class) {
     LocationId::class -> LocationId(this) as T
     RequestId::class -> RequestId(this) as T
     SongId::class -> SongId(this) as T
+    MusicId::class -> MusicId(this) as T
     RenditionId::class -> RenditionId(this) as T
     PerformerId::class -> PerformerId(this) as T
     SkillId::class -> SkillId(this) as T
