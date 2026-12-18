@@ -85,7 +85,7 @@ private fun downbeatAfter(tick: Int, measureTicks: Int) = (tick + measureTicks -
  * The overview of [timeline], a mix of this sheet: a cell for each capture, then the song's sections for its
  * performance, each track's row showing only what the mix plays again there.
  */
-fun MusicSheet.mixTableOf(timeline: MixTimeline): MusicTable {
+fun MusicSheet.mixCellsOf(timeline: MixTimeline): MusicCells {
     val measureTicks = music.time.measure.ticks
     val capturedIds = timeline.captures.map { it.notationId }.toSet()
     fun captureCellOf(capture: MixCapture, trackId: TrackId?): SectionCell {
@@ -104,7 +104,7 @@ fun MusicSheet.mixTableOf(timeline: MixTimeline): MusicTable {
         }
         return SectionCell(null, name, measures, listOf(own, loops).filter { it.isNotEmpty() })
     }
-    return MusicTable(
+    return MusicCells(
         sectionCells = timeline.captures.map { captureCellOf(it, null) } + getSectionCells(),
         trackCells = tracks.map { track ->
             val performed = notationCellsOf(track.trackId).map { cell ->

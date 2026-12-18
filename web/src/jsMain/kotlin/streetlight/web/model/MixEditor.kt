@@ -13,7 +13,7 @@ import streetlight.model.music.MusicSheet
 import streetlight.model.music.NotationId
 import streetlight.model.music.notationsOf
 import streetlight.model.music.trackOrNullOf
-import streetlight.model.music.ui.mixTableOf
+import streetlight.model.music.ui.mixCellsOf
 import streetlight.model.music.ui.mixTimelineOf
 import streetlight.model.music.ui.musicSourceOf
 import streetlight.model.studio.MixDao
@@ -32,7 +32,7 @@ class MixEditor(
     val mixState: Tap<Mix> = mixStore
     val itemsState = mixStore.tapOf { it.items }
     /** The overview of the mix's session, its captures then its performance. */
-    val tableState = mixStore.tapOf { sheet.mixTableOf(source.mixTimelineOf(it, 0)) }
+    val tableState = mixStore.tapOf { sheet.mixCellsOf(source.mixTimelineOf(it, 0)) }
 
     init {
         // a session binds the mix to its latest take, so the next edit keeps the binding

@@ -29,7 +29,7 @@ import streetlight.model.music.copyTrack
 import streetlight.model.music.emptyTrackOf
 import streetlight.model.music.freeTrackNameOf
 import streetlight.model.music.nextNotationName
-import streetlight.model.music.ui.getMusicTable
+import streetlight.model.music.ui.getMusicCells
 import streetlight.model.studio.StudioDb
 import streetlight.model.music.analysis.ListenProblem
 import kotlin.time.Clock
@@ -47,7 +47,7 @@ class MusicEditor(
 
     val sheetState = host.sheetState
     val musicState = sheetState.tapOf { it.music }
-    val tableState = sheetState.tapOf { it.getMusicTable() }
+    val tableState = sheetState.tapOf { it.getMusicCells() }
     val sectionsState = musicState.tapOf { it.sections }
     val arrangementState = musicState.tapOf { music ->
         music.arrangement.mapNotNull { sectionId -> music.sections.firstOrNull { it.sectionId == sectionId} }

@@ -9,7 +9,7 @@ import streetlight.model.music.nameOf
 import streetlight.model.music.trackOrNullOf
 
 /** The cells of a song in an overview: its [sectionCells], then the [trackCells] of each track. */
-data class MusicTable(
+data class MusicCells(
     val sectionCells: List<SectionCell> = emptyList(),
     val trackCells: List<TrackCells> = emptyList(),
 )
@@ -20,8 +20,8 @@ data class TrackCells(
     val cells: List<SectionCell>,
 )
 
-fun MusicSheet.getMusicTable() =
-    MusicTable(getSectionCells(), tracks.map { TrackCells(it, notationCellsOf(it.trackId)) })
+fun MusicSheet.getMusicCells() =
+    MusicCells(getSectionCells(), tracks.map { TrackCells(it, notationCellsOf(it.trackId)) })
 
 /**
  * A section of the song as an overview draws it, [sectionId] [measures] long in the song, named [name], or a span of
