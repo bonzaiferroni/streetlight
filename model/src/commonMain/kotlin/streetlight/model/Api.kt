@@ -276,6 +276,11 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         object ReadSkillIds: GetByIdEndpoint<OfferingId, List<SkillId>>(this)
     }
 
+    object Musics: ApiNode(this) {
+        object Read: GetByIdEndpoint<MusicId, MusicShareContent?>(this)
+        object Share: PostEndpoint<MusicShareContent, MusicShareContent>(this)
+    }
+
     object Skills: ApiNode(this) {
         object ReadContent: GetByIdEndpoint<SkillId, SkillContent>(this)
     }

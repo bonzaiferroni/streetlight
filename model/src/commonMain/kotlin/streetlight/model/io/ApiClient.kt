@@ -17,6 +17,7 @@ class ApiClient(transport: ApiTransport) {
     val galaxy = GalaxyClient(transport)
     val location = LocationClient(transport)
     val media = MediaClient(transport)
+    val music = MusicClient(transport)
     val message = MessageClient(transport)
     val omniLog = OmniLogClient(transport)
     val post = PostClient(transport)

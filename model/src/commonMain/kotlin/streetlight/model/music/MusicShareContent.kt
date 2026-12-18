@@ -14,4 +14,9 @@ data class MusicShareContent(
     val tracks: List<Track>,
     val shareStatus: ShareStatus,
     val starId: StarId? = null,
-)
+) {
+    /** Whether the song has a title and an artist, the meter is one the server can hold, and each track is the music's. */
+    val isValid get() = song.title.isNotBlank() && song.artist.isNotBlank()
+            && music.meter.beats in METER_BEATS && music.meter.beatUnit in METER_BEAT_UNITS
+            && tracks.all { it.musicId == music.musicId }
+}
