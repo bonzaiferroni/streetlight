@@ -1,5 +1,9 @@
 package streetlight.web.io
 
+import streetlight.model.data.DeletedComment
+import streetlight.model.data.CommentDeleted
+import kampfire.model.toDataOrNull
+import kampfire.api.toMarkdown
 import kampfire.api.Markdown
 import kampfire.model.Ok
 import kampfire.model.Problem
@@ -65,6 +69,10 @@ class TalkLog(
         }
     }
 
+    /** Deletes the viewer's comment [commentId], returning whether it was deleted, or `null` on a problem. */
+    suspend fun deleteComment(commentId: CommentId): Boolean? =
+        api.talk.deleteComment(DeletedComment(commentId, spaceId)).toDataOrNull()
+
     /** Adds a comment, as a reply to [parentId] when given, returning its id, or `null` on a problem. */
     suspend fun createComment(parentId: CommentId?, text: Markdown): CommentId? {
         val response = api.talk.createComment(NewComment(
@@ -86,6 +94,13 @@ class TalkLog(
             }
             is CommentUpdated -> {
                 // hmmm
+            }
+            is CommentDeleted -> {
+                val index = comments.indexOfFirst { it.commentId == message.commentId }
+                if (index >= 0) when (message.isKept) {
+                    true -> comments[index] = comments[index].copy(username = null, thumb = null, text = "".toMarkdown())
+                    false -> comments.removeAt(index)
+                }
             }
         }
 

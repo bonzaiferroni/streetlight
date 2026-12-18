@@ -35,6 +35,7 @@ class TalkClient(private val transport: ApiTransport) {
         }
     suspend fun createComment(comment: NewComment): Outcome<CommentId> = transport.postApi(Api.Talk.CreateComment, comment)
     suspend fun updateComment(comment: UpdatedComment): Outcome<Boolean> = transport.postApi(Api.Talk.UpdateComment, comment)
+    suspend fun deleteComment(comment: DeletedComment): Outcome<Boolean> = transport.postApi(Api.Talk.DeleteComment, comment)
     fun connectTalkLog(id: Uuid, space: SpaceType): Flow<TalkMessage> =
         transport.openEvents(
             Api.Talk.Connect,

@@ -20,6 +20,13 @@ data class CommentUpdated(
     val text: Markdown,
 ): TalkMessage
 
+/** A comment was deleted by its author: kept as "[deleted]" when [isKept], for its replies, otherwise gone. */
+@Serializable
+data class CommentDeleted(
+    val commentId: CommentId,
+    val isKept: Boolean,
+): TalkMessage
+
 /** A request sent on the talk socket. */
 @Serializable
 sealed interface TalkRequest

@@ -1,5 +1,6 @@
 package streetlight.web.view
 
+import streetlight.model.data.CommentDeleted
 import kampfire.api.Markdown
 import kampfire.api.toMarkdown
 import kampfire.model.toDataOr
@@ -56,6 +57,11 @@ fun ViewScope.viewTalkLog(model: TalkLog) {
 
                     is CommentUpdated -> {
                         updateComment(model, message)
+                    }
+
+                    is CommentDeleted -> {
+                        val view = model.commentViews[message.commentId] ?: return@collect
+                        with(view) { showDeleted(message.isKept) }
                     }
                 }
             }

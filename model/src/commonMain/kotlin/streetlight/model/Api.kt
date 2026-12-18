@@ -301,6 +301,7 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         object Connect: ApiNode(this)
         object CreateComment: PostEndpoint<NewComment, CommentId>(this)
         object UpdateComment: PostEndpoint<UpdatedComment, Boolean>(this)
+        object DeleteComment: PostEndpoint<DeletedComment, Boolean>(this)
     }
 
     object Tasks: ApiNode(this) {

@@ -29,7 +29,7 @@ fun FlowContent.layoutTalkPreview(route: WebRoute, comments: List<Comment>) {
                 navigationIfNotNull(comment.username?.let { StarRoute(it)}) {
                     row(AlignItemsCenter) {
                         image(comment.thumb, Aspect1)
-                        heading5(comment.username?.value ?: "[Former Guest]")
+                        heading5(comment.username?.value ?: "[deleted]")
                     }
                 }
                 textBlock(comment.createdAt.toAgoFormat())

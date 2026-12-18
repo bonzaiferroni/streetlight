@@ -20,7 +20,10 @@ data class Comment(
     val replyCount: Int,
     val updatedAt: Instant,
     val createdAt: Instant,
-)
+) {
+    /** Whether its author deleted it, leaving it in place to hold its replies. */
+    val isDeleted get() = username == null
+}
 
 @JvmInline
 @Serializable
@@ -43,6 +46,13 @@ data class NewComment(
     val galaxyId get() = if (spaceType == SpaceType.Galaxy) GalaxyId(spaceId) else error("invalid SpaceType")
     val postId get() = if (spaceType == SpaceType.Post) PostId(spaceId) else error("invalid SpaceType")
 }
+
+/** A comment its author deletes, in the space [spaceId]. */
+@Serializable
+data class DeletedComment(
+    val commentId: CommentId,
+    val spaceId: Uuid,
+)
 
 /** A change to the text of a comment. */
 @Serializable

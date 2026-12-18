@@ -1,5 +1,12 @@
 package streetlight.web.view
 
+import web.dom.document
+import koala.dom.getElementById
+import koala.dom.component.revealPopover
+import koala.page.Id
+import kotlin.uuid.Uuid
+import streetlight.web.dom.component.confirmPopover
+import kotlinx.coroutines.launch
 import kabinet.utils.toAgoFormat
 import kampfire.api.Markdown
 import kampfire.api.toMarkdown
@@ -47,6 +54,8 @@ class CommentView(
     private var _editButtonText: HTMLParagraphElement? = null
     private var _replyButtonText: HTMLParagraphElement? = null
     private var _showUpdateButton: HTMLElement? = null
+    private var _authorText: HTMLParagraphElement? = null
+    private var _actionsRow: HTMLElement? = null
 
     val rootBlock get() = _rootBlock ?: error("body not found")
     val repliesBlock get() = _repliesBlock ?: error("child column not found")
@@ -198,6 +207,18 @@ class CommentView(
         updateTextContent(text)
     }
 
+    /** Shows the comment as deleted when [isKept], for its replies, otherwise takes it away. */
+    fun ViewScope.showDeleted(isKept: Boolean) {
+        if (!isRendered) return
+        if (!isKept) return rootBlock.remove()
+        comment = comment.copy(username = null, thumb = null, text = "".toMarkdown())
+        _authorText?.textContent = DELETED_TEXT
+        _actionsRow?.remove()
+        mountChildView("comment-text", contentBlock) {
+            textBlock(DELETED_TEXT, OpacityHigh)
+        }
+    }
+
     private fun ViewScope.updateTextContent(text: Markdown) {
         comment = comment.copy(text = text)
 
@@ -217,7 +238,7 @@ class CommentView(
                         row(AlignItemsCenter) {
                             image(comment.thumb, modify(Aspect1, Height(6), BorderRadius50P))
                             column(Gap0) {
-                                textBlock(comment.username?.value ?: "[Former Guest]")
+                                _authorText = textBlock(comment.username?.value ?: DELETED_TEXT)
                                 textBlock(comment.createdAt.toAgoFormat(), modify(OpacityHigh, TextSmall))
                             }
                         }
@@ -236,15 +257,27 @@ class CommentView(
                     _bodyBlock = box(CommentClass.Body) {
                         _editBlock = div(modify(CommentClass.Editor, Height(100.pct)))
                         _contentBlock = div(modify(CommentClass.Content, Padding(1))) {
-                            markdown(comment.text)
+                            when (comment.isDeleted) {
+                                true -> textBlock(DELETED_TEXT, OpacityHigh)
+                                false -> markdown(comment.text)
+                            }
                         }
                     }
-                    row(AlignItemsCenter) {
+                    _actionsRow = row(AlignItemsCenter) {
                         if (isUserComment) {
                             zenButton {
                                 _editButtonText = textBlock("edit", ButtonText)
                             }.onClick {
                                 toggleEdit()
+                            }
+                            val deleteId = Id(Uuid.random().toString())
+                            confirmPopover(deleteId, "Delete this comment?", "Delete") {
+                                contentScope.launch { model.deleteComment(comment.commentId) }
+                            }
+                            zenButton {
+                                textBlock("delete", ButtonText)
+                            }.onClick {
+                                document.getElementById(deleteId).revealPopover()
                             }
                         } else {
                             _showUpdateButton = zenButton(DisplayNone) {
@@ -287,4 +320,4 @@ class CommentView(
     }
 }
 
-
+private const val DELETED_TEXT = "[deleted]"
