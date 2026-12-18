@@ -99,8 +99,8 @@ class MusicStudio(
         return MusicStudioFocus.Clip(clip, sheet)
     }
 
-    /** Stores a new song titled [title] with a music of the same name, returning the music's id. */
-    suspend fun create(title: String) = db.createSongMusic(title).musicId
+    /** Stores a new song titled [title] by [artist], blank for none, with a music of the same name, returning its id. */
+    suspend fun create(title: String, artist: String) = db.createSongMusic(title, artist).musicId
 
     /**
      * Stores a new song and its music read from the markdown [text], titled for [fileName] when it names no title,
@@ -161,9 +161,12 @@ sealed interface MusicStudioFocus {
     data object Wizard : MusicStudioFocus
 }
 
-/** Stores a new song titled [title] with a music of the same name, in C major and 4/4, returning the music. */
-suspend fun StudioDb.createSongMusic(title: String): Music {
-    val created = Song(SongId.random(), title, "")
+/**
+ * Stores a new song titled [title] by [artist], blank for none, with a music of the same name, in C major and 4/4,
+ * returning the music.
+ */
+suspend fun StudioDb.createSongMusic(title: String, artist: String): Music {
+    val created = Song(SongId.random(), title, artist)
     val music = newMusicOf(created)
     song.saveSong(created)
     this.music.saveMusic(music)

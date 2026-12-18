@@ -47,6 +47,9 @@ class MusicWizard(
     /** The name the user gives the music. */
     val nameState = storeOf("")
 
+    /** The artist the user gives the song, blank for none. */
+    val artistState = storeOf("")
+
     /** The recording of the music, made and heard. */
     val listener = Listener(
         scope = scope,
@@ -92,7 +95,7 @@ class MusicWizard(
             type = ClipType.Listen,
         )
         clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return null }
-        db.song.saveSong(song.copy(title = name))
+        db.song.saveSong(song.copy(title = name, artist = artistState.now.trim()))
         db.music.saveMusicSheet(sheet)
         db.listenClip.saveListenClip(ListenClip(music.musicId, clip.clipId, Clock.System.now(), analysisStore.now))
         return music.musicId

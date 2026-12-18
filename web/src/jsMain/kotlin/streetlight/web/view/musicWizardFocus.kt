@@ -43,12 +43,13 @@ fun ViewScope.musicWizardFocus() {
     }
 }
 
-/** Renders the stage that asks the music's name, which becomes the wizard's title once given. */
+/** Renders the stage that asks the music's name, which becomes the wizard's title once given, and its artist, if any. */
 context(model: MusicWizard)
 private fun ViewScope.nameStage() {
     val submit = { model.submitName(); Unit }
     wizardAsk("What's the song called?", "You can change it later.")
     textField(model.nameState, placeholder = "Song title", textMod = WizardStyle.Answer, onEnterSubmit = submit)
+    textField(model.artistState, placeholder = "Artist, if you like", textMod = WizardStyle.Answer, onEnterSubmit = submit)
     wizardFoot(next = MenuAction("Next", onClick = submit))
 }
 

@@ -243,30 +243,36 @@ private fun ViewScope.importSong() = pickFile(MARKDOWN_ACCEPT) { file ->
 }
 
 /**
- * A popover with [id] holding a field for a new song's title, a button that creates it, one that imports a song
- * instead, and one that opens the wizard.
+ * A popover with [id] holding fields for a new song's title and its artist, if any, a button that creates it, one that
+ * imports a song instead, and one that opens the wizard.
  */
 context(model: MusicStudio)
 private fun ViewScope.newSongPopover(id: Id) {
     popover(id) { popover ->
         val titleState = storeOf("")
+        val artistState = storeOf("")
         val save = save@{
             val title = titleState.now.takeIf { it.isNotBlank() }?.trim() ?: return@save
+            val artist = artistState.now.trim()
             titleState.set("")
+            artistState.set("")
             popover.close()
-            contentScope.launch { portal.go(MusicEditorRoute(model.create(title))) }
+            contentScope.launch { portal.go(MusicEditorRoute(model.create(title, artist))) }
         }
-        row(modify(AlignItemsCenter, Padding(2))) {
-            textField(titleState, "title", Flex1, onEnterSubmit = save)
-            button("New", save)
-            button("Import", {
-                popover.close()
-                importSong()
-            })
-            button("Wizard", {
-                popover.close()
-                portal.go(MusicWizardRoute)
-            }, Gold, flair = SvgFile.Wand)
+        column(modify(Padding(2))) {
+            textField(titleState, "title", onEnterSubmit = save)
+            textField(artistState, "artist", onEnterSubmit = save)
+            row(modify(AlignItemsCenter)) {
+                button("New", save)
+                button("Import", {
+                    popover.close()
+                    importSong()
+                })
+                button("Wizard", {
+                    popover.close()
+                    portal.go(MusicWizardRoute)
+                }, Gold, flair = SvgFile.Wand)
+            }
         }
     }
 }
