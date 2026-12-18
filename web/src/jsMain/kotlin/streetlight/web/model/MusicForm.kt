@@ -6,9 +6,11 @@ import kampfire.model.Problem
 import kampfire.model.storeOf
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
-import streetlight.model.music.Meter
+import streetlight.model.music.METER_BEATS
+import streetlight.model.music.METER_BEAT_UNITS
 import streetlight.model.music.Mode
 import streetlight.model.music.Music
+import streetlight.model.music.toMeterOrNull
 
 /** The key, meter, tempo and capo of [seed] as a form holds them, apart from the music until they are read onto it. */
 class MusicForm(seed: Music) {
@@ -19,7 +21,7 @@ class MusicForm(seed: Music) {
     val modeState = storeOf(seed.key.mode.name)
 
     /** The meter as text, as `3/4`. */
-    val meterTextState = storeOf("${seed.meter.beats}/${seed.meter.beatUnit}")
+    val meterTextState = storeOf(seed.meter.toString())
 
     /** The tempo as text. */
     val bpmTextState = storeOf(seed.bpm.toString())
@@ -31,23 +33,16 @@ class MusicForm(seed: Music) {
     fun readOnto(music: Music): Outcome<Music> {
         val tonic = TONIC_NAMES.indexOf(tonicState.now).takeIf { it >= 0 } ?: music.key.tonic.value
         val mode = Mode.entries.firstOrNull { it.name == modeState.now } ?: music.key.mode
-        val meter = readMeter(meterTextState.now) ?: return MusicFormProblem.meter
+        val meter = meterTextState.now.toMeterOrNull() ?: return MusicFormProblem.meter
         val bpm = bpmTextState.now.trim().toIntOrNull()?.takeIf { it in BPM_RANGE } ?: return MusicFormProblem.tempo
         val capo = readCapoText(capoTextState.now) ?: return MusicFormProblem.capo
         return Ok(music.copy(key = Key(Chroma.of(tonic), mode), meter = meter, bpm = bpm, capo = capo.value))
-    }
-
-    // a count of beats over a beat unit that is a power of two
-    private fun readMeter(text: String): Meter? {
-        val beats = text.substringBefore('/', "").trim().toIntOrNull()?.takeIf { it > 0 } ?: return null
-        val beatUnit = text.substringAfter('/').trim().toIntOrNull()?.takeIf { it > 0 && it and (it - 1) == 0 } ?: return null
-        return Meter(beats, beatUnit)
     }
 }
 
 /** Problems of reading a music, a section or a track from its form. */
 object MusicFormProblem {
-    val meter = Problem("A meter is a count of beats over a beat unit, as 3/4")
+    val meter = Problem("A meter is ${METER_BEATS.first} to ${METER_BEATS.last} beats over a beat unit of ${METER_BEAT_UNITS.joinToString()}, as 3/4")
     val tempo = Problem("A tempo is a whole number from ${BPM_RANGE.first} to ${BPM_RANGE.last}")
     val capo = Problem("A capo is a whole number from -$MAX_CAPO to $MAX_CAPO, or blank for none")
     val measures = Problem("Measures are a whole number from 1, as 16")

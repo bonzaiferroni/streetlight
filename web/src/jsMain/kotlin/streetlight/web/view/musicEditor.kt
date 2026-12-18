@@ -496,7 +496,7 @@ fun ViewScope.notationLines(
 /** The key, meter, tempo and capo of this music, as `G Major · 3/4 · 90 bpm · capo 2`. */
 private val Music.summary get() = listOfNotNull(
     "${TONIC_NAMES[key.tonic.value]} ${key.mode.name}",
-    "${meter.beats}/${meter.beatUnit}",
+    meter.toString(),
     "$bpm bpm",
     capo?.let { "capo $it" },
 ).joinToString(" · ")

@@ -30,7 +30,7 @@ fun ListenAnalysis.heardText(step: ListenStep): String? = when (step) {
 fun KeyGuess.heardText() = "${TONIC_NAMES[key.tonic.value]} ${key.mode.text}"
 
 /** The tempo and meter this guess proposes, as `106 bpm in 4/4`. */
-fun TempoGuess.heardText() = "${bpm.roundToInt()} bpm in ${meter.beats}/${meter.beatUnit}"
+fun TempoGuess.heardText() = "${bpm.roundToInt()} bpm in $meter"
 
 /** How many these notes are and the range they span, as `332 notes, C3–C#6`, or `null` when there are none. */
 private fun List<HeardNote>.notesText() = takeIf { it.isNotEmpty() }

@@ -2,11 +2,11 @@ package streetlight.model.music.text
 
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
-import streetlight.model.music.Meter
 import streetlight.model.music.Mode
 import streetlight.model.music.Music
 import streetlight.model.music.Section
 import streetlight.model.music.SectionId
+import streetlight.model.music.toMeterOrNull
 
 /**
  * The parser of a song's music written as labeled lines, as `Key: C Major`, `Time: 3/4`, `Tempo: 90` and `Capo: 2`,
@@ -35,7 +35,7 @@ object MusicParser {
             when {
                 label.equals(KEY, ignoreCase = true) -> readKey(value)?.let { result = result.copy(key = it) }
                     ?: error("Unknown key $value")
-                label.equals(TIME, ignoreCase = true) -> readMeter(value)?.let { result = result.copy(meter = it) }
+                label.equals(TIME, ignoreCase = true) -> value.toMeterOrNull()?.let { result = result.copy(meter = it) }
                     ?: error("Unknown time $value")
                 label.equals(TEMPO, ignoreCase = true) -> value.toIntOrNull()?.takeIf { it > 0 }
                     ?.let { result = result.copy(bpm = it) }
@@ -55,7 +55,7 @@ object MusicParser {
     /** Writes [music] as the text [read] reads. */
     fun write(music: Music) = buildString {
         appendLine("$KEY: ${music.key.label}")
-        appendLine("$TIME: ${music.meter.beats}/${music.meter.beatUnit}")
+        appendLine("$TIME: ${music.meter}")
         appendLine("$TEMPO: ${music.bpm}")
         appendLine("$CAPO: ${music.capo ?: ""}".trimEnd())
         append("$ARRANGEMENT:")
@@ -83,14 +83,6 @@ object MusicParser {
         }
         val mode = Mode.entries.firstOrNull { it.name.equals(modeText, ignoreCase = true) } ?: return null
         return Key(Chroma.of(diatonic.pitch + accidental), mode)
-    }
-
-    /** Reads a meter, as `6/8`, whose beat unit is a power of two. */
-    private fun readMeter(text: String): Meter? {
-        val beats = text.substringBefore('/', "").trim().toIntOrNull()?.takeIf { it > 0 } ?: return null
-        val beatUnit = text.substringAfter('/').trim().toIntOrNull()?.takeIf { it > 0 && it and (it - 1) == 0 }
-            ?: return null
-        return Meter(beats, beatUnit)
     }
 }
 

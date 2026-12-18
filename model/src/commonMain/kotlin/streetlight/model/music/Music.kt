@@ -118,7 +118,20 @@ data class Meter(
 
     /** The length of a measure, counting a quarter note as one of [Beats]. */
     val measure get() = Beats.of(beats * 4, beatUnit)
+
+    /** This meter as it is written, as `6/8`. */
+    override fun toString() = "$beats/$beatUnit"
 }
+
+/** The meter this text writes, as `6/8`, or `null` when it writes none or one past [METER_BEATS] and [METER_BEAT_UNITS]. */
+fun String.toMeterOrNull(): Meter? {
+    val beats = substringBefore('/', "").trim().toIntOrNull()?.takeIf { it in METER_BEATS } ?: return null
+    val beatUnit = substringAfter('/').trim().toIntOrNull()?.takeIf { it in METER_BEAT_UNITS } ?: return null
+    return Meter(beats, beatUnit)
+}
+
+val METER_BEATS = 1..32
+val METER_BEAT_UNITS = listOf(1, 2, 4, 8, 16, 32)
 
 @JvmInline @Serializable
 value class Beats(val ticks: Int) : Comparable<Beats> {
