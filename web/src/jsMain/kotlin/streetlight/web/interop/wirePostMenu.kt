@@ -28,15 +28,15 @@ fun ViewScope.wirePostMenu() {
                 // td: figure out what edit options to provide here
                 // do we edit the post or the target record?
                 // btn("edit", MediaUpdateRoute(postId), modify(Secondary))
+                safetyButton("remove", onConfirm = {
+                    launchEffect("remove post") {
+                        api.post.removePost(postId).toDataOr(toaster) { return@launchEffect }
+                        portal.refresh()
+                    }
+                })
             } else {
                 button("report", mod = Zen)
             }
-            safetyButton("remove", onConfirm = {
-                launchEffect("remove post") {
-                    api.post.removePost(postId).toDataOr(toaster) { return@launchEffect }
-                    portal.refresh()
-                }
-            })
         }
     }
 }
