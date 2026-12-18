@@ -19,6 +19,7 @@ import streetlight.model.music.ui.MixTimeline
 import streetlight.model.music.ui.mixTimelineOf
 import streetlight.model.music.ui.musicSourceOf
 import web.animations.awaitAnimationFrame
+import kotlin.time.Clock
 
 /**
  * A recording session of [mix] over [sheet]: a lead-in, each of its captures in turn, then the whole music performed
@@ -110,6 +111,9 @@ class MixSession(
             soundingKey = sheet.music.soundingKey,
             bars = source.measureCount,
             leadSeconds = wave.leadSeconds,
+            recordedAt = Clock.System.now(),
+            musicId = sheet.music.musicId,
+            mixId = mix.mixId,
         )
         clipWave = wave
         // apart from the session, so recording again straight after cannot cut the save short

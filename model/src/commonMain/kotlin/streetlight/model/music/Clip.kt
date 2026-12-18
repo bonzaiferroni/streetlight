@@ -13,7 +13,8 @@ import kotlin.uuid.Uuid
  * A recording of [type], [bars] measures long, played at [bpm] in [meter] and sounding in [soundingKey], whose downbeat falls
  * [leadSeconds] into the recording, sung to the notation [notationId] of the track [trackId], or the whole track when
  * [notationId] is `null`, or to neither for a free take. A take scored against its notation strayed by
- * [drift]. The [name] is for human eyes, and the [url] is its public home once shared.
+ * [drift]. A take of the mix [mixId] of the music [musicId] was recorded at [recordedAt]. The [name] is for human eyes,
+ * and the [url] is its public home once shared.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -30,6 +31,9 @@ data class Clip(
     val notationId: NotationId? = null,
     val drift: Drift? = null,
     val type: ClipType = ClipType.Take,
+    val recordedAt: Instant? = null,
+    val musicId: MusicId? = null,
+    val mixId: MixId? = null,
 )
 
 /** The purpose of a [Clip]: a take sung or played to a notation, or a reference listened to and analyzed. */
