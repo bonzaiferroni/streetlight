@@ -102,6 +102,8 @@ private fun ViewScope.usernameSection() = formSection("Username") {
         )
         button("Choose for me", model::generateUsername, Secondary)
     }
+    textBlock("That username is unavailable.")
+        .flowVisibility(model.isUsernameUnavailable.flow, contentScope)
     formBullets(null, "Between ${Username.MIN_LENGTH} and ${Username.MAX_LENGTH} characters.")
 }
 

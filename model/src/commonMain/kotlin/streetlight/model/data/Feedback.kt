@@ -56,5 +56,5 @@ data class FeedbackEdit(
     val deviceAgent: String? = null,
     val isPrivate: Boolean = true,
 ) {
-    val isValid get() = text.isNotBlank()
+    val isValid get() = text.isNotBlank() && text.length <= 5000 && (deviceAgent?.length ?: 0) <= 500
 }

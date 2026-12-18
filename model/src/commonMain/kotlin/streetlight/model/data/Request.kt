@@ -33,7 +33,10 @@ data class NewRequest(
     val isJoining: Boolean,
     val comment: String?,
     val requesterName: String?,
-)
+) {
+    val isValid get() = (comment?.length ?: 0) <= 500 && (requesterName?.length ?: 0) <= 100
+            && (songName?.length ?: 0) <= 200
+}
 
 /** A song and how often it was played. */
 @Serializable

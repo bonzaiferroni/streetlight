@@ -45,5 +45,6 @@ data class BugEdit(
     val path: String? = null,
     val deviceAgent: String? = null,
 ) {
-    val isValid get() = description.isNotBlank()
+    val isValid get() = description.isNotBlank() && description.length <= 5000
+            && (path?.length ?: 0) <= 500 && (deviceAgent?.length ?: 0) <= 500
 }

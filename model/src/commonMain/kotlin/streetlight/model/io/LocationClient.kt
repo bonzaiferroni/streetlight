@@ -9,8 +9,6 @@ import kampfire.api.getApi
 import kampfire.api.postApi
 import kampfire.model.AccountUpgradeRequest
 import kampfire.model.EmailChange
-import kampfire.model.GeoPoint
-import kampfire.model.GeoRect
 import kampfire.model.LoginRequest
 import kampfire.model.Outcome
 import kampfire.model.PasswordChange
@@ -30,7 +28,6 @@ class LocationClient(private val transport: ApiTransport) {
     suspend fun readLocation(slug: Slug): Outcome<Location> = transport.getApi(Api.Locations.ReadLocation, slug)
     suspend fun readLocationContent(slug: Slug): Outcome<LocationContent> = transport.getApi(Api.Locations.ReadContent, slug)
     suspend fun readLocationUpdaterContent(slug: Slug): Outcome<LocationUpdaterContent> = transport.getApi(Api.Locations.ReadUpdaterContent, slug)
-    suspend fun readLocationsInBounds(bounds: GeoRect): Outcome<List<LocationInfo>> = transport.postApi(Api.Locations.QueryBounds, bounds)
     suspend fun searchLocations(query: String, city: String? = null, state: String? = null, limit: Int = 10): Outcome<List<Location>> =
         transport.getApi(Api.Locations.Search) {
             writeParam(it.query, query)
@@ -56,7 +53,6 @@ class LocationClient(private val transport: ApiTransport) {
     suspend fun checkSubdomain(config: SubdomainConfig): Outcome<Boolean> = transport.postApi(Api.Locations.CheckSubdomain, config)
     /** The content of the location at the subdomain [slug], as its LocationApp shows it. */
     suspend fun readSubdomainContent(slug: Slug): Outcome<LocationContent> = transport.getApi(Api.Locations.ReadSubdomainContent, slug)
-    suspend fun queryLocation(point: GeoPoint): Outcome<List<Location>> = transport.getApi(Api.Locations.QueryPoint, point.toQuery())
     /** The locations the signed-in user hosts, by name. */
     suspend fun readHostedLocations(): Outcome<List<Location>> = transport.getApi(Api.Locations.ReadHosted)
     suspend fun readHostedConfigs(): Outcome<List<LocationConfigContent>> = transport.getApi(Api.Locations.ReadHostedConfigs)

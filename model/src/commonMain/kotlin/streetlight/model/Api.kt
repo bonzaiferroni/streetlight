@@ -2,8 +2,6 @@ package streetlight.model
 
 import kampfire.api.*
 import kampfire.model.EmailChange
-import kampfire.model.GeoRect
-import kampfire.model.GeoPoint
 import kampfire.model.PasswordChange
 import kampfire.model.PasswordResetRequest
 import kampfire.model.PasswordVerification
@@ -76,8 +74,6 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         }
         object ReadHosted: GetEndpoint<List<Location>>(this)
         object ReadHostedConfigs: GetEndpoint<List<LocationConfigContent>>(this)
-        object QueryPoint: QueryEndpoint<GeoPoint, List<Location>>(this)
-        object QueryBounds: PostEndpoint<GeoRect, List<LocationInfo>>(this)
         object ReadConfigContent: GetByIdEndpoint<LocationId, LocationConfigContent>(this)
         object ParseEventSchema: PostEndpoint<Url, List<SelectorSchema>>(this)
         object UpdateConfig: PostEndpoint<LocationConfig, Unit>(this)
