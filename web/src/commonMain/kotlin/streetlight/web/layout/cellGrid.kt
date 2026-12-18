@@ -204,7 +204,7 @@ $Fit {
 /** The time of day [startsAt]. */
 fun startsAtCell(startsAt: Instant) = EntityDetail(startsAt.toTimeFormat(), SvgFile.Clock.small)
 
-fun starCell(username: Username?) = EntityDetail(username?.value ?: "Guest", SvgFile.SomeoneSmall)
+fun starCell(username: Username) = EntityDetail(username.value, SvgFile.SomeoneSmall)
 
 fun postedAtCell(postedAt: Instant) = EntityDetail(postedAt.toAgoFormat(), SvgFile.Clock.small)
 

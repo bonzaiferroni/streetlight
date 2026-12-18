@@ -16,7 +16,7 @@ fun FlowContent.eventBody(event: EventLocation) {
         cells = listOfNotNull(
             event.startsAt?.let { startsAtCell(it) },
             event.cost?.let { costDetailOf(it, event.url) },
-            starCell(event.host),
+            event.host?.let { starCell(it) },
         ),
     )
 
