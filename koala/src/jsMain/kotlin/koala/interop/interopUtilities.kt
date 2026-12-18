@@ -55,5 +55,5 @@ fun applyRootSwitchWithTransition(name: String, value: String) = transitionRoot 
 
 /** Runs [update], a change to the root, inside a view transition of type [PrestoType.Root]. */
 private fun transitionRoot(update: () -> Unit) {
-    document.viewTransition(setOf(PrestoType.Root), update)
+    document.viewTransition(setOf(PrestoType.Root), updateCallback = update)
 }

@@ -72,7 +72,8 @@ fun <Item> ViewScope.itemsBlock(
             if (items == requestedItems) return@collect
             requestedItems = items
             when {
-                isTransitioner -> this@itemsBlock.viewTransition(setOf(PrestoType.Items)) { display(items) }
+                // scoped above the block, which its stylesheet names under the transition's type
+                isTransitioner -> this@itemsBlock.viewTransition(parent.parentElement, setOf(PrestoType.Items)) { display(items) }
                 else -> display(items)
             }
         }

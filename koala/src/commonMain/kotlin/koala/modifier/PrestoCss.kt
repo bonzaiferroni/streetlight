@@ -25,8 +25,11 @@ object PrestoType {
     const val WizardBackward = "wizard-backward"
 }
 
-/** The selector of the root while a view transition of any of [types] runs, so a stylesheet names what moves only then. */
-fun activeTransition(vararg types: String) = ":root:active-view-transition-type(${types.joinToString(", ")})"
+/**
+ * The selector of the root, or the scope element, while a view transition of any of [types] runs, so a stylesheet
+ * names what moves only then.
+ */
+fun activeTransition(vararg types: String) = ":active-view-transition-type(${types.joinToString(", ")})"
 
 /** The view transition classes, each paired with a name from [PrestoSelf] or `transition(key)`. */
 object Presto {

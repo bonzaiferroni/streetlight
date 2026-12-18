@@ -16,7 +16,6 @@ object UserApi: ApiNode(ApiNode(ApiNode(null, "api"),
     object Logout: PostEndpoint<Unit, Boolean>(this)
     object Create: PostEndpoint<SignUpRequest, Unit>(this)
     object Private: GetEndpoint<PrivateInfo>(this)
-    object CheckUsernameExists: PostEndpoint<Username, Boolean>(this)
     object GenerateUsername: GetEndpoint<Username>(this)
     object AccountUpgrade: PostEndpoint<AccountUpgradeRequest, Boolean>(this)
 }

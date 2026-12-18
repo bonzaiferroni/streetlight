@@ -87,7 +87,8 @@ fun <Value> ViewScope.flowBlock(
 
             if (isTransitioner) {
                 crossings++
-                this@flowBlock.viewTransition {
+                // the whole document, as a view may fly elements to places outside this block
+                this@flowBlock.viewTransition(null) {
                     view?.dispose()
                     element.modify(FlowBlockStyle.Crossing)
                     tryMountView(value)

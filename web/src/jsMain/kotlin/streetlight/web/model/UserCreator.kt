@@ -1,5 +1,3 @@
-@file:OptIn(FlowPreview::class)
-
 package streetlight.web.model
 
 import koala.model.Toaster
@@ -19,11 +17,8 @@ import kampfire.model.storeOf
 import koala.SvgFile
 import koala.SvgPack
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import streetlight.model.io.ApiClient
-import kotlin.time.Duration.Companion.milliseconds
 
 /** Creates a guest or registered account and signs in. */
 class UserCreator(
@@ -43,7 +38,6 @@ class UserCreator(
 
     val usernameField = state.mutableTapOf({ it.username }) { copy(username = it) }
     val isValidField = state.tapOf { it.isValid }
-    val isUsernameUnavailable = state.tapOf { it.isUsernameUnavailable }
     val guestField = state.mutableTapOf({ it.guestUsername }) { copy(guestUsername = it) }
 
     val minAgeField = state.mutableTapOf({ it.isMinimumAge }) { copy(isMinimumAge = it) }
@@ -53,15 +47,6 @@ class UserCreator(
             val username = api.user.checkGuest().toDataOr(PrintLnMessenger) { return@launch }
             state.set { copy(guestUsername = username) }
         }
-        scope.launch {
-            usernameField.flow.debounce(500.milliseconds).collect { text -> checkUsername(text) }
-        }
-    }
-
-    private suspend fun checkUsername(text: String) {
-        val username = text.trim().toUsername().takeIf { it.toValidOutcome().isOk }
-        val isUnavailable = username != null && api.user.checkUsernameExists(username).toDataOr(PrintLnMessenger) { return }
-        if (text == stateNow.username) state.set { copy(isUsernameUnavailable = isUnavailable) }
     }
 
     fun generateUsername() = scope.launch {
@@ -102,9 +87,8 @@ data class UserCreatorState(
     val username: String = "",
     val isMinimumAge: Boolean = false,
     val guestUsername: Username? = null,
-    val isUsernameUnavailable: Boolean = false,
 ) {
-    val isValid get() = isMinimumAge && username.toUsername().toValidOutcome().isOk && !isUsernameUnavailable
+    val isValid get() = isMinimumAge && username.toUsername().toValidOutcome().isOk
 
     companion object {
         const val MINIMUM_AGE = 17

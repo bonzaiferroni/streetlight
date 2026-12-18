@@ -45,7 +45,7 @@ fun HTMLElement.flowModifier(
             if (isModified && isModified(modifier) || !isModified && !isModified(modifier)) return@collect
 
             if (viewTransition) {
-                document.viewTransition {
+                document.viewTransition(scope = parentElement) {
                     applyModifier(isModified)
                 }
             } else {
@@ -81,7 +81,7 @@ fun HTMLElement.flowIsDisplayed(isDisplayedFlow: Flow<Boolean>, scope: Coroutine
     scope.launch {
         isDisplayedFlow.collect { isDisplayed ->
             if (isDisplayed && !isModified(DisplayNone) || !isDisplayed && isModified(DisplayNone)) return@collect
-            document.viewTransition {
+            document.viewTransition(scope = parentElement) {
                 when (isDisplayed) {
                     true -> unmodify(DisplayNone)
                     false -> modify(DisplayNone)
@@ -107,11 +107,9 @@ fun HTMLElement.flowVisibility(isVisibleFlow: Flow<Boolean>, scope: CoroutineSco
     scope.launch {
         isVisibleFlow.collect { isVisible ->
             if (isVisible && !isModified(VisibilityHidden) || !isVisible && isModified(VisibilityHidden)) return@collect
-            document.viewTransition {
-                when (isVisible) {
-                    true -> unmodify(VisibilityHidden)
-                    false -> modify(VisibilityHidden)
-                }
+            when (isVisible) {
+                true -> unmodify(VisibilityHidden)
+                false -> modify(VisibilityHidden)
             }
         }
     }

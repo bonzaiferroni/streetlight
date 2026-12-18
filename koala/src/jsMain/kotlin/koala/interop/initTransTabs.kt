@@ -59,7 +59,7 @@ fun initTransTabs(container: HTMLElement, onShow: ((Int) -> Unit)? = null) {
         requestedIndex = index
         storageKey?.let { writeStorageIndex(it, index) }
         param?.let { writeParamIndex(it, index) }
-        document.viewTransition(setOf(PrestoType.Tabs, direction)) { show(index) }
+        document.viewTransition(setOf(PrestoType.Tabs, direction), container) { show(index) }
     }
 
     buttons.forEachIndexed { index, button ->

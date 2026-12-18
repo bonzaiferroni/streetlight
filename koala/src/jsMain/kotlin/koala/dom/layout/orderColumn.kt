@@ -196,7 +196,8 @@ fun <T, K> ViewScope.orderColumn(
             // only an item added or removed has anything to pop; a reorder from a drop is already in place
             val isMembershipChange = list.map(keyOf).toSet() != items.keys
             when {
-                isTransitioner && isMembershipChange -> this@orderColumn.viewTransition(setOf(PrestoType.Order)) { show(list) }
+                // scoped above the column, which its stylesheet names under the transition's type
+                isTransitioner && isMembershipChange -> this@orderColumn.viewTransition(column.parentElement, setOf(PrestoType.Order)) { show(list) }
                 else -> show(list)
             }
         }

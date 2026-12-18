@@ -1,11 +1,8 @@
 package streetlight.web.model
 
-import kampfire.api.toUsername
 import kampfire.model.ModelScope
-import kampfire.model.toDataOr
 import kampfire.model.mutableTapOf
 import kampfire.model.storeOf
-import koala.utility.dedup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import streetlight.model.io.ApiClient
@@ -24,27 +21,19 @@ class Sandbox(
     val stateNow get() = state.now
     val stateFlow = state.flow
 
-    val isNameTaken = stateFlow.dedup { it.isNameTaken }
     val nameState = state.mutableTapOf({ it.name }) { copy(name = it) }
     val isBusyState = state.mutableTapOf({ it.isBusy }) { copy(isBusy = it) }
 
     fun checkAvailability() {
         scope.launch(isBusyState, toaster) {
             delay(5.seconds)
-            val username = stateNow.name.toUsername()
-            if (username.value == "Snake") throw SandboxException()
-            val isNameTaken = api.user.checkUsernameExists(username).toDataOr(toaster) {
-                return@launch
-            }
-            val name = if (isNameTaken) "" else stateNow.name
-            state.set { copy(isNameTaken = isNameTaken, name = name) }
+            if (stateNow.name == "Snake") throw SandboxException()
         }
     }
 }
 
 data class SandboxState(
     val name: String = "Snake",
-    val isNameTaken: Boolean? = null,
     val isBusy: Boolean = false
 )
 
