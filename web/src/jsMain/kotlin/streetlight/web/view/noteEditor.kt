@@ -106,7 +106,7 @@ internal fun ViewScope.notationStatus() = flowBlock(
     val max = editor.maxLengthState.now?.let { it.ticks / measure }
     statusPair("Measures", if (max != null) "$measures of $max" else "$measures")
     statusPair("Key", sheet.music.key.label)
-    statusPair("Time", "${sheet.music.meter.beats}/${sheet.music.meter.beatUnit}")
+    statusPair("Meter", "${sheet.music.meter.beats}/${sheet.music.meter.beatUnit}")
 }
 
 /** Renders [label] muted, then [value] in full ink. */

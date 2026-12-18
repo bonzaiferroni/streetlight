@@ -393,7 +393,7 @@ private fun ViewScope.musicEditPopover(id: Id) {
                 dropMenu(MODE_NAMES, form.modeState)
             }
             row {
-                textField(form.meterTextState, "time", size = 4)
+                textField(form.meterTextState, "meter", size = 4)
                 textField(form.bpmTextState, "tempo", size = 4)
                 textField(form.capoTextState, "capo", size = 4)
             }
