@@ -4,13 +4,13 @@ import streetlight.model.music.Arrangement
 import streetlight.model.music.Beats
 import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
+import streetlight.model.music.Meter
 import streetlight.model.music.NotationId
 import streetlight.model.music.Progression
 import streetlight.model.music.Section
 import streetlight.model.music.SectionId
 import streetlight.model.music.StrumPattern
 import streetlight.model.music.StrumStroke
-import streetlight.model.music.TimeSignature
 import streetlight.model.music.Track
 import streetlight.model.music.UNNAMED_SECTION
 import streetlight.model.music.sectionIdsOf
@@ -313,14 +313,14 @@ internal fun NotationText.toSegments(): SectionSegments {
     return SectionSegments(pickup, measures)
 }
 
-/** The problem with a pickup of [ticks] under [time], or `null` for none. */
-internal fun pickupProblemOf(ticks: Int, time: TimeSignature) =
-    "A pickup of a measure or more".takeIf { ticks >= time.measure.ticks }
+/** The problem with a pickup of [ticks] under [meter], or `null` for none. */
+internal fun pickupProblemOf(ticks: Int, meter: Meter) =
+    "A pickup of a measure or more".takeIf { ticks >= meter.measure.ticks }
 
-/** The problem with a measure of [ticks] under [time], or `null` for none. Only the last measure may fall short. */
-internal fun measureProblemOf(ticks: Int, isLast: Boolean, time: TimeSignature): String? {
-    val measure = time.measure.ticks
-    return "A measure of ${ticks.toBeatsText(time.beat)} beats".takeIf { ticks > measure || (ticks < measure && !isLast) }
+/** The problem with a measure of [ticks] under [meter], or `null` for none. Only the last measure may fall short. */
+internal fun measureProblemOf(ticks: Int, isLast: Boolean, meter: Meter): String? {
+    val measure = meter.measure.ticks
+    return "A measure of ${ticks.toBeatsText(meter.beat)} beats".takeIf { ticks > measure || (ticks < measure && !isLast) }
 }
 
 /** The ticks counted in beats of [beat]. */

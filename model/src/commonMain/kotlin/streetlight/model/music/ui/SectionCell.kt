@@ -54,7 +54,7 @@ fun MusicSheet.getSectionCells() = music.arrangement.map { sectionId ->
 }
 
 fun MusicSheet.notationCellsOf(trackId: TrackId): List<SectionCell> {
-    val measureTicks = music.time.measure.ticks
+    val measureTicks = music.meter.measure.ticks
     val track = trackOrNullOf(trackId) ?: return emptyList()
     return getSectionCells().map { cell ->
         val notationId = track.sections[cell.sectionId] ?: return@map cell

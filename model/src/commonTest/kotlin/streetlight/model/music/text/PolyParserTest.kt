@@ -8,7 +8,7 @@ import streetlight.model.music.Mode
 import streetlight.model.music.NotationId
 import streetlight.model.music.Passage
 import streetlight.model.music.PolyNote
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -83,4 +83,4 @@ class PolyParserTest {
 }
 
 private val C_MAJOR = Key(Chroma.of(0), Mode.Major)
-private val FOUR_FOUR = TimeSignature(4, 4)
+private val FOUR_FOUR = Meter(4, 4)

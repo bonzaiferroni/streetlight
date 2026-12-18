@@ -104,8 +104,8 @@ class ListenEditor(
     /** Sets the music's key to the one [guess] proposes. */
     fun apply(guess: KeyGuess) = host.update(host.musicState.now.copy(key = guess.key))
 
-    /** Sets the music's tempo and time to those [guess] proposes. */
-    fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm.roundToInt(), time = guess.time))
+    /** Sets the music's tempo and meter to those [guess] proposes. */
+    fun apply(guess: TempoGuess) = host.update(host.musicState.now.copy(bpm = guess.bpm.roundToInt(), meter = guess.meter))
 
     /** Sets [analysis] onto the clip, kept with its recording once there is one. */
     private fun setAnalysis(analysis: ListenAnalysis?) {
@@ -136,7 +136,7 @@ class ListenEditor(
             clipId = listenClip.clipId,
             name = nextName(music),
             bpm = music.bpm,
-            time = music.time,
+            meter = music.meter,
             soundingKey = music.key,
             bars = 0,
             leadSeconds = 0.0,

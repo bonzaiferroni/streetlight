@@ -46,12 +46,12 @@ fun MusicSheet.writeMidi(): ByteArray {
 private fun conductorChunk(music: Music) = buildBytes {
     chunk("MTrk") {
         // the tempo counts beats of the time signature, and MIDI counts microseconds per quarter note
-        val microsPerQuarter = 60_000_000L * Beats.TICKS_PER_BEAT / music.bpm / music.time.pulse.ticks
+        val microsPerQuarter = 60_000_000L * Beats.TICKS_PER_BEAT / music.bpm / music.meter.pulse.ticks
         event(0, 0xFF, 0x51, 3)
         add((microsPerQuarter shr 16).toByte())
         add((microsPerQuarter shr 8).toByte())
         add(microsPerQuarter.toByte())
-        event(0, 0xFF, 0x58, 4, music.time.beats, log2(music.time.beatUnit), 24, 8)
+        event(0, 0xFF, 0x58, 4, music.meter.beats, log2(music.meter.beatUnit), 24, 8)
         event(0, 0xFF, 0x2F, 0)
     }
 }

@@ -46,7 +46,7 @@ class NotationEditor(
     val isMeasureAddableState = sheetState.tapOf { sheet ->
         val notation = sheet.notationOrNullOf(notationId) ?: return@tapOf false
         val max = sheet.maxLengthOf(notationId) ?: return@tapOf true
-        val measure = sheet.music.time.measure.ticks
+        val measure = sheet.music.meter.measure.ticks
         // a last measure that falls short is filled before one is added
         val measures = (notation.length.ticks + measure - 1) / measure
         (measures + 1) * measure <= max.ticks

@@ -1,24 +1,27 @@
 package streetlight.model.music
 
 import kampfire.model.Url
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 import streetlight.model.music.analysis.ListenAnalysis
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * A recording of [type], [bars] measures long, played at [bpm] in [time] and sounding in [soundingKey], whose downbeat falls
+ * A recording of [type], [bars] measures long, played at [bpm] in [meter] and sounding in [soundingKey], whose downbeat falls
  * [leadSeconds] into the recording, sung to the notation [notationId] of the track [trackId], or the whole track when
  * [notationId] is `null`, or to neither for a free take. A take scored against its notation strayed by
  * [drift]. The [name] is for human eyes, and the [url] is its public home once shared.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Clip(
     val clipId: ClipId,
     val name: String,
     val bpm: Int,
-    val time: TimeSignature,
+    @JsonNames("time") val meter: Meter,
     val soundingKey: Key,
     val bars: Int,
     val leadSeconds: Double,

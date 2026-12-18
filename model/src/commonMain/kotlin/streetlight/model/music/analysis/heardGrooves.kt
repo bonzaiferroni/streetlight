@@ -19,7 +19,7 @@ data class HeardGroove(val stepsPerBar: Int, val kick: List<Int>, val snare: Lis
  */
 fun heardGroovesOf(hits: DrumHits, grid: BeatGrid, sections: List<ClipSection>): List<HeardGroove> {
     if (grid.beatSeconds.size < 2) return emptyList()
-    val stepsPerBar = grid.time.beats * STEPS_PER_BEAT
+    val stepsPerBar = grid.meter.beats * STEPS_PER_BEAT
     return sections.map { section ->
         val firstBar = barOf(section.startBeat, grid, ceiling = true)
         val bars = firstBar until barOf(section.endBeat, grid, ceiling = false)
@@ -39,7 +39,7 @@ fun heardGroovesOf(hits: DrumHits, grid: BeatGrid, sections: List<ClipSection>):
 
 /** The bar of [grid] that [beat] falls in, or the first bar starting at or after it when [ceiling]. */
 private fun barOf(beat: Int, grid: BeatGrid, ceiling: Boolean): Int {
-    val bars = (beat - grid.downbeatPhase).toDouble() / grid.time.beats
+    val bars = (beat - grid.downbeatPhase).toDouble() / grid.meter.beats
     return if (ceiling) ceil(bars).toInt() else floor(bars).toInt()
 }
 

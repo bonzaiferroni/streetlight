@@ -116,7 +116,7 @@ fun notationEndSecondsOf(source: MusicSource) = notationLeadSecondsOf(source) + 
  * may be placed there, and room before it.
  */
 fun notationLeadSecondsOf(source: MusicSource) =
-    maxOf(source.pickup.ticks, source.time.measure.ticks) * source.secondsPerTick + LEAD_ROOM_SECONDS
+    maxOf(source.pickup.ticks, source.meter.measure.ticks) * source.secondsPerTick + LEAD_ROOM_SECONDS
 
 private fun lanesOf(source: MusicSource): List<Lane> {
     val leadSeconds = leadSecondsOf(source)
@@ -125,7 +125,7 @@ private fun lanesOf(source: MusicSource): List<Lane> {
         val sections = track.notations.filter { !it.isArrangement }.map { span ->
             LaneSection(
                 label = span.label,
-                line = span.measureLineOf(source.time.measure.ticks),
+                line = span.measureLineOf(source.meter.measure.ticks),
                 startSeconds = leadSeconds + span.start * source.secondsPerTick,
                 durationSeconds = span.ticks * source.secondsPerTick,
                 isRepeat = !played.add(span.notationId),

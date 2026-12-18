@@ -10,7 +10,7 @@ import streetlight.model.music.MelodyNote
 import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Phrase
 import streetlight.model.music.NotationId
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.MusicId
 import streetlight.model.music.TrackId
 
@@ -32,20 +32,20 @@ class MelodyParser(
 ) {
     /**
      * Reads the melody track [trackId] of the music [musicId], named [name], from [text], with measures checked against
-     * [time], the music's sections found in [names] and its lyric tracks by name in [lyricTrackIds].
+     * [meter], the music's sections found in [names] and its lyric tracks by name in [lyricTrackIds].
      */
     fun read(
         trackId: TrackId,
         musicId: MusicId,
         name: String,
         text: String,
-        time: TimeSignature,
+        meter: Meter,
         names: SectionNames,
         lyricTrackIds: Map<String, TrackId> = emptyMap(),
     ): NotationParse<MelodyTrack> {
         val errors = mutableListOf<NotationError>()
         val trackText = readTrackText(text, errors, names, setOf(LYRICS, INSTRUMENT))
-        val phrases = trackText.notations.map { readNotation(it, time, errors) }
+        val phrases = trackText.notations.map { readNotation(it, meter, errors) }
         val lyrics = trackText.propertyOf(LYRICS)?.let { property ->
             lyricTrackIds[property.value]
                 ?: null.also { errors.add(NotationError(property.line, "No lyric track named ${property.value}")) }
@@ -57,13 +57,13 @@ class MelodyParser(
         return NotationParse(track, errors)
     }
 
-    /** Reads the notation [notationId] named [name] from [text], the lines of its measures alone, checked against [time]. */
-    fun readNotation(notationId: NotationId, name: String?, text: String, time: TimeSignature): NotationParse<Phrase> {
+    /** Reads the notation [notationId] named [name] from [text], the lines of its measures alone, checked against [meter]. */
+    fun readNotation(notationId: NotationId, name: String?, text: String, meter: Meter): NotationParse<Phrase> {
         val errors = mutableListOf<NotationError>()
-        return NotationParse(readNotation(notationTextOf(notationId, name, text, errors), time, errors), errors)
+        return NotationParse(readNotation(notationTextOf(notationId, name, text, errors), meter, errors), errors)
     }
 
-    private fun readNotation(notation: NotationText, time: TimeSignature, errors: MutableList<NotationError>): Phrase {
+    private fun readNotation(notation: NotationText, meter: Meter, errors: MutableList<NotationError>): Phrase {
         val notes = mutableListOf<MelodyNote>()
         var downbeat = Beats(0)
         var isTied = false
@@ -75,14 +75,14 @@ class MelodyParser(
             isTied = read.isTied
             isSlurred = read.isSlurred
             downbeat = Beats(read.ticks)
-            pickupProblemOf(read.ticks, time)?.let(::error)
+            pickupProblemOf(read.ticks, meter)?.let(::error)
         }
         segments.measures.forEachIndexed { index, segment ->
             fun error(message: String) = errors.add(NotationError(segment.line, message))
             val read = readSegment(segment.text, QUARTER, notes, isTied, isSlurred, ::error)
             isTied = read.isTied
             isSlurred = read.isSlurred
-            measureProblemOf(read.ticks, index == segments.measures.lastIndex, time)?.let(::error)
+            measureProblemOf(read.ticks, index == segments.measures.lastIndex, meter)?.let(::error)
         }
         if (isSlurred) errors.add(NotationError((segments.measures.lastOrNull() ?: segments.pickup)?.line ?: 0, "A slur left open"))
         return Phrase(
@@ -169,21 +169,21 @@ class MelodyParser(
     }
 
     /**
-     * Writes [track] as the jianpu [read] reads, with measures cut by [time], sections named by [names] and its lyric
+     * Writes [track] as the jianpu [read] reads, with measures cut by [meter], sections named by [names] and its lyric
      * track named by [trackNames].
      */
-    fun write(track: MelodyTrack, time: TimeSignature, names: SectionNames, trackNames: Map<TrackId, String> = emptyMap()): String {
+    fun write(track: MelodyTrack, meter: Meter, names: SectionNames, trackNames: Map<TrackId, String> = emptyMap()): String {
         val properties = buildMap {
             track.lyricsId?.let { trackNames[it] }?.let { put(LYRICS, it) }
             if (track.instrument != MelodyInstrument.Vocal) put(INSTRUMENT, track.instrument.name)
         }
-        return writeTrackText(track, track.notations.map { linesOf(it, time) }, names, properties)
+        return writeTrackText(track, track.notations.map { linesOf(it, meter) }, names, properties)
     }
 
-    /** Writes [phrase] as the jianpu [readNotation] reads, with measures cut by [time]. */
-    fun writeNotation(phrase: Phrase, time: TimeSignature) = linesOf(phrase, time).toLines().joinToString("\n")
+    /** Writes [phrase] as the jianpu [readNotation] reads, with measures cut by [meter]. */
+    fun writeNotation(phrase: Phrase, meter: Meter) = linesOf(phrase, meter).toLines().joinToString("\n")
 
-    private fun linesOf(phrase: Phrase, time: TimeSignature): NotationLines {
+    private fun linesOf(phrase: Phrase, meter: Meter): NotationLines {
         val notes = phrase.notes
         val pickupCount = pickupCountOf(notes.map { it.beats.ticks }, phrase.downbeat)
         // the slur mark after note [index], where a run of legato notes opens or the note it is held into closes it
@@ -205,7 +205,7 @@ class MelodyParser(
                     writeNote(note.interval, note.beats.ticks, QUARTER.ticks, false) + slurMarksOf(index)
                 }.joinToString(" ")
             },
-            measures = writeMeasures(notes.withIndex().drop(pickupCount), time.measure, { it.value.beats.ticks }) { (index, note), ticks, isContinuation ->
+            measures = writeMeasures(notes.withIndex().drop(pickupCount), meter.measure, { it.value.beats.ticks }) { (index, note), ticks, isContinuation ->
                 // a slur mark follows the last piece of its note
                 if (!isContinuation) unwritten = note.beats.ticks
                 unwritten -= ticks

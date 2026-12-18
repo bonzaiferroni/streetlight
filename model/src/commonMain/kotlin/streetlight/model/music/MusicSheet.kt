@@ -28,8 +28,8 @@ fun MusicSheet.notationOf(notationId: NotationId) = notationOrNullOf(notationId)
 fun MusicSheet.maxRepeatsOf(notationId: NotationId): Int? {
     val track = trackOrNullOf(notationId) ?: return null
     val arrangement = track.arrangements.firstOrNull { it.notationId == notationId } ?: return null
-    val waitTicks = (arrangement.wait ?: 0) * music.time.measure.ticks
-    val length = track.lengthOf(notationId, music.time)?.ticks ?: return null
+    val waitTicks = (arrangement.wait ?: 0) * music.meter.measure.ticks
+    val length = track.lengthOf(notationId, music.meter)?.ticks ?: return null
     val passTicks = (length - waitTicks) / (arrangement.repeats ?: 1)
     val sectionTicks = track.sections.filterValues { it == notationId }.keys
         .mapNotNull { music.lengthOf(it)?.ticks }.maxOrNull()
@@ -44,11 +44,11 @@ fun MusicSheet.maxRepeatsOf(notationId: NotationId): Int? {
  */
 fun MusicSheet.maxLengthOf(notationId: NotationId): Beats? {
     val track = trackOrNullOf(notationId) ?: return null
-    val length = track.lengthOf(notationId, music.time) ?: return null
+    val length = track.lengthOf(notationId, music.meter) ?: return null
     return track.sections.mapNotNull { (sectionId, played) ->
         val plays = track.playsOf(notationId, played, emptySet()).takeIf { it > 0 } ?: return@mapNotNull null
         val span = music.lengthOf(sectionId) ?: return@mapNotNull null
-        val used = track.lengthOf(played, music.time) ?: return@mapNotNull null
+        val used = track.lengthOf(played, music.meter) ?: return@mapNotNull null
         Beats(length.ticks + (span.ticks - used.ticks) / plays)
     }.minByOrNull { it.ticks }
 }

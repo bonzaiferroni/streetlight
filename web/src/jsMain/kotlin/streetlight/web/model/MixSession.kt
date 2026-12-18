@@ -106,7 +106,7 @@ class MixSession(
             clipId = clipIdStore.now ?: ClipId.random(),
             name = "${mix.name} Take",
             bpm = sheet.music.bpm,
-            time = sheet.music.time,
+            meter = sheet.music.meter,
             soundingKey = sheet.music.soundingKey,
             bars = source.measureCount,
             leadSeconds = wave.leadSeconds,
@@ -185,10 +185,10 @@ class MixSession(
      * of the first capture, and the tones of each guided capture.
      */
     private fun sessionLayers(): List<ToneLayer> {
-        val time = sheet.music.time
+        val meter = sheet.music.meter
         val firstCapture = timeline.captures.first()
-        val drummer = drummerLayerOf(time, timeline.clickEndTick - firstCapture.startTick, config.isClickOnState.now)
-        val guide = source.firstToneOf(firstCapture.trackId)?.midi?.let { guideLayerOf(time, it) }
+        val drummer = drummerLayerOf(meter, timeline.clickEndTick - firstCapture.startTick, config.isClickOnState.now)
+        val guide = source.firstToneOf(firstCapture.trackId)?.midi?.let { guideLayerOf(meter, it) }
         val guidedIds = mix.items.filter { it.isGuided }.map { it.notationId }.toSet()
         val guidedTones = timeline.captures.filter { it.notationId in guidedIds }
             .flatMap { capture ->

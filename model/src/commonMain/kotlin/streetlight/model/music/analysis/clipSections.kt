@@ -45,7 +45,7 @@ fun clipSectionsOf(grid: BeatGrid, features: BeatFeatures): List<ClipSection> {
     val bounds = kept.map { segmentBounds[it] }
     val groups = kept.dropLast(1).map { segmentGroups[it] }
 
-    val bars = bounds.zipWithNext { from, to -> ((to - from).toDouble() / grid.time.beats).roundToInt() }
+    val bars = bounds.zipWithNext { from, to -> ((to - from).toDouble() / grid.meter.beats).roundToInt() }
     val roles = rolesOf(groups, bars)
     val numbers = numbersOf(roles)
     return bounds.zipWithNext().mapIndexed { index, (from, to) ->
@@ -120,11 +120,11 @@ private fun groupsOf(alignments: BeatMatrix, lengths: List<Int>): List<Int> {
  */
 private fun List<Int>.snappedToBars(grid: BeatGrid, features: BeatFeatures): List<Int> {
     val size = grid.beatSeconds.size
-    val reach = grid.time.beats / 2
+    val reach = grid.meter.beats / 2
     val timbre = standardized(features.timbre)
     return map { beat ->
         val downbeats = (beat - reach..beat + reach).filter { it in 1 until size && grid.isDownbeat(it) }
-        downbeats.maxByOrNull { contrastAt(it, features.chroma, timbre, grid.time.beats) } ?: beat
+        downbeats.maxByOrNull { contrastAt(it, features.chroma, timbre, grid.meter.beats) } ?: beat
     }.distinct().sorted()
 }
 

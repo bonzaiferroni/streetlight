@@ -6,7 +6,7 @@ import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
 import streetlight.model.music.Music
 import streetlight.model.music.StrumStroke
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.TrackClip
 import streetlight.model.music.TrackId
 import streetlight.model.music.TrackType
@@ -33,7 +33,7 @@ data class ToneLayer(
 }
 
 /** The seconds a tick of this music lasts at its tempo. */
-val Music.secondsPerTick get() = 60.0 / bpm / time.pulse.ticks
+val Music.secondsPerTick get() = 60.0 / bpm / meter.pulse.ticks
 
 /** A sound of a [ToneLayer], from [startTick] to [endTick] at [volume], an amplitude, 1 for a melody at mezzo-forte. */
 sealed interface Tone {
@@ -78,23 +78,23 @@ val DrumHit.volume get() = when (this) {
 /** The volume a note at this dynamic sounds at, beside one at mezzo-forte. */
 private val Dynamic.volume get() = strike / Dynamic.MezzoForte.strike
 
-/** [midis] held by a voice for a measure of [time], three measures before the downbeat, to give the pitch to start on. */
-fun guideLayerOf(time: TimeSignature, midis: List<Int>): ToneLayer {
-    val measure = time.measure.ticks
+/** [midis] held by a voice for a measure of [meter], three measures before the downbeat, to give the pitch to start on. */
+fun guideLayerOf(meter: Meter, midis: List<Int>): ToneLayer {
+    val measure = meter.measure.ticks
     val tone = NoteTone(-3 * measure, measure, midis, SynthInstrument.Voice, Dynamic.MezzoForte.strike, MELODY_VOLUME)
     return ToneLayer(listOf(tone))
 }
 
 /**
- * Sticks counting two measures of [time] before the downbeat, then clicking every pulse through the first [ticks]
+ * Sticks counting two measures of [meter] before the downbeat, then clicking every pulse through the first [ticks]
  * while [isClickOn].
  *
  * The count runs at half the pace of the pulse, then on it: the first measure on each half when its pulses split in
  * two, as "1… 2…" in 4/4, or on its downbeat alone, as in 3/4 or 6/8; the second on every pulse.
  */
-fun drummerLayerOf(time: TimeSignature, ticks: Int, isClickOn: Boolean): ToneLayer {
-    val measure = time.measure.ticks
-    val pulse = time.pulse.ticks
+fun drummerLayerOf(meter: Meter, ticks: Int, isClickOn: Boolean): ToneLayer {
+    val measure = meter.measure.ticks
+    val pulse = meter.pulse.ticks
     val pulses = measure / pulse
     val firstMeasure = if (pulses > 2 && pulses % 2 == 0) listOf(0, measure / 2) else listOf(0)
     val secondMeasure = List(pulses) { measure + it * pulse }

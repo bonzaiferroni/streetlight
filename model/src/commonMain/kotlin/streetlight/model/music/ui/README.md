@@ -12,7 +12,7 @@ The presentation model of notation: the domain model of `streetlight.model.music
 
 ## Music Source
 
-A `MusicSource` is a snapshot of the sheet focused on a `MusicTarget`: a track, a section and a notation, each the whole music when absent. It unfolds the target into a measure grid and a `TrackSource` for each track it holds. Tick 0 is the target's first downbeat, measure 0 is the pickup before it, and every other measure is a full measure of the time signature, so a measure's tick and length follow from its index.
+A `MusicSource` is a snapshot of the sheet focused on a `MusicTarget`: a track, a section and a notation, each the whole music when absent. It unfolds the target into a measure grid and a `TrackSource` for each track it holds. Tick 0 is the target's first downbeat, measure 0 is the pickup before it, and every other measure is a full measure of the meter, so a measure's tick and length follow from its index.
 
 A target holding a notation and a section is accompanied: each other track's notation for that section joins on the target's grid, its pickup the target's own and its events cut to the target's span. The source holds the accompaniment whether or not a view shows it; a reader of the target's own notes takes `targetTrack`, never a track by its place in the list. `targetOf` builds a notation's target, with its track and the first section it plays in.
 

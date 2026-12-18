@@ -62,12 +62,12 @@ object SongMarkdown {
         val lyricTrackIds = headings.filter { it.type == TrackType.Lyrics }.associate { it.name to it.trackId }
         val tracks = headings.map { (trackId, trackName, type, trackText) ->
             when (type) {
-                TrackType.Chords -> ChordParser(readMusic.key).read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names)
+                TrackType.Chords -> ChordParser(readMusic.key).read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names)
                 TrackType.Melody -> MelodyParser(readMusic.key)
-                    .read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names, lyricTrackIds)
-                TrackType.Lyrics -> LyricParser.read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names)
-                TrackType.Drums -> DrumParser.read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names)
-                TrackType.Poly -> PolyParser(readMusic.key).read(trackId, readMusic.musicId, trackName, trackText, readMusic.time, names)
+                    .read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names, lyricTrackIds)
+                TrackType.Lyrics -> LyricParser.read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names)
+                TrackType.Drums -> DrumParser.read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names)
+                TrackType.Poly -> PolyParser(readMusic.key).read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names)
             }.value
         }
 
@@ -89,11 +89,11 @@ object SongMarkdown {
     private fun writeTrack(track: Track, music: Music, trackNames: Map<TrackId, String>): String {
         val names = SectionNames(music.sections)
         return when (track) {
-            is ChordTrack -> ChordParser(music.key).write(track, music.time, names)
-            is MelodyTrack -> MelodyParser(music.key).write(track, music.time, names, trackNames)
-            is LyricTrack -> LyricParser.write(track, music.time, names)
-            is DrumTrack -> DrumParser.write(track, music.time, names)
-            is PolyTrack -> PolyParser(music.key).write(track, music.time, names)
+            is ChordTrack -> ChordParser(music.key).write(track, music.meter, names)
+            is MelodyTrack -> MelodyParser(music.key).write(track, music.meter, names, trackNames)
+            is LyricTrack -> LyricParser.write(track, music.meter, names)
+            is DrumTrack -> DrumParser.write(track, music.meter, names)
+            is PolyTrack -> PolyParser(music.key).write(track, music.meter, names)
         }
     }
 }

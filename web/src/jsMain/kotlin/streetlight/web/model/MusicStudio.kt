@@ -22,7 +22,7 @@ import streetlight.model.music.MusicStudy
 import streetlight.model.music.Song
 import streetlight.model.music.SongId
 import streetlight.model.music.SongMusic
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.text.SongMarkdown
 import streetlight.model.studio.StudioDb
 import streetlight.model.ui.MusicClipRoute
@@ -176,5 +176,5 @@ internal fun newMusicOf(song: Song) = Music(
     songId = song.songId,
     name = song.title,
     key = Key(Chroma.of(0), Mode.Major),
-    time = TimeSignature(4, 4),
+    meter = Meter(4, 4),
 )

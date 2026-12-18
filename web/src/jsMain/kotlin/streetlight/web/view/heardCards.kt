@@ -196,12 +196,12 @@ private fun certaintyText(certainty: Double) = when {
 }
 
 /** The bars this section lasts on [grid]. */
-private fun ClipSection.barsOn(grid: BeatGrid) = (endBeat - startBeat + grid.time.beats - 1) / grid.time.beats
+private fun ClipSection.barsOn(grid: BeatGrid) = (endBeat - startBeat + grid.meter.beats - 1) / grid.meter.beats
 
 /** The bars of the section heard in [chords] on [grid], a bar's chords in order joined by `/`, as `G/Em`. */
 private fun ClipSection.chartOf(chords: List<HeardChord>, grid: BeatGrid) =
-    (startBeat until endBeat step grid.time.beats).map { barStart ->
-        chords.subList(barStart, minOf(barStart + grid.time.beats, endBeat)).map { it.chordText }.distinct().joinToString("/")
+    (startBeat until endBeat step grid.meter.beats).map { barStart ->
+        chords.subList(barStart, minOf(barStart + grid.meter.beats, endBeat)).map { it.chordText }.distinct().joinToString("/")
     }
 
 private val HeardChord.chordText get() = TONIC_NAMES[root.value] + if (quality == ChordQuality.Minor) "m" else ""

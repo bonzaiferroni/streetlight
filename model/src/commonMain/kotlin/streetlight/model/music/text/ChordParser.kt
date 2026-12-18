@@ -12,7 +12,7 @@ import streetlight.model.music.Progression
 import streetlight.model.music.Seventh
 import streetlight.model.music.StrumPattern
 import streetlight.model.music.NotationId
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.MusicId
 import streetlight.model.music.TrackId
 
@@ -20,7 +20,7 @@ import streetlight.model.music.TrackId
  * The parser of a chord track's text, with chords written in [style] against [key].
  *
  * Each measure's beats are shared evenly by its tokens: a chord, `.` to hold the note before, or `_` for a rest. The
- * tokens before the first bar line of a progression are its pickup, a [TimeSignature.pulse] each. A token that
+ * tokens before the first bar line of a progression are its pickup, a [Meter.pulse] each. A token that
  * cannot be read is reported and skipped.
  *
  * A progression's `-strum:` property is a measure of its [StrumPattern], as `-strum: D--U-U-U`: each character an even
@@ -30,7 +30,7 @@ class ChordParser(
     private val key: Key,
 ) {
     /**
-     * Reads the chord track [trackId] of the music [musicId], named [name], from [text], with measures cut by [time] and
+     * Reads the chord track [trackId] of the music [musicId], named [name], from [text], with measures cut by [meter] and
      * the music's sections found in [names].
      */
     fun read(
@@ -38,33 +38,33 @@ class ChordParser(
         musicId: MusicId,
         name: String,
         text: String,
-        time: TimeSignature,
+        meter: Meter,
         names: SectionNames,
     ): NotationParse<ChordTrack> {
         val errors = mutableListOf<NotationError>()
         val trackText = readTrackText(text, errors, names, hasStrums = true)
-        val progressions = trackText.notations.map { readNotation(it, time, errors) }
+        val progressions = trackText.notations.map { readNotation(it, meter, errors) }
         val track = ChordTrack(trackId, musicId, name, progressions, trackText.arrangements, trackText.sections, trackText.capo)
         return NotationParse(track, errors)
     }
 
-    /** Reads the notation [notationId] named [name] from [text], the lines of its measures alone, cut by [time]. */
-    fun readNotation(notationId: NotationId, name: String?, text: String, time: TimeSignature): NotationParse<Progression> {
+    /** Reads the notation [notationId] named [name] from [text], the lines of its measures alone, cut by [meter]. */
+    fun readNotation(notationId: NotationId, name: String?, text: String, meter: Meter): NotationParse<Progression> {
         val errors = mutableListOf<NotationError>()
-        return NotationParse(readNotation(notationTextOf(notationId, name, text, errors), time, errors), errors)
+        return NotationParse(readNotation(notationTextOf(notationId, name, text, errors), meter, errors), errors)
     }
 
-    private fun readNotation(notation: NotationText, time: TimeSignature, errors: MutableList<NotationError>): Progression {
+    private fun readNotation(notation: NotationText, meter: Meter, errors: MutableList<NotationError>): Progression {
         val notes = mutableListOf<ChordNote>()
         val pickup = mutableListOf<ChordNote>()
         notation.lines.forEachIndexed { lineIndex, line ->
             fun error(message: String) = errors.add(NotationError(line.number, message))
             val barLine = line.toBarLine()
             barLine.lead?.let { lead ->
-                if (lineIndex == 0) tokensOf(lead).forEach { readToken(it, time.pulse, pickup, ::error) }
-                else readMeasure(lead, time.measure, notes, ::error)
+                if (lineIndex == 0) tokensOf(lead).forEach { readToken(it, meter.pulse, pickup, ::error) }
+                else readMeasure(lead, meter.measure, notes, ::error)
             }
-            barLine.measures.forEach { readMeasure(it, time.measure, notes, ::error) }
+            barLine.measures.forEach { readMeasure(it, meter.measure, notes, ::error) }
         }
         val downbeat = Beats(pickup.sumOf { it.beats.ticks })
         return Progression(
@@ -73,20 +73,20 @@ class ChordParser(
         )
     }
 
-    /** Writes [track] as the text [read] reads, with measures cut by [time] and sections named by [names]. */
-    fun write(track: ChordTrack, time: TimeSignature, names: SectionNames) =
-        writeTrackText(track, track.notations.map { linesOf(it, time) }, names)
+    /** Writes [track] as the text [read] reads, with measures cut by [meter] and sections named by [names]. */
+    fun write(track: ChordTrack, meter: Meter, names: SectionNames) =
+        writeTrackText(track, track.notations.map { linesOf(it, meter) }, names)
 
-    /** Writes [progression] as the text [readNotation] reads, with measures cut by [time]. */
-    fun writeNotation(progression: Progression, time: TimeSignature) = linesOf(progression, time).toLines().joinToString("\n")
+    /** Writes [progression] as the text [readNotation] reads, with measures cut by [meter]. */
+    fun writeNotation(progression: Progression, meter: Meter) = linesOf(progression, meter).toLines().joinToString("\n")
 
-    private fun linesOf(progression: Progression, time: TimeSignature): NotationLines {
+    private fun linesOf(progression: Progression, meter: Meter): NotationLines {
         val pickupCount = pickupCountOf(progression.notes.map { it.beats.ticks }, progression.downbeat)
         return NotationLines(
             notationId = progression.notationId,
             name = progression.name,
-            pickup = progression.notes.take(pickupCount).takeIf { it.isNotEmpty() }?.let { writePickup(it, time.pulse) },
-            measures = writeMeasures(progression.notes.drop(pickupCount), time.measure),
+            pickup = progression.notes.take(pickupCount).takeIf { it.isNotEmpty() }?.let { writePickup(it, meter.pulse) },
+            measures = writeMeasures(progression.notes.drop(pickupCount), meter.measure),
             measuresPerLine = progression.measuresPerLine,
         )
     }

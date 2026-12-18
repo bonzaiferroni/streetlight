@@ -32,7 +32,7 @@ import web.file.File
 /**
  * Listens to the recording in [waveState], or records one into it, with no lead-in or click. Its analysis,
  * worked out by [worker] off the page's thread and written to [analysisState], listens for the tracks the user
- * expects of it, guesses its key, and its tempo and time, and tracks its beats, which [tones] can click along with
+ * expects of it, guesses its key, and its tempo and meter, and tracks its beats, which [tones] can click along with
  * it. Where the wave and its analysis are kept is up to the owner of the two states.
  */
 class Listener(
@@ -153,7 +153,7 @@ class Listener(
     fun playheadSeconds() = if (isPlayingState.now) playFromSeconds + audio.clockSeconds - playStartClock else null
 
     /**
-     * A sheet of [music] with what the clip was heard to hold: the key and the tempo and time picked, the sections and
+     * A sheet of [music] with what the clip was heard to hold: the key and the tempo and meter picked, the sections and
      * arrangement heard, and a track for each of the chords, melody, bass line and drums the user expects of it. `null`
      * before an analysis.
      */
@@ -163,7 +163,7 @@ class Listener(
         val picked = music.copy(
             key = analysis.keyGuesses.getOrNull(keyPickState.now)?.key ?: music.key,
             bpm = tempo?.bpm?.roundToInt() ?: music.bpm,
-            time = tempo?.time ?: music.time,
+            meter = tempo?.meter ?: music.meter,
         )
         return heardSheetOf(picked, analysis, expectedTracksState.now)
     }
@@ -179,7 +179,7 @@ class Listener(
         val tempo = analysis.tempoGuesses.getOrNull(tempoIndex)?.takeIf { tempoIndex > 0 } ?: return tracked
         val end = waveState.now?.durationSeconds ?: tracked.beatSeconds.last()
         val beats = generateSequence(tracked.beatSeconds.first()) { it + 60.0 / tempo.bpm }.takeWhile { it < end }.toList()
-        return BeatGrid(beats, tempo.time, downbeatPhase = 0)
+        return BeatGrid(beats, tempo.meter, downbeatPhase = 0)
     }
 
     /**
@@ -204,7 +204,7 @@ class Listener(
     }
 
     /**
-     * Analyzes the clip for its key, its tempo and time, its beats and sections, and the chords, melody, bass line and
+     * Analyzes the clip for its key, its tempo and meter, its beats and sections, and the chords, melody, bass line and
      * drums the user expects of it, in the background, and writes the analysis onto it, returning the work under way, or
      * `null` while the listener is busy.
      */

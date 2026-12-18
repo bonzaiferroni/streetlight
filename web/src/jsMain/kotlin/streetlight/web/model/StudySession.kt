@@ -103,7 +103,7 @@ class StudySession(
         endSecondsState = storeOf<Double?>(endSeconds - startSeconds),
         player = player,
         isLockedState = isRecordingState.combine(player.isPlayingState) { isRecording, isPlaying -> isRecording || isPlaying },
-        initialSpanSeconds = WINDOW_MEASURES * source.time.measure.ticks * secondsPerTick,
+        initialSpanSeconds = WINDOW_MEASURES * source.meter.measure.ticks * secondsPerTick,
     )
 
     fun play() {
@@ -233,7 +233,7 @@ class StudySession(
 
         val captured = audio.recorder.stop() ?: return
         val feedback = feedbackOf(analyzer, captured.startClock - latency - downbeat)
-        val drift = feedback?.let { notes -> scoredTrack?.let { driftOf(it, notes, music.time.pulse) } }
+        val drift = feedback?.let { notes -> scoredTrack?.let { driftOf(it, notes, music.meter.pulse) } }
         // kept from as far ahead of the pickup as scoring reads, so the stored take scores again the same
         val untrimmedLead = downbeat - captured.startClock + latency
         val sampleRate = captured.pcm.sampleRate
@@ -243,7 +243,7 @@ class StudySession(
             clipId = studyClipId ?: ClipId.random(),
             name = "$label Study",
             bpm = music.bpm,
-            time = music.time,
+            meter = music.meter,
             soundingKey = music.soundingKeyOf(track),
             bars = bars,
             leadSeconds = untrimmedLead - trimFrames.toDouble() / sampleRate,
@@ -329,9 +329,9 @@ class StudySession(
 
     /** The guide note and the drummer that lead in the study, with the click while it is on. */
     private fun leadLayers(): List<ToneLayer> {
-        val time = sheet.music.time
-        val guide = source.firstToneOf(study.trackId)?.midi?.let { guideLayerOf(time, it) }
-        return listOfNotNull(guide) + drummerLayerOf(time, source.duration, config.isClickOnState.now)
+        val meter = sheet.music.meter
+        val guide = source.firstToneOf(study.trackId)?.midi?.let { guideLayerOf(meter, it) }
+        return listOfNotNull(guide) + drummerLayerOf(meter, source.duration, config.isClickOnState.now)
     }
 }
 

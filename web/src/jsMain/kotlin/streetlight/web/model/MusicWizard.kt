@@ -85,7 +85,7 @@ class MusicWizard(
             clipId = ClipId.random(),
             name = name,
             bpm = sheet.music.bpm,
-            time = sheet.music.time,
+            meter = sheet.music.meter,
             soundingKey = sheet.music.key,
             bars = 0,
             leadSeconds = 0.0,

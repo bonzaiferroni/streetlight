@@ -1,33 +1,36 @@
 package streetlight.model.music.analysis
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import streetlight.model.music.TimeSignature
+import kotlinx.serialization.json.JsonNames
+import streetlight.model.music.Meter
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * The beats of a recording at [beatSeconds], in [time], the beat at [downbeatPhase] and every bar of beats after it
+ * The beats of a recording at [beatSeconds], in [meter], the beat at [downbeatPhase] and every bar of beats after it
  * falling on a downbeat.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class BeatGrid(
     val beatSeconds: List<Double>,
-    val time: TimeSignature,
+    @JsonNames("time") val meter: Meter,
     val downbeatPhase: Int,
 ) {
     /** Whether the beat at [index] falls on a downbeat. */
-    fun isDownbeat(index: Int) = (index - downbeatPhase).mod(time.beats) == 0
+    fun isDownbeat(index: Int) = (index - downbeatPhase).mod(meter.beats) == 0
 }
 
 /**
- * The [BeatGrid] of a recording at the tempo and time of [tempo]: its beats tracked through [curve], and its
+ * The [BeatGrid] of a recording at the tempo and meter of [tempo]: its beats tracked through [curve], and its
  * downbeats where the chords of [notes] change most.
  */
 fun beatGridOf(curve: OnsetCurve, notes: NoteActivations, tempo: TempoGuess): BeatGrid {
     val beatSeconds = beatSecondsOf(curve, tempo.bpm)
-    return BeatGrid(beatSeconds, tempo.time, downbeatPhaseOf(beatSeconds, notes, tempo.time.beats))
+    return BeatGrid(beatSeconds, tempo.meter, downbeatPhaseOf(beatSeconds, notes, tempo.meter.beats))
 }
 
 /**

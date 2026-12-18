@@ -20,7 +20,7 @@ import streetlight.model.music.MusicSheet
 import streetlight.model.music.Song
 import streetlight.model.music.SongId
 import streetlight.model.music.Study
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.Track
 import streetlight.model.music.TrackId
 import streetlight.model.music.TrackClip
@@ -106,7 +106,7 @@ private suspend fun StudioDb.saveRecords(): StudioRecords {
     val song = Song(SongId.random(), "Title", "Artist")
     val music = musicOf(song.songId)
     val track = trackOf(music.musicId)
-    val clip = Clip(ClipId.random(), "Take", music.bpm, music.time, music.key, bars = 4, leadSeconds = 0.0)
+    val clip = Clip(ClipId.random(), "Take", music.bpm, music.meter, music.key, bars = 4, leadSeconds = 0.0)
     val trackClip = TrackClip(music.musicId, track.trackId, null, clip.clipId)
 
     this.song.saveSong(song)
@@ -119,7 +119,7 @@ private suspend fun StudioDb.saveRecords(): StudioRecords {
 }
 
 private fun musicOf(songId: SongId) =
-    Music(MusicId.random(), songId, "Name", Key(Chroma.of(0), Mode.Major), TimeSignature(4, 4))
+    Music(MusicId.random(), songId, "Name", Key(Chroma.of(0), Mode.Major), Meter(4, 4))
 
 private fun trackOf(musicId: MusicId) = ChordTrack(TrackId.random(), musicId, "Chords", emptyList(), emptyList(), emptyMap())
 

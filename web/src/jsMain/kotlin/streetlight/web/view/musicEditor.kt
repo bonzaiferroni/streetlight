@@ -382,7 +382,7 @@ private fun ViewScope.sectionFields(label: String, section: Section? = null, onS
     }
 }
 
-/** A popover with [id] holding the key, time, tempo and capo of the music, which its save button applies. */
+/** A popover with [id] holding the key, meter, tempo and capo of the music, which its save button applies. */
 context(model: MusicEditor)
 private fun ViewScope.musicEditPopover(id: Id) {
     popover(id) { popover ->
@@ -393,7 +393,7 @@ private fun ViewScope.musicEditPopover(id: Id) {
                 dropMenu(MODE_NAMES, form.modeState)
             }
             row {
-                textField(form.timeTextState, "time", size = 4)
+                textField(form.meterTextState, "time", size = 4)
                 textField(form.bpmTextState, "tempo", size = 4)
                 textField(form.capoTextState, "capo", size = 4)
             }
@@ -493,10 +493,10 @@ fun ViewScope.notationLines(
     }
 }
 
-/** The key, time, tempo and capo of this music, as `G Major · 3/4 · 90 bpm · capo 2`. */
+/** The key, meter, tempo and capo of this music, as `G Major · 3/4 · 90 bpm · capo 2`. */
 private val Music.summary get() = listOfNotNull(
     "${TONIC_NAMES[key.tonic.value]} ${key.mode.name}",
-    "${time.beats}/${time.beatUnit}",
+    "${meter.beats}/${meter.beatUnit}",
     "$bpm bpm",
     capo?.let { "capo $it" },
 ).joinToString(" · ")

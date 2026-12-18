@@ -220,12 +220,12 @@ private fun wireChordDrag(
         val lanes = model.lanesState.now
         val chord = lanes.getOrNull(lanes.lastIndex - noteCanvas.rowAt(y)) ?: return null
         // read over a measure of pickup, so a chord may be placed before the downbeat
-        val padded = progression.withPickupBeats(source.time.measure)
+        val padded = progression.withPickupBeats(source.meter.measure)
         val pad = padded.downbeat.ticks - progression.downbeat.ticks
         val pointerTick = noteCanvas.tickAt(x, SNAP_TICKS) + pad
         val restStart = padded.restStartAt(pointerTick) ?: return null
         val restEnd = pointerTick + padded.restBeatsAt(pointerTick).ticks
-        val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
+        val beats = model.addBeatsState.now?.ticks ?: source.meter.measure.ticks
         val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2, SNAP_TICKS) + pad
         val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
         return ChordPlacement(tick - pad, Beats(minOf(beats, restEnd - tick)), chord)
@@ -238,7 +238,7 @@ private fun wireChordDrag(
             val placement = placementAt(x, y) ?: return@addEventListener
             val source = sourceState.now ?: return@addEventListener
             val progression = editor.notationState.now as? Progression ?: return@addEventListener
-            val padded = progression.withPickupBeats(source.time.measure)
+            val padded = progression.withPickupBeats(source.meter.measure)
             val tick = placement.tick + padded.downbeat.ticks - progression.downbeat.ticks
             editor.update(padded.addNote(tick, placement.beats, placement.chord).trimmedPickup())
             sound(placement.chord)
@@ -356,11 +356,11 @@ private fun ViewScope.chordToolbar(menuId: Id, sourceState: Tap<MusicSource?>, t
         noteTools(trackType)
         fun editMeasures(edit: Progression.(Beats) -> Progression) {
             val progression = editor.notationState.now as? Progression ?: return
-            val measure = sourceState.now?.time?.measure ?: return
+            val measure = sourceState.now?.meter?.measure ?: return
             editor.update(progression.edit(measure))
         }
         val isRemovableState = editor.notationState.combine(sourceState) { notation, source ->
-            val measure = source?.time?.measure
+            val measure = source?.meter?.measure
             measure != null && (notation as? Progression)?.isLastMeasureEmpty(measure) == true
         }
         measureButtons(isRemovableState, { editMeasures { addMeasure(it) } }, { editMeasures { removeMeasure(it) } })
@@ -375,7 +375,7 @@ private fun ViewScope.chordToolbar(menuId: Id, sourceState: Tap<MusicSource?>, t
 
 /**
  * Renders a bar of a fixed height naming the chord of the music in [sourceState] that [model] selects, or while none is,
- * the progression [editor] edits: its measures, against the most its sections hold, its key and its time.
+ * the progression [editor] edits: its measures, against the most its sections hold, its key and its meter.
  */
 context(config: MusicConfig, editor: NotationEditor, model: ChordEditor)
 private fun ViewScope.chordStatus(sourceState: Tap<MusicSource?>) = flowBlock(

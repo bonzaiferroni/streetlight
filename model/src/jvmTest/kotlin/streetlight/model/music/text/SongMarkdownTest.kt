@@ -8,7 +8,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.MusicId
 import streetlight.model.music.Song
 import streetlight.model.music.SongId
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,7 +49,7 @@ class SongMarkdownTest {
     private fun readSong(fileName: String): SongMarkdownRead {
         val songId = SongId.random()
         val song = Song(songId, "", "")
-        val music = Music(MusicId.random(), songId, "", Key(Chroma.of(0), Mode.Major), TimeSignature(4, 4))
+        val music = Music(MusicId.random(), songId, "", Key(Chroma.of(0), Mode.Major), Meter(4, 4))
         val outcome = SongMarkdown.read(File(SONGS_PATH, fileName).readText(), song, music)
         return assertIs<Ok<SongMarkdownRead>>(outcome).data
     }

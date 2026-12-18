@@ -61,16 +61,16 @@ class TrackEditor(
     /** The length of the notation or arrangement [notationId] in measures, 0 when it cannot be resolved. */
     fun measuresOf(notationId: NotationId): Double {
         val sheet = sheetState.now
-        val ticks = sheet.trackOrNullOf(trackId)?.lengthOf(notationId, sheet.music.time)?.ticks ?: 0
-        return ticks / sheet.music.time.measure.ticks.toDouble()
+        val ticks = sheet.trackOrNullOf(trackId)?.lengthOf(notationId, sheet.music.meter)?.ticks ?: 0
+        return ticks / sheet.music.meter.measure.ticks.toDouble()
     }
 
     /** Whether the notation or arrangement [notationId] fits within the room the section [sectionId] has left. */
     fun isSectionFit(notationId: NotationId, sectionId: SectionId): Boolean {
         val sheet = sheetState.now
         val track = sheet.trackOrNullOf(trackId) ?: return false
-        val length = track.lengthOf(notationId, sheet.music.time) ?: return false
-        val played = track.sections[sectionId]?.let { track.lengthOf(it, sheet.music.time) ?: return false }
+        val length = track.lengthOf(notationId, sheet.music.meter) ?: return false
+        val played = track.sections[sectionId]?.let { track.lengthOf(it, sheet.music.meter) ?: return false }
         val span = sheet.music.lengthOf(sectionId) ?: return false
         return length.ticks + (played?.ticks ?: 0) <= span.ticks
     }
@@ -79,7 +79,7 @@ class TrackEditor(
 fun MusicSheet.warningsOf(trackId: TrackId): List<String> {
     val track = trackOrNullOf(trackId) ?: return emptyList()
     return track.sections.mapNotNull { (sectionId, notationId) ->
-        val length = track.lengthOf(notationId, music.time) ?: return@mapNotNull null
+        val length = track.lengthOf(notationId, music.meter) ?: return@mapNotNull null
         val span = music.lengthOf(sectionId) ?: return@mapNotNull null
         if (length <= span) return@mapNotNull null
         "${track.nameOf(notationId)} runs ${(length.ticks - span.ticks).toBeatsText()} beats past ${music.nameOf(sectionId)}"

@@ -95,18 +95,18 @@ internal fun ViewScope.measureButtons(isRemovableState: Tap<Boolean>, add: () ->
     launchEffect("measureButtons > removable") { isRemovableState.flow.collect { removeElement.showEnabled(it) } }
 }
 
-/** Renders the measures of the notation [editor] edits, against the most its sections hold, its key and its time. */
+/** Renders the measures of the notation [editor] edits, against the most its sections hold, its key and its meter. */
 context(editor: NotationEditor)
 internal fun ViewScope.notationStatus() = flowBlock(
     editor.sheetState,
     modify(FlexRow, AlignItemsCenter, Gap(2)),
 ) { sheet ->
-    val measure = sheet.music.time.measure.ticks
+    val measure = sheet.music.meter.measure.ticks
     val measures = (editor.notationState.now.length.ticks + measure - 1) / measure
     val max = editor.maxLengthState.now?.let { it.ticks / measure }
     statusPair("Measures", if (max != null) "$measures of $max" else "$measures")
     statusPair("Key", sheet.music.key.label)
-    statusPair("Time", "${sheet.music.time.beats}/${sheet.music.time.beatUnit}")
+    statusPair("Time", "${sheet.music.meter.beats}/${sheet.music.meter.beatUnit}")
 }
 
 /** Renders [label] muted, then [value] in full ink. */
@@ -135,14 +135,14 @@ internal fun ViewScope.addStatus(
         )
     }.unsafeCast<HTMLCanvasElement>()
     val text = model.addBeatsState.combine(sourceState) { beats, source ->
-        source?.time?.measure?.let { (beats ?: it).measureFractionText(it) }.orEmpty()
+        source?.meter?.measure?.let { (beats ?: it).measureFractionText(it) }.orEmpty()
     }
     textBlock(text.now, modify(TextSmall, MarginLeft(1))).flowText(text, contentScope)
 
     // the track spans a measure at the canvas's scale, up to its widest, so the text sits just past it
     fun draw() {
         val source = sourceState.now ?: return trackElement.sizeToPixels()
-        val measureTicks = source.time.measure.ticks
+        val measureTicks = source.meter.measure.ticks
         val pixelsPerSecond = notesElement.getBoundingClientRect().width / timeline.windowState.now.spanSeconds
         trackElement.style.setProperty("width", "${measureTicks * source.secondsPerTick * pixelsPerSecond}px")
         trackElement.sizeToPixels()
@@ -162,7 +162,7 @@ internal fun ViewScope.addStatus(
     var pointerId: Int? = null
     fun setLength(event: PointerEvent) {
         val source = sourceState.now ?: return
-        val measureTicks = source.time.measure.ticks
+        val measureTicks = source.meter.measure.ticks
         val ticks = event.offsetX * devicePixelRatio / trackElement.width * measureTicks
         val snapTicks = timeSnapState.now.beats.ticks
         model.setAddBeats(Beats(((ticks / snapTicks).roundToInt() * snapTicks).coerceIn(snapTicks, measureTicks)))

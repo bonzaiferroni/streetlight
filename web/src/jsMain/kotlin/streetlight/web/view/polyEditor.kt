@@ -204,7 +204,7 @@ private fun wireNoteDrag(
     fun placementAt(x: Double, y: Double): PolyPlacement? {
         val source = sourceState.now ?: return null
         val track = source.targetTrack ?: return null
-        val measure = source.time.measure
+        val measure = source.meter.measure
         val keys = polyKeysOf(track)
         val noteCanvas = canvasElement.polyCanvasOf(source, track, timeline.windowState.now, keys)
         val snapTicks = config.timeSnapState.now.beats.ticks
@@ -227,7 +227,7 @@ private fun wireNoteDrag(
             val source = sourceState.now ?: return@addEventListener
             val passage = passage() ?: return@addEventListener
             val interval = Interval.ofMidi(placement.midi, source.key)
-            editor.update(passage.addNote(placement.start, placement.beats, interval, source.time.measure))
+            editor.update(passage.addNote(placement.start, placement.beats, interval, source.meter.measure))
             sound(placement.midi)
             model.place(null)
             return@addEventListener
@@ -308,7 +308,7 @@ private fun wireNoteDrag(
             val stretched = passage.resizeNote(notePosition, beats).notes[notePosition].beats
             model.stretch((stretched - note.beats).ticks)
         } else {
-            val range = passage.shiftRangeOf(notePosition, source.time.measure)
+            val range = passage.shiftRangeOf(notePosition, source.meter.measure)
             model.shift(steps.coerceIn(range.first / snapTicks, range.last / snapTicks) * snapTicks)
         }
     })
@@ -323,7 +323,7 @@ private fun wireNoteDrag(
         val stretchTicks = model.stretchTicksState.now
         val interval = model.toneState.now?.let { Interval.ofMidi(it, source.key) } ?: note.interval
         val edited = when {
-            shiftTicks != 0 -> passage.shiftNote(notePosition, shiftTicks, source.time.measure)
+            shiftTicks != 0 -> passage.shiftNote(notePosition, shiftTicks, source.meter.measure)
             stretchTicks != 0 -> passage.resizeNote(notePosition, note.beats + Beats(stretchTicks))
             interval != note.interval -> passage.repitchNote(notePosition, interval)
             else -> return
@@ -354,11 +354,11 @@ private fun ViewScope.polyToolbar(sourceState: Tap<MusicSource?>, trackType: Tra
         noteTools(trackType)
         fun editMeasures(edit: Passage.(Beats) -> Passage) {
             val passage = editor.notationState.now as? Passage ?: return
-            val measure = sourceState.now?.time?.measure ?: return
+            val measure = sourceState.now?.meter?.measure ?: return
             editor.update(passage.edit(measure))
         }
         val isRemovableState = editor.notationState.combine(sourceState) { notation, source ->
-            val measure = source?.time?.measure
+            val measure = source?.meter?.measure
             measure != null && (notation as? Passage)?.isLastMeasureEmpty(measure) == true
         }
         measureButtons(isRemovableState, { editMeasures { addMeasure(it) } }, { editMeasures { removeMeasure(it) } })
@@ -366,7 +366,7 @@ private fun ViewScope.polyToolbar(sourceState: Tap<MusicSource?>, trackType: Tra
 
 /**
  * Renders a bar of a fixed height describing the note of the music in [sourceState] that [model] selects, or while none
- * is, the passage [editor] edits: its measures, against the most its sections hold, its key and its time.
+ * is, the passage [editor] edits: its measures, against the most its sections hold, its key and its meter.
  */
 context(config: MusicConfig, editor: NotationEditor, model: PolyEditor)
 private fun ViewScope.polyStatus(sourceState: Tap<MusicSource?>) = flowBlock(

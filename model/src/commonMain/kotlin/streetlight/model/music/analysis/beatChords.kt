@@ -85,7 +85,7 @@ private fun minor(root: Int) = HeardChord(Chroma.of(root), ChordQuality.Minor)
 
 /** Whether this section lasts within a bar of [other] on [grid]. */
 private fun ClipSection.isAboutAsLong(other: ClipSection, grid: BeatGrid) =
-    abs((endBeat - startBeat) - (other.endBeat - other.startBeat)) <= grid.time.beats
+    abs((endBeat - startBeat) - (other.endBeat - other.startBeat)) <= grid.meter.beats
 
 /**
  * The [beats] of [section] with those of each of [repeats] added, each repeat shifted by the whole bars, up to
@@ -101,7 +101,7 @@ private fun pooled(
     val sums = own.map { it.copyOf() }
     for (repeat in repeats) {
         val other = beats.subList(repeat.startBeat, repeat.endBeat)
-        val offset = barOffsetOf(own, other, grid.time.beats)
+        val offset = barOffsetOf(own, other, grid.meter.beats)
         for (beat in sums.indices) {
             val at = beat + offset
             if (at in other.indices) for (pitchClass in 0 until PITCH_CLASSES) sums[beat][pitchClass] += other[at][pitchClass]

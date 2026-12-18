@@ -209,15 +209,15 @@ private fun Track.notationsOf(notationId: NotationId, visited: Set<NotationId>):
 }
 
 /**
- * The length of [notationId] in this track, each wait counted in measures of [time], or `null` when the track does not
+ * The length of [notationId] in this track, each wait counted in measures of [meter], or `null` when the track does not
  * define it or an arrangement holds itself.
  */
-fun Track.lengthOf(notationId: NotationId, time: TimeSignature): Beats? = lengthOf(notationId, time, emptySet())
+fun Track.lengthOf(notationId: NotationId, meter: Meter): Beats? = lengthOf(notationId, meter, emptySet())
 
-private fun Track.lengthOf(notationId: NotationId, time: TimeSignature, visited: Set<NotationId>): Beats? {
+private fun Track.lengthOf(notationId: NotationId, meter: Meter, visited: Set<NotationId>): Beats? {
     if (notationId in visited) return null
     notations.firstOrNull { it.notationId == notationId }?.let { return it.length }
     val arrangement = arrangements.firstOrNull { it.notationId == notationId } ?: return null
-    val held = arrangement.notations.sumOf { lengthOf(it, time, visited + notationId)?.ticks ?: return null }
-    return Beats((arrangement.wait ?: 0) * time.measure.ticks + (arrangement.repeats ?: 1) * held)
+    val held = arrangement.notations.sumOf { lengthOf(it, meter, visited + notationId)?.ticks ?: return null }
+    return Beats((arrangement.wait ?: 0) * meter.measure.ticks + (arrangement.repeats ?: 1) * held)
 }

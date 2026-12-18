@@ -45,7 +45,7 @@ data class MixCapture(
  * the click stops at the end of the first.
  */
 fun MusicSource.mixTimelineOf(mix: Mix, leadMeasures: Int): MixTimeline {
-    val measureTicks = time.measure.ticks
+    val measureTicks = meter.measure.ticks
     val leadTicks = leadMeasures * measureTicks
     var clearTick = leadTicks
     val captures = mix.items.mapNotNull { item ->
@@ -86,7 +86,7 @@ private fun downbeatAfter(tick: Int, measureTicks: Int) = (tick + measureTicks -
  * performance, each track's row showing only what the mix plays again there.
  */
 fun MusicSheet.mixCellsOf(timeline: MixTimeline): MusicCells {
-    val measureTicks = music.time.measure.ticks
+    val measureTicks = music.meter.measure.ticks
     val capturedIds = timeline.captures.map { it.notationId }.toSet()
     fun captureCellOf(capture: MixCapture, trackId: TrackId?): SectionCell {
         val name = trackOf(capture.trackId).nameOf(capture.notationId)

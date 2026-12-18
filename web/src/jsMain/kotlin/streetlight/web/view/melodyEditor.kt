@@ -232,12 +232,12 @@ private fun wireNoteDrag(
         val noteCanvas = canvasElement.melodyCanvasOf(source, track, timeline.windowState.now, keys)
         val snapTicks = config.timeSnapState.now.beats.ticks
         // read over a measure of pickup, so a note may be placed before the downbeat
-        val padded = phrase.withPickupBeats(source.time.measure)
+        val padded = phrase.withPickupBeats(source.meter.measure)
         val pad = padded.downbeat.ticks - phrase.downbeat.ticks
         val pointerTick = noteCanvas.tickAt(x, snapTicks) + pad
         val restStart = padded.restStartAt(pointerTick) ?: return null
         val restEnd = pointerTick + padded.restBeatsAt(pointerTick).ticks
-        val beats = model.addBeatsState.now?.ticks ?: source.time.measure.ticks
+        val beats = model.addBeatsState.now?.ticks ?: source.meter.measure.ticks
         val centered = noteCanvas.tickAt(x - noteCanvas.lengthOf(beats) / 2, snapTicks) + pad
         val tick = centered.coerceAtMost(restEnd - beats).coerceAtLeast(restStart)
         val midi = source.key.snapMidi((keys.last - noteCanvas.rowAt(y)).toDouble(), config.pitchSnapState.now)
@@ -251,7 +251,7 @@ private fun wireNoteDrag(
             val placement = placementAt(x, y) ?: return@addEventListener
             val source = sourceState.now ?: return@addEventListener
             val phrase = editor.notationState.now as? Phrase ?: return@addEventListener
-            val padded = phrase.withPickupBeats(source.time.measure)
+            val padded = phrase.withPickupBeats(source.meter.measure)
             val tick = placement.tick + padded.downbeat.ticks - phrase.downbeat.ticks
             val interval = Interval.ofMidi(placement.midi, source.key)
             editor.update(padded.addNote(tick, placement.beats, interval).trimmedPickup())
@@ -379,11 +379,11 @@ private fun ViewScope.melodyToolbar(
         noteTools(trackType)
         fun editMeasures(edit: Phrase.(Beats) -> Phrase) {
             val phrase = editor.notationState.now as? Phrase ?: return
-            val measure = sourceState.now?.time?.measure ?: return
+            val measure = sourceState.now?.meter?.measure ?: return
             editor.update(phrase.edit(measure))
         }
         val isRemovableState = editor.notationState.combine(sourceState) { notation, source ->
-            val measure = source?.time?.measure
+            val measure = source?.meter?.measure
             measure != null && (notation as? Phrase)?.isLastMeasureEmpty(measure) == true
         }
         measureButtons(isRemovableState, { editMeasures { addMeasure(it) } }, { editMeasures { removeMeasure(it) } })
@@ -398,7 +398,7 @@ private fun ViewScope.melodyToolbar(
 
 /**
  * Renders a bar of a fixed height describing the note of the music in [sourceState] that [model] selects, or while none
- * is, the phrase [editor] edits: its measures, against the most its sections hold, its key and its time.
+ * is, the phrase [editor] edits: its measures, against the most its sections hold, its key and its meter.
  */
 context(config: MusicConfig, editor: NotationEditor, model: MelodyEditor)
 private fun ViewScope.melodyStatus(sourceState: Tap<MusicSource?>) = flowBlock(

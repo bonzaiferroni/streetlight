@@ -7,11 +7,11 @@ import streetlight.model.music.Drum
 import streetlight.model.music.DrumHit
 import streetlight.model.music.Dynamic
 import streetlight.model.music.Key
+import streetlight.model.music.Meter
 import streetlight.model.music.NotationId
 import streetlight.model.music.SectionId
 import streetlight.model.music.StrumReach
 import streetlight.model.music.StrumStroke
-import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackId
 import streetlight.model.music.TrackType
 import streetlight.model.music.sound.SynthInstrument
@@ -26,7 +26,7 @@ data class MusicSource(
     val pickup: Beats,
     val measureCount: Int,
     val tracks: List<TrackSource>,
-    val time: TimeSignature,
+    val meter: Meter,
     val key: Key,
     val bpm: Int,
     val capo: Int?,
@@ -38,15 +38,15 @@ data class MusicSource(
     val chordTrack get() = tracks.firstOrNull { it.trackType == TrackType.Chords && it.trackId != target.trackId }
 
     /** The ticks from the first downbeat to the end. */
-    val duration get() = measureCount * time.measure.ticks
+    val duration get() = measureCount * meter.measure.ticks
 
-    val secondsPerTick get() = 60.0 / bpm / time.pulse.ticks
+    val secondsPerTick get() = 60.0 / bpm / meter.pulse.ticks
 
     /** The tick measure [index] starts at, measure 0 the pickup that ends at the first downbeat. */
-    fun measureTickOf(index: Int) = if (index == 0) -pickup.ticks else (index - 1) * time.measure.ticks
+    fun measureTickOf(index: Int) = if (index == 0) -pickup.ticks else (index - 1) * meter.measure.ticks
 
     /** The beats of measure [index], measure 0 the pickup. */
-    fun measureBeatsOf(index: Int) = if (index == 0) pickup else time.measure
+    fun measureBeatsOf(index: Int) = if (index == 0) pickup else meter.measure
 }
 
 /**

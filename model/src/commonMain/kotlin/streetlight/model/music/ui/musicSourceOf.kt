@@ -26,7 +26,7 @@ import streetlight.model.music.trackOf
  */
 fun MusicSheet.musicSourceOf(target: MusicTarget): MusicSource {
     val targetNotationId = target.notationId
-    val measureTicks = music.time.measure.ticks
+    val measureTicks = music.meter.measure.ticks
     // tick 0 is the first downbeat of the target: the notation, or the song
     val targetTicks = targetNotationId?.let { trackOf(it).notationSpansOf(it, measureTicks)?.firstOrNull()?.ticks }
         ?: music.arrangement.sumOf { music.lengthOf(it)?.ticks ?: 0 }
@@ -71,7 +71,7 @@ fun MusicSheet.musicSourceOf(target: MusicTarget): MusicSource {
         pickup = Beats(pickupTicks),
         measureCount = measureCount,
         tracks = trackSources + accompanimentOf(target, pickupTicks, targetTicks, measureCount),
-        time = music.time,
+        meter = music.meter,
         key = music.key,
         bpm = music.bpm,
         capo = music.capo,
@@ -88,7 +88,7 @@ private fun MusicSheet.trackSourceOf(
     notationEvents: List<NotationEvent>,
     measureCount: Int,
 ): TrackSource {
-    val measureTicks = music.time.measure.ticks
+    val measureTicks = music.meter.measure.ticks
     val events = notationEvents.sortedBy { it.tick }
 
     // measure 0 is the pickup, ending at the first downbeat, and each after it ends a measure later
@@ -117,7 +117,7 @@ private fun MusicSheet.accompanimentOf(
 ): List<TrackSource> {
     val sectionId = target.sectionId ?: return emptyList()
     target.notationId ?: return emptyList()
-    val measureTicks = music.time.measure.ticks
+    val measureTicks = music.meter.measure.ticks
     return tracks.mapNotNull { track ->
         if (track.trackId == target.trackId || track is LyricTrack) return@mapNotNull null
         val notationId = track.sections[sectionId] ?: return@mapNotNull null
@@ -143,7 +143,7 @@ private fun MusicSheet.songSpansOf(
         val start = sectionStart
         sectionStart += music.lengthOf(sectionId)?.ticks ?: 0
         val notationId = track.sections[sectionId] ?: return@flatMap emptyList()
-        val spans = track.notationSpansOf(notationId, music.time.measure.ticks).orEmpty()
+        val spans = track.notationSpansOf(notationId, music.meter.measure.ticks).orEmpty()
         spansOf(sectionId, spans).map { it.copy(start = start + it.start, sectionId = sectionId) }
     }
 }

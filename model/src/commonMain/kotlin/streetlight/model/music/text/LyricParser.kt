@@ -8,7 +8,7 @@ import streetlight.model.music.MelodyTrack
 import streetlight.model.music.Phrase
 import streetlight.model.music.NotationId
 import streetlight.model.music.Stanza
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.MusicId
 import streetlight.model.music.TrackId
 
@@ -23,7 +23,7 @@ import streetlight.model.music.TrackId
 object LyricParser {
     /**
      * Reads the lyric track [trackId] of the music [musicId], named [name], from [text], with measures checked against
-     * [time] and the music's sections found in [names].
+     * [meter] and the music's sections found in [names].
      *
      * Each stanza is checked against the phrase [melody] plays for the first section the stanza plays: every syllable
      * starts on a note of the melody, and the stanza ends with it or before.
@@ -33,7 +33,7 @@ object LyricParser {
         musicId: MusicId,
         name: String,
         text: String,
-        time: TimeSignature,
+        meter: Meter,
         names: SectionNames,
         melody: MelodyTrack? = null,
     ): NotationParse<LyricTrack> {
@@ -43,30 +43,30 @@ object LyricParser {
             val sectionId = trackText.sections.entries.firstOrNull { it.value == notation.notationId }?.key
             val phraseId = sectionId?.let { melody?.sections?.get(it) }
             val phrase = melody?.notations?.firstOrNull { it.notationId == phraseId }
-            readNotation(notation, time, phrase, errors)
+            readNotation(notation, meter, phrase, errors)
         }
         val track = LyricTrack(trackId, musicId, name, stanzas, trackText.arrangements, trackText.sections, trackText.capo)
         return NotationParse(track, errors)
     }
 
     /**
-     * Reads the notation [notationId] named [name] from [text], the lines of its measures alone, checked against [time]
+     * Reads the notation [notationId] named [name] from [text], the lines of its measures alone, checked against [meter]
      * and against [phrase], the melody sung with it, when there is one.
      */
     fun readNotation(
         notationId: NotationId,
         name: String?,
         text: String,
-        time: TimeSignature,
+        meter: Meter,
         phrase: Phrase? = null,
     ): NotationParse<Stanza> {
         val errors = mutableListOf<NotationError>()
-        return NotationParse(readNotation(notationTextOf(notationId, name, text, errors), time, phrase, errors), errors)
+        return NotationParse(readNotation(notationTextOf(notationId, name, text, errors), meter, phrase, errors), errors)
     }
 
     private fun readNotation(
         notation: NotationText,
-        time: TimeSignature,
+        meter: Meter,
         phrase: Phrase?,
         errors: MutableList<NotationError>,
     ): Stanza {
@@ -77,13 +77,13 @@ object LyricParser {
         segments.pickup?.let { segment ->
             fun error(message: String) = errors.add(NotationError(segment.line, message))
             val ticks = readSegment(segment.text, pickup, ::error)
-            pickupProblemOf(ticks, time)?.let(::error)
+            pickupProblemOf(ticks, meter)?.let(::error)
             repeat(pickup.size) { noteLines.add(segment.line) }
         }
         segments.measures.forEachIndexed { index, segment ->
             fun error(message: String) = errors.add(NotationError(segment.line, message))
             val ticks = readSegment(segment.text, notes, ::error)
-            measureProblemOf(ticks, index == segments.measures.lastIndex, time)?.let(::error)
+            measureProblemOf(ticks, index == segments.measures.lastIndex, meter)?.let(::error)
             repeat(pickup.size + notes.size - noteLines.size) { noteLines.add(segment.line) }
         }
         val downbeat = Beats(pickup.sumOf { it.beats.ticks })
@@ -92,14 +92,14 @@ object LyricParser {
         return stanza
     }
 
-    /** Writes [track] as the text [read] reads, with measures cut by [time] and sections named by [names]. */
-    fun write(track: LyricTrack, time: TimeSignature, names: SectionNames) =
-        writeTrackText(track, track.notations.map { linesOf(it, time) }, names)
+    /** Writes [track] as the text [read] reads, with measures cut by [meter] and sections named by [names]. */
+    fun write(track: LyricTrack, meter: Meter, names: SectionNames) =
+        writeTrackText(track, track.notations.map { linesOf(it, meter) }, names)
 
-    /** Writes [stanza] as the text [readNotation] reads, with measures cut by [time]. */
-    fun writeNotation(stanza: Stanza, time: TimeSignature) = linesOf(stanza, time).toLines().joinToString("\n")
+    /** Writes [stanza] as the text [readNotation] reads, with measures cut by [meter]. */
+    fun writeNotation(stanza: Stanza, meter: Meter) = linesOf(stanza, meter).toLines().joinToString("\n")
 
-    private fun linesOf(stanza: Stanza, time: TimeSignature): NotationLines {
+    private fun linesOf(stanza: Stanza, meter: Meter): NotationLines {
         val pickupCount = pickupCountOf(stanza.notes.map { it.beats.ticks }, stanza.downbeat)
         return NotationLines(
             notationId = stanza.notationId,
@@ -107,7 +107,7 @@ object LyricParser {
             pickup = stanza.notes.take(pickupCount).takeIf { it.isNotEmpty() }?.let { pickup ->
                 pickup.flatMap { writeNote(it, it.beats.ticks, false) }.joinToString(" ")
             },
-            measures = writeMeasures(stanza.notes.drop(pickupCount), time.measure, { it.beats.ticks }, ::writeNote),
+            measures = writeMeasures(stanza.notes.drop(pickupCount), meter.measure, { it.beats.ticks }, ::writeNote),
             measuresPerLine = stanza.measuresPerLine,
         )
     }

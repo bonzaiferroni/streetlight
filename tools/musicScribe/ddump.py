@@ -20,7 +20,9 @@ NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 def spec_of(dump):
     """The input file of the dump, from its key, meter and tempo."""
     tonic, mode = dump["key"]["tonic"], dump["key"]["mode"]
-    beats, unit = dump["time"]["beats"], dump["time"]["beatUnit"]
+    # dumps made before its rename hold the meter as time
+    meter = dump.get("meter") or dump["time"]
+    beats, unit = meter["beats"], meter["beatUnit"]
     return "\n".join([
         "# Listener dump", "",
         f"Key: {NAMES[tonic]} {mode}",

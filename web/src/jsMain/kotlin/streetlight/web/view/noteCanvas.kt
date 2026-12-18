@@ -115,8 +115,8 @@ internal fun HTMLCanvasElement.drawMeasureMarks(noteCanvas: NoteCanvas, source: 
     val downbeatColor = readColorOf(ColorMix(KoalaVar.SystemFg, DOWNBEAT_MARK_PERCENT, KoalaVar.VoidBg))
     context.globalAlpha = 1.0
     // centered on its tick across the middle
-    for (tick in 0..source.measureTickOf(source.measureCount + 1) step source.time.pulse.ticks) {
-        val mark = measureMarkOf(tick, source.time) ?: continue
+    for (tick in 0..source.measureTickOf(source.measureCount + 1) step source.meter.pulse.ticks) {
+        val mark = measureMarkOf(tick, source.meter) ?: continue
         val markHeight = height * when (mark) {
             MeasureMark.Bar -> 1.0
             MeasureMark.Half -> HALF_MARK_SHARE

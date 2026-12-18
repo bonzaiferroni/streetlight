@@ -3,6 +3,7 @@ package streetlight.model.music.text
 import streetlight.model.music.Groove
 import streetlight.model.music.Key
 import streetlight.model.music.MelodyTrack
+import streetlight.model.music.Meter
 import streetlight.model.music.Music
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.Notation
@@ -11,7 +12,6 @@ import streetlight.model.music.Passage
 import streetlight.model.music.Phrase
 import streetlight.model.music.Progression
 import streetlight.model.music.Stanza
-import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackType
 import streetlight.model.music.sectionIdsOf
 import streetlight.model.music.trackOf
@@ -26,11 +26,11 @@ fun MusicSheet.notationParseOf(notation: Notation, text: String): NotationParse<
     val notationId = notation.notationId
     val name = notation.name
     val parse: NotationParse<Notation> = when (notation.trackType) {
-        TrackType.Chords -> ChordParser(music.key).readNotation(notationId, name, text, music.time)
-        TrackType.Melody -> MelodyParser(music.key).readNotation(notationId, name, text, music.time)
-        TrackType.Lyrics -> LyricParser.readNotation(notationId, name, text, music.time, getMelody(notationId))
-        TrackType.Drums -> DrumParser.readNotation(notationId, name, text, music.time)
-        TrackType.Poly -> PolyParser(music.key).readNotation(notationId, name, text, music.time)
+        TrackType.Chords -> ChordParser(music.key).readNotation(notationId, name, text, music.meter)
+        TrackType.Melody -> MelodyParser(music.key).readNotation(notationId, name, text, music.meter)
+        TrackType.Lyrics -> LyricParser.readNotation(notationId, name, text, music.meter, getMelody(notationId))
+        TrackType.Drums -> DrumParser.readNotation(notationId, name, text, music.meter)
+        TrackType.Poly -> PolyParser(music.key).readNotation(notationId, name, text, music.meter)
     }
     val played = notation.dynamic?.let { parse.value.withDynamic(it) } ?: parse.value
     val strum = (notation as? Progression)?.strum
@@ -41,13 +41,13 @@ fun MusicSheet.notationParseOf(notation: Notation, text: String): NotationParse<
 fun notationTextOf(
     notation: Notation,
     key: Key,
-    time: TimeSignature,
+    meter: Meter,
 ): String = when (notation) {
-    is Progression -> ChordParser(key).writeNotation(notation, time)
-    is Phrase -> MelodyParser(key).writeNotation(notation, time)
-    is Stanza -> LyricParser.writeNotation(notation, time)
-    is Groove -> DrumParser.writeNotation(notation, time)
-    is Passage -> PolyParser(key).writeNotation(notation, time)
+    is Progression -> ChordParser(key).writeNotation(notation, meter)
+    is Phrase -> MelodyParser(key).writeNotation(notation, meter)
+    is Stanza -> LyricParser.writeNotation(notation, meter)
+    is Groove -> DrumParser.writeNotation(notation, meter)
+    is Passage -> PolyParser(key).writeNotation(notation, meter)
 }
 
 private fun MusicSheet.getMelody(notationId: NotationId): Phrase? {

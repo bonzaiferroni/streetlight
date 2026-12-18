@@ -2,7 +2,7 @@ package streetlight.web.model
 
 import kotlinx.serialization.Serializable
 import streetlight.model.music.Key
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.analysis.ListenedNote
 import streetlight.model.music.ui.MusicSource
 
@@ -10,7 +10,7 @@ import streetlight.model.music.ui.MusicSource
 @Serializable
 data class ListenDump(
     val bpm: Int,
-    val time: TimeSignature,
+    val meter: Meter,
     val key: Key,
     val secondsPerTick: Double,
     val startClock: Double,
@@ -56,7 +56,7 @@ fun listenDumpOf(
     config: MusicConfig,
 ) = ListenDump(
     bpm = source.bpm,
-    time = source.time,
+    meter = source.meter,
     key = source.key,
     secondsPerTick = source.secondsPerTick,
     startClock = startClock,

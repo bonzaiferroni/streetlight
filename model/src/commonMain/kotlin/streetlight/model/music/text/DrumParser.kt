@@ -8,7 +8,7 @@ import streetlight.model.music.DrumLane
 import streetlight.model.music.DrumTrack
 import streetlight.model.music.Groove
 import streetlight.model.music.NotationId
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.MusicId
 import streetlight.model.music.TrackId
 
@@ -22,7 +22,7 @@ import streetlight.model.music.TrackId
  */
 object DrumParser {
     /**
-     * Reads the drum track [trackId] of the music [musicId], named [name], from [text], with measures cut by [time] and
+     * Reads the drum track [trackId] of the music [musicId], named [name], from [text], with measures cut by [meter] and
      * the music's sections found in [names].
      */
     fun read(
@@ -30,32 +30,32 @@ object DrumParser {
         musicId: MusicId,
         name: String,
         text: String,
-        time: TimeSignature,
+        meter: Meter,
         names: SectionNames,
     ): NotationParse<DrumTrack> {
         val errors = mutableListOf<NotationError>()
         val trackText = readTrackText(text, errors, names, hasDynamics = false)
-        val grooves = trackText.notations.map { notation -> readGroove(notation, time, errors) }
+        val grooves = trackText.notations.map { notation -> readGroove(notation, meter, errors) }
         val track = DrumTrack(trackId, musicId, name, grooves, trackText.arrangements, trackText.sections, trackText.capo)
         return NotationParse(track, errors)
     }
 
-    /** Reads the notation [notationId] named [name] from [text], the rows of its tab alone, cut by [time]. */
-    fun readNotation(notationId: NotationId, name: String?, text: String, time: TimeSignature): NotationParse<Groove> {
+    /** Reads the notation [notationId] named [name] from [text], the rows of its tab alone, cut by [meter]. */
+    fun readNotation(notationId: NotationId, name: String?, text: String, meter: Meter): NotationParse<Groove> {
         val errors = mutableListOf<NotationError>()
-        return NotationParse(readGroove(notationTextOf(notationId, name, text, errors), time, errors), errors)
+        return NotationParse(readGroove(notationTextOf(notationId, name, text, errors), meter, errors), errors)
     }
 
-    /** Writes [track] as the tab [read] reads, with measures cut by [time] and sections named by [names]. */
-    fun write(track: DrumTrack, time: TimeSignature, names: SectionNames): String {
-        val bodies = track.notations.map { NotationBody(it.notationId, it.name, writeGroove(it, time.measure)) }
+    /** Writes [track] as the tab [read] reads, with measures cut by [meter] and sections named by [names]. */
+    fun write(track: DrumTrack, meter: Meter, names: SectionNames): String {
+        val bodies = track.notations.map { NotationBody(it.notationId, it.name, writeGroove(it, meter.measure)) }
         return writeTrackBodies(track, bodies, names)
     }
 
-    /** Writes [groove] as the tab [readNotation] reads, with measures cut by [time]. */
-    fun writeNotation(groove: Groove, time: TimeSignature) = writeGroove(groove, time.measure).joinToString("\n")
+    /** Writes [groove] as the tab [readNotation] reads, with measures cut by [meter]. */
+    fun writeNotation(groove: Groove, meter: Meter) = writeGroove(groove, meter.measure).joinToString("\n")
 
-    private fun readGroove(notation: NotationText, time: TimeSignature, errors: MutableList<NotationError>): Groove {
+    private fun readGroove(notation: NotationText, meter: Meter, errors: MutableList<NotationError>): Groove {
         val lanes = linkedMapOf<Drum, MutableList<DrumBeat>>()
         val system = mutableSetOf<Drum>()
         var systemStart = 0
@@ -92,7 +92,7 @@ object DrumParser {
                     error("An empty measure")
                     continue
                 }
-                slots.toList().zip(slotBeatsOf(slots.length, time.measure)).forEach { (slot, beats) ->
+                slots.toList().zip(slotBeatsOf(slots.length, meter.measure)).forEach { (slot, beats) ->
                     when (slot) {
                         RING -> laneBeats.extendOrRest(beats)
                         else -> {

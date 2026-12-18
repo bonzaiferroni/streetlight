@@ -6,11 +6,11 @@ import kampfire.model.Problem
 import kampfire.model.storeOf
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
+import streetlight.model.music.Meter
 import streetlight.model.music.Mode
 import streetlight.model.music.Music
-import streetlight.model.music.TimeSignature
 
-/** The key, time, tempo and capo of [seed] as a form holds them, apart from the music until they are read onto it. */
+/** The key, meter, tempo and capo of [seed] as a form holds them, apart from the music until they are read onto it. */
 class MusicForm(seed: Music) {
     /** The tonic of the key, by name. */
     val tonicState = storeOf(TONIC_NAMES[seed.key.tonic.value])
@@ -18,8 +18,8 @@ class MusicForm(seed: Music) {
     /** The mode of the key, by name. */
     val modeState = storeOf(seed.key.mode.name)
 
-    /** The time signature as text, as `3/4`. */
-    val timeTextState = storeOf("${seed.time.beats}/${seed.time.beatUnit}")
+    /** The meter as text, as `3/4`. */
+    val meterTextState = storeOf("${seed.meter.beats}/${seed.meter.beatUnit}")
 
     /** The tempo as text. */
     val bpmTextState = storeOf(seed.bpm.toString())
@@ -31,23 +31,23 @@ class MusicForm(seed: Music) {
     fun readOnto(music: Music): Outcome<Music> {
         val tonic = TONIC_NAMES.indexOf(tonicState.now).takeIf { it >= 0 } ?: music.key.tonic.value
         val mode = Mode.entries.firstOrNull { it.name == modeState.now } ?: music.key.mode
-        val time = readTime(timeTextState.now) ?: return MusicFormProblem.time
+        val meter = readMeter(meterTextState.now) ?: return MusicFormProblem.meter
         val bpm = bpmTextState.now.trim().toIntOrNull()?.takeIf { it in BPM_RANGE } ?: return MusicFormProblem.tempo
         val capo = readCapoText(capoTextState.now) ?: return MusicFormProblem.capo
-        return Ok(music.copy(key = Key(Chroma.of(tonic), mode), time = time, bpm = bpm, capo = capo.value))
+        return Ok(music.copy(key = Key(Chroma.of(tonic), mode), meter = meter, bpm = bpm, capo = capo.value))
     }
 
     // a count of beats over a beat unit that is a power of two
-    private fun readTime(text: String): TimeSignature? {
+    private fun readMeter(text: String): Meter? {
         val beats = text.substringBefore('/', "").trim().toIntOrNull()?.takeIf { it > 0 } ?: return null
         val beatUnit = text.substringAfter('/').trim().toIntOrNull()?.takeIf { it > 0 && it and (it - 1) == 0 } ?: return null
-        return TimeSignature(beats, beatUnit)
+        return Meter(beats, beatUnit)
     }
 }
 
 /** Problems of reading a music, a section or a track from its form. */
 object MusicFormProblem {
-    val time = Problem("A time is a count of beats over a beat unit, as 3/4")
+    val meter = Problem("A time is a count of beats over a beat unit, as 3/4")
     val tempo = Problem("A tempo is a whole number from ${BPM_RANGE.first} to ${BPM_RANGE.last}")
     val capo = Problem("A capo is a whole number from -$MAX_CAPO to $MAX_CAPO, or blank for none")
     val measures = Problem("Measures are a whole number from 1, as 16")

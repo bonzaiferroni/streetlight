@@ -73,7 +73,7 @@ class NoteListener(
         val phrase = phraseState.now ?: return null
         val source = sourceState.now ?: return null
         val notes = state.now.notes.takeIf { it.isNotEmpty() } ?: return null
-        return phrase.withListenedNotes(notes, source.time.measure, source.key, maxLengthState.now)
+        return phrase.withListenedNotes(notes, source.meter.measure, source.key, maxLengthState.now)
     }
 
     private fun start() {
@@ -92,9 +92,9 @@ class NoteListener(
                 readFrames = listening.frames.size
                 read(source)
             }
-            val measureTicks = source.time.measure.ticks
+            val measureTicks = source.meter.measure.ticks
             val measureSeconds = measureTicks * source.secondsPerTick
-            val startTick = phrase.listenStartOf(source.time.measure)
+            val startTick = phrase.listenStartOf(source.meter.measure)
             val isEmpty = startTick < 0
             // the measure before the start leads in: the guide chord on an empty phrase, or the music played on
             val leadTick = startTick - measureTicks
@@ -161,8 +161,8 @@ class NoteListener(
 
     /** Schedules the click's pulses a little ahead of the clock from [firstClock], each measure's first accented. */
     private suspend fun keepClicks(source: MusicSource, firstClock: Double) {
-        val pulseSeconds = source.time.pulse.ticks * source.secondsPerTick
-        val pulsesPerMeasure = source.time.measure.ticks / source.time.pulse.ticks
+        val pulseSeconds = source.meter.pulse.ticks * source.secondsPerTick
+        val pulsesPerMeasure = source.meter.measure.ticks / source.meter.pulse.ticks
         var pulse = 0
         while (true) {
             while (firstClock + pulse * pulseSeconds < audio.clockSeconds + AHEAD_SECONDS) {
@@ -188,7 +188,7 @@ class NoteListener(
             snapMidi = { source.key.snapMidi(it, pitchSnap) },
         )
         state.set { copy(notes = notes) }
-        val beats = phraseState.now?.listenBeatsOf(source.time.measure, maxLengthState.now) ?: return
+        val beats = phraseState.now?.listenBeatsOf(source.meter.measure, maxLengthState.now) ?: return
         val listenedTicks = (audio.clockSeconds - startClock) / source.secondsPerTick
         if (listenedTicks > beats.ticks && state.now.phase == ListenPhase.Recording) scope.launch { stop() }
     }

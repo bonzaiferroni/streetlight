@@ -52,7 +52,7 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, tracks: ExpectedTracks)
                 notationId = NotationId.random(),
                 name = section.name,
                 notes = notesOf(chords.subList(first.clip.startBeat, first.clip.endBeat), music, grid),
-                downbeat = grid.time.beat * first.pickupBeats,
+                downbeat = grid.meter.beat * first.pickupBeats,
             )
         }
         ChordTrack(
@@ -71,7 +71,7 @@ fun heardSheetOf(music: Music, analysis: ListenAnalysis, tracks: ExpectedTracks)
                 notationId = NotationId.random(),
                 name = section.name,
                 notes = melodyNotesOf(notes, first.clip, music, grid),
-                downbeat = grid.time.beat * first.pickupBeats,
+                downbeat = grid.meter.beat * first.pickupBeats,
             )
         }.filterValues { phrase -> phrase.notes.any { it.interval != null } }
         phrases.takeIf { it.isNotEmpty() }?.let {
@@ -112,7 +112,7 @@ private class HeardSection(val clip: ClipSection, grid: BeatGrid) {
     val shape = SectionShape(
         group = clip.group,
         role = clip.role,
-        measures = maxOf(1, (clip.endBeat - clip.startBeat - pickupBeats + grid.time.beats - 1) / grid.time.beats),
+        measures = maxOf(1, (clip.endBeat - clip.startBeat - pickupBeats + grid.meter.beats - 1) / grid.meter.beats),
     )
 }
 
@@ -135,7 +135,7 @@ private fun notesOf(chords: List<HeardChord>, music: Music, grid: BeatGrid): Lis
     var runStart = 0
     for (beat in 1..chords.size) {
         if (beat < chords.size && chords[beat] == chords[runStart]) continue
-        notes.add(ChordNote(chordOf(chords[runStart], music), grid.time.beat * (beat - runStart)))
+        notes.add(ChordNote(chordOf(chords[runStart], music), grid.meter.beat * (beat - runStart)))
         runStart = beat
     }
     return notes
@@ -146,7 +146,7 @@ private fun notesOf(chords: List<HeardChord>, music: Music, grid: BeatGrid): Lis
  * section's end, a note crossing either edge cut there.
  */
 private fun melodyNotesOf(notes: List<HeardNote>, section: ClipSection, music: Music, grid: BeatGrid): List<MelodyNote> {
-    val halfBeat = Beats(grid.time.beat.ticks / 2)
+    val halfBeat = Beats(grid.meter.beat.ticks / 2)
     val from = section.startBeat * 2
     val to = section.endBeat * 2
     val out = mutableListOf<MelodyNote>()
@@ -174,7 +174,7 @@ private fun drumTrackOf(
     grid: BeatGrid,
 ): DrumTrack? {
     if (analysis.grooves.size != analysis.sections.size) return null
-    val step = Beats(grid.time.beat.ticks / 4)
+    val step = Beats(grid.meter.beat.ticks / 4)
     val grooves = firsts.mapValues { (_, clip) -> analysis.grooves[analysis.sections.indexOf(clip)] }
         .filterValues { it.kick.isNotEmpty() || it.snare.isNotEmpty() || it.hiHat.isNotEmpty() }
         .mapValues { (section, heard) ->

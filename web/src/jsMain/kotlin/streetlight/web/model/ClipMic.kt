@@ -130,7 +130,7 @@ class ClipMic(
             clipId = ClipId.random(),
             name = nameState.now.trim().ifEmpty { nextName() },
             bpm = plan.bpm,
-            time = plan.music.time,
+            meter = plan.music.meter,
             soundingKey = plan.soundingKey,
             bars = plan.bars,
             leadSeconds = downbeat - captured.startClock + latency,
@@ -150,10 +150,10 @@ class ClipMic(
         val music = sheet.music
         val length = when (notationId) {
             null -> Beats(music.arrangement.sumOf { music.lengthOf(it)?.ticks ?: 0 })
-            else -> track.lengthOf(notationId, music.time)
+            else -> track.lengthOf(notationId, music.meter)
         }?.takeIf { it.ticks > 0 } ?: return null
         val secondsPerTick = music.secondsPerTick
-        val measureTicks = music.time.measure.ticks
+        val measureTicks = music.meter.measure.ticks
         // the whole track is led in by the first tone it plays
         val guideMidis = sheet.musicSourceOf(MusicTarget(trackId = trackId, notationId = notationId)).firstToneOf(trackId)?.midi
         return CapturePlan(
@@ -161,8 +161,8 @@ class ClipMic(
             bpm = music.bpm,
             soundingKey = music.soundingKeyOf(track),
             bars = barsOf(music, track, notationId) ?: return null,
-            pulseSeconds = music.time.pulse.ticks * secondsPerTick,
-            pulsesPerMeasure = measureTicks / music.time.pulse.ticks,
+            pulseSeconds = music.meter.pulse.ticks * secondsPerTick,
+            pulsesPerMeasure = measureTicks / music.meter.pulse.ticks,
             clipSeconds = length.ticks * secondsPerTick,
             guideMidis = guideMidis,
         )

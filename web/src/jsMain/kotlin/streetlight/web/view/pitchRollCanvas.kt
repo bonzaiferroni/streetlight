@@ -215,7 +215,7 @@ fun HTMLCanvasElement.drawNow(
     context.fillStyle = readColor()
     if (isRecording) {
         // a flash on each pulse that fades toward faint before the next
-        val pulseTicks = source.time.pulse.ticks.toDouble()
+        val pulseTicks = source.meter.pulse.ticks.toDouble()
         val flash = playhead?.let { 1 - it.mod(pulseTicks) / pulseTicks } ?: 0.0
         val faint = DisplayStyle.LowOpacity
         val lineWidth = NOW_LINE_PIXELS * devicePixelRatio
@@ -224,7 +224,7 @@ fun HTMLCanvasElement.drawNow(
     }
     if (playhead != null) {
         val scale = RollScale(source, track, feedback, width, height)
-        val lead = source.time.measure.ticks.toDouble()
+        val lead = source.meter.measure.ticks.toDouble()
         val radius = HINT_RADIUS_PIXELS * devicePixelRatio
         context.globalAlpha = HINT_ALPHA
         for (index in scale.scored) {
@@ -273,8 +273,8 @@ fun HTMLCanvasElement.drawPitchCursor(
  * the height, and a shorter, thinner one at each other pulse, from the pickup to the end.
  */
 private fun CanvasRenderingContext2D.drawGrid(source: MusicSource, scale: RollScale, height: Double) {
-    val measureTicks = source.time.measure.ticks
-    val pulseTicks = source.time.pulse.ticks
+    val measureTicks = source.meter.measure.ticks
+    val pulseTicks = source.meter.pulse.ticks
     // the pulses counted back from the first downbeat through the pickup
     var tick = source.measureTickOf(0).let { start -> -((-start) / pulseTicks) * pulseTicks }
     while (tick <= source.duration) {

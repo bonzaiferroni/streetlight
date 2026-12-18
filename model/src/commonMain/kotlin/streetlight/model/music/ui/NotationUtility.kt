@@ -3,7 +3,7 @@ package streetlight.model.music.ui
 import streetlight.model.music.Articulation
 import streetlight.model.music.Drum
 import streetlight.model.music.Key
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 
 
 /** The events of measure [index] of this track. */
@@ -22,13 +22,13 @@ fun MusicSource.onsetOf(event: NotationEvent, index: Int) =
 enum class MeasureMark { Bar, Half, Pulse }
 
 /**
- * The mark [tick] ticks after a downbeat carries under [time], `null` for none: a [MeasureMark.Bar] on each downbeat, a
+ * The mark [tick] ticks after a downbeat carries under [meter], `null` for none: a [MeasureMark.Bar] on each downbeat, a
  * [MeasureMark.Half] at the middle of a measure that splits evenly on a pulse, and a [MeasureMark.Pulse] on each other
- * pulse. A measure of more than four pulses, whose grouping its time does not give, shows only its barlines.
+ * pulse. A measure of more than four pulses, whose grouping its meter does not give, shows only its barlines.
  */
-fun measureMarkOf(tick: Int, time: TimeSignature): MeasureMark? {
-    val measureTicks = time.measure.ticks
-    val pulseTicks = time.pulse.ticks
+fun measureMarkOf(tick: Int, meter: Meter): MeasureMark? {
+    val measureTicks = meter.measure.ticks
+    val pulseTicks = meter.pulse.ticks
     val offset = tick.mod(measureTicks)
     val pulses = measureTicks / pulseTicks
     return when {

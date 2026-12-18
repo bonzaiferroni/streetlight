@@ -6,9 +6,9 @@ import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
 import koala.modifier.*
+import streetlight.model.music.Meter
 import streetlight.model.music.Progression
 import streetlight.model.music.StrumStroke
-import streetlight.model.music.TimeSignature
 import streetlight.model.music.text.TimeSnap
 import streetlight.model.music.withStroke
 import streetlight.web.model.NotationEditor
@@ -48,12 +48,12 @@ internal fun ViewScope.strumRow() = flowBlock(
 /** Whether a pulse starts at each slot of the strum this editor shows. */
 private val NotationEditor.slotPulsesState: Tap<List<Boolean>>
     get() = notationState.combine(sheetState) { notation, sheet ->
-        val time = sheet.music.time
-        val slotCount = (notation as? Progression)?.strum?.strokes?.size ?: time.sixteenthCount
-        List(slotCount) { slot -> slot * time.measure.ticks % (slotCount * time.pulse.ticks) == 0 }
+        val meter = sheet.music.meter
+        val slotCount = (notation as? Progression)?.strum?.strokes?.size ?: meter.sixteenthCount
+        List(slotCount) { slot -> slot * meter.measure.ticks % (slotCount * meter.pulse.ticks) == 0 }
     }
 
-private val TimeSignature.sixteenthCount get() = measure.ticks / TimeSnap.Sixteenth.beats.ticks
+private val Meter.sixteenthCount get() = measure.ticks / TimeSnap.Sixteenth.beats.ticks
 
 /** The stroke a press puts in place of this one, `null` for a ring. */
 private fun StrumStroke?.next() = when (this) {

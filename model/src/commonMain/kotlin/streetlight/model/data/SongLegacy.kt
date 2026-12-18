@@ -10,7 +10,7 @@ import streetlight.model.music.SongId
 @Serializable
 data class SongLegacy(
     val songId: SongId,
-    val starId: StarId,
+    val starId: StarId?,
     val title: String,
     val artist: String,
     val tempo: Int?,

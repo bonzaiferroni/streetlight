@@ -3,7 +3,7 @@ package streetlight.web.integration
 import streetlight.model.music.Chroma
 import streetlight.model.music.Key
 import streetlight.model.music.Mode
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import streetlight.model.music.analysis.KeyGuess
 import streetlight.model.music.analysis.beatFeaturesOf
 import streetlight.model.music.analysis.beatGridOf
@@ -55,7 +55,7 @@ class ListenAnalysisTest {
         val certaintyNear = { bpm: Double -> guesses.filter { abs(it.bpm - bpm) < 2 }.sumOf { it.certainty } }
 
         assertEquals(100, best.bpm.roundToInt())
-        assertEquals(TimeSignature(4, 4), best.time)
+        assertEquals(Meter(4, 4), best.meter)
         assertTrue(best.certainty > certaintyNear(50.0), "100 bpm should outrank half its tempo")
         assertTrue(best.certainty > certaintyNear(200.0), "100 bpm should outrank double its tempo")
     }
@@ -67,7 +67,7 @@ class ListenAnalysisTest {
         val best = tempoGuessesOf(onsetCurveOf(samples, SAMPLE_RATE)).first()
 
         assertEquals(100, best.bpm.roundToInt())
-        assertEquals(TimeSignature(3, 4), best.time)
+        assertEquals(Meter(3, 4), best.meter)
     }
 
     @Test

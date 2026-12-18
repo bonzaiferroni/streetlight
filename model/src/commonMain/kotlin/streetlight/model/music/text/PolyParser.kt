@@ -3,13 +3,13 @@ package streetlight.model.music.text
 import streetlight.model.music.Beats
 import streetlight.model.music.Interval
 import streetlight.model.music.Key
+import streetlight.model.music.Meter
 import streetlight.model.music.MusicId
 import streetlight.model.music.NotationId
 import streetlight.model.music.Passage
 import streetlight.model.music.PolyInstrument
 import streetlight.model.music.PolyNote
 import streetlight.model.music.PolyTrack
-import streetlight.model.music.TimeSignature
 import streetlight.model.music.TrackId
 import streetlight.model.music.end
 
@@ -35,19 +35,19 @@ class PolyParser(
 
     /**
      * Reads the poly track [trackId] of the music [musicId], named [name], from [text], with measures checked against
-     * [time] and the music's sections found in [names].
+     * [meter] and the music's sections found in [names].
      */
     fun read(
         trackId: TrackId,
         musicId: MusicId,
         name: String,
         text: String,
-        time: TimeSignature,
+        meter: Meter,
         names: SectionNames,
     ): NotationParse<PolyTrack> {
         val errors = mutableListOf<NotationError>()
         val trackText = readTrackText(text, errors, names, setOf(INSTRUMENT))
-        val passages = trackText.notations.map { readNotation(it, time, errors) }
+        val passages = trackText.notations.map { readNotation(it, meter, errors) }
         val instrument = trackText.instrumentOf(PolyInstrument.entries, errors) ?: PolyInstrument.Piano
         val track = PolyTrack(
             trackId, musicId, name, passages, trackText.arrangements, trackText.sections, trackText.capo, instrument,
@@ -55,26 +55,26 @@ class PolyParser(
         return NotationParse(track, errors)
     }
 
-    /** Reads the notation [notationId] named [name] from [text], the lines of its measures alone, checked against [time]. */
-    fun readNotation(notationId: NotationId, name: String?, text: String, time: TimeSignature): NotationParse<Passage> {
+    /** Reads the notation [notationId] named [name] from [text], the lines of its measures alone, checked against [meter]. */
+    fun readNotation(notationId: NotationId, name: String?, text: String, meter: Meter): NotationParse<Passage> {
         val errors = mutableListOf<NotationError>()
-        return NotationParse(readNotation(notationTextOf(notationId, name, text, errors), time, errors), errors)
+        return NotationParse(readNotation(notationTextOf(notationId, name, text, errors), meter, errors), errors)
     }
 
-    private fun readNotation(notation: NotationText, time: TimeSignature, errors: MutableList<NotationError>): Passage {
+    private fun readNotation(notation: NotationText, meter: Meter, errors: MutableList<NotationError>): Passage {
         val segments = notation.toSegments()
         val reader = PassageReader(errors)
         val downbeat = segments.pickup?.let { segment ->
             val ticks = reader.read(segment, 0)
-            pickupProblemOf(ticks, time)?.let { errors.add(NotationError(segment.line, it)) }
+            pickupProblemOf(ticks, meter)?.let { errors.add(NotationError(segment.line, it)) }
             ticks
         } ?: 0
         // each measure starts on the grid, so one that does not add up leaves those after it in place
         var end = downbeat
         segments.measures.forEachIndexed { index, segment ->
-            val start = downbeat + index * time.measure.ticks
+            val start = downbeat + index * meter.measure.ticks
             val ticks = reader.read(segment, start)
-            measureProblemOf(ticks, index == segments.measures.lastIndex, time)?.let { errors.add(NotationError(segment.line, it)) }
+            measureProblemOf(ticks, index == segments.measures.lastIndex, meter)?.let { errors.add(NotationError(segment.line, it)) }
             end = start + ticks
         }
         val notes = reader.finish()
@@ -182,24 +182,24 @@ class PolyParser(
         return if (parts == 0 || ticks == 0 || ticks % parts != 0) null else ticks / parts
     }
 
-    /** Writes [track] as the ABC [read] reads, with measures cut by [time] and sections named by [names]. */
-    fun write(track: PolyTrack, time: TimeSignature, names: SectionNames): String {
+    /** Writes [track] as the ABC [read] reads, with measures cut by [meter] and sections named by [names]. */
+    fun write(track: PolyTrack, meter: Meter, names: SectionNames): String {
         val properties = if (track.instrument == PolyInstrument.Piano) emptyMap() else mapOf(INSTRUMENT to track.instrument.name)
-        return writeTrackText(track, track.notations.map { linesOf(it, time) }, names, properties)
+        return writeTrackText(track, track.notations.map { linesOf(it, meter) }, names, properties)
     }
 
-    /** Writes [passage] as the ABC [readNotation] reads, with measures cut by [time]. */
-    fun writeNotation(passage: Passage, time: TimeSignature) = linesOf(passage, time).toLines().joinToString("\n")
+    /** Writes [passage] as the ABC [readNotation] reads, with measures cut by [meter]. */
+    fun writeNotation(passage: Passage, meter: Meter) = linesOf(passage, meter).toLines().joinToString("\n")
 
-    private fun linesOf(passage: Passage, time: TimeSignature): NotationLines {
+    private fun linesOf(passage: Passage, meter: Meter): NotationLines {
         val hands = handsOf(passage.notes).map { notes -> notes.map { Span(it.interval.toMidi(key), it.start.ticks, it.end.ticks) } }
         val length = passage.length.ticks
         return NotationLines(
             notationId = passage.notationId,
             name = passage.name,
             pickup = passage.downbeat.ticks.takeIf { it > 0 }?.let { writeSegment(hands, -it, 0) },
-            measures = (0 until length step time.measure.ticks).map { start ->
-                writeSegment(hands, start, minOf(start + time.measure.ticks, length))
+            measures = (0 until length step meter.measure.ticks).map { start ->
+                writeSegment(hands, start, minOf(start + meter.measure.ticks, length))
             },
             measuresPerLine = passage.measuresPerLine,
         )

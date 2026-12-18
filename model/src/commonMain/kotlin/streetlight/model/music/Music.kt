@@ -1,25 +1,28 @@
 package streetlight.model.music
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 import kotlin.jvm.JvmInline
 import kotlin.uuid.Uuid
 import streetlight.model.data.RecordId
 
 /**
- * A musical understanding of the song [songId], shown under its [name]: its key, time and tempo, its [sections], the
+ * A musical understanding of the song [songId], shown under its [name]: its key, meter and tempo, its [sections], the
  * [arrangement] that plays them in order, and the [trackOrder] its tracks are shown in. A song has many, each one way
  * of playing it.
  *
  * The key and every track are written as played, and sound [capo] semitones higher, as chord shapes played behind a
- * guitar capo. A track's own [Track.capo] adds to it. The [bpm] counts the [TimeSignature.pulse].
+ * guitar capo. A track's own [Track.capo] adds to it. The [bpm] counts the [Meter.pulse].
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Music(
     val musicId: MusicId,
     val songId: SongId,
     val name: String,
     val key: Key,
-    val time: TimeSignature,
+    @JsonNames("time") val meter: Meter,
     val bpm: Int = 90,
     val capo: Int? = null,
     val sections: List<Section> = emptyList(),
@@ -34,7 +37,7 @@ data class Music(
 
     /** The length of the section [sectionId], or `null` when the music holds no such section. */
     fun lengthOf(sectionId: SectionId) =
-        sections.firstOrNull { it.sectionId == sectionId }?.let { time.measure * it.measures }
+        sections.firstOrNull { it.sectionId == sectionId }?.let { meter.measure * it.measures }
 }
 
 fun List<Track>.orderTracks(trackOrder: List<TrackId>) = sortedBy { track ->
@@ -98,12 +101,13 @@ value class Chroma private constructor(val value: Int) {
     }
 }
 
+/** The way a measure is counted: its [beats], each a note of [beatUnit], as 3 and 4 for `3/4`. */
 @Serializable
-data class TimeSignature(
+data class Meter(
     val beats: Int,
     val beatUnit: Int,
 ) {
-    /** The length of one beat of the signature, counting a quarter note as one of [Beats]. */
+    /** The length of one beat of the meter, counting a quarter note as one of [Beats]. */
     val beat get() = Beats.of(4, beatUnit)
 
     /**

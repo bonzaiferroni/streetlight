@@ -44,11 +44,11 @@ class WaveShelf(
 
 /**
  * Whether this clip still fits the notation [notationId] of [track] in [music], or the whole track when `null`: its
- * tempo, time, key and bars.
+ * tempo, meter, key and bars.
  */
 fun Clip.fits(music: Music, track: Track, notationId: NotationId?): Boolean {
     val bars = barsOf(music, track, notationId) ?: return false
-    return bpm == music.bpm && time == music.time && soundingKey == music.soundingKeyOf(track) && this.bars == bars
+    return bpm == music.bpm && meter == music.meter && soundingKey == music.soundingKeyOf(track) && this.bars == bars
 }
 
 /**
@@ -60,6 +60,6 @@ fun barsOf(music: Music, track: Track, notationId: NotationId?): Int? {
         return music.arrangement.sumOf { sectionId -> music.sections.firstOrNull { it.sectionId == sectionId }?.measures ?: 0 }
             .takeIf { it > 0 }
     }
-    val length = track.lengthOf(notationId, music.time)?.ticks?.takeIf { it > 0 } ?: return null
-    return ceil(length.toDouble() / music.time.measure.ticks).toInt()
+    val length = track.lengthOf(notationId, music.meter)?.ticks?.takeIf { it > 0 } ?: return null
+    return ceil(length.toDouble() / music.meter.measure.ticks).toInt()
 }

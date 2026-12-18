@@ -13,7 +13,7 @@ import streetlight.model.music.Music
 import streetlight.model.music.MusicId
 import streetlight.model.music.MusicSheet
 import streetlight.model.music.SongId
-import streetlight.model.music.TimeSignature
+import streetlight.model.music.Meter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -36,7 +36,7 @@ class HeardMusicTest {
             val section = heard.music.sections.first { it.name == name }
             track.notations.first { it.notationId == track.sections[section.sectionId] }
         }
-        val beat = G_MUSIC.time.beat
+        val beat = G_MUSIC.meter.beat
 
         // the pickup D, then G through the C pushed onto the last beat before the chorus
         val verse = progressionOf("Verse")
@@ -52,7 +52,7 @@ class HeardMusicTest {
         val track = heard.melodyTrack
         val section = heard.music.sections.first { it.name == "Verse" }
         val phrase = track.notations.first { it.notationId == track.sections[section.sectionId] }
-        val beat = G_MUSIC.time.beat
+        val beat = G_MUSIC.meter.beat
 
         // a rest of a beat, the G above middle C, the tonic, for two beats, then rests to the section's end
         assertEquals(listOf(null to beat * 1, 0 to beat * 2, null to beat * 6), phrase.notes.map { it.interval?.semitones to it.beats })
@@ -74,7 +74,7 @@ class HeardMusicTest {
         val section = heard.music.sections.first { it.name == "Verse" }
         val groove = track.notations.first { it.notationId == track.sections[section.sectionId] }
 
-        assertEquals(G_MUSIC.time.measure * 2, groove.length)
+        assertEquals(G_MUSIC.meter.measure * 2, groove.length)
         val snare = groove.lanes.first { it.drum == Drum.Snare }
         assertEquals(listOf(4, 12, 20, 28), snare.beats.indices.filter { snare.beats[it].hit != null })
     }
@@ -106,7 +106,7 @@ private val TRACKS = ExpectedTracks()
 
 private fun chord(root: Int) = HeardChord(Chroma.of(root), ChordQuality.Major)
 
-private val G_MUSIC = Music(MusicId.random(), SongId.random(), "Test", Key(Chroma.of(7), Mode.Major), TimeSignature(4, 4))
+private val G_MUSIC = Music(MusicId.random(), SongId.random(), "Test", Key(Chroma.of(7), Mode.Major), Meter(4, 4))
 
 private val MusicSheet.chordTrack get() = tracks.filterIsInstance<ChordTrack>().single()
 private val MusicSheet.melodyTrack get() = tracks.filterIsInstance<MelodyTrack>().single { it.instrument == MelodyInstrument.Vocal }
@@ -120,7 +120,7 @@ private val CHORDS = listOf(2) + List(7) { 7 } + listOf(0) + List(4) { 0 } + Lis
 private val ANALYSIS = ListenAnalysis(
     keyGuesses = emptyList(),
     tempoGuesses = emptyList(),
-    beatGrid = BeatGrid(List(CHORDS.size) { it * 0.5 }, TimeSignature(4, 4), downbeatPhase = 1),
+    beatGrid = BeatGrid(List(CHORDS.size) { it * 0.5 }, Meter(4, 4), downbeatPhase = 1),
     sections = listOf(
         ClipSection(0, 9, 0, SectionRole.Verse, 1),
         ClipSection(9, 17, 1, SectionRole.Chorus),

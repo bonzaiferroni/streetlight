@@ -17,10 +17,10 @@ data class Motif(
 /** The motifs of the track [trackId]: each of its notations, then each arrangement that belongs to no section. */
 fun MusicSheet.motifsOf(trackId: TrackId): List<Motif> {
     val track = trackOrNullOf(trackId) ?: return emptyList()
-    val measureTicks = music.time.measure.ticks.toDouble()
+    val measureTicks = music.meter.measure.ticks.toDouble()
     val ids = track.notations.map { it.notationId } + track.arrangements.filter { it.sectionId == null }.map { it.notationId }
     return ids.map { notationId ->
-        val ticks = track.lengthOf(notationId, music.time)?.ticks ?: 0
+        val ticks = track.lengthOf(notationId, music.meter)?.ticks ?: 0
         Motif(notationId, track.nameOf(notationId), ticks / measureTicks)
     }
 }
