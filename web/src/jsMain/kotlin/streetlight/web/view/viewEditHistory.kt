@@ -37,7 +37,7 @@ inline fun <reified T: RecordEdit> ViewScope.viewEditHistory(
             val timeDescription = log.createdAt.toRelativeTimeFormat()
             val edit = log.recordEdit as? T ?: return@forEachIndexed
             val compareEdit = previousEdit
-            textBlock("${log.username} ${log.editType.verb} the location $timeDescription")
+            textBlock("${log.username ?: "Someone"} ${log.editType.verb} the location $timeDescription")
 
             row(JustifyContentEnd) {
                 println("ey 0")

@@ -13,7 +13,7 @@ import kotlin.uuid.Uuid
 data class EditLog(
     val editLogId: EditLogId,
     val recordId: Uuid,
-    val username: String,
+    val username: String?,
     val recordType: RecordType,
     val recordEdit: RecordEdit?,
     val editType: EditType,
