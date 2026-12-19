@@ -49,7 +49,7 @@ fun ViewScope.blockMenu(
             actionMenu(actions)
         }
     }
-    row(modify(AlignItemsCenter, LargeIconHeight)) {
+    row(modify(AlignItemsCenter, Height(5))) {
         name?.let {
             textBlock("add to $name", modify(TextSmall, TextUppercase, OpacityHalf))
         }

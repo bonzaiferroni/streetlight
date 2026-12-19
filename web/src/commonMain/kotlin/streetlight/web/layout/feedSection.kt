@@ -97,7 +97,7 @@ fun FlowContent.emptyFeed() = column(FeedSection.EmptyMod) { emptyFeedContent() 
 
 /** The icon and text of [emptyFeed], shared with the feed's client-side append. */
 fun DIV.emptyFeedContent() {
-    icon(SvgFile.Binoculars.animated, Height(10))
+    icon(SvgFile.Binoculars.animated, IconSize(10))
     textBlock("Nothing to show!", OpacityHigh)
 }
 

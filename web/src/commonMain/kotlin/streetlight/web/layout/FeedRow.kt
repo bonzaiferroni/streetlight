@@ -217,7 +217,7 @@ $Image $Feature { object-fit: cover; }
 $Badge { grid-area: badge; }
 
 /* a block, so the badge holds no line box below the icon */
-$Flair { display: block; width: var(--row-height); }
+$Flair { display: block; ${KoalaVar.IconSize.identifier}: var(--row-height); }
 
 $Cells { grid-area: cells; margin-inline: ${KoalaVar.Unit}; }
 

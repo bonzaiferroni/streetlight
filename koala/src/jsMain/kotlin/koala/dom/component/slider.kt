@@ -81,6 +81,6 @@ fun ViewScope.slider(
     mod: Modifier? = null,
     config: INPUT.() -> Unit = { }
 ) = row(modify(mod, AlignItemsCenter)) {
-    icon(icon, SmallIconHeight)
+    icon(icon, IconSize(3))
     slider(state, range, step, Flex1, config)
 }

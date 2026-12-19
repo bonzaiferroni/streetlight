@@ -47,7 +47,6 @@ import streetlight.web.model.MusicPlayer
 import streetlight.web.model.musicPlanOf
 import streetlight.web.model.toaster
 import kampfire.model.toDataOr
-import koala.component.IconStyle
 import koala.component.heading5
 import koala.dom.getElementById
 import koala.dom.layout.OrderHandle
@@ -189,10 +188,10 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
     val trackId = track.trackId
     val key = trackId.toString()
     row(modify(AlignItemsCenter, ColorBg(track.trackType.pigment), Padding(1), expand(cardExpandKey(key)))) {
-        handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, AriaLabel("Move"))))
+        handle.grip(icon(SvgFile.GripVertical.small, AriaLabel("Move")))
         button({ model.readTrack(trackId)?.let { model.setFocus(TrackFocus(trackId)) } }, Flex1) {
             row(AlignItemsCenter) {
-                icon(track.trackType.svg.animated, Height(5))
+                icon(track.trackType.svg.animated, IconSize(5))
                 heading5(track.name)
             }
         }
@@ -219,7 +218,7 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
         confirmPopover(removeId, "Remove ${track.name}?", "Remove") { model.removeTrack(trackId) }
         val remove = IconAction(SvgFile.Trash.small, "Remove", config = { setPopoverTarget(removeId, true) }) { }
         val edit = IconAction(SvgFile.Gear.small, "Edit", config = { setPopoverTarget(nameId, true) }) { }
-        iconActionsRow(listOfNotNull(add, play, remove, edit), SmallIconHeight)
+        iconActionsRow(listOfNotNull(add, play, remove, edit))
     }
 }
 

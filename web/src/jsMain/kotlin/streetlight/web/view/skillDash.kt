@@ -71,7 +71,7 @@ private fun ViewScope.skillsSection() = actionSection("Skills", listOf(
             skills.forEach { skill ->
                 row(modify(AlignItemsCenter, ZenBg, Padding(1))) {
                     val svg = skill.tags?.firstOrNull()?.svg ?: SvgFile.Award
-                    icon(svg.animated, Height(5))
+                    icon(svg.animated, IconSize(5))
                     navigation(SkillRoute(skill.skillId), modify(Flex1)) {
                         column(modify(Gap0)) {
                             heading5(skill.name)

@@ -18,11 +18,11 @@ import streetlight.web.page.PopoverId
 fun FlowContent.tagFilterMenu() {
     button(modify(TagFilterMenu.Button, AlignSelfCenter, DisplayFlex, AlignItemsCenter, Gap(1))) {
         setPopoverTarget(TagFilterMenu.PopoverId)
-        icon(SvgFile.Label.small, SmallIconHeight)
+        icon(SvgFile.Label.small)
     }
     button(modify(AriaLabel("Clear filter"), TagFilterMenu.Clear, AlignSelfCenter)) {
         onClick = TagFilterMenu.ClearTag.invokeJs(ThisElement)
-        icon(SvgFile.X.small, SmallIconHeight)
+        icon(SvgFile.X.small)
     }
 }
 

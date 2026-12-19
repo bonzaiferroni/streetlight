@@ -106,6 +106,8 @@ kotlin {
 
     compilerOptions {
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
+        // lets a call pass a context parameter by name, as audioMic(model = mic)
+        freeCompilerArgs.add("-Xexplicit-context-arguments")
     }
 }
 

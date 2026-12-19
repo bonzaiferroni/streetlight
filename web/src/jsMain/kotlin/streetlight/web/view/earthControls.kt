@@ -2,7 +2,6 @@ package streetlight.web.view
 
 import koala.SvgFile
 import koala.dom.*
-import koala.component.IconStyle
 import koala.component.spacer
 import koala.modifier.*
 import streetlight.model.data.EventTag
@@ -13,7 +12,6 @@ import koala.dom.layout.*
 context(model: Earth)
 fun ViewScope.earthControls() {
     val buttonMod = modify(PointerEventsAuto, OpacityHigh, EarthStyle.MoveDimmer)
-    val iconButtonMod = modify(buttonMod, IconStyle.DefaultMod)
     val buttonTextMod = modify(TextSmall, TextUppercase)
 
     column(Padding(1)) {
@@ -31,7 +29,7 @@ fun ViewScope.earthControls() {
                 }
             }
             spacer(Flex1)
-            button(SvgFile.Gear.small, "Map settings", mod = iconButtonMod) {
+            button(SvgFile.Gear.small, "Map settings", mod = buttonMod) {
                 setPopoverTarget(EarthStyle.ConfigMenuId, true)
             }
             searchField(model.searchTextState, modify(PointerEventsAuto, BlurBackdrop, EarthStyle.MoveDimmer))

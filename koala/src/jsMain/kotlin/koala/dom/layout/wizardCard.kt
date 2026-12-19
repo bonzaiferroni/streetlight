@@ -89,7 +89,7 @@ internal fun <Stage> ViewScope.wizardCardOf(
                 val isOpen = isDone && !isRailLocked
                 column(modify(WizardStyle.Step, WizardStyle.StepDone.takeIf { isDone }, WizardStyle.StepCurrent.takeIf { isCurrent })) {
                     button(onClick = { if (isOpen) onStage(railStage) }, mod = modify(WizardStyle.Dot, Clickable.takeIf { isOpen })) {
-                        if (isDone) icon(SvgFile.Check.small, SmallIconHeight) else +"${index + 1}"
+                        if (isDone) icon(SvgFile.Check.small, IconSize(3)) else +"${index + 1}"
                     }
                     if (isCurrent) row(WizardStyle.Marker) { }
                     textBlock(railStage.label, WizardStyle.StepLabel)

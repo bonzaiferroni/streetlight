@@ -40,11 +40,11 @@ fun ViewScope.earthUnboundedOverlay() {
     fun createHint(marker: StaticMarker) = element.append {
         when (marker) {
             is ThumbMarker -> image(marker.thumbUrl, modify(
-                BorderRadius50P, LargeIconHeight, Aspect1, PointerEventsAuto, FadeIn, OpacityHalf
+                BorderRadius50P, Height(5), Aspect1, PointerEventsAuto, FadeIn, OpacityHalf
             )).onClick {
                 model.setFocus(marker)
             }
-            is IconMarker -> icon(marker.svg, modify(SmallIconHeight, OpacityHalf, PointerEventsAuto, ColorSchemeFg)) {
+            is IconMarker -> icon(marker.svg, modify(OpacityHalf, PointerEventsAuto, ColorSchemeFg)) {
                 marker.themeColor?.let {
                     setStyle(ColorScheme(it))
                 }

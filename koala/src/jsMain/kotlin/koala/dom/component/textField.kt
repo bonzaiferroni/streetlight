@@ -1,7 +1,6 @@
 package koala.dom.component
 
 import koala.SvgPack
-import koala.component.IconStyle
 import koala.modifier.*
 import koala.page.Id
 import kotlinx.css.LinearDimension
@@ -75,7 +74,7 @@ fun ViewScope.textField(
         }.asWeb()
 
         icon?.let {
-            this@textField.icon(it.small, modify(IconStyle.DefaultMod, JustifySelfStart, AlignSelfCenter, MarginLeft(1), OpacityHalf, PointerEventsNone))
+            this@textField.icon(it.small, modify(IconSize(3), JustifySelfStart, AlignSelfCenter, MarginLeft(1), OpacityHalf, PointerEventsNone))
         }
         suffix?.let { textBlock(it, modify(TextFieldAffixMod, JustifySelfEnd)) }
 

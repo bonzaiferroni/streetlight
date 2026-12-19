@@ -108,7 +108,7 @@ fun FlowOrPhrasingContent.renderLottieImage(span: MarkdownImage) {
 
 /** Renders [span] as an icon in the current color. */
 fun FlowContent.renderSvgImage(span: MarkdownImage) {
-    icon(Svg(span.url), Width(span.width ?: 10))
+    icon(Svg(span.url), IconSize(span.width ?: 10))
 }
 
 /** The `s` tag, for struck-through text. */

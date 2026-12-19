@@ -19,6 +19,7 @@ import koala.modifier.FlexRow
 import koala.modifier.Gap
 import koala.modifier.Height
 import koala.modifier.Height2Px
+import koala.modifier.IconSize
 import koala.modifier.JustifyContentSpaceBetween
 import koala.modifier.Presto
 import koala.modifier.PrestoItems
@@ -52,12 +53,12 @@ fun ViewScope.prestoShowcase() {
         flowBlock(isOpenState, modify(Transitioner)) { isOpen ->
             when (isOpen) {
                 false -> card(modify(FlexRow, AlignItemsCenter, expand("morph-card"))) {
-                    icon(SvgFile.Magic.filled, modify(Height(4), travel("morph-icon")))
+                    icon(SvgFile.Magic.filled, modify(IconSize(4), travel("morph-icon")))
                     textBlock("Presto", travel("morph-title"))
                     button("Open", isOpenState::toggle, travel("morph-button"))
                 }
                 true -> card(modify(FlexColumn, AlignItemsCenter, Width(32), expand("morph-card"))) {
-                    icon(SvgFile.Magic.filled, modify(Height(16), travel("morph-icon")))
+                    icon(SvgFile.Magic.filled, modify(IconSize(16), travel("morph-icon")))
                     textBlock("Presto", travel("morph-title"))
                     textBlock("The icon grows, the title moves, and the card stretches to its new shape.")
                     button("Close", isOpenState::toggle, travel("morph-button"))

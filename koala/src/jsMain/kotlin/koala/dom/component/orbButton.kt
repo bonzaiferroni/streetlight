@@ -26,7 +26,7 @@ fun ViewScope.orbButton(
         OrbSize.Tiny -> OrbStyle.Tiny
     }
     val element = button(onClick, modify(AriaLabel(ariaLabel), OrbStyle.Orb, sizeMod, OrbStyle.Live.takeIf { level != null }, mod)) {
-        icon(svg, null)
+        icon(svg)
         disabled = onClick == null
     }
     level?.let {

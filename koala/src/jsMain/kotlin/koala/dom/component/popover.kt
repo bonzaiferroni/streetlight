@@ -2,7 +2,6 @@ package koala.dom.component
 
 import koala.Svg
 import koala.SvgPack
-import koala.component.IconStyle
 import koala.modifier.*
 import koala.model.LabeledRoute
 import koala.page.Id
@@ -113,7 +112,7 @@ fun AppendScope.popoverLabel(label: String) = textBlock(
 fun AppendScope.popoverOption(label: String, svg: Svg? = null, mod: Modifier? = null, onClick: () -> Unit) =
     button(onClick, mod = modify(mod, Padding(1), MinWidth(16))) {
         svg?.let {
-            icon(it, modify(IconStyle.DefaultMod, OpacityHigh))
+            icon(it, OpacityHigh)
         }
         textBlock(label, modify(TextAlignCenter, Width(100.pct), PaddingX(1)))
     }

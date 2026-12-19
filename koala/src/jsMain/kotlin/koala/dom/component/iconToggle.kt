@@ -2,7 +2,6 @@ package koala.dom.component
 
 import kampfire.model.Tap
 import koala.Svg
-import koala.component.IconStyle
 import koala.dom.ViewScope
 import koala.modifier.*
 import kotlinx.coroutines.launch
@@ -20,7 +19,7 @@ fun ViewScope.iconToggle(
     offSvg: Svg,
     onClick: () -> Unit,
     mod: Modifier? = null,
-    iconMod: Modifier? = IconStyle.DefaultMod,
+    iconMod: Modifier? = null,
     pressedMod: Modifier? = null,
 ): HTMLButtonElement {
     lateinit var iconElement: HTMLDivElement

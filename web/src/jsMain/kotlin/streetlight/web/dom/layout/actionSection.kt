@@ -35,8 +35,8 @@ fun AppendScope.actionSection(
  * A row headed by [label] at [level], modified by [headingMod], with [leadIcon] and [svg] before it and its [actions]
  * at its end, then its [icons] and its [trailIcon].
  *
- * The row is as tall as its level, and its [leadIcon], [svg] and [trailIcon] fill that height. Its [icons] keep the
- * default size of an icon.
+ * The row is as tall as its level, and its [leadIcon], [svg] and [trailIcon] fill that height. Its [icons] stay
+ * small.
  */
 fun AppendScope.actionHeading(
     label: String,
@@ -48,12 +48,12 @@ fun AppendScope.actionHeading(
     headingMod: Modifier? = null,
     icons: List<IconAction>? = null,
     trailIcon: IconAction? = null,
-) = row(modify(mod, AlignItemsCenter, Height(level.rowUnits))) {
+) = row(modify(mod, AlignItemsCenter, Height(level.rowUnits), IconSize(level.rowUnits))) {
     leadIcon?.let { iconActionButton(it) }
-    svg?.let { icon(it, Height100Pct) }
+    svg?.let { icon(it) }
     heading(level, label, modify(level.headingMod, headingMod))
     menuActionsRow(actions)
-    iconActionsRow(icons, SmallIconHeight)
+    iconActionsRow(icons)
     trailIcon?.let { iconActionButton(it) }
 }
 
@@ -100,17 +100,17 @@ fun AppendScope.menuActionsRow(actions: List<MenuAction>?) {
     }
 }
 
-/** A row of a button for each of [icons], each as tall as the row, which takes its height from [mod]. */
-fun AppendScope.iconActionsRow(icons: List<IconAction>?, mod: Modifier) {
+/** A row of a button for each of [icons], small whatever the row they are in. */
+fun AppendScope.iconActionsRow(icons: List<IconAction>?) {
     if (icons.isNullOrEmpty()) return
-    row(modify(mod, AlignItemsCenter)) {
+    row(modify(IconSize(3), AlignItemsCenter)) {
         icons.forEach { iconActionButton(it) }
     }
 }
 
-/** A button showing the icon of [action] alone, as tall as what holds it. */
+/** A button showing the icon of [action] alone, at the icon size around it. */
 fun AppendScope.iconActionButton(action: IconAction) {
-    button(action.svg, action.ariaLabel, action.onClick, modify(Height100Pct, action.mod)) {
+    button(action.svg, action.ariaLabel, action.onClick, action.mod) {
         action.config(this)
     }
 }

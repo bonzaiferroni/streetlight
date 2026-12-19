@@ -31,7 +31,7 @@ fun FlowContent.connectPicker(mod: Modifier? = null) {
         OnboardType.entries.forEach { type ->
             navigation(ConnectRoute(type), modify(ConnectPickerStyle.Option, AppAttribute.ConnectOption.to(type), CardBg)) {
                 column(modify(Height(100.pct), JustifyContentCenter, AlignItemsCenter, TextSmall, TextUppercase)) {
-                    icon(type.svg.animated, Width(5))
+                    icon(type.svg.animated, IconSize(5))
                     textBlock(type.label)
                 }
             }

@@ -83,7 +83,7 @@ fun FlowContent.videoBox(video: Video) {
 fun FlowContent.iconCard(svg: SvgPack, title: String, text: String, colorMod: Class) {
     column(modify(AlignItemsCenter, TextAlignCenter, Gap(2), Padding(2), ZenBg)) {
         box(modify(ConnectStyle.IconBadge, PlaceItemsCenter, Width(16), Aspect1, colorMod)) {
-            icon(svg.animated, modify(Width(8)))
+            icon(svg.animated, IconSize(8))
         }
         box(modify(Height(4), PlaceItemsCenter)) {
             heading6(title)
@@ -94,7 +94,7 @@ fun FlowContent.iconCard(svg: SvgPack, title: String, text: String, colorMod: Cl
 
 fun FlowContent.actionCard(svg: SvgPack, buttonLabel: String, buttonClass: Class, route: WebRoute, description: List<ParsedBlock>) {
     column {
-        icon(svg.animated, modify(AlignSelfCenter, Width(8)))
+        icon(svg.animated, modify(AlignSelfCenter, IconSize(8)))
         btn(buttonLabel, route, modify(buttonClass, AlignSelfCenter))
         markdown(description, MarginTop(3))
     }

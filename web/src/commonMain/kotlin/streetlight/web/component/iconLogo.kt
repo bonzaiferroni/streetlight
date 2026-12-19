@@ -6,6 +6,6 @@ import koala.component.icon
 import kotlinx.html.FlowContent
 
 /** The flame logo as a glowing icon. */
-fun FlowContent.iconLogo(mod: Modifier? = SmallIconHeight) {
+fun FlowContent.iconLogo(mod: Modifier? = null) {
     icon(SvgFile.Flame.small, modify(mod, GlowBackground))
 }

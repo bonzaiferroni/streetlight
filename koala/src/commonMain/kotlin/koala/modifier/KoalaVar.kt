@@ -83,6 +83,8 @@ object KoalaVar {
 
     val Unit = Var<LinearDimension>("unit")
     val CurveUnit = Var<LinearDimension>("curve-unit")
+    /** The height of the icons within an element, down to one that sets its own. Unset, an icon is 3 units tall. */
+    val IconSize = Var<LinearDimension>("icon-size")
     val PrimaryButtonBg = Var<Color>("primary-button-bg")
     val PrimaryButtonDayBg = Var<Color>("primary-button-day-bg")
     val PrimaryFg = Var<Color>("primary-fg")

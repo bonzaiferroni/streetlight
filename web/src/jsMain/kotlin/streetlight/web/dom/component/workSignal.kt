@@ -14,7 +14,7 @@ import streetlight.web.component.WorkSignalStyle
 import streetlight.web.component.workSignal
 
 fun ViewScope.workSignal(
-    mod: Modifier? = IconStyle.DefaultMod
+    mod: Modifier? = null
 ) = icon(SvgFile.CircleLoop, modify(mod, IconStyle.Signal))
 
 fun ViewScope.workSignal(

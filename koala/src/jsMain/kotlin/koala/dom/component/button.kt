@@ -22,7 +22,6 @@ import koala.dom.asWeb
 import koala.dom.onClick
 import koala.dom.onClickEvent
 import koala.component.BtnStyle
-import koala.component.IconStyle
 import koala.component.btn
 import koala.component.configureButton
 import koala.component.configureElementButton
@@ -55,7 +54,7 @@ fun AppendScope.button(
     svg: Svg,
     ariaLabel: String,
     onClick: (() -> Unit)? = null,
-    mod: Modifier = IconStyle.DefaultMod,
+    mod: Modifier? = null,
     onClickEvent: ((Event) -> Unit)? = null,
     block: BUTTON.() -> Unit = {},
 ): HTMLButtonElement {

@@ -4,6 +4,8 @@ import kotlinx.css.*
 import kotlin.uuid.Uuid
 
 val AriaLabel get() = Attribute.AriaLabel
+/** The size of the icons within an element, or of an icon itself. */
+val IconSize get() = KoalaVar.IconSize
 
 val Height get() = Css.Height
 val MinHeight get() = Css.MinHeight
@@ -179,9 +181,6 @@ val BorderRadiusPill = Css.BorderRadius(9999.px)
 val BorderRadiusPillLeft = Css.BorderRadius(LinearDimension("${Curves(3.5)} 0 0 ${Curves(3.5)}"))
 
 val MaxWidthTextBody = MaxWidth(108)
-
-val SmallIconHeight = Height(3)
-val LargeIconHeight = Height(5)
 
 fun ColorBg(color: Color, percent: Int) = ColorBg(ColorMix(color, percent, Color.transparent))
 fun ColorBg(pigment: Pigment) = ColorBg(pigment.color)

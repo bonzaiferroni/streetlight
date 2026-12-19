@@ -62,7 +62,7 @@ fun ViewScope.searchItem(
     address: String?,
     city: String?,
 ) = row(AlignItemsCenter) {
-    icon(SvgFile.MapPin.large, modify(Height(5), ColorSchemeFg))
+    icon(SvgFile.MapPin.large, modify(IconSize(5), ColorSchemeFg))
     column(modify(Flex1, Gap0)) {
         textBlock(name ?: "a location", Bold)
         spacer(modify(Height2Px, InkGradientBg))
@@ -71,7 +71,7 @@ fun ViewScope.searchItem(
         }
     }
     city?.let {
-        icon(SvgFile.City.small, modify(Height(3), ColorSchemeFg))
+        icon(SvgFile.City.small, ColorSchemeFg)
         textBlock(it, modify(OpacityHigh, Width(16)))
     }
 }

@@ -47,7 +47,7 @@ fun FlowContent.contributeShell() {
 /** A card of one way to help: its icon, [title], [text], and the [action] that starts it. */
 private fun FlowContent.contributeCard(svg: SvgPack, title: String, text: String, action: FlowContent.() -> Unit) {
     card(modify(ZenBg, Gap(2), AlignItemsCenter, TextAlignCenter)) {
-        icon(svg.animated, Width(8))
+        icon(svg.animated, IconSize(8))
         heading5(title)
         textBlock(text, modify(Flex1, OpacityHigh))
         action()

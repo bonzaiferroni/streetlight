@@ -80,7 +80,7 @@ fun BUTTON.configureElementButton(
 
 /** The [flair] of a [btn], as an icon in a span. */
 internal fun FlowContent.flairIcon(flair: SvgPack) {
-    span(modify(IconStyle.Icon, BtnStyle.Flair, SmallIconHeight)) {
+    span(modify(IconStyle.Icon, BtnStyle.Flair, IconSize(3))) {
         setStyle(Css.MaskUrl.of(flair.small))
     }
 }

@@ -103,6 +103,8 @@ An invoker utility is a package-level `get()` val returning a `Css` descriptor, 
 
 An attribute set often has an invoker utility too, returning its `Attribute`, as in `AriaLabel("Record")`.
 
+`IconSize` sets the height of every icon within an element, or of an icon itself, as `row(IconSize(5))`. An icon is 3 units tall unless told otherwise, and a button of text is 5. A component whose icons keep one size wherever it sits, such as a tab or a chip, sets it on them, and a popover starts over at the default. It does not choose the artwork, so a large icon still names its `large` file.
+
 A utility class that becomes a `StyleValue` has its declaration and rule removed.
 
 A descriptor for a value that is a plain number is typed `Number` or `Int`. Otherwise it takes the `kotlinx.css` type for the value. Where `kotlinx.css` has no type for the property, the descriptor takes the enum of a related property whose values are all valid for it, or `String` when none fits.

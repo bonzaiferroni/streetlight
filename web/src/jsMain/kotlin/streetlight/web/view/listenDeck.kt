@@ -89,7 +89,7 @@ internal fun ViewScope.findingsList(listener: Listener) = flowBlock(listener.pro
                 unfold(heardKey(step)),
             )) {
                 row(ListenDeckStyle.Mark) {
-                    if (isFound) icon(SvgFile.Check.small, SmallIconHeight)
+                    if (isFound) icon(SvgFile.Check.small)
                     else if (step == next) row(WizardStyle.Spinner) { }
                 }
                 textBlock(step.name)

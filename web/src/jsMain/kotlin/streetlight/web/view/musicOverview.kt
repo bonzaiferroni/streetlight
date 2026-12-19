@@ -58,7 +58,7 @@ fun ViewScope.sectionRow(
 
 /** Renders the label of [track] in an overview: its icon and name. */
 fun ViewScope.trackLabel(track: Track) = row(AlignItemsCenter) {
-    icon(track.trackType.svg.small, Height(3))
+    icon(track.trackType.svg.small)
     textBlock(track.name, modify(TextSmall, SingleLine))
 }
 

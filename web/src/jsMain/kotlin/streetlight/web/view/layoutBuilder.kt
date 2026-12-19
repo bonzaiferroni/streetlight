@@ -177,7 +177,7 @@ fun ViewScope.editorIconButton(
     ariaLabel: String,
     onClick: (() -> Unit)? = null,
     config: BUTTON.() -> Unit = { }
-) = button(icon, ariaLabel, onClick, modify(SystemFg, SmallIconHeight)) {
+) = button(icon, ariaLabel, onClick, SystemFg) {
     config()
 }
 

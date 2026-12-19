@@ -32,7 +32,6 @@ import streetlight.web.dom.layout.actionSection
 import streetlight.web.dom.layout.topSection
 import kotlinx.css.Flex
 import kotlinx.css.px
-import koala.component.IconStyle
 import koala.SvgFile
 import streetlight.web.model.MixEditor
 import streetlight.web.model.MixSession
@@ -95,7 +94,7 @@ private fun ViewScope.captureRow(item: MixNotation) {
     val notationId = item.notationId
     val name = editor.sheet.trackOrNullOf(notationId)?.nameOf(notationId) ?: return
     row(modify(AlignItemsCenter, ZenBg)) {
-        handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, AriaLabel("Move"))))
+        handle.grip(icon(SvgFile.GripVertical.small, AriaLabel("Move")))
         // the item as it stands, as the row outlives an edit to it
         flowBlock(editor.itemsState.tapOf { items -> items.firstOrNull { it.notationId == notationId } }, Flex1) { current ->
             val isGuided = current?.isGuided == true
@@ -159,7 +158,7 @@ fun ViewScope.mixPlayer() {
     // a session follows the mix as composed, so its timeline matches what it captures
     flowBlock(editor.mixState) { mix ->
         val session = app.getMixSession(contentScope, mix, editor.sheet, config)
-        audioMic()
+        audioMic(model = AudioMic())
         row(modify(AlignSelfCenter, AlignItemsCenter)) {
             button(SvgFile.PlayerRecord.filled, "Record", { session.record() })
             button(SvgFile.PlayerStop.filled, "Stop", { session.stop() })

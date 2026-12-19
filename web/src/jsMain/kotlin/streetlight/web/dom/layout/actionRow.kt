@@ -76,9 +76,9 @@ private fun AppendScope.actionRowOf(
     row(modify(AlignItemsCenter, background, Padding(1))) {
         label()
         if (!actions.isNullOrEmpty()) row { actions.forEach { menuActionButton(it) } }
-        iconActionsRow(icons, SmallIconHeight)
+        iconActionsRow(icons)
         popoverActions?.let {
-            buttonPopover(SvgFile.Dots.filled, "More actions", Height(3)) {
+            buttonPopover(SvgFile.Dots.filled, "More actions", IconSize(3)) {
                 textBlock("hello actions")
             }
         }

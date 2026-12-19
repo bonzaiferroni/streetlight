@@ -145,7 +145,7 @@ private const val GlowUnits = 1.6f
 /** The height of a button in units, as every button and field is: the web's padding around its 1rem line. */
 private const val HeightUnits = 5
 
-/** The height of a flair in units, the web's `SmallIconHeight`. */
+/** The height of a flair in units, the web's `IconSize(3)`. */
 private const val FlairUnits = 3
 
 /** The opacity of a button's flair, the web's `.75`. */

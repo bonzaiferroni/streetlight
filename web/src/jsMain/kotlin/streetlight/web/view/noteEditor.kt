@@ -4,7 +4,6 @@ import kampfire.model.Tap
 import kampfire.model.combine
 import kampfire.model.tapOf
 import koala.SvgFile
-import koala.component.IconStyle
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.flowText
@@ -57,7 +56,7 @@ internal fun ViewScope.noteTools(trackType: TrackType) {
         SvgFile.Circle.filled,
         { model.toggleTool(NoteEditorTool.AddNote) },
         toolButtonMod,
-        modify(IconStyle.DefaultMod, ColorFg(trackType.pigment.color)),
+        ColorFg(trackType.pigment.color),
         pressedMod = InkBg,
     )
     iconToggle(

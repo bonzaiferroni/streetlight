@@ -48,7 +48,7 @@ fun ViewScope.locationOnboarder() {
                 null -> onboardStage(0) {
                     column(modify(AlignItemsCenter, JustifyContentCenter)) {
                         centeredText("Looking for hosted locations...", Italic)
-                        icon(SvgFile.Book.animated, Height(10))
+                        icon(SvgFile.Book.animated, IconSize(10))
                     }
                 }
                 is HostedLocations -> onboardStage(0) {

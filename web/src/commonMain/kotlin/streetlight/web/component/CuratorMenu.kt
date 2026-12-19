@@ -76,7 +76,7 @@ fun FlowContent.polarBadge(curator: CuratorStatus) {
             }
         }
         column(modify(Gap0, AlignItemsCenter, JustifyContentCenter, ZIndex1, PointerEventsNone)) {
-            icon(SvgFile.ChevronUp.small, Height(3)) {
+            icon(SvgFile.ChevronUp.small) {
                 configMarkIndicator(upMark)
             }
             button(modify(Height(3), MinWidth(6), FlexColumn, JustifyContentCenter, VoidBg, Css.BorderRadius.curve(1.5), PointerEventsAuto, Outline)) {
@@ -85,7 +85,7 @@ fun FlowContent.polarBadge(curator: CuratorStatus) {
                     configurePostLeanText(curator)
                 }
             }
-            icon(SvgFile.ChevronDown.small, Height(3)) {
+            icon(SvgFile.ChevronDown.small) {
                 configMarkIndicator(downMark)
             }
         }
@@ -123,9 +123,9 @@ fun FlowContent.multiBadge(curator: CuratorStatus) {
         setJsonData(CuratorMenu.CuratorJson, curator)
         setPopoverTarget(PopoverId.Curator)
         column(modify(Width(10), BorderRadius50P, Outline, ZenBg, MoonShadow, AlignItemsCenter, JustifyContentCenter, Gap2Px, OverflowClip)) {
-            icon(SvgFile.Flame.small, modify(Height(2), OpacityLow))
+            icon(SvgFile.Flame.small, modify(IconSize(2), OpacityLow))
             textBlock(curator.postLean.toMetricString(), modify(PaddingX(2), VoidBg, BorderRadiusPill))
-            icon(SvgFile.ArrowsSort.small, modify(Height(2), OpacityLow))
+            icon(SvgFile.ArrowsSort.small, modify(IconSize(2), OpacityLow))
         }
     }
 }
@@ -133,9 +133,9 @@ fun FlowContent.multiBadge(curator: CuratorStatus) {
 fun FlowContent.singleBadge(curator: CuratorStatus) {
     button {
         column(modify(Width(10), BorderRadius50P, Outline, ZenBg, MoonShadow, AlignItemsCenter, JustifyContentCenter, Gap2Px, OverflowClip)) {
-            icon(SvgFile.Flame.small, modify(Height(2), OpacityLow))
+            icon(SvgFile.Flame.small, modify(IconSize(2), OpacityLow))
             textBlock(curator.postLean.toMetricString(), modify(PaddingX(2), VoidBg, BorderRadiusPill))
-            icon(SvgFile.ChevronUp.small, modify(Height(2), OpacityLow))
+            icon(SvgFile.ChevronUp.small, modify(IconSize(2), OpacityLow))
         }
     }
 }

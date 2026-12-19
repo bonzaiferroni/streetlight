@@ -9,12 +9,12 @@ import kotlinx.html.FlowContent
 
 /** A spinning icon that shows work in progress. */
 fun FlowContent.workSignal(
-    mod: Modifier? = IconStyle.DefaultMod,
+    mod: Modifier? = null,
     config: DIV.() -> Unit = { }
 ) {
     icon(SvgFile.CircleLoop, modify(mod, IconStyle.Signal), config)
 }
 
 object WorkSignalStyle {
-    val AbsolutePositioned = modify(PositionAbsolute, Height(5), Aspect1, Margin1, PrimaryFg, FadeIn)
+    val AbsolutePositioned = modify(PositionAbsolute, IconSize(5), Margin1, PrimaryFg, FadeIn)
 }

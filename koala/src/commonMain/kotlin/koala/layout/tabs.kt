@@ -87,7 +87,7 @@ fun DIV.configureTabsHeader(
                     setStyle(ColorScheme(it))
                 }
                 tab.icon?.let { icon ->
-                    span(modify(IconStyle.Icon, SmallIconHeight, OpacityHigh)) {
+                    span(modify(IconStyle.Icon, IconSize(3), OpacityHigh)) {
                         setStyle(Css.MaskUrl.of(icon.small))
                     }
                 }

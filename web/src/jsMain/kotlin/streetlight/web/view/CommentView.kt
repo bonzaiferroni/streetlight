@@ -244,7 +244,7 @@ class CommentView(
                         }
                     }
                     spacer(Flex1)
-                    icon(SvgFile.EyeMinus.large, modify(Height(5), OpacityHigh)).onClickElement {
+                    icon(SvgFile.EyeMinus.large, modify(IconSize(5), OpacityHigh)).onClickElement {
                         val isHidden = rootBlock.toggle(Hide)
                         val svg = when (isHidden) {
                             true -> SvgFile.EyePlus.large

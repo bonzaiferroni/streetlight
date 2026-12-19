@@ -45,7 +45,7 @@ fun ViewScope.inboxScreen(content: InboxContent) {
                         }
                     }
                 }
-                else -> row(modify(AlignItemsCenter, Height(100.pct), ScaleIn, Gap(2))) {
+                else -> row(modify(AlignItemsCenter, Height(100.pct), ScaleIn, Gap(2), IconSize(5))) {
                     val title = if (chat.subject != null) {
                         chat.subject
                     } else if (chat.badges.size == 2) {
@@ -54,7 +54,7 @@ fun ViewScope.inboxScreen(content: InboxContent) {
                         "Group Chat"
                     }
                     row(modify(Flex1, JustifyContentEnd)) {
-                        button(SvgFile.ArrowLeft.large, "Back to chats", { model.openChat(null) }, Height(5))
+                        button(SvgFile.ArrowLeft.large, "Back to chats", { model.openChat(null) })
                     }
                     column(modify(Gap0, AlignItemsCenter)) {
                         heading5(title, SingleLine)
@@ -63,7 +63,7 @@ fun ViewScope.inboxScreen(content: InboxContent) {
                     val isArchive = model.isArchiveState.now
                     val icon = if (isArchive) SvgFile.DatabaseMinus.large else SvgFile.DatabasePlus.large
                     row(modify(Flex1, JustifyContentStart)) {
-                        button(icon, if (isArchive) "Unarchive chat" else "Archive chat", model::toggleArchive, Height(5))
+                        button(icon, if (isArchive) "Unarchive chat" else "Archive chat", model::toggleArchive)
                     }
                 }
             }
@@ -120,10 +120,10 @@ private fun ViewScope.chatList() {
                 }
             }
         }
-        row(modify(Height(7), JustifyContentCenter, Padding(1))) {
-            button(SvgFile.Mail.large, "Inbox", { model.setIsArchive(false) }, Height100Pct)
+        row(modify(Height(7), JustifyContentCenter, Padding(1), IconSize(5))) {
+            button(SvgFile.Mail.large, "Inbox", { model.setIsArchive(false) })
                 .flowModifier(model.isArchiveState.tapOf { !it }, PrimaryFg, contentScope)
-            button(SvgFile.Database.large, "Archive", { model.setIsArchive(true) }, Height100Pct)
+            button(SvgFile.Database.large, "Archive", { model.setIsArchive(true) })
                 .flowModifier(model.isArchiveState, PrimaryFg, contentScope)
         }
     }

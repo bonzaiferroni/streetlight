@@ -15,7 +15,6 @@ import koala.modifier.LineHeight115
 import koala.modifier.OpacityHalf
 import koala.modifier.OpacityHigh
 import koala.modifier.PlaceSelfCenter
-import koala.modifier.SmallIconHeight
 import koala.modifier.TextShadow
 import koala.modifier.TextSmall
 import koala.modifier.WhiteSpaceNoWrap
@@ -82,7 +81,7 @@ fun DIV.markerLabel() {
 context(marker: IconMarker)
 fun DIV.markerIcon() {
     box(modify(MarkerStyle.Icon)) {
-        icon(marker.svg, modify(SmallIconHeight, PlaceSelfCenter, ColorSchemeFg))
+        icon(marker.svg, modify(PlaceSelfCenter, ColorSchemeFg))
     }
 }
 

@@ -21,7 +21,7 @@ fun ViewScope.checkChip(
     mod: Modifier? = null,
 ): HTMLButtonElement {
     val element = button({ field.set(!field.now) }, modify(CheckChipStyle.Chip, mod)) {
-        icon(field.tapOf { if (it) SvgFile.Check.small else SvgFile.X.small }, SmallIconHeight)
+        icon(field.tapOf { if (it) SvgFile.Check.small else SvgFile.X.small }, IconSize(3))
         +label
     }
 

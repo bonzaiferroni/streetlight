@@ -147,8 +147,8 @@ object CellGrid {
     internal val GridMod = modify(Base, MinHeight(4), MinWidth(16), TextAlignCenter, MoonShadow, SchemeBg)
     val CellMod = modify(CardBg)
     val ContentMod = modify(AlignItemsCenter, Gap(0), Padding(1))
-    val IconMod = modify(SmallIconHeight, MarginRight(4.px), ColorSchemeBg)
-    val ButtonIconMod = modify(SmallIconHeight, OpacityHigh)
+    val IconMod = modify(MarginRight(4.px), ColorSchemeBg)
+    val ButtonIconMod = OpacityHigh
     val TextMod = modify(TextSmall, SingleLine, TextOverflowEllipses, Flex1, TextAlignCenter)
     val LabelMod = modify(TextSmall, MarginRight(4.px), ColorSchemeFg)
 }

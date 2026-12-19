@@ -10,7 +10,7 @@ import kotlinx.html.div
 /** The SVG [file] as a square icon in the current color. */
 fun FlowContent.icon(
     file: Svg,
-    mod: Modifier? = SmallIconHeight,
+    mod: Modifier? = null,
     block: DIV.() -> Unit = {}
 ) {
     div {
@@ -25,7 +25,7 @@ fun FlowContent.icon(
 /** The [svg] pack as an [icon], animated unless the viewer prefers reduced motion. */
 fun FlowContent.magicIcon(
     svg: SvgPack,
-    mod: Modifier? = SmallIconHeight,
+    mod: Modifier? = null,
     block: DIV.() -> Unit = {}
 ) {
     icon(svg.large, modify(IconStyle.Magic, mod)) {
@@ -50,13 +50,16 @@ object IconStyle {
     val Stretch = Class("icon-stretch")
     val Signal = Class("signal")
     val Magic = Class("magic-icon")
-
-    val DefaultMod = modify(Aspect1, SmallIconHeight)
-    val DefaultSignal = modify(Aspect1, SmallIconHeight, FadeIn)
 }
 
 // language="CSS"
 val IconCss get() = with(IconStyle) { """
+/* as tall as its surroundings say, unless anything gives it a height of its own */
+:where($Icon) { height: ${KoalaVar.IconSize.or(Units(3))}; }
+
+/* a popover starts over, as it only sits in the markup of what opens it */
+:where([popover]) { ${KoalaVar.IconSize.identifier}: initial; }
+
 $Icon {
     display: inline-block;
     background-color: currentColor;

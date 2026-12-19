@@ -27,7 +27,7 @@ private fun FlowContent.skillCard(skill: Skill, colorMod: Class) {
     navigation(SkillRoute(skill.skillId)) {
         column(modify(AlignItemsCenter, TextAlignCenter, Gap(2), Padding(2), ZenBg, Width(20), Height(40))) {
             box(modify(ConnectStyle.IconBadge, PlaceItemsCenter, Width(16), Aspect1, colorMod)) {
-                icon(svg.animated, modify(Width(8)))
+                icon(svg.animated, IconSize(8))
             }
             box(modify(Height(4), PlaceItemsCenter)) {
                 heading6(skill.name)

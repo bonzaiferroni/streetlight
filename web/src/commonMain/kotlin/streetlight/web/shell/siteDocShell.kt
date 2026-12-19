@@ -34,7 +34,7 @@ fun FlowContent.siteDocShell(content: DocContent) {
                         docTableMenu(table, node.doc.docId)
                         docSectionsMenu(node)
                     }
-                    icon(SvgFile.CaretUp.small, modify(SmallIconHeight, SiteDocStyle.Switch))
+                    icon(SvgFile.CaretUp.small, SiteDocStyle.Switch)
                 }
                 siteDocContent(node)
             }
@@ -116,8 +116,8 @@ fun FlowContent.siteDocContent(node: DocNode) {
         row {
             node.previous?.let {
                 navigation(SiteDocRoute(it.docId)) {
-                    row(modify(LargeIconHeight, AlignItemsCenter)) {
-                        icon(SvgFile.ArrowLeft.large, AlignSelfStretch)
+                    row(modify(IconSize(5), AlignItemsCenter)) {
+                        icon(SvgFile.ArrowLeft.large)
                         textBlock(it.label)
                     }
                 }
@@ -125,9 +125,9 @@ fun FlowContent.siteDocContent(node: DocNode) {
             spacer(Flex1)
             node.next?.let {
                 navigation(SiteDocRoute(it.docId)) {
-                    row(modify(LargeIconHeight, AlignItemsCenter)) {
+                    row(modify(IconSize(5), AlignItemsCenter)) {
                         textBlock(it.label)
-                        icon(SvgFile.ArrowRight.large, AlignSelfStretch)
+                        icon(SvgFile.ArrowRight.large)
                     }
                 }
             }
