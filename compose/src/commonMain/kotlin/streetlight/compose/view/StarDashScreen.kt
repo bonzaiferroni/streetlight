@@ -43,9 +43,9 @@ fun StarDashView(route: StarDashRoute, scrollState: ScrollState) {
             StarDashTab.entries.forEach { dashTab ->
                 tab(dashTab.label, dashTab.svg) {
                     when (dashTab) {
-                        StarDashTab.Overview -> Placeholder("The star's locations and galaxies")
-                        StarDashTab.ECommerce -> Placeholder("The star's store and offerings")
-                        StarDashTab.Skills -> Placeholder("The star's skills")
+                        StarDashTab.Overview -> Placeholder("The streetlighter's locations and galaxies")
+                        StarDashTab.ECommerce -> Placeholder("The streetlighter's store and offerings")
+                        StarDashTab.Skills -> Placeholder("The streetlighter's skills")
                         StarDashTab.Sandbox -> SandboxTab()
                     }
                 }

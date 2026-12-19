@@ -42,6 +42,15 @@ class MusicIdbDao internal constructor(
     override suspend fun saveMusic(music: Music) = musics.save(music)
     override suspend fun removeMusic(musicId: MusicId) = musics.remove(musicId.toString())
 
+    override suspend fun moveMusics(fromSongId: SongId, toSong: Song) = db.write {
+        upsert(songs, toSong)
+        if (fromSongId == toSong.songId) return@write
+        musics.loadedRows.values.filter { it.songId == fromSongId }
+            .forEach { upsert(musics, it.copy(songId = toSong.songId)) }
+        // removing a song removes the musics still of it, so it goes last
+        remove(songs, fromSongId.toString())
+    }
+
     override suspend fun readMusicSheet(musicId: MusicId): MusicSheet? {
         val music = musics.read(musicId.toString()) ?: return null
         val tracks = tracks.readRows().filter { it.musicId == musicId }

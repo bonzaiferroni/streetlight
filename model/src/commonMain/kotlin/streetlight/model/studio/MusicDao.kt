@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import streetlight.model.music.Music
 import streetlight.model.music.MusicId
 import streetlight.model.music.MusicSheet
+import streetlight.model.music.Song
 import streetlight.model.music.SongId
 import streetlight.model.music.SongMusic
 
@@ -18,6 +19,9 @@ interface MusicDao {
 
     /** Removes the music [musicId] with its tracks. */
     suspend fun removeMusic(musicId: MusicId)
+
+    /** Stores [toSong] in place of the song [fromSongId], whose musics become musics of it. */
+    suspend fun moveMusics(fromSongId: SongId, toSong: Song)
 
     /** The music [musicId] with its tracks, or `null` when there is no such music. */
     suspend fun readMusicSheet(musicId: MusicId): MusicSheet?

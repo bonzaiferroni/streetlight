@@ -43,6 +43,7 @@ fun ViewScope.musicFocus(initialSheet: MusicSheet, initialStudies: List<Study>) 
                         when (studioTab) {
                             MusicStudioTab.Compose -> musicEditor()
                             MusicStudioTab.Timeline -> laneEditor()
+                            MusicStudioTab.Share -> musicShareTab()
                         }
                     }
                 }

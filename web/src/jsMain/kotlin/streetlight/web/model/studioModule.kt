@@ -6,6 +6,7 @@ import streetlight.web.utility.bundleUrlOf
 import kotlinx.coroutines.CoroutineScope
 import streetlight.model.ui.MusicStudioRoute
 import org.koin.dsl.module
+import kampfire.api.Username
 import kampfire.model.Tap
 import streetlight.model.music.Beats
 import streetlight.model.music.Clip
@@ -61,6 +62,10 @@ fun AppContainer.getNoteListener(
 
 fun AppContainer.getMusicEditor(scope: CoroutineScope, host: MusicHost) =
     MusicEditor(scope, host, koin.get(), koin.get(), koin.get())
+
+/** The sharing of the music of [host] by the star [username]. */
+fun AppContainer.getMusicShare(scope: CoroutineScope, host: MusicHost, username: Username) =
+    MusicShare(scope, host, username, koin.get(), koin.get(), koin.get())
 
 fun AppContainer.getMusicWizard(scope: CoroutineScope) =
     MusicWizard(scope, koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get())

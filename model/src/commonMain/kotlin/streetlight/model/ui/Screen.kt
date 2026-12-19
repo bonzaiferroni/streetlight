@@ -221,7 +221,8 @@ object StudioRoute: StreetlightRoute {
 
 enum class MusicStudioTab(val svg: SvgPack): Labeled {
     Compose(SvgFile.Music),
-    Timeline(SvgFile.Columns);
+    Timeline(SvgFile.Columns),
+    Share(SvgFile.Share);
 
     override val label = name
 }

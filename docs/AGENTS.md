@@ -279,13 +279,14 @@ If the provided answers to any questions changes your formulation considerably a
 
 ### Cargo List
 
-Before a planned edit, the agent presents a list of new types or functions that will be a part of the edit. The rationale is given above or understood in the prompt, only the names are needed. They are presented with lowercase letters, and the navigator may indicate different names.
+Before a planned edit, the agent presents a list of new types, functions, and strings shown to the user as messages that will be a part of the edit. The rationale is given above or understood in the prompt, only the names are needed, and the full text of each string. They are presented with lowercase letters, and the navigator may indicate different names or wording.
 
 Agent:
 **Cargo:**
 a. class FooService
 b. fun createFooService(foo: Foo, bar: Bar): FooService
 c. object FooColors
+d. "The foo has been saved."
 
 Navigator
 c. FooColor

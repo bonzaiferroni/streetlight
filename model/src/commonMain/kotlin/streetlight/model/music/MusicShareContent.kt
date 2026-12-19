@@ -1,11 +1,11 @@
 package streetlight.model.music
 
+import kampfire.api.Username
 import kotlinx.serialization.Serializable
-import streetlight.model.data.StarId
 
 /**
- * A [music] of [song] as it is shared, with its [tracks] when its [shareStatus] is public. It belongs to [starId],
- * which the server fills in, `null` on its way there.
+ * A [music] of [song] as it is shared, with its [tracks] when its [shareStatus] is public. It belongs to the star
+ * [username], which the server fills in, `null` on its way there.
  */
 @Serializable
 data class MusicShareContent(
@@ -13,7 +13,7 @@ data class MusicShareContent(
     val music: Music,
     val tracks: List<Track>,
     val shareStatus: ShareStatus,
-    val starId: StarId? = null,
+    val username: Username? = null,
 ) {
     /** Whether the song has a title and an artist, the meter is one the server can hold, and each track is the music's. */
     val isValid get() = song.title.isNotBlank() && song.artist.isNotBlank()
