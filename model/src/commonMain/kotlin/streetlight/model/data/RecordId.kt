@@ -20,7 +20,6 @@ inline fun <reified T> Uuid.toRecordId(): T = when (T::class) {
     RequestId::class -> RequestId(this) as T
     SongId::class -> SongId(this) as T
     MusicId::class -> MusicId(this) as T
-    RenditionId::class -> RenditionId(this) as T
     PerformerId::class -> PerformerId(this) as T
     SkillId::class -> SkillId(this) as T
     PostId::class -> PostId(this) as T

@@ -57,7 +57,7 @@ private fun ViewScope.recordPopover(id: Id, trackId: TrackId, notationId: Notati
                 val notationName = notationId?.let { track.nameOf(it) }
                 textBlock(listOfNotNull(track.name, notationName).joinToString(" · "))
             }
-            val clipText = clipMenuEditor.clipState.tapOf { it?.name ?: "Tones play this." }
+            val clipText = clipMenuEditor.clipState.tapOf { it?.label ?: "Tones play this." }
             textBlock(clipText.now, modify(TextSmall, InkDimFg))
                 .flowText(clipText, contentScope)
                 .flowModifier(clipMenuEditor.isClipStaleState, ErrorFg, contentScope)

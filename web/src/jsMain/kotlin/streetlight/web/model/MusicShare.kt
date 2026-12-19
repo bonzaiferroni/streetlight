@@ -56,10 +56,10 @@ class MusicShare(
 
     private fun send(shareStatus: ShareStatus, okMessage: String) = scope.launch(messenger = messenger) {
         val sheet = host.sheetState.now
-        val held = db.song.flowSong(sheet.music.songId).first() ?: error("song not found")
-        val song = if (held.artist.isBlank()) held.copy(artist = artistState.now.trim()) else held
+        val dbSong = db.song.flowSong(sheet.music.songId).first() ?: error("song not found")
+        val song = if (dbSong.artist.isBlank()) dbSong.copy(artist = artistState.now.trim()) else dbSong
         if (song.artist.isBlank()) {
-            messenger.deliver("Who is the song by? \"Traditional\" will do for an unknown artist.")
+            messenger.deliver("Missing information: artist")
             return@launch
         }
         val content = MusicShareContent(song, sheet.music, sheet.tracks, shareStatus)

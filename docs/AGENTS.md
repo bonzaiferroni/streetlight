@@ -277,6 +277,30 @@ The navigator targets a body of work that deserves to be broken up into parts. T
 
 If the provided answers to any questions changes your formulation considerably and you have followup questions, that's an option.
 
+The item just finished takes a line or two. The next item follows, under a heading with the name of the sweep, the number of the item and a progress bar of the items done. The impact is how the behavior of the app changes. Each question comes with a recommendation.
+
+Agent:
+🍻 **Item 2 done:** foos are saved on the server. Not compiled.
+
+**Foo Bridge · 3/5** ▰▰▱▱▱
+
+**Item 3: share a foo**
+
+Each foo gets a Share button, which makes it public on the user's profile.
+
+**Cargo:**
+a. fun shareFoo(fooId: FooId)
+b. "Foo shared"
+
+**Impact:**
+- A shared foo shows in feeds at once.
+
+**Questions:**
+1. **Unsharing**: Can a foo be taken back once it is shared?
+   - **Recommendation:** yes, from the same button.
+
+**Delta:** +1200 (net +3400)
+
 ### Cargo List
 
 Before a planned edit, the agent presents a list of new types, functions, and strings shown to the user as messages that will be a part of the edit. The rationale is given above or understood in the prompt, only the names are needed, and the full text of each string. They are presented with lowercase letters, and the navigator may indicate different names or wording.

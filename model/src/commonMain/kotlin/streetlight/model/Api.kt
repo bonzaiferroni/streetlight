@@ -85,16 +85,6 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         object ReadSubdomainContent: GetByIdEndpoint<Slug, LocationContent>(this)
     }
 
-    object RenditionFeed: GetByIdEndpoint<RenditionId, Rendition>(this) {
-        object BySong: GetByIdEndpoint<SongId, List<Rendition>>(this)
-        object Create: PostEndpoint<NewRendition, RenditionId>(this)
-        object Update: PostEndpoint<Rendition, Boolean>(this)
-        object Delete: DeleteEndpoint<RenditionId>(this)
-        object ReadAllSince: GetEndpoint<List<Rendition>>(this) {
-            val since = instantParamOf("since")
-        }
-    }
-
     object RequestBox: PostEndpoint<NewRequest, RequestId>(this)
 
     object Speech: ApiNode(this), SpeechApi {

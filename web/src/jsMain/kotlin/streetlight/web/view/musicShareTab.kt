@@ -51,6 +51,7 @@ private fun ViewScope.shareContent() {
                 }
             }
         }
+        textBlock("Sharing performances is coming soon.", modify(TextAlignCenter, Italic, TextSmall, OpacityHigh))
     }
 }
 
