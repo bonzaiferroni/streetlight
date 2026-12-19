@@ -38,14 +38,14 @@ class AudioRecorder(
     /** The peaks of the capture in progress, or `null` when none is recording. */
     val livePeaks get() = capture?.peaks
 
-    /** The clock time the capture in progress began at, or `null` before its first block or when none is recording. */
+    /** The clock time the capture in progress began at, or `null` before its first chunk or when none is recording. */
     val liveStartClock get() = capture?.startClock
 
     /** The microphone of the capture in progress, for another node to hear it in step, or `null` when none is recording. */
     val liveSource: AudioNode? get() = capture?.source
 
-    /** Starts a capture from the microphone, handing each block to [sink] too, unless one is already recording. */
-    suspend fun start(sink: BlockSink? = null) {
+    /** Starts a capture from the microphone, handing each chunk to [onChunk] as it arrives, unless one is already recording. */
+    suspend fun start(onChunk: ((AudioChunk) -> Unit)? = null) {
         if (capture != null || isStarting) return
         isStarting = true
         try {
@@ -59,7 +59,7 @@ class AudioRecorder(
             val source = context.createMediaStreamSource(stream)
             val node = AudioWorkletNode(context, AudioWorkletProcessorName(TAP_PROCESSOR), AudioWorkletNodeOptions(numberOfOutputs = 0))
             source.connect(node)
-            capture = AudioCapture(context.sampleRate.toInt(), stream, source, node, sink)
+            capture = AudioCapture(context.sampleRate.toInt(), stream, source, node, onChunk)
             recordingStore.set(true)
         } finally {
             isStarting = false
@@ -100,10 +100,10 @@ private class AudioCapture(
     private val stream: MediaStream,
     val source: MediaStreamAudioSourceNode,
     private val node: AudioWorkletNode,
-    private val sink: BlockSink?,
+    private val onChunk: ((AudioChunk) -> Unit)?,
 ) {
-    private val blocks = mutableListOf<Array<FloatArray>>()
-    val peaks = BlockPeaks(sampleRate)
+    private val chunks = mutableListOf<AudioChunk>()
+    val peaks = ChunkPeaks(sampleRate)
     private val ended = CompletableDeferred<Unit>()
     var startClock: Double? = null
         private set
@@ -115,10 +115,10 @@ private class AudioCapture(
                 data == END_MESSAGE -> ended.complete(Unit)
                 jsTypeOf(data) == "number" -> startClock = data.unsafeCast<Double>()
                 else -> {
-                    val block = data.unsafeCast<Array<FloatArray>>()
-                    blocks.add(block)
-                    peaks.add(block)
-                    sink?.add(block)
+                    val chunk = data.unsafeCast<AudioChunk>()
+                    chunks.add(chunk)
+                    peaks.add(chunk)
+                    onChunk?.invoke(chunk)
                 }
             }
         }
@@ -133,24 +133,24 @@ private class AudioCapture(
             release()
         }
         val track = stream.getAudioTracks().first()
-        return CapturedPcm(Wave(sampleRate, joinBlocks()), startClock ?: 0.0, track.label, readProcessing(track))
+        return CapturedPcm(Wave(sampleRate, joinChunks()), startClock ?: 0.0, track.label, readProcessing(track))
     }
 
-    /** Ends the capture without waiting for its last blocks, releasing the microphone. */
+    /** Ends the capture without waiting for its last chunks, releasing the microphone. */
     fun release() {
         node.disconnect()
         node.port.close()
         stream.getTracks().forEach { it.stop() }
     }
 
-    private fun joinBlocks(): List<FloatArray> {
-        val channelCount = blocks.firstOrNull()?.size ?: return emptyList()
-        val frameCount = blocks.sumOf { it[0].size }
+    private fun joinChunks(): List<FloatArray> {
+        val channelCount = chunks.firstOrNull()?.size ?: return emptyList()
+        val frameCount = chunks.sumOf { it[0].size }
         return List(channelCount) { channel ->
             val samples = FloatArray(frameCount)
             var offset = 0
-            blocks.forEach { block ->
-                val part = block[channel]
+            chunks.forEach { chunk ->
+                val part = chunk[channel]
                 part.copyInto(samples, offset)
                 offset += part.size
             }
@@ -159,10 +159,8 @@ private class AudioCapture(
     }
 }
 
-/** A receiver of the blocks of a capture as they arrive, one array of samples per channel. */
-fun interface BlockSink {
-    fun add(block: Array<FloatArray>)
-}
+/** Audio that arrives at once, an array of samples for each channel. One from the mic holds [CHUNK_FRAMES] of them. */
+typealias AudioChunk = Array<FloatArray>
 
 /**
  * What a capture recorded, beginning at [startClock] on the [StudioAudio] clock, from the mic named [micLabel] with
@@ -196,7 +194,7 @@ private const val TAP_PROCESSOR = "pcm-tap"
 private const val STOP_MESSAGE = "stop"
 private const val END_MESSAGE = "end"
 
-// posts the clock time of the first block of input, then a copy of each block; "end" follows the last block once
+// posts the clock time of the first chunk of input, then a copy of each chunk; "end" follows the last chunk once
 // "stop" arrives
 private const val TAP_PROCESSOR_SOURCE = """
 class PcmTapProcessor extends AudioWorkletProcessor {

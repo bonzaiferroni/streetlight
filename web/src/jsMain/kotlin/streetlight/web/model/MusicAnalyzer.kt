@@ -22,13 +22,13 @@ data class PitchFrame(
 )
 
 /**
- * Reads the pitch, the chroma and the attacks of a single voice or instrument from the blocks of a capture at
+ * Reads the pitch, the chroma and the attacks of a single voice or instrument from the chunks of a capture at
  * [sampleRate] as they arrive: a [PitchFrame] for each hop into [frames], its pitch by YIN, its chroma for [chromaOf],
  * and the seconds of each attack into [onsets] by spectral flux.
  */
 class MusicAnalyzer(
     private val sampleRate: Int,
-) : BlockSink {
+) {
     val frames: List<PitchFrame>
         field = mutableListOf<PitchFrame>()
     val onsets: List<Double>
@@ -72,8 +72,9 @@ class MusicAnalyzer(
     private val chromaSums = mutableListOf(DoubleArray(PITCH_CLASSES))
     private var lastSpectrum: DoubleArray? = null
 
-    override fun add(block: Array<FloatArray>) {
-        val samples = block.firstOrNull() ?: return
+    /** Reads [chunk], which follows the last one added. */
+    fun add(chunk: AudioChunk) {
+        val samples = chunk.firstOrNull() ?: return
         for (sample in samples) {
             buffer[filled++] = sample
             if (filled == FRAME_SIZE) {

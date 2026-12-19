@@ -47,7 +47,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import koala.dom.launchEffect
-import streetlight.web.model.BLOCK_FRAMES
+import streetlight.web.model.CHUNK_FRAMES
 import streetlight.web.model.TimeWindow
 import streetlight.web.model.TimelineModel
 import web.animations.awaitAnimationFrame
@@ -248,21 +248,21 @@ private fun ViewScope.liveLane() {
                 nextColumn = max(ceil(window.toRatio(startSeconds) * pixelWidth).toInt(), 0)
             }
 
-            // draw the columns the new blocks reach
+            // draw the columns the new chunks reach
             extentElement.placeExtent(window, startSeconds, peaks.durationSeconds)
             val endSeconds = startSeconds + peaks.durationSeconds
             val endColumn = min(floor(window.toRatio(endSeconds) * pixelWidth).toInt(), pixelWidth)
-            val blocksPerColumn = window.spanSeconds / pixelWidth * peaks.sampleRate / BLOCK_FRAMES
-            val firstBlock = (window.startSeconds - startSeconds) * peaks.sampleRate / BLOCK_FRAMES
+            val chunksPerColumn = window.spanSeconds / pixelWidth * peaks.sampleRate / CHUNK_FRAMES
+            val firstChunk = (window.startSeconds - startSeconds) * peaks.sampleRate / CHUNK_FRAMES
             val middle = canvasElement.height / 2.0
             for (column in nextColumn until endColumn) {
-                val startBlock = (firstBlock + column * blocksPerColumn).toInt()
-                val endBlock = (firstBlock + (column + 1) * blocksPerColumn).toInt()
+                val startChunk = (firstChunk + column * chunksPerColumn).toInt()
+                val endChunk = (firstChunk + (column + 1) * chunksPerColumn).toInt()
                 var low = 0f
                 var high = 0f
-                for (block in startBlock until min(max(endBlock, startBlock + 1), peaks.blockCount)) {
-                    low = min(low, peaks.readLow(block))
-                    high = max(high, peaks.readHigh(block))
+                for (chunk in startChunk until min(max(endChunk, startChunk + 1), peaks.chunkCount)) {
+                    low = min(low, peaks.readLow(chunk))
+                    high = max(high, peaks.readHigh(chunk))
                 }
                 context.drawPeak(column, low, high, middle)
             }

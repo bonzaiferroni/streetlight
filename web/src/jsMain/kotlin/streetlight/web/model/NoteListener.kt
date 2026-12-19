@@ -86,8 +86,8 @@ class NoteListener(
         var readFrames = 0
         state.set { NoteListenerState(phase = ListenPhase.Recording) }
         scope.launch {
-            audio.recorder.start { block ->
-                listening.add(block)
+            audio.recorder.start { chunk ->
+                listening.add(chunk)
                 if (listening.frames.size - readFrames < READ_FRAMES) return@start
                 readFrames = listening.frames.size
                 read(source)

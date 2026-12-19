@@ -210,7 +210,7 @@ class StudySession(
         val bars = barsOf(music, track, study.notationId) ?: return
         val analyzer = MusicAnalyzer(audio.startContext().sampleRate.toInt())
         state.update { it.copy(trace = emptyList(), traceClipId = null, hits = emptySet()) }
-        audio.recorder.start(analyzer)
+        audio.recorder.start(analyzer::add)
         // play once the mic is open, so the lead-in is captured in full
         // td: remove once the analyzer is trusted; the study's own tones give a take that matches the notation
         val studyPlan = source.musicPlanOf(listOf(study.trackId), emptyMap())

@@ -7,8 +7,8 @@ import koala.modifier.*
 import kotlinx.html.canvas
 import kotlinx.html.div
 import kotlinx.html.js.div
-import streetlight.web.model.BLOCK_FRAMES
-import streetlight.web.model.BlockPeaks
+import streetlight.web.model.CHUNK_FRAMES
+import streetlight.web.model.ChunkPeaks
 import streetlight.model.music.analysis.BeatGrid
 import streetlight.model.music.analysis.ClipSection
 import streetlight.web.model.Wave
@@ -30,7 +30,7 @@ import kotlin.math.min
  * the recording so far, telling [onLevel] its latest loudness, from 0 to 1, and [onSeconds] its length.
  */
 fun ViewScope.liveWave(
-    peaks: () -> BlockPeaks?,
+    peaks: () -> ChunkPeaks?,
     onLevel: (Float) -> Unit,
     onSeconds: (Double) -> Unit,
 ): HTMLDivElement {
@@ -41,7 +41,7 @@ fun ViewScope.liveWave(
             awaitAnimationFrame()
             val live = peaks() ?: continue
             canvas.drawLive(live)
-            onLevel(live.levelOfLast(LEVEL_BLOCKS))
+            onLevel(live.levelOfLast(LEVEL_CHUNKS))
             onSeconds(live.durationSeconds)
         }
     }
@@ -105,32 +105,32 @@ private fun HTMLCanvasElement.drawSections(wave: Wave, sections: List<ClipSectio
 private fun BeatGrid.secondsAt(index: Int) = beatSeconds[index.coerceAtMost(beatSeconds.lastIndex)]
 
 /** Draws [peaks] across this canvas, over the longer of [MIN_LIVE_SECONDS] and their length. */
-private fun HTMLCanvasElement.drawLive(peaks: BlockPeaks) {
+private fun HTMLCanvasElement.drawLive(peaks: ChunkPeaks) {
     sizeToPixels()
     val context = getContext(CanvasRenderingContext2D.ID) ?: return
-    val blocksPerSecond = peaks.sampleRate.toDouble() / BLOCK_FRAMES
-    val spanBlocks = max(MIN_LIVE_SECONDS * blocksPerSecond, peaks.blockCount.toDouble())
+    val chunksPerSecond = peaks.sampleRate.toDouble() / CHUNK_FRAMES
+    val spanChunks = max(MIN_LIVE_SECONDS * chunksPerSecond, peaks.chunkCount.toDouble())
     val middle = height / 2.0
     context.fillStyle = readColor()
     for (column in 0 until width) {
-        val first = (column * spanBlocks / width).toInt()
-        val last = min(((column + 1) * spanBlocks / width).toInt(), peaks.blockCount)
-        if (first >= peaks.blockCount) break
+        val first = (column * spanChunks / width).toInt()
+        val last = min(((column + 1) * spanChunks / width).toInt(), peaks.chunkCount)
+        if (first >= peaks.chunkCount) break
         var low = 0f
         var high = 0f
-        for (block in first until max(last, first + 1)) {
-            low = min(low, peaks.readLow(block))
-            high = max(high, peaks.readHigh(block))
+        for (chunk in first until max(last, first + 1)) {
+            low = min(low, peaks.readLow(chunk))
+            high = max(high, peaks.readHigh(chunk))
         }
         context.drawPeak(column, low, high, middle)
     }
 }
 
-/** The loudest peak of the last [count] blocks, from 0 to 1. */
-private fun BlockPeaks.levelOfLast(count: Int): Float {
+/** The loudest peak of the last [count] chunks, from 0 to 1. */
+private fun ChunkPeaks.levelOfLast(count: Int): Float {
     var level = 0f
-    for (block in max(0, blockCount - count) until blockCount) {
-        level = max(level, max(abs(readLow(block)), abs(readHigh(block))))
+    for (chunk in max(0, chunkCount - count) until chunkCount) {
+        level = max(level, max(abs(readLow(chunk)), abs(readHigh(chunk))))
     }
     return level.coerceAtMost(1f)
 }
@@ -138,5 +138,5 @@ private fun BlockPeaks.levelOfLast(count: Int): Float {
 /** The seconds a live wave spans at least, so a recording grows across it before it starts to shrink to fit. */
 private const val MIN_LIVE_SECONDS = 30.0
 
-/** The blocks a live level reads, about a twentieth of a second. */
-private const val LEVEL_BLOCKS = 16
+/** The chunks a live level reads, about a twentieth of a second. */
+private const val LEVEL_CHUNKS = 16
