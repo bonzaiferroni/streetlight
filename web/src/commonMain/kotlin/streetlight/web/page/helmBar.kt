@@ -18,14 +18,14 @@ fun FlowContent.helmBar() {
     row(HelmBar.StickyBarId, modify(Padding(1), PrestoSelf)) {
         div(HelmBar.SiteHelmButton, cardMod) {
             setAnchorName(SiteHelm.PositionAnchor)
-            button(SvgFile.Helm, modify(HelmBar.IconMod, PrimaryFg)) {
+            button(SvgFile.Helm, "Open menu", modify(HelmBar.IconMod, PrimaryFg)) {
                 setPopoverTarget(SiteHelm.popoverId)
             }
         }
         spacer(Flex1)
         div(HelmBar.StarHelmButton, cardMod) {
             setAnchorName(StarHelm.PositionAnchor)
-            button(HelmBar.IconMod) {
+            button(modify(AriaLabel("Open account menu"), HelmBar.IconMod)) {
                 setPopoverTarget(StarHelm.PopoverId)
                 starBadge()
             }

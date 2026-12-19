@@ -95,7 +95,7 @@ private fun ViewScope.captureRow(item: MixNotation) {
     val notationId = item.notationId
     val name = editor.sheet.trackOrNullOf(notationId)?.nameOf(notationId) ?: return
     row(modify(AlignItemsCenter, ZenBg)) {
-        handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
+        handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, AriaLabel("Move"))))
         // the item as it stands, as the row outlives an edit to it
         flowBlock(editor.itemsState.tapOf { items -> items.firstOrNull { it.notationId == notationId } }, Flex1) { current ->
             val isGuided = current?.isGuided == true
@@ -159,9 +159,10 @@ fun ViewScope.mixPlayer() {
     // a session follows the mix as composed, so its timeline matches what it captures
     flowBlock(editor.mixState) { mix ->
         val session = app.getMixSession(contentScope, mix, editor.sheet, config)
+        audioMic()
         row(modify(AlignSelfCenter, AlignItemsCenter)) {
-            button(SvgFile.PlayerRecord.filled, { session.record() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Record")))
-            button(SvgFile.PlayerStop.filled, { session.stop() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Stop")))
+            button(SvgFile.PlayerRecord.filled, "Record", { session.record() })
+            button(SvgFile.PlayerStop.filled, "Stop", { session.stop() })
             switch("Click", config.isClickOnState)
             flowBlock(session.isCalibratedState) { isCalibrated ->
                 if (!isCalibrated) flowBlock(session.isCalibratingState) { isCalibrating ->

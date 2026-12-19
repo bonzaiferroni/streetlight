@@ -34,7 +34,7 @@ internal fun AppendScope.audioPlayer(url: Url, onClear: () -> Unit) = row(modify
         controls = true
     }
     button(
-        mod = modify(SystemBg, Outline, BorderRadius50P, Aspect1, Padding(1), OpacityHigh),
+        mod = modify(AriaLabel("Remove audio"), SystemBg, Outline, BorderRadius50P, Aspect1, Padding(1), OpacityHigh),
         onClick = onClear
     ) {
         icon(SvgFile.X.small)

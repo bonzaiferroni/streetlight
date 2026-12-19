@@ -85,7 +85,7 @@ private fun ViewScope.linkPopover(id: Id, link: ExtraLink, onSave: (ExtraLink) -
         row(modify(AlignItemsCenter, Padding(2))) {
             textField(labelState, "label", Flex1, onEnterSubmit = save, icon = SvgFile.Label)
             textField(urlState, "url", Flex3, onEnterSubmit = save, icon = SvgFile.Link)
-            button(SvgFile.Check.small, save, Height(5))
+            button(SvgFile.Check.small, "Save link", save, Height(5))
         }
     }
 }

@@ -34,7 +34,7 @@ fun ViewScope.viewRouteDock() {
                 val glassMod = modify(RouteDockStyle.Glass, RouteDockStyle.Focus.takeIf { isFocusShown }, BlurBackdrop)
                 val prestoMod = modify(transition("route-dock-tray"), Presto.Pill)
                 row(modify(glassMod, prestoMod, BorderRadiusPill, BorderSolid2Px, Padding(1))) {
-                    this@flowBlock.button(icon.small, model::toggleFocus, modify(SmallIconHeight, Aspect1))
+                    this@flowBlock.button(icon.small, "Switch menu", model::toggleFocus, modify(SmallIconHeight, Aspect1))
                 }
             }
         }

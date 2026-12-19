@@ -68,7 +68,7 @@ private fun ViewScope.starPanel() {
                 heading3(star.username.value)
             }
 
-            button(HelmBar.IconMod) {
+            button(modify(AriaLabel("Close account menu"), HelmBar.IconMod)) {
                 closePopoverOnClick(StarHelm.PopoverId)
 
                 image(star.image?.thumb, modify(OpacityHigh, Size100P, BorderRadius50P))
@@ -117,7 +117,7 @@ private fun ViewScope.someonePanel() {
     column(MinWidth(32)) {
         row(RowMod) {
             heading3("Someone")
-            button(modify(HelmBar.IconMod, FadeLoop)) {
+            button(modify(AriaLabel("Close account menu"), HelmBar.IconMod, FadeLoop)) {
                 onClick = StarHelm.ClosePopover.block
 
                 image(SvgFile.Someone, modify(OpacityHigh, Size100P, BorderRadius50P))

@@ -115,8 +115,8 @@ private fun ViewScope.sectionDetail(listener: Listener, section: ClipSection, gr
     column(HeardCardStyle.Detail) {
         row(modify(AlignItemsCenter, Gap(1.25))) {
             flowBlock(listener.isPlayingState) { isPlaying ->
-                if (isPlaying) orbButton(SvgFile.PlayerStop.large, listener::stopPlayback, OrbSize.Tiny)
-                else orbButton(SvgFile.PlayerPlay.large, { listener.play(section) }, OrbSize.Tiny)
+                if (isPlaying) orbButton(SvgFile.PlayerStop.large, "Stop", listener::stopPlayback, OrbSize.Tiny)
+                else orbButton(SvgFile.PlayerPlay.large, "Play", { listener.play(section) }, OrbSize.Tiny)
             }
             textBlock(section.name)
             textBlock(

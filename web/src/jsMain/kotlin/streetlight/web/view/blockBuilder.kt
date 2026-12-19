@@ -108,15 +108,15 @@ fun ViewScope.tabsBuilder() {
                             } else {
                                 row(modify(AlignItemsCenter, Height(5))) {
                                     textBlock(tabName, Flex1)
-                                    button(SvgFile.Edit.filled, { isEditingField.toggle() })
-                                    button(SvgFile.Minus.small, {
+                                    button(SvgFile.Edit.filled, "Rename tab", { isEditingField.toggle() })
+                                    button(SvgFile.Minus.small, "Remove tab", {
                                         editor.removeContainer(containerId)
                                     })
                                 }
                             }
                         }
                     }
-                    button(SvgFile.Plus.small, {
+                    button(SvgFile.Plus.small, "Add tab", {
                         editor.addContainer(TabContent("new tab", emptyList()))
                     })
                 }

@@ -10,3 +10,6 @@ data class AttributeValue<T>(val attribute: Attribute<T>, val value: T): Modifie
 
     fun toStringValue() = attribute.toStringValue(value)
 }
+
+/** The attribute set to [value]. */
+operator fun <T> Attribute<T>.invoke(value: T) = to(value)

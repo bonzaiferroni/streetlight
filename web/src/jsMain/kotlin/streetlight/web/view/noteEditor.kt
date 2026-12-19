@@ -77,10 +77,10 @@ internal fun ViewScope.noteTools(trackType: TrackType) {
  */
 context(editor: NotationEditor)
 internal fun ViewScope.measureButtons(isRemovableState: Tap<Boolean>, add: () -> Unit, remove: () -> Unit) {
-    val addElement = button(add, modify(Attribute.AriaLabel.to("Add measure"), toolButtonMod)) {
+    val addElement = button(add, modify(AriaLabel("Add measure"), toolButtonMod)) {
         icon(SvgFile.MeasurePlus.small)
     }
-    val removeElement = button(remove, modify(Attribute.AriaLabel.to("Remove measure"), toolButtonMod)) {
+    val removeElement = button(remove, modify(AriaLabel("Remove measure"), toolButtonMod)) {
         icon(SvgFile.MeasureMinus.small)
     }
     fun HTMLButtonElement.showEnabled(isOn: Boolean) {

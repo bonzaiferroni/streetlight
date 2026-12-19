@@ -34,25 +34,28 @@ fun BUTTON.configureButton(
     }
 }
 
-/** A button showing only the icon [svg]. */
+/** A button showing only the icon [svg], named [ariaLabel] for a screen reader. */
 fun FlowContent.button(
     svg: Svg,
+    ariaLabel: String,
     mod: Modifier? = null,
     block: BUTTON.() -> Unit = {}
 ) {
     buttonTag {
-        configureSvgButton(svg, mod, block)
+        configureSvgButton(svg, ariaLabel, mod, block)
     }
 }
 
-/** Configures this element as a button showing only the icon [svg]. */
+/** Configures this element as a button showing only the icon [svg], named [ariaLabel] for a screen reader. */
 fun BUTTON.configureSvgButton(
     svg: Svg,
+    ariaLabel: String,
     mod: Modifier? = null,
     block: BUTTON.() -> Unit = {}
 ) {
     addModifiers(BtnStyle.IconClass, modify(IconStyle.Icon, mod))
     setStyle(Css.MaskUrl.of(svg))
+    setAriaLabel(ariaLabel)
     block()
 }
 

@@ -28,6 +28,7 @@ fun FlowContent.buttonPopoverRaw(
 
 fun FlowContent.buttonPopoverRaw(
     svg: Svg,
+    ariaLabel: String,
     mod: Modifier? = null,
     popoverMod: Modifier? = null,
     id: Id = Id(Uuid.random().toString()),
@@ -36,7 +37,7 @@ fun FlowContent.buttonPopoverRaw(
     popover(id, mod = popoverMod) {
         block()
     }
-    button(svg, mod) {
+    button(svg, ariaLabel, mod) {
         setPopoverTarget(id, true)
     }
 }
@@ -56,12 +57,13 @@ fun FlowContent.buttonPopover(
 
 fun FlowContent.buttonPopover(
     svg: Svg,
+    ariaLabel: String,
     mod: Modifier? = null,
     popoverMod: Modifier? = null,
     id: Id = Id(Uuid.random().toString()),
     block: DIV.() -> Unit = {}
 ) {
-    buttonPopoverRaw(svg, mod, null, id) {
+    buttonPopoverRaw(svg, ariaLabel, mod, null, id) {
         popoverCard(popoverMod, block)
     }
 }

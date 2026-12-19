@@ -110,8 +110,7 @@ fun AppendScope.iconActionsRow(icons: List<IconAction>?, mod: Modifier) {
 
 /** A button showing the icon of [action] alone, as tall as what holds it. */
 fun AppendScope.iconActionButton(action: IconAction) {
-    button(action.svg, action.onClick, modify(Height100Pct, action.mod)) {
-        setAriaLabel(action.ariaLabel)
+    button(action.svg, action.ariaLabel, action.onClick, modify(Height100Pct, action.mod)) {
         action.config(this)
     }
 }

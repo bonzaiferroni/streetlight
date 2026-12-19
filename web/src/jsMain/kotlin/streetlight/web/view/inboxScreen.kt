@@ -54,15 +54,16 @@ fun ViewScope.inboxScreen(content: InboxContent) {
                         "Group Chat"
                     }
                     row(modify(Flex1, JustifyContentEnd)) {
-                        button(SvgFile.ArrowLeft.large, { model.openChat(null) }, Height(5))
+                        button(SvgFile.ArrowLeft.large, "Back to chats", { model.openChat(null) }, Height(5))
                     }
                     column(modify(Gap0, AlignItemsCenter)) {
                         heading5(title, SingleLine)
                         textBlock(chat.createdAt.toHourAndMinutesFormat(), modify(TextSmall, OpacityHigh))
                     }
-                    val icon = if (model.isArchiveState.now) SvgFile.DatabaseMinus.large else SvgFile.DatabasePlus.large
+                    val isArchive = model.isArchiveState.now
+                    val icon = if (isArchive) SvgFile.DatabaseMinus.large else SvgFile.DatabasePlus.large
                     row(modify(Flex1, JustifyContentStart)) {
-                        button(icon, model::toggleArchive, Height(5))
+                        button(icon, if (isArchive) "Unarchive chat" else "Archive chat", model::toggleArchive, Height(5))
                     }
                 }
             }
@@ -120,9 +121,9 @@ private fun ViewScope.chatList() {
             }
         }
         row(modify(Height(7), JustifyContentCenter, Padding(1))) {
-            button(SvgFile.Mail.large, { model.setIsArchive(false) }, Height100Pct)
+            button(SvgFile.Mail.large, "Inbox", { model.setIsArchive(false) }, Height100Pct)
                 .flowModifier(model.isArchiveState.tapOf { !it }, PrimaryFg, contentScope)
-            button(SvgFile.Database.large, { model.setIsArchive(true) }, Height100Pct)
+            button(SvgFile.Database.large, "Archive", { model.setIsArchive(true) }, Height100Pct)
                 .flowModifier(model.isArchiveState, PrimaryFg, contentScope)
         }
     }

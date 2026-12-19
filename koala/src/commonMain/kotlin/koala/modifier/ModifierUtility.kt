@@ -3,6 +3,8 @@ package koala.modifier
 import kotlinx.css.*
 import kotlin.uuid.Uuid
 
+val AriaLabel get() = Attribute.AriaLabel
+
 val Height get() = Css.Height
 val MinHeight get() = Css.MinHeight
 val MaxHeight get() = Css.MaxHeight

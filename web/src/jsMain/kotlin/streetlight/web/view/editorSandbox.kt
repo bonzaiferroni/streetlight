@@ -30,11 +30,11 @@ fun ViewScope.editorSandbox() {
     val isSwyg = storeOf(false)
     column {
         row(JustifyContentEnd) {
-            button(SvgFile.Magic.filled, {
+            button(SvgFile.Magic.filled, "Add text", {
                 textState.set { Markdown("$value!") }
             })
-            button(SvgFile.Eye.large, isSwyg::toggle)
-            button(SvgFile.Edit.filled, isEditingState::toggle)
+            button(SvgFile.Eye.large, "Toggle preview", isSwyg::toggle)
+            button(SvgFile.Edit.filled, "Toggle editing", isEditingState::toggle)
         }
         flowBlock(isEditingState, modify(Magic, Scale)) { isEditing ->
             when (isEditing) {

@@ -94,7 +94,7 @@ fun ViewScope.galaxyDescriptionFormRow() = formRow {
                 row(modify(AlignItemsCenter, ZenBg, BorderRadius2, Padding(1))) {
                     textField(nameState, "name", Flex1)
                     dropMenu(leanState)
-                    button(SvgFile.X.small, {
+                    button(SvgFile.X.small, "Remove mark", {
                         model.removeMark(markId)
                     })
                 }

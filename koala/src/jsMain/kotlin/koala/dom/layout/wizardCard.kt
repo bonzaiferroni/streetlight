@@ -66,7 +66,7 @@ internal fun <Stage> ViewScope.wizardCardOf(
     val card = column(modify(WizardStyle.Card, mod)) {
         row(WizardStyle.Head) {
             titleElement = textBlock(mod = WizardStyle.Title)
-            onClose?.let { button(SvgFile.X.small, it) }
+            onClose?.let { button(SvgFile.X.small, "Close", it) }
         }
         rail = row(WizardStyle.Rail) { }
         stageMount = column(WizardStyle.Stage)

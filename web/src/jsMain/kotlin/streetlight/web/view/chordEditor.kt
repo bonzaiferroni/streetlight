@@ -364,7 +364,7 @@ private fun ViewScope.chordToolbar(menuId: Id, sourceState: Tap<MusicSource?>, t
             measure != null && (notation as? Progression)?.isLastMeasureEmpty(measure) == true
         }
         measureButtons(isRemovableState, { editMeasures { addMeasure(it) } }, { editMeasures { removeMeasure(it) } })
-        button(null, modify(Attribute.AriaLabel.to("Chords"), BorderRadius1, Width(3), Height(3))) {
+        button(null, modify(AriaLabel("Chords"), BorderRadius1, Width(3), Height(3))) {
             icon(SvgFile.Chord.small)
             setPopoverTarget(menuId, true)
         }

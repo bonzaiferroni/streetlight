@@ -3,7 +3,6 @@ package streetlight.web.view
 import streetlight.web.dom.component.confirmPopover
 
 import koala.SvgFile
-import koala.component.IconStyle
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
@@ -64,9 +63,9 @@ fun ViewScope.studyFocus(study: MusicStudy, initialClips: List<Clip>) {
 
 context(config: MusicConfig)
 private fun ViewScope.studyControls(session: StudySession) = row(modify(AlignSelfCenter, AlignItemsCenter)) {
-    button(SvgFile.PlayerPlay.filled, { session.play() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Play")))
-    button(SvgFile.PlayerStop.filled, { session.stop() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Stop")))
-    button(SvgFile.PlayerRecord.filled, { session.record() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Record")))
+    button(SvgFile.PlayerPlay.filled, "Play", { session.play() })
+    button(SvgFile.PlayerStop.filled, "Stop", { session.stop() })
+    button(SvgFile.PlayerRecord.filled, "Record", { session.record() })
     switch("lyrics", config.isLyricsShownState)
     flowBlock(session.isCalibratedState) { isCalibrated ->
         if (!isCalibrated) flowBlock(session.isCalibratingState) { isCalibrating ->

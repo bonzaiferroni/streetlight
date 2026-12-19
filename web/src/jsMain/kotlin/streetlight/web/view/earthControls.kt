@@ -31,7 +31,7 @@ fun ViewScope.earthControls() {
                 }
             }
             spacer(Flex1)
-            button(SvgFile.Gear.small, mod = iconButtonMod) {
+            button(SvgFile.Gear.small, "Map settings", mod = iconButtonMod) {
                 setPopoverTarget(EarthStyle.ConfigMenuId, true)
             }
             searchField(model.searchTextState, modify(PointerEventsAuto, BlurBackdrop, EarthStyle.MoveDimmer))

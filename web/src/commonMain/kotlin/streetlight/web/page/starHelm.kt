@@ -16,7 +16,7 @@ fun FlowContent.starHelmPopover() {
     popover(StarHelm.PopoverId, StarHelm.PopoverClass) {
         card(modify(StarHelm.PopoverCardClass, HeavyCardBg, BlurBackdrop, InkShadow, OverflowClip, PointerEventsAuto)) {
             setId(StarHelm.StarBarHelm)
-            button(SvgFile.Loader.small, modify(Height(5), FadeLoop)) {
+            button(SvgFile.Loader.small, "Close account menu", modify(Height(5), FadeLoop)) {
                 onClick = StarHelm.ClosePopover.block
             }
         }

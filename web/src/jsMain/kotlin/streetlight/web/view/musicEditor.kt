@@ -189,7 +189,7 @@ private fun ViewScope.trackHeadRow(track: Track, nameId: Id) {
     val trackId = track.trackId
     val key = trackId.toString()
     row(modify(AlignItemsCenter, ColorBg(track.trackType.pigment), Padding(1), expand(cardExpandKey(key)))) {
-        handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Move"))))
+        handle.grip(icon(SvgFile.GripVertical.small, modify(IconStyle.DefaultMod, AriaLabel("Move"))))
         button({ model.readTrack(trackId)?.let { model.setFocus(TrackFocus(trackId)) } }, Flex1) {
             row(AlignItemsCenter) {
                 icon(track.trackType.svg.animated, Height(5))

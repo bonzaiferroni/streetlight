@@ -41,14 +41,14 @@ internal fun ViewScope.listenFor(listener: Listener) = row(modify(AlignItemsCent
 internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
     when (phase) {
         ListenPhase.Idle, ListenPhase.Blocked -> column(modify(ListenDeckStyle.Deck, ListenDeckStyle.Idle)) {
-            orbButton(SvgFile.Microphone.large, listener::toggleRecording)
+            orbButton(SvgFile.Microphone.large, "Record", listener::toggleRecording)
             val pickAudio = { pickFile(AUDIO_ACCEPT, listener::importRecording) }
             button("Import audio", pickAudio, Secondary, flair = SvgFile.FileImport)
         }
         ListenPhase.Recording -> row(ListenDeckStyle.Row) {
             val level = storeOf(0f)
             val seconds = storeOf(0.0)
-            orbButton(SvgFile.PlayerStop.large, listener::toggleRecording, OrbSize.Small, level)
+            orbButton(SvgFile.PlayerStop.large, "Stop", listener::toggleRecording, OrbSize.Small, level)
             liveWave(listener::livePeaks, { level.set(it) }, { seconds.set(it) })
             val time = textBlock("0:00", ListenDeckStyle.Time)
             launchEffect("listenDeck > time") { seconds.flow.collect { time.textContent = it.timeText } }
@@ -58,10 +58,10 @@ internal fun ViewScope.listenDeck(listener: Listener, phase: ListenPhase) {
                 flowBlock(listener.waveState) { wave ->
                     if (wave == null) return@flowBlock
                     row(ListenDeckStyle.Row) {
-                        if (isAnalyzing) orbButton(SvgFile.PlayerPlay.large, null, OrbSize.Small)
+                        if (isAnalyzing) orbButton(SvgFile.PlayerPlay.large, "Play", null, OrbSize.Small)
                         else flowBlock(listener.isPlayingState) { isPlaying ->
                             val svg = if (isPlaying) SvgFile.PlayerPause.large else SvgFile.PlayerPlay.large
-                            orbButton(svg, { listener.togglePlayback() }, OrbSize.Small)
+                            orbButton(svg, if (isPlaying) "Pause" else "Play", { listener.togglePlayback() }, OrbSize.Small)
                         }
                         recordedWave(wave, listener::playheadSeconds, { listener.play(it) })
                         textBlock(wave.durationSeconds.timeText, ListenDeckStyle.Time)

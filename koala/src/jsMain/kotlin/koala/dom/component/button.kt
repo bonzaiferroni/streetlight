@@ -50,16 +50,17 @@ fun AppendScope.button(
     return element
 }
 
-/** A button showing only the icon [svg], calling [onClick] when clicked. */
+/** A button showing only the icon [svg], named [ariaLabel] for a screen reader, calling [onClick] when clicked. */
 fun AppendScope.button(
     svg: Svg,
+    ariaLabel: String,
     onClick: (() -> Unit)? = null,
     mod: Modifier = IconStyle.DefaultMod,
     onClickEvent: ((Event) -> Unit)? = null,
     block: BUTTON.() -> Unit = {},
 ): HTMLButtonElement {
     val element = button {
-        configureSvgButton(svg, mod, block)
+        configureSvgButton(svg, ariaLabel, mod, block)
     }.asWeb()
 
     configureButtonEvents(

@@ -128,7 +128,7 @@ fun ViewScope.dayIndicator(field: MutableTap<LocalDate?>) {
     }
 
     row(modify(AlignItemsCenter, JustifyContentCenter)) {
-        button(SvgFile.ArrowLeft.large, { changeDate(-1) }, modify(Height(4), OpacityHigh))
+        button(SvgFile.ArrowLeft.large, "Previous day", { changeDate(-1) }, modify(Height(4), OpacityHigh))
         flowBlock(field, modify(Magic, Blur, Width(24))) { date ->
             column(modify(Gap0, AlignItemsCenter, JustifyContentCenter, Height(100.pct))) {
                 when (date) {
@@ -139,7 +139,7 @@ fun ViewScope.dayIndicator(field: MutableTap<LocalDate?>) {
                 }
             }
         }
-        button(SvgFile.ArrowRight.large, { changeDate(1) }, modify(Height(4), OpacityHigh))
+        button(SvgFile.ArrowRight.large, "Next day", { changeDate(1) }, modify(Height(4), OpacityHigh))
     }
 }
 
@@ -152,7 +152,7 @@ fun ViewScope.timeIndicator(field: MutableTap<LocalTime?>, defaultLabel: String)
     }
 
     row(modify(AlignItemsCenter, JustifyContentCenter)) {
-        button(SvgFile.ArrowLeft.large, { changeTime(-30) }, modify(Height(4), OpacityHigh))
+        button(SvgFile.ArrowLeft.large, "30 minutes earlier", { changeTime(-30) }, modify(Height(4), OpacityHigh))
         flowBlock(field, modify(Magic, Blur, Width(24))) { time ->
             column(modify(Gap0, AlignItemsCenter, JustifyContentCenter, Height(100.pct))) {
                 when (time) {
@@ -161,6 +161,6 @@ fun ViewScope.timeIndicator(field: MutableTap<LocalTime?>, defaultLabel: String)
                 }
             }
         }
-        button(SvgFile.ArrowRight.large, { changeTime(30) }, modify(Height(4), OpacityHigh))
+        button(SvgFile.ArrowRight.large, "30 minutes later", { changeTime(30) }, modify(Height(4), OpacityHigh))
     }
 }

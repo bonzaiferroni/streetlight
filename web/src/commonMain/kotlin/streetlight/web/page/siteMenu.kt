@@ -30,7 +30,7 @@ fun FlowContent.siteHelmPopover() {
         card(modify(SiteHelm.Container, HeavyCardBg, BlurBackdrop, InkShadow, PointerEventsAuto)) {
             column(PaddingRight(1)) {
                 row(AlignItemsCenter) {
-                    button(SvgFile.Helm, modify(HelmBar.IconMod, SpinLoop, BorderDashed2Px, BorderRadius50P)) {
+                    button(SvgFile.Helm, "Close menu", modify(HelmBar.IconMod, SpinLoop, BorderDashed2Px, BorderRadius50P)) {
                         onClick = SiteHelm.closePopover.block
                     }
                     navigation(HomeRoute()) {

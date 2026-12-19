@@ -24,7 +24,7 @@ fun ViewScope.iconToggle(
     pressedMod: Modifier? = null,
 ): HTMLButtonElement {
     lateinit var iconElement: HTMLDivElement
-    val element = button(onClick, modify(Attribute.AriaLabel.to(label), mod)) {
+    val element = button(onClick, modify(AriaLabel(label), mod)) {
         iconElement = icon(offSvg, iconMod)
     }
 

@@ -14,7 +14,6 @@ import koala.modifier.*
 import kotlinx.css.pct
 import kotlinx.html.js.canvas
 import koala.dom.component.div
-import koala.component.IconStyle
 import streetlight.model.ui.StudioRoute
 import streetlight.web.dom.layout.mainBody
 import streetlight.web.model.AudioSample
@@ -83,9 +82,9 @@ fun RouteScope.viewStudioRoute() {
 
 context(model: StudioEditor)
 private fun ViewScope.studioControls() = row(AlignSelfCenter) {
-    button(SvgFile.PlayerPlay.filled, { model.play() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Play")))
-    button(SvgFile.PlayerStop.filled, { model.stop() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Stop")))
-    button(SvgFile.PlayerRecord.filled, { model.record() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Record")))
+    button(SvgFile.PlayerPlay.filled, "Play", { model.play() })
+    button(SvgFile.PlayerStop.filled, "Stop", { model.stop() })
+    button(SvgFile.PlayerRecord.filled, "Record", { model.record() })
 }
 
 /** Renders the calibration's button, and the acoustic profile it measured once there is one. */

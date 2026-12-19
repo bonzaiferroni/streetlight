@@ -20,7 +20,7 @@ fun FlowContent.tagFilterMenu() {
         setPopoverTarget(TagFilterMenu.PopoverId)
         icon(SvgFile.Label.small, SmallIconHeight)
     }
-    button(modify(TagFilterMenu.Clear, AlignSelfCenter)) {
+    button(modify(AriaLabel("Clear filter"), TagFilterMenu.Clear, AlignSelfCenter)) {
         onClick = TagFilterMenu.ClearTag.invokeJs(ThisElement)
         icon(SvgFile.X.small, SmallIconHeight)
     }

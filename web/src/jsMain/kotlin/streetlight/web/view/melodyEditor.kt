@@ -387,7 +387,7 @@ private fun ViewScope.melodyToolbar(
             measure != null && (notation as? Phrase)?.isLastMeasureEmpty(measure) == true
         }
         measureButtons(isRemovableState, { editMeasures { addMeasure(it) } }, { editMeasures { removeMeasure(it) } })
-        button(null, modify(Attribute.AriaLabel.to("Listener"), BorderRadius1, Width(3), Height(3))) {
+        button(null, modify(AriaLabel("Listener"), BorderRadius1, Width(3), Height(3))) {
             icon(SvgFile.Microphone.small)
             setPopoverTarget(listenerId, true)
         }

@@ -101,6 +101,8 @@ A style that changes a single property value is a `StyleValue` rather than a uti
 
 An invoker utility is a package-level `get()` val returning a `Css` descriptor, called with the value. A value utility is a `val` bound to a descriptor and a value, such as `AlignItemsCenter`. A value utility keeps its name when it replaces a utility class, so call sites are unchanged. An invoker utility replaces a name such as `MinHeight8` with the call `MinHeight(8)`.
 
+An attribute set often has an invoker utility too, returning its `Attribute`, as in `AriaLabel("Record")`.
+
 A utility class that becomes a `StyleValue` has its declaration and rule removed.
 
 A descriptor for a value that is a plain number is typed `Number` or `Int`. Otherwise it takes the `kotlinx.css` type for the value. Where `kotlinx.css` has no type for the property, the descriptor takes the enum of a related property whose values are all valid for it, or `String` when none fits.

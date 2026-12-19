@@ -5,7 +5,6 @@ package streetlight.web.view
 import kampfire.model.tapOf
 import koala.dom.flowText
 import koala.SvgFile
-import koala.component.IconStyle
 import koala.dom.ViewScope
 import koala.dom.component.*
 import koala.dom.layout.flowBlock
@@ -51,8 +50,8 @@ fun ViewScope.laneEditor() {
 
 context(config: MusicConfig, model: LaneEditor)
 private fun ViewScope.laneControls() = row(modify(AlignSelfCenter, AlignItemsCenter)) {
-    button(SvgFile.PlayerPlay.filled, { model.play() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Play")))
-    button(SvgFile.PlayerStop.filled, { model.stop() }, modify(IconStyle.DefaultMod, Attribute.AriaLabel.to("Stop")))
+    button(SvgFile.PlayerPlay.filled, "Play", { model.play() })
+    button(SvgFile.PlayerStop.filled, "Stop", { model.stop() })
     switch("lyrics", config.isLyricsShownState)
 }
 

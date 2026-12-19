@@ -80,7 +80,7 @@ fun ViewScope.editorRow(
                         blockMenu(null, editor.depth ?: error("depth is null")) { editor.addBlockAbove(it) }
                         hr(modify(SystemFg, Flex1))
                         isEditingState?.let { state ->
-                            editorIconButton(SvgFile.Edit.filled, { state.toggle() }).also {
+                            editorIconButton(SvgFile.Edit.filled, "Edit block", { state.toggle() }).also {
                                 it.flowModifier(state, AccentFg, contentScope)
                             }
                         }
@@ -99,9 +99,9 @@ fun ViewScope.editorRow(
                     }
 
                     row(modify(Flex1, AlignItemsCenter)) {
-                        editorIconButton(SvgFile.Trash.small, { editor.removeFromLayout() })
+                        editorIconButton(SvgFile.Trash.small, "Remove block", { editor.removeFromLayout() })
                         hr(modify(SystemFg, Flex1))
-                        editorIconButton(SvgFile.ArrowsSort.small, { editor.model.startMove(editor.blockId) })
+                        editorIconButton(SvgFile.ArrowsSort.small, "Move block", { editor.model.startMove(editor.blockId) })
                     }
                 }
             }
@@ -174,9 +174,10 @@ fun ViewScope.editorTextButton(
 
 fun ViewScope.editorIconButton(
     icon: Svg,
+    ariaLabel: String,
     onClick: (() -> Unit)? = null,
     config: BUTTON.() -> Unit = { }
-) = button(icon, onClick, modify(SystemFg, SmallIconHeight)) {
+) = button(icon, ariaLabel, onClick, modify(SystemFg, SmallIconHeight)) {
     config()
 }
 

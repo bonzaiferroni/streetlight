@@ -9,11 +9,12 @@ import koala.modifier.*
 import web.html.HTMLButtonElement
 
 /**
- * A round button around the icon [svg] at [size], calling [onClick] when clicked, or disabled without it. With [level],
+ * A round button around the icon [svg] at [size], named [ariaLabel] for a screen reader, calling [onClick] when clicked, or disabled without it. With [level],
  * from 0 to 1, it shows in the accent, its ring following the level.
  */
 fun ViewScope.orbButton(
     svg: Svg,
+    ariaLabel: String,
     onClick: (() -> Unit)?,
     size: OrbSize = OrbSize.Large,
     level: Tap<Float>? = null,
@@ -24,7 +25,7 @@ fun ViewScope.orbButton(
         OrbSize.Small -> OrbStyle.Small
         OrbSize.Tiny -> OrbStyle.Tiny
     }
-    val element = button(onClick, modify(OrbStyle.Orb, sizeMod, OrbStyle.Live.takeIf { level != null }, mod)) {
+    val element = button(onClick, modify(AriaLabel(ariaLabel), OrbStyle.Orb, sizeMod, OrbStyle.Live.takeIf { level != null }, mod)) {
         icon(svg, null)
         disabled = onClick == null
     }
