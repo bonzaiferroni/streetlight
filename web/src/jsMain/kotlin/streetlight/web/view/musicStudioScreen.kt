@@ -233,12 +233,16 @@ private fun ViewScope.newMixPopover(id: Id) {
     }
 }
 
-/** Asks the viewer for a markdown file, stores the song it holds and opens its music, or toasts its problem. */
+/**
+ * Asks the viewer for a markdown file, stores the song it holds and opens its music, or toasts its problem. A song read
+ * only in part says so.
+ */
 context(model: MusicStudio)
 private fun ViewScope.importSong() = pickFile(MARKDOWN_ACCEPT) { file ->
     contentScope.launch {
-        val musicId = model.importSong(file.text(), file.name).toDataOr(toaster) { return@launch }
-        portal.go(MusicEditorRoute(musicId))
+        val read = model.importSong(file.text(), file.name).toDataOr(toaster) { return@launch }
+        if (!read.isComplete) toaster.deliver("Some of the song could not be read")
+        portal.go(MusicEditorRoute(read.sheet.music.musicId))
     }
 }
 

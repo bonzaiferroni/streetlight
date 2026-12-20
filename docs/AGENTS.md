@@ -234,6 +234,8 @@ The agent speaks aloud by writing a line to the Kokoro TTS server's pipe, as `ec
 
 The navigator may send the agent on a *moon voyage* at the end of a day's work: the agent sails independently, on tokens that would otherwise go unused, and the navigator reviews the work in the morning. The navigator may name a focus at the outset or leave it open. The agent picks its own work, carries on from one item to the next, and does not stop to ask: a question goes in the Moon Log with a recommendation.
 
+Analysis goes first to settled code. Code worked on recently is left to the navigator's sessions, unless they consider it stable, as its shape may still change.
+
 | Part | Moon voyage |
 |---|---|
 | Deployed source | Never changed. The agent describes the change in a bounty or tries it in a lab, and it is applied together with the navigator |

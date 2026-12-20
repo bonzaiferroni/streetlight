@@ -24,6 +24,7 @@ import streetlight.model.music.SongId
 import streetlight.model.music.SongMusic
 import streetlight.model.music.Meter
 import streetlight.model.music.text.SongMarkdown
+import streetlight.model.music.text.SongMarkdownRead
 import streetlight.model.studio.StudioDb
 import streetlight.model.ui.MusicClipRoute
 import streetlight.model.ui.MusicEditorRoute
@@ -104,15 +105,15 @@ class MusicStudio(
 
     /**
      * Stores a new song and its music read from the markdown [text], titled for [fileName] when it names no title,
-     * returning the music's id, or gives the problem that kept it from being read.
+     * returning what was read, or gives the problem that kept it from being read.
      */
-    suspend fun importSong(text: String, fileName: String): Outcome<MusicId> {
+    suspend fun importSong(text: String, fileName: String): Outcome<SongMarkdownRead> {
         val song = Song(SongId.random(), fileName.substringBeforeLast('.'), "")
         val read = SongMarkdown.read(text, song, newMusicOf(song)).toDataOr { return it }
 
         db.song.saveSong(read.song)
         db.music.saveMusicSheet(read.sheet)
-        return Ok(read.sheet.music.musicId)
+        return Ok(read)
     }
 
     /** Stores a new, empty mix of [music] named for it, returning its id. */

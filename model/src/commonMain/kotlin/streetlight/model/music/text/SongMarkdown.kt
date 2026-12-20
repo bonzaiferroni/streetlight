@@ -25,9 +25,9 @@ object SongMarkdown {
     /**
      * Reads [text] onto [song] and [music], or gives the problem of a track heading that names no known type.
      *
-     * The notation of the music and each track is read as far as it can be, without its problems. The music is named
-     * for the song's title. Each track is given a new id, and one named as an earlier one takes the name with the first
-     * free number after it, as `Melody 2`. A melody names its lyric track by that name.
+     * The notation of the music and each track is read as far as it can be, and the result says whether all of it
+     * was. The music is named for the song's title. Each track is given a new id, and one named as an earlier one takes
+     * the name with the first free number after it, as `Melody 2`. A melody names its lyric track by that name.
      */
     fun read(text: String, song: Song, music: Music): Outcome<SongMarkdownRead> {
         val lines = text.lines()
@@ -39,7 +39,8 @@ object SongMarkdown {
         val musicEnd = trackIndexes.firstOrNull() ?: lines.size
         val artist = lines.getOrNull(musicStart)?.takeIf { titleIndex >= 0 && it.isNotBlank() && ':' !in it }?.trim()
         val musicFrom = if (artist != null) musicStart + 1 else musicStart
-        val readMusic = MusicParser.read(lines.subList(musicFrom, musicEnd).joinToString("\n"), music).value
+        val musicParse = MusicParser.read(lines.subList(musicFrom, musicEnd).joinToString("\n"), music)
+        val readMusic = musicParse.value
         val readSong = song.copy(
             title = lines.getOrNull(titleIndex)?.removePrefix(TITLE_PREFIX)?.trim() ?: song.title,
             artist = artist ?: song.artist,
@@ -60,7 +61,7 @@ object SongMarkdown {
         // read each track
         val names = SectionNames(readMusic.sections)
         val lyricTrackIds = headings.filter { it.type == TrackType.Lyrics }.associate { it.name to it.trackId }
-        val tracks = headings.map { (trackId, trackName, type, trackText) ->
+        val trackParses = headings.map { (trackId, trackName, type, trackText) ->
             when (type) {
                 TrackType.Chords -> ChordParser(readMusic.key).read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names)
                 TrackType.Melody -> MelodyParser(readMusic.key)
@@ -68,11 +69,13 @@ object SongMarkdown {
                 TrackType.Lyrics -> LyricParser.read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names)
                 TrackType.Drums -> DrumParser.read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names)
                 TrackType.Poly -> PolyParser(readMusic.key).read(trackId, readMusic.musicId, trackName, trackText, readMusic.meter, names)
-            }.value
+            }
         }
+        val tracks = trackParses.map { it.value }
 
         val sheet = MusicSheet(readMusic.copy(name = readSong.title, trackOrder = tracks.map { it.trackId }), tracks)
-        return Ok(SongMarkdownRead(readSong, sheet))
+        val isComplete = musicParse.errors.isEmpty() && trackParses.all { it.errors.isEmpty() }
+        return Ok(SongMarkdownRead(readSong, sheet, isComplete))
     }
 
     /** Writes [song] with its [music] and [tracks]. */
@@ -106,10 +109,11 @@ private data class TrackHeading(
     val text: String,
 )
 
-/** A song read from markdown: its [song], and the [sheet] of its music. */
+/** A song read from markdown: its [song], the [sheet] of its music, and whether all of its text could be read. */
 data class SongMarkdownRead(
     val song: Song,
     val sheet: MusicSheet,
+    val isComplete: Boolean,
 )
 
 /** Problems of reading a song from markdown. */
