@@ -26,6 +26,7 @@ data class Event(
     val currentRequestId: RequestId?,
     val slug: Slug,
     val host: Username?,
+    val scout: Username?,
     val title: String,
     override val description: Markdown?,
     val tags: List<EventTag>?,

@@ -69,6 +69,7 @@ fun StarConfigView(scrollState: ScrollState) {
                 EmailSection()
                 PasswordSection()
             }
+            AccountType.Daemon -> { }
         }
     }
 }

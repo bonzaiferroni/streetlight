@@ -52,8 +52,9 @@ data class UserSeed(
     val guestToken: HashedToken?,
 )
 
-/** Whether an account is a guest, with no password or email, or registered. */
+/** Who an account belongs to: a guest, with no password or email, a registered user, or a daemon, which never signs in. */
 enum class AccountType {
     Guest,
-    Registered
+    Registered,
+    Daemon,
 }

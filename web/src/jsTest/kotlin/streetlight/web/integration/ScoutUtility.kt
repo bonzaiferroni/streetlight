@@ -56,6 +56,7 @@ fun testEventLocation(location: Location, title: String = "Open Mic"): EventLoca
         eventSlug = Slug("open-mic"),
         locationSlug = location.slug,
         host = Username("alice"),
+        scout = Username("alice"),
         url = null,
         eventImage = null,
         title = title,

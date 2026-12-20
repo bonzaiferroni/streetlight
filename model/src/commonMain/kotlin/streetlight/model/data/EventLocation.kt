@@ -22,6 +22,7 @@ data class EventLocation(
     val eventSlug: Slug,
     val locationSlug: Slug,
     val host: Username?,
+    val scout: Username?,
     override val url: Url?,
     val eventImage: Image?,
     val title: String,

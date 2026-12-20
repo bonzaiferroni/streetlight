@@ -3,8 +3,7 @@ package kampfire.model
 /** A role granted to an account. */
 enum class UserRole {
 	Admin,
-	User,
-	Bot;
+	User;
 
 	companion object {
 		private val map = entries.associateBy { it.ordinal }

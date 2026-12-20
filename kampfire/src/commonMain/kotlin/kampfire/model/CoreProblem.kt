@@ -16,6 +16,7 @@ object AuthProblem {
     val AccountLocked = Problem("This account was locked. Check your email for a link to set a new password.")
     val CurrentPasswordInvalid = Problem("Your current password is not correct.")
     val NewPasswordRequired = Problem("Please enter a new password.")
+    val SignUpType = Problem("This type of account can't be created by signing up.")
 }
 
 /** Problems named for an HTTP status. */
