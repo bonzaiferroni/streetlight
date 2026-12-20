@@ -80,6 +80,8 @@ tools/bonvoya/moon.py end "What was found and built." --first "what to look at f
 
 A voyage is `moon-<date>.js`, listed under `moons` in `fleet.js`. Only `moon.py` writes it. What the navigator answers on the page, a verdict on a bounty, an answer or a word for the agent, is kept in `replies-moon-<date>.js`, which only the server writes. The agent reads it with `moon.py replies`.
 
+Served, the page is also a review desk: a bounty opens to be read and sorted, and an item's commit opens as its diff, under `/commits/<hash>`. The server shows only commits a moon voyage names.
+
 ## Dev Server
 
 `devServer.py` builds the site and runs it on port 8080, apart from any terminal or session:

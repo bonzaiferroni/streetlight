@@ -4,9 +4,11 @@ import argparse
 import datetime
 import functools
 import http.server
+import io
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import urllib.parse
@@ -248,6 +250,18 @@ def reply(body):
         save(f"replies-{name}", replies)
 
 
+def commit_of(short):
+    """The message and diff of a commit a moon voyage names, as git shows it, or `None` for any other."""
+    for name in load("fleet").get("moons", []):
+        for item in load(name)["items"]:
+            if item.get("commit") == short:
+                repo = os.path.join(ROOT, item.get("repo", "."))
+                shown = subprocess.run(["git", "-C", repo, "show", "--no-color", "--no-ext-diff", "--stat", "--patch", "--format=%B", short, "--"],
+                                       capture_output=True, text=True, errors="replace")
+                return shown.stdout if shown.returncode == 0 else None
+    return None
+
+
 class Harbor(http.server.SimpleHTTPRequestHandler):
     """Serves the folders of [SERVED] under the repository root, without dotfiles."""
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
@@ -261,6 +275,8 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
         if parts[0] == "labs" and len(parts) == 2:
             labs = [it for it in load("fleet")["labs"] if it["id"] == parts[1]]
             return self.redirect("/" + labs[0]["path"]) if labs else self.send_error(404)
+        if parts[0] == "commits" and len(parts) == 2:
+            return self.send_commit(parts[1])
         if parts[0] not in SERVED or any(it.startswith(".") for it in parts):
             return self.send_error(404)
         return super().send_head()
@@ -285,6 +301,17 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             return self.send_error(400, str(error))
         self.send_response(204)
         self.end_headers()
+
+    def send_commit(self, short):
+        shown = commit_of(short)
+        if shown is None:
+            return self.send_error(404)
+        body = shown.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        return io.BytesIO(body)
 
     def redirect(self, location):
         self.send_response(302)

@@ -77,9 +77,11 @@ async function refresh() {
 const isSettled = item => item.status === "done" || item.status === "dropped";
 const itemsOf = voyage => (voyage.legs ?? []).flatMap(leg => leg.items);
 const isLegSettled = leg => leg.items.length > 0 && leg.items.every(isSettled);
-const selectedMoon = () => moons.find(it => it.id === location.hash.slice(1));
+// the address of a page is its voyage, and for a paper on the review desk, what the paper is: #moon-2026-12-19/doc/moon-foo
+const address = () => location.hash.slice(1).split("/");
+const selectedMoon = () => moons.find(it => it.id === address()[0]);
 const moonUnderway = () => moons.find(it => !it.ended);
-const selected = () => voyages.find(it => it.id === location.hash.slice(1));
+const selected = () => voyages.find(it => it.id === address()[0]);
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 /** The leg a voyage is on: the one with an item underway, or else the first with work left. */
@@ -98,7 +100,7 @@ function draw() {
     document.documentElement.classList.toggle("night", Boolean(moon ?? moonUnderway()));
     drawIslands(focus);
     drawRoutes(focus);
-    keepingFocus(() => logbook.replaceChildren(...(focus ? voyagePage(focus) : moon ? moonPage(moon) : landingPage())));
+    keepingFocus(() => logbook.replaceChildren(...(focus ? voyagePage(focus) : moon ? moonPaper(moon) ?? moonPage(moon) : landingPage())));
 }
 
 // --- the chart
@@ -377,13 +379,20 @@ function replyForm(moon, kind, about, label, action) {
     return form;
 }
 
-function bountyRow(moon, bounty) {
+/** The buttons that keep or toss [bounty], none when the page cannot send a reply. */
+function choicesOf(moon, bounty) {
+    if (!isServed) return null;
     const verdict = repliesTo[moon.id].verdicts[bounty.name];
     const choice = (value, label) => button(label, () => sendReply(moon, "verdict", bounty.name, verdict === value ? "" : value),
         { id: `${value}-${bounty.name}`, "aria-pressed": String(verdict === value), "aria-label": `${label} ${bounty.name}` });
+    return el("div", { class: "choices" }, choice("keep", "Keep"), choice("toss", "Toss"));
+}
+
+function bountyRow(moon, bounty) {
+    const verdict = repliesTo[moon.id].verdicts[bounty.name];
     return el("li", { class: `catch ${verdict ?? ""}` },
-        el("div", {}, el("a", { href: `../../${bounty.doc}` }, bounty.name), el("p", { class: "gist" }, bounty.gist)),
-        isServed ? el("div", { class: "choices" }, choice("keep", "Keep"), choice("toss", "Toss")) : null);
+        el("div", {}, el("a", { href: isServed ? `#${moon.id}/doc/${bounty.name}` : `../../${bounty.doc}` }, bounty.name), el("p", { class: "gist" }, bounty.gist)),
+        choicesOf(moon, bounty));
 }
 
 function questionRow(moon, question) {
@@ -422,13 +431,123 @@ function section(title, list) {
     return list.length ? el("section", { class: "group" }, el("h2", {}, title), el("ul", {}, ...list)) : null;
 }
 
+// --- the review desk: a bounty or a commit, read in the page
+
+// the text of each paper read, by its address
+const papers = new Map();
+const reading = new Set();
+
+/** The paper the address names, or `null` when it names none. */
+function moonPaper(moon) {
+    const [, kind, name] = address();
+    const bounty = kind === "doc" && moon.bounties.find(it => it.name === name);
+    const item = kind === "commit" && moon.items.find(it => it.commit === name);
+    if (!bounty && !item) return null;
+    const url = bounty ? `/${bounty.doc}` : `/commits/${name}`;
+    const list = bounty ? moon.bounties.map(it => it.name) : moon.items.filter(it => it.commit).map(it => it.commit);
+    const next = list[list.indexOf(name) + 1];
+    const text = papers.get(url);
+    if (text === undefined && !reading.has(url)) readPaper(url);
+    const body = text === undefined ? [el("p", {}, "Reading…")] : text === null ? [el("p", {}, "It could not be read. It may have been moved or renamed.")]
+        : bounty ? markdown(text) : diff(text);
+    return [
+        el("a", { class: "back", href: `#${moon.id}` }, moonName(moon)),
+        bounty ? null : el("h1", {}, item.name),
+        bounty ? null : el("p", { class: "gist" }, item.note ?? ""),
+        el("article", { class: "paper" }, ...body),
+        bounty ? choicesOf(moon, bounty) : null,
+        next ? el("p", { class: "next" }, el("a", { href: `#${moon.id}/${kind}/${next}` }, bounty ? "Next bounty" : "Next commit")) : null,
+    ].filter(Boolean);
+}
+
+async function readPaper(url) {
+    reading.add(url);
+    const response = await fetch(url).catch(() => null);
+    papers.set(url, response?.ok ? await response.text() : null);
+    reading.delete(url);
+    draw();
+}
+
+/** The inline marks of markdown: code, bold, and links, whose address is shown as text unless it is a page of the web. */
+function inline(text) {
+    return text.split(/(`[^`]+`|\*\*.+?\*\*|(?<!\w)\*[^*\s][^*]*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map(part => {
+        if (part.startsWith("`") && part.length > 2) return el("code", {}, part.slice(1, -1));
+        if (part.startsWith("**") && part.length > 4) return el("strong", {}, ...inline(part.slice(2, -2)));
+        if (part.startsWith("*") && part.length > 2) return el("em", {}, ...inline(part.slice(1, -1)));
+        const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        if (!link) return part;
+        return /^https?:/.test(link[2]) ? el("a", { href: link[2], target: "_blank", rel: "noreferrer" }, link[1]) : link[1];
+    });
+}
+
+/** The blocks of a bounty document: headings, lists, tables, fenced code and paragraphs. */
+function markdown(text) {
+    const blocks = [];
+    const lines = text.split("\n");
+    const itemOf = line => line.match(/^(\s*)([*-]|\d+\.)\s+(.*)$/);
+    const cellsOf = line => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(it => it.trim().replaceAll("\\|", "|"));
+    while (lines.length) {
+        const line = lines.shift();
+        if (!line.trim()) continue;
+        const heading = line.match(/^(#{1,6}) (.*)$/);
+        if (line.startsWith("```")) {
+            const code = [];
+            while (lines.length && !lines[0].startsWith("```")) code.push(lines.shift());
+            lines.shift();
+            blocks.push(el("pre", { tabindex: 0 }, el("code", {}, code.join("\n"))));
+        } else if (heading) blocks.push(el(`h${Math.min(heading[1].length, 3)}`, {}, ...inline(heading[2])));
+        else if (line.startsWith("|")) {
+            const rows = [line];
+            while (lines[0]?.startsWith("|")) rows.push(lines.shift());
+            const [head, , ...body] = rows.map(cellsOf);
+            blocks.push(el("div", { class: "wide", tabindex: 0 }, el("table", {},
+                el("thead", {}, el("tr", {}, ...head.map(it => el("th", {}, ...inline(it))))),
+                el("tbody", {}, ...body.map(row => el("tr", {}, ...row.map(it => el("td", {}, ...inline(it)))))))));
+        } else if (itemOf(line)) {
+            const items = [itemOf(line)];
+            // an item runs on through the lines indented beneath it
+            while (lines.length && (itemOf(lines[0]) || /^\s+\S/.test(lines[0]))) {
+                const item = itemOf(lines[0]);
+                if (item) items.push(item);
+                else items.at(-1)[3] += ` ${lines[0].trim()}`;
+                lines.shift();
+            }
+            blocks.push(el(/\d/.test(items[0][2]) ? "ol" : "ul", {}, ...items.map(it => el("li", it[1] ? { class: "nested" } : {}, ...inline(it[3])))));
+        } else {
+            const words = [line];
+            while (lines.length && lines[0].trim() && !/^(#|\||```)/.test(lines[0]) && !itemOf(lines[0])) words.push(lines.shift());
+            blocks.push(el("p", {}, ...inline(words.join(" "))));
+        }
+    }
+    return blocks;
+}
+
+/** A commit as git shows it: its message, then each file folded under its name, open when it is short. */
+function diff(text) {
+    const [head, ...files] = text.split(/^(?=diff --git )/m);
+    const [message, ...stat] = head.trim().split(/\n(?= \S+ +\| )/);
+    return [
+        el("p", { class: "message" }, message.replace(/\n---\s*$/, "").trim()),
+        el("pre", { tabindex: 0 }, el("code", {}, stat.join("\n"))),
+        ...files.map(file => {
+            const lines = file.trimEnd().split("\n");
+            const name = lines[0].replace(/^.* b\//, "");
+            const shown = lines.slice(Math.max(lines.findIndex(it => it.startsWith("@@")), 1));
+            const count = mark => shown.filter(it => it.startsWith(mark)).length;
+            return el("details", shown.length <= 120 ? { open: "" } : {},
+                el("summary", {}, el("code", {}, name), ` +${count("+")} −${count("-")}`),
+                el("pre", { tabindex: 0 }, ...shown.map(line => el("span", { class: { "+": "added", "-": "removed", "@": "hunk" }[line[0]] ?? "" }, `${line}\n`))));
+        }),
+    ];
+}
+
 function moonPage(moon) {
     const { used, limit } = moon.tokens;
     const items = moon.items.map(item => el("li", { class: `item ${item.status}` }, markOf(item.status), el("div", {},
         el("strong", {}, item.name),
         item.gist ? el("p", {}, item.gist) : null,
         item.note ? el("p", { class: "note" }, item.note) : null,
-        item.commit ? el("p", { class: "note" }, "Commit ", el("code", {}, item.commit), item.repo !== "." ? ` in ${item.repo}` : "") : null)));
+        item.commit ? el("p", { class: "note" }, "Commit ", isServed ? el("a", { href: `#${moon.id}/commit/${item.commit}` }, el("code", {}, item.commit)) : el("code", {}, item.commit), item.repo !== "." ? ` in ${item.repo}` : "") : null)));
     const messages = repliesTo[moon.id].messages.map(it => el("li", {}, it.text));
     return [
         el("a", { class: "back", href: "#" }, "All voyages"),
@@ -450,6 +569,8 @@ function moonPage(moon) {
 
 window.addEventListener("hashchange", () => {
     if (!fleetNow) return;
+    // a paper is read afresh each time it is opened
+    papers.clear();
     draw();
     drawConsole();
     scrollTo(0, 0);

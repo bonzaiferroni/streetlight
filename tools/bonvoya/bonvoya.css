@@ -261,6 +261,29 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--route); 
 .problem { color: var(--route); }
 .problem:empty { display: none; }
 
+/* the review desk */
+.paper { margin: 1.5rem 0; overflow-wrap: anywhere; }
+.paper > * + * { margin-top: 0.9rem; }
+.paper h2, .paper > * + h3 { margin-top: 2rem; }
+.paper h3 { font-size: 1.05rem; margin-bottom: 0; }
+.paper ul, .paper ol { margin-bottom: 0; padding-left: 1.4rem; }
+.paper li + li { margin-top: 0.35rem; }
+.paper .nested { margin-left: 1.4rem; }
+.paper .message { white-space: pre-line; }
+.paper pre, .wide { overflow-x: auto; margin-bottom: 0; }
+.paper pre { padding: 0.75rem 1rem; background: var(--mid); font: 0.82rem/1.5 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: normal; }
+.paper pre code { font: inherit; }
+.paper pre:focus-visible, .wide:focus-visible { outline: 3px solid var(--route); }
+.paper table { border-collapse: collapse; }
+.paper :is(th, td) { padding: 0.45rem 1rem 0.45rem 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; overflow-wrap: normal; }
+.paper summary { padding: 0.4rem 0; cursor: pointer; }
+.paper details pre { margin-top: 0; padding: 0.5rem 0; }
+.paper details span { display: block; width: max-content; min-width: 100%; padding: 0 1rem; }
+.paper .added { background: light-dark(#d9f2dc, #17402b); }
+.paper .removed { background: light-dark(#fbdfe0, #4a2229); }
+.paper .hunk { color: var(--ink-soft); }
+.next { margin-top: 1.5rem; }
+
 @media (max-width: 60rem) {
     body { display: block; }
     .table { position: static; height: auto; grid-template-rows: auto 11rem; border-right: 0; border-bottom: 1px solid var(--ink); }
