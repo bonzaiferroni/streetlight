@@ -57,7 +57,7 @@ fun StarConfigScreen() {
 
 /**
  * The view of [StarConfigRoute], in a column scrolled by [scrollState] under the top bar that names it: the form to
- * register a guest's account, or the email and password of a registered one.
+ * register a guest's account, or the email and password of a registered one or an agent's.
  */
 @Composable
 context(model: AccountEditor, star: Star)
@@ -65,7 +65,7 @@ fun StarConfigView(scrollState: ScrollState) {
     ConfigBody(null, scrollState) {
         when (star.accountType) {
             AccountType.Guest -> RegisterAccountForm()
-            AccountType.Registered -> ColumnRow {
+            AccountType.Registered, AccountType.Agent -> ColumnRow {
                 EmailSection()
                 PasswordSection()
             }

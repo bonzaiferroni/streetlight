@@ -62,7 +62,7 @@ class UserCreator(
         val password = when (accountType) {
             AccountType.Guest -> null
             AccountType.Registered -> passwordEditor.getOutcome().toDataOr(messages) { return }
-            AccountType.Daemon -> return
+            AccountType.Daemon, AccountType.Agent -> return
         }
 
         val request = SignUpRequest(
