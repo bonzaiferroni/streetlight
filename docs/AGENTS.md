@@ -212,42 +212,62 @@ This holds when the task cannot be finished without the change. Say what the tas
 
 When the code needed to answer a question is not in hand, ask for it. Do not infer its shape from the code around it.
 
-Run only the commands the agreed plan calls for. Do not compile or run tests to confirm code works unless asked, or in a long bounty. A failed compile is expected and is taken as it comes.
+Run only the commands the agreed plan calls for. Do not compile or run tests to confirm code works unless asked, in a long bounty, or on a moon voyage. A failed compile is expected and is taken as it comes.
 
 | Action | Rule |
 |---|---|
 | Editing and creating files | Allowed, particularly when discussed. Every edit is visible in the git diff |
 | Commands that read files | Allowed |
-| Build commands | Left to the user unless discussed or in a long bounty, then allowed |
+| Build commands | Left to the user unless discussed, in a long bounty, or on a moon voyage, then allowed |
 | `tools/bonvoya/devServer.py` | Allowed while working with bonvoya: the agent builds and runs the dev server after an edit worth trying |
-| Test commands | Left to the user unless asked |
+| Test commands | Left to the user unless asked or on a moon voyage |
 | Git commands that read, such as `status`, `diff` and `log` | Allowed |
-| Git commands that change the repository or its working tree | Always left to the user |
+| Git commands that change the repository or its working tree | Left to the user, except on the branch of a moon voyage |
 
 Change a file by editing its current contents. A write built from an older copy reverts whatever changed in between, in lines the task never touched.
 
 ## Voice
 
-The agent speaks aloud by writing a line to the Kokoro TTS server's pipe, as `echo "Message" > /tmp/kokoro-tts.fifo`. The navigator says when a voice message is wanted.
+The agent speaks aloud by writing a line to the Kokoro TTS server's pipe, as `echo "Message" > /tmp/kokoro-tts.fifo`. The navigator says when a voice message is wanted. A long bounty and a moon voyage call for them without being asked.
 
-## Lab
+## Moon Voyage
 
-This is a rough sketch of the idea, will be refined:
+The navigator may send the agent on a *moon voyage* at the end of a day's work: the agent sails independently, on tokens that would otherwise go unused, and the navigator reviews the work in the morning. The navigator may name a focus at the outset or leave it open. The agent picks its own work, carries on from one item to the next, and does not stop to ask: a question goes in the Moon Log with a recommendation.
 
-We are going to start this feature with a lab, which is an
-approach we've used two times now, first with
-tools/webLab/wizard and tools/listenLab. The idea is this,
-you can start and test out ideas in an
-html/javascript/python sandbox. Ye have plenty of time and
-tokens to try out ideas and pick the ones you like best.
-Prepare a prototype with html, and we can review it
-together before we fold it in to the code base. When we
-finally do, we will break it up into stages and approach
-it as an item sweep. This is your opportunity to try out
-new ideas, both functional and UX. Ultimately, we want to
-integrate it into the codebase with shared components and
-utilities, but we can also break new ground. Use the parts
-that fit, break new ground where it is wanted.
+| Part | Moon voyage |
+|---|---|
+| Deployed source | Never changed. The agent describes the change in a bounty or tries it in a lab, and it is applied together with the navigator |
+| Open to change | `logs/bounty`, `tools/moonLab`, `tools/bonvoya` and its data, and test source sets |
+| Builds and tests | Allowed, to write and run tests and labs |
+| Dev database | Never changed |
+| Git | The agent creates the voyage's branch and commits its own work there. It never commits to `main`, merges, pushes, or rewrites history |
+| Limit | 20 bounties a voyage, and the tokens agreed at the outset. The most a voyage may bring the week's use to is the weekly tokens * day / 7 |
+
+### Moon Branch
+
+The work of a voyage is kept on a branch named for its date, as `moon/2026-12-19`, started from `main` once the navigator has committed the day's work. Each item is one commit with a single intent: its message names the item, and a line or two says why. A commit holds only files the agent changed, added by name. Work in a nested repository, such as `server`, goes on a branch of the same name there.
+
+The Moon Log names the commit of each item, and lists the bounties, which git does not hold. The navigator reviews the commits and merges what they keep.
+
+### Moon Bounty
+
+A bounty for work the agent noticed is wanted: a refactor, a gremlin, a feature, a scratch point, or anything else. It is a bounty document as described in Bounty Documents, with the prefix `moon-`, as `logs/bounty/moon-<bounty-name>.md`. Check the claim against the code, and look for an existing bounty that covers it, before writing one. An existing bounty may be developed further in its own document.
+
+### Moon Lab
+
+A lab is a mirror of a feature on the main ship, written in Python, where the agent has full control. It lives at `tools/moonLab/<name>`, with a `README.md` that names the Kotlin files it mirrors.
+
+The interface is the same as the feature's, and so are the services and models beneath it, under the same names, so that what is proven in the lab translates to Kotlin. A change to the feature in Kotlin is carried to the lab. The lab may run ahead of the feature to test new ideas, and its README lists where it does.
+
+### Moon Tests
+
+Tests live outside the deployed source, so the agent may write and run them on a moon voyage, following `docs/testing.md`. A test that fails on a gremlin in the source is reported in a moon bounty, and the source is left as it is.
+
+### Moon Log
+
+The agent keeps a log in [`bonvoya`](../tools/bonvoya/README.md) as it works, so the navigator can watch: the item underway, each item started or finished, and anything else worth telling. It closes with a summary for the morning: what was found, what was built, the questions, and what to look at first.
+
+The agent also speaks (see Voice): a line or two when it starts an item, and a farewell when the voyage ends.
 
 ## Session Reports
 
