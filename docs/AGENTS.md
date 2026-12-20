@@ -224,7 +224,7 @@ Run only the commands the agreed plan calls for. Do not compile or run tests to 
 | `tools/bonvoya/devServer.py` | Allowed while working with bonvoya: the agent builds and runs the dev server after an edit worth trying |
 | Test commands | Left to the user unless asked or on a moon voyage |
 | Git commands that read, such as `status`, `diff` and `log` | Allowed |
-| Git commands that change the repository or its working tree | Left to the user, except on the branch of a moon voyage |
+| Git commands that change the repository or its working tree | Left to the user, except the commits of a moon voyage |
 
 Change a file by editing its current contents. A write built from an older copy reverts whatever changed in between, in lines the task never touched.
 
@@ -244,14 +244,14 @@ Analysis goes first to settled code. Code worked on recently is left to the navi
 | Open to change | `logs/bounty`, `tools/moonLab`, `tools/bonvoya` and its data, and test source sets |
 | Builds and tests | Allowed, to write and run tests and labs |
 | Dev database | Never changed |
-| Git | The agent creates the voyage's branch and commits its own work there. It never commits to `main`, merges, pushes, or rewrites history |
+| Git | The agent commits its own work to `main`. It never merges, pushes, or rewrites history |
 | Limit | 20 bounties a voyage, and the tokens agreed at the outset. The most a voyage may bring the week's use to is the weekly tokens * day / 7 |
 
-### Moon Branch
+### Moon Commits
 
-The work of a voyage is kept on a branch named for its date, as `moon/2026-12-19`, started from `main` once the navigator has committed the day's work. Each item is one commit with a single intent: its message names the item, and a line or two says why. A commit holds only files the agent changed, added by name. Work in a nested repository, such as `server`, goes on a branch of the same name there.
+The work of a voyage is committed to `main`, in order, once the navigator has committed the day's work. Each item is one commit with a single intent: its message names the item, and a line or two says why. A commit holds only files the agent changed, added by name. Work in a nested repository, such as `server`, is committed there.
 
-The Moon Log names the commit of each item, and lists the bounties, which git does not hold. The navigator reviews the commits and merges what they keep.
+The Moon Log names the commit of each item, and lists the bounties, which git does not hold. The navigator looks at every commit, and reverts what they do not keep.
 
 ### Moon Bounty
 

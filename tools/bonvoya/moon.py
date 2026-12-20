@@ -80,7 +80,7 @@ def start(args):
     name = f"moon-{bonvoya.today()}"
     if os.path.exists(bonvoya.path_of(name)):
         sys.exit(f"{name} has already sailed")
-    moon = {"id": name, "branch": f"moon/{bonvoya.today()}", "focus": args.focus, "started": args.at or now(),
+    moon = {"id": name, "branch": "main", "focus": args.focus, "started": args.at or now(),
             "tokens": {"used": 0, "limit": args.tokens}, "items": [], "bounties": [], "questions": [], "entries": []}
     for item in args.item:
         moon["items"].append({"name": item, "status": "open"})
