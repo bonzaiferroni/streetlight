@@ -6,6 +6,7 @@ import kabinet.utils.toFutureFormat
 import kabinet.utils.toMetricString
 import kabinet.utils.toTimeFormat
 import kampfire.api.Username
+import kampfire.api.isAgent
 import kampfire.model.Url
 import koala.Svg
 import koala.SvgFile
@@ -53,7 +54,7 @@ fun Entity.toDetails(context: FeedContext? = null): List<EntityDetail> = when (t
     is MediaPost -> media.toDetails(context)
     is Media -> listOfNotNull(
         subtitle?.let { EntityDetail(it, SvgFile.Quote.small, isPriority = true) },
-        EntityDetail(username.value, SvgFile.User.small),
+        EntityDetail(username.value, if (username.isAgent) SvgFile.Robot.small else SvgFile.User.small),
     )
     is CustomEntity -> listOfNotNull(
         sublabel?.let { EntityDetail(it, SvgFile.Tag.small, isPriority = true) },
@@ -99,11 +100,11 @@ fun eventDetailsOf(
 
 /** The one who manages a record, linking to their page. */
 fun hostDetailOf(username: Username) =
-    EntityDetail(username.value, SvgFile.User.small, label = "host", route = StarRoute(username))
+    EntityDetail(username.value, if (username.isAgent) SvgFile.Robot.small else SvgFile.User.small, label = "host", route = StarRoute(username))
 
 /** The one who posted a record, linking to their page. */
 fun scoutDetailOf(username: Username) =
-    EntityDetail(username.value, SvgFile.Binoculars.small, label = "scout", route = StarRoute(username))
+    EntityDetail(username.value, if (username.isAgent) SvgFile.Robot.small else SvgFile.Binoculars.small, label = "scout", route = StarRoute(username))
 
 /** The details of a location that are known: its [mapType], its [city], and its [eventCount] when it has events. */
 fun locationDetailsOf(mapType: String?, city: String?, eventCount: Int) = listOfNotNull(

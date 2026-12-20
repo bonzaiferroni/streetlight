@@ -9,6 +9,7 @@ import streetlight.web.dom.component.confirmPopover
 import kotlinx.coroutines.launch
 import kabinet.utils.toAgoFormat
 import kampfire.api.Markdown
+import kampfire.api.isAgent
 import kampfire.api.toMarkdown
 import koala.SvgFile
 import koala.modifier.*
@@ -55,6 +56,7 @@ class CommentView(
     private var _replyButtonText: HTMLParagraphElement? = null
     private var _showUpdateButton: HTMLElement? = null
     private var _authorText: HTMLParagraphElement? = null
+    private var _agentIcon: HTMLElement? = null
     private var _actionsRow: HTMLElement? = null
 
     val rootBlock get() = _rootBlock ?: error("body not found")
@@ -213,6 +215,7 @@ class CommentView(
         if (!isKept) return rootBlock.remove()
         comment = comment.copy(username = null, thumb = null, text = "".toMarkdown())
         _authorText?.textContent = DELETED_TEXT
+        _agentIcon?.remove()
         _actionsRow?.remove()
         mountChildView("comment-text", contentBlock) {
             textBlock(DELETED_TEXT, OpacityHigh)
@@ -238,7 +241,10 @@ class CommentView(
                         row(AlignItemsCenter) {
                             image(comment.thumb, modify(Aspect1, Height(6), BorderRadius50P))
                             column(Gap0) {
-                                _authorText = textBlock(comment.username?.value ?: DELETED_TEXT)
+                                row(modify(AlignItemsCenter, Gap(0))) {
+                                    _authorText = textBlock(comment.username?.value ?: DELETED_TEXT)
+                                    if (comment.username?.isAgent == true) _agentIcon = icon(SvgFile.Robot.small)
+                                }
                                 textBlock(comment.createdAt.toAgoFormat(), modify(OpacityHigh, TextSmall))
                             }
                         }

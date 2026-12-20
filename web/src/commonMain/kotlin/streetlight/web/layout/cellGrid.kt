@@ -6,6 +6,7 @@ import kabinet.utils.toAgoFormat
 import kabinet.utils.toFutureFormat
 import kabinet.utils.toTimeFormat
 import kampfire.api.Username
+import kampfire.api.isAgent
 import kampfire.model.Url
 import koala.Svg
 import koala.SvgFile
@@ -204,7 +205,8 @@ $Fit {
 /** The time of day [startsAt]. */
 fun startsAtCell(startsAt: Instant) = EntityDetail(startsAt.toTimeFormat(), SvgFile.Clock.small)
 
-fun starCell(username: Username) = EntityDetail(username.value, SvgFile.SomeoneSmall)
+fun starCell(username: Username) =
+    EntityDetail(username.value, if (username.isAgent) SvgFile.Robot.small else SvgFile.SomeoneSmall)
 
 fun postedAtCell(postedAt: Instant) = EntityDetail(postedAt.toAgoFormat(), SvgFile.Clock.small)
 

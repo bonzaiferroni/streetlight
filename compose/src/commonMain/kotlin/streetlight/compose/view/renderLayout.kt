@@ -113,7 +113,7 @@ fun RenderTabs(block: TabsBlock, content: DesignContent, modifier: Modifier = Mo
 fun RenderHeader(block: HeaderBlock, content: DesignContent, modifier: Modifier = Modifier) {
     when (content) {
         is LocationContent -> EntityHeader(content.location, "at", content.location.detailsOf(block), modifier)
-        is StarContent -> EntityHeader(content.star, "a streetlighter", content.star.detailsOf(block), modifier)
+        is StarContent -> EntityHeader(content.star, content.star.descriptor, content.star.detailsOf(block), modifier)
         is GalaxyContent -> Column(1, modifier) {
             EntityHeader(content.galaxy, "a galaxy", content.galaxy.detailsOf(block))
             GalaxyButtons()

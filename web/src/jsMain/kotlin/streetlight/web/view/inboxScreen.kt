@@ -3,6 +3,7 @@ package streetlight.web.view
 import kabinet.utils.toHourAndMinutesFormat
 import kabinet.utils.toPastFormat
 import kampfire.api.Markdown
+import kampfire.api.isAgent
 import koala.modifier.*
 import koala.dom.*
 import kampfire.model.storeOf
@@ -159,7 +160,10 @@ private fun ViewScope.messageList() {
             val nextAuthor = model.messageList.liveItems.getOrNull(index + 1)?.author
             if (message.author != nextAuthor) {
                 filigree(MarginBottom(1)) {
-                    textBlock(message.author.value, modify(TextSmall, OpacityHigh))
+                    row(modify(AlignItemsCenter, Gap(0))) {
+                        textBlock(message.author.value, modify(TextSmall, OpacityHigh))
+                        if (message.author.isAgent) icon(SvgFile.Robot.small)
+                    }
                 }
             }
 

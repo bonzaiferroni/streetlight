@@ -1,6 +1,7 @@
 package streetlight.web.layout
 
 import kabinet.utils.toAgoFormat
+import kampfire.api.isAgent
 import koala.SvgFile
 import koala.modifier.*
 import kotlinx.html.FlowContent
@@ -30,6 +31,7 @@ fun FlowContent.layoutTalkPreview(route: WebRoute, comments: List<Comment>) {
                     row(AlignItemsCenter) {
                         image(comment.thumb, Aspect1)
                         heading5(comment.username?.value ?: "[deleted]")
+                        if (comment.username?.isAgent == true) icon(SvgFile.Robot.small)
                     }
                 }
                 textBlock(comment.createdAt.toAgoFormat())

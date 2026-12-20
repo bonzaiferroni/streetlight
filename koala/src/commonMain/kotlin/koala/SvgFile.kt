@@ -479,6 +479,7 @@ object SvgFile {
     val Restore = svgPackOf("restore")
     val Ripple = svgPackOf("ripple")
     val Road = svgPackOf("road")
+    val Robot = svgPackOf("robot")
     val RollerSkating = svgPackOf("roller-skating")
     val RotateClockwise = svgPackOf("rotate-clockwise")
     val Ruler = svgPackOf("ruler")

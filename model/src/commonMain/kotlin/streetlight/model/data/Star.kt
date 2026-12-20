@@ -31,6 +31,13 @@ data class Star(
 ): Entity {
     val isAdmin get() = roles.contains(UserRole.Admin)
 
+    /** What this user is, as a page header describes them. */
+    val descriptor get() = when (accountType) {
+        AccountType.Agent -> "an agent"
+        AccountType.Daemon -> "a daemon"
+        AccountType.Guest, AccountType.Registered -> "a streetlighter"
+    }
+
     override val label get() = username.value
     override val sublabel get() = tagline
     override val body get() = description ?: tagline?.toMarkdown() ?: "Joined ${createdAt.toAgoFormat()}".toMarkdown()

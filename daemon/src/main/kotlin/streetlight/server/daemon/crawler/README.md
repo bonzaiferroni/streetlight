@@ -28,7 +28,7 @@ A page is known by the url it was served from, after redirects and normalized. I
 
 ## Identity
 
-The crawler posts under an identity of its own, named `crawler`, whose account type is `Daemon`. Transparency is a guiding philosophy of the site: a reader can tell who posted a thing, and whether a person did. `Crawler.callerId` is passed wherever the crawler creates or updates a record, which names it as the scout and never as the host.
+The crawler posts under an identity of its own, named `crawler_daemon`, whose account type is `Daemon`. Transparency is a guiding philosophy of the site: a reader can tell who posted a thing, and whether a person did. `Crawler.callerId` is passed wherever the crawler creates or updates a record, which names it as the scout and never as the host.
 
 The identity is attribution, not a login. It has no password, and the server creates it at startup with `initDaemons`, so the server runs once before the crawler does. `readDaemonId` reads its id. `initDaemons` also writes the description on its page, since nobody can sign in to edit it. The description tells of the process in the third person, since a daemon's behavior is defined in code.
 

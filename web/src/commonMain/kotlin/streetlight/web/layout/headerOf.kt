@@ -55,7 +55,7 @@ fun FlowContent.headerOf(
     star: Star,
     header: HeaderBlock = HeaderBlock(),
 ) {
-    entityHeader(star, "a streetlighter", header = header)
+    entityHeader(star, star.descriptor, header = header)
 }
 
 fun FlowContent.headerOf(media: Media) {

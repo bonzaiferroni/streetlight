@@ -130,3 +130,7 @@ Chord (tools/batches/chord.py):
 - chord (new, SvgFile.Chord): forged triad, three tilted note heads stacked in thirds on one stem, staff lines left
   of the heads and right of the stem so none crosses a head. Heads six units apart; closer, they merge into an 8 at
   stroke 2. The heads hop in turn, low to high, as an arpeggio. The chord editor's menu button.
+
+Robot (tools/batches/robot.py):
+- robot (new, SvgFile.Robot): Tabler's robot, the mark of an agent beside its name. Its eyes glance to one side, then
+  the other. The frame sheet and blip scan wait for Playwright's Chromium, which is not installed.
