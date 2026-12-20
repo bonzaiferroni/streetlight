@@ -10,6 +10,7 @@ import streetlight.model.data.GalaxyEdit
 import streetlight.model.data.LocationEdit
 import streetlight.model.data.MediaEdit
 import streetlight.model.data.StarEdit
+import streetlight.model.io.ApiClient
 
 // the factories of the Dash section's view models, kept apart from webModule so they load with its chunk
 
@@ -35,6 +36,9 @@ fun AppContainer.getSiteMonitor(scope: CoroutineScope) = SiteMonitor(scope, koin
 
 fun AppContainer.getAccountEditor(edit: Account, scope: CoroutineScope) =
     AccountEditor(edit, scope, koin.get(), koin.get(), koin.get())
+
+fun AppContainer.getAgentEditor(scope: CoroutineScope) =
+    AgentEditor(scope, koin.get<ApiClient>().agent, koin.get())
 
 fun AppContainer.getProfileEditor(edit: StarEdit, scope: CoroutineScope) =
     ProfileEditor(edit, scope, koin.get(), koin.get())

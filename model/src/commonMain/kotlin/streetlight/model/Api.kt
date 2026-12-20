@@ -242,6 +242,15 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         object ChangeEmail: PostEndpoint<EmailChange, Unit>(this)
     }
 
+    object Agents: ApiNode(this) {
+        /** Creates the caller's agent, named by the username sent with the ending of an agent added. */
+        object Create: PostEndpoint<Username, AgentKey>(this)
+        object Read: GetEndpoint<AgentStatus?>(this)
+        /** Replaces the key of the caller's agent, ending the sessions of the last one. */
+        object RenewKey: PostEndpoint<Unit, AgentKey>(this)
+        object ShutOff: PostEndpoint<Unit, Unit>(this)
+    }
+
     object Sellers: ApiNode(this) {
         object Onboard: PostEndpoint<SellerOnboarding, Url>(this) {
             object Refresh: ApiNode(this)

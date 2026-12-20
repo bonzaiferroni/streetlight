@@ -10,7 +10,7 @@ import kotlin.uuid.Uuid
 /**
  * An account as it is stored, with its credentials, roles and activity.
  *
- * [disabledPasswordHash] holds the password hash while the account is locked.
+ * [disabledPasswordHash] holds the password hash while the account is locked, and [humanId] the user an agent answers to.
  */
 data class UserRecord(
     val userId: TableId<Uuid>,
@@ -24,6 +24,7 @@ data class UserRecord(
     val activeAt: Instant,
     val createdAt: Instant,
     val updatedAt: Instant,
+    val humanId: TableId<Uuid>? = null,
 )
 
 @Deprecated("Use UserRecord")
@@ -43,13 +44,14 @@ val AuthUser.isAdmin: Boolean
 val AuthUser.isUser: Boolean
     get() = UserRole.User in roles
 
-/** The values a new account is created from. */
+/** The values a new account is created from, with [humanId] the user an agent answers to. */
 data class UserSeed(
     val request: SignUpRequest,
     val passwordHash: PasswordHash?,
     val roles: Set<UserRole>,
     val accountType: AccountType,
     val guestToken: HashedToken?,
+    val humanId: TableId<Uuid>? = null,
 )
 
 /**

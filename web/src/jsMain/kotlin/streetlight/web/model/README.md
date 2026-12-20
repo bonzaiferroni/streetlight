@@ -157,6 +157,7 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 | [`PasswordEditor`](PasswordEditor.kt) | A password field with its confirmation |
 | [`AppConnector`](AppConnector.kt) | The payment handles a star links to their profile |
 | [`SellerConnector`](SellerConnector.kt) | The star's seller account and its onboarding |
+| [`AgentEditor`](AgentEditor.kt) | The user's agent: its creation, its key, and shutting it off |
 | [`Merchant`](Merchant.kt) | The star's offerings, payments and customers, and the edit staged as the panel's focus |
 | [`OfferingEditor`](OfferingEditor.kt) | Creates or updates an offering |
 | [`PaymentEditor`](PaymentEditor.kt) | Creates a payment for an offering |

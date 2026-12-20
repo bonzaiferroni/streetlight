@@ -301,10 +301,12 @@ The navigator targets a body of work that deserves to be broken up into parts. T
 
 If the provided answers to any questions changes your formulation considerably and you have followup questions, that's an option.
 
-The item just finished takes a line or two. The next item follows, under a heading with the name of the sweep, the number of the item and a progress bar of the items done. The impact is how the behavior of the app changes. Each question comes with a recommendation.
+The item just finished takes a line or two, with the name the agent would give its commit, since the navigator often commits each item. The next item follows, under a heading with the name of the sweep, the number of the item and a progress bar of the items done. The impact is how the behavior of the app changes. Each question comes with a recommendation.
 
 Agent:
 🍻 **Item 2 done:** foos are saved on the server. Not compiled.
+
+**Commit:** added FooTable and FooService
 
 **Foo Bridge · 3/5** ▰▰▱▱▱
 

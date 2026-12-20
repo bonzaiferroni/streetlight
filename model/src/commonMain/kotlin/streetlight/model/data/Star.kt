@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 import kotlin.uuid.Uuid
 
-/** A user of the site, as others see them. */
+/** A user of the site, as others see them. [human] is the user an agent answers to. */
 @Serializable
 data class Star(
     override val username: Username,
@@ -28,12 +28,13 @@ data class Star(
     val accountType: AccountType,
     override val createdAt: Instant,
     val skillCount: Int = 0,
+    val human: Username? = null,
 ): Entity {
     val isAdmin get() = roles.contains(UserRole.Admin)
 
     /** What this user is, as a page header describes them. */
     val descriptor get() = when (accountType) {
-        AccountType.Agent -> "an agent"
+        AccountType.Agent -> human?.let { "$it's agent" } ?: "an agent"
         AccountType.Daemon -> "a daemon"
         AccountType.Guest, AccountType.Registered -> "a streetlighter"
     }

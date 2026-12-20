@@ -9,6 +9,7 @@ class ApiClient(transport: ApiTransport) {
     val content = ContentClient(transport)
     val doc = DocClient(transport)
     val earth = EarthClient(transport)
+    val agent = AgentClient(transport)
     val entity = EntityClient(transport)
     val event = EventClient(transport)
     val feed = FeedClient(transport)

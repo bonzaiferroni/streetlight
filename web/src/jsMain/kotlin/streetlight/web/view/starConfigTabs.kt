@@ -7,6 +7,7 @@ import koala.dom.layout.*
 import streetlight.model.ui.StarConfigRoute
 import streetlight.model.ui.StarConfigTab
 import streetlight.web.dom.layout.formRow
+import streetlight.web.model.getAgentEditor
 
 context(model: AccountEditor)
 fun ViewScope.starConfigTabs() = tabs(paramKey = StarConfigRoute.tabParam.key) {
@@ -21,6 +22,11 @@ fun ViewScope.starConfigTabs() = tabs(paramKey = StarConfigRoute.tabParam.key) {
                 }
                 StarConfigTab.ConnectApps -> {
                     connectAppsPanel()
+                }
+                StarConfigTab.Agent -> {
+                    context(app.getAgentEditor(contentScope)) {
+                        agentForm()
+                    }
                 }
             }
         }

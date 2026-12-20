@@ -68,7 +68,8 @@ object InboxRoute: StreetlightRoute {
 
 enum class StarConfigTab(val svg: SvgPack, label: String? = null): Labeled {
     Account(SvgFile.User),
-    ConnectApps(SvgFile.Affiliate, "connect apps");
+    ConnectApps(SvgFile.Affiliate, "connect apps"),
+    Agent(SvgFile.Robot);
 
     override val label = label ?: name
 }
