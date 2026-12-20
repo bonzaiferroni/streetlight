@@ -152,28 +152,28 @@ private fun ViewScope.addNotationPopover(id: Id) {
     }
 }
 
-/** Renders the controls of a session of the mix as it stands, the stage it is in, and a strip of its stages. */
+/** Renders the mic of a session of the mix as it stands, the stage it is in, a strip of its stages, and its clips. */
 context(editor: MixEditor, config: MusicConfig)
 fun ViewScope.mixPlayer() {
     // a session follows the mix as composed, so its timeline matches what it captures
     flowBlock(editor.mixState) { mix ->
         val session = app.getMixSession(contentScope, mix, editor.sheet, config)
-        audioMic(model = AudioMic())
-        row(modify(AlignSelfCenter, AlignItemsCenter)) {
-            button(SvgFile.PlayerRecord.filled, "Record", { session.record() })
-            button(SvgFile.PlayerStop.filled, "Stop", { session.stop() })
-            switch("Click", config.isClickOnState)
-            flowBlock(session.isCalibratedState) { isCalibrated ->
-                if (!isCalibrated) flowBlock(session.isCalibratingState) { isCalibrating ->
-                    button(if (isCalibrating) "Calibrating" else "Calibrate", { session.calibrate() })
+        val configId = Id(Uuid.random().toString())
+        popover(configId) {
+            column(modify(Padding(2), AlignItemsCenter)) {
+                switch("Click", config.isClickOnState)
+                flowBlock(session.isCalibratedState) { isCalibrated ->
+                    if (!isCalibrated) flowBlock(session.isCalibratingState) { isCalibrating ->
+                        button(if (isCalibrating) "Calibrating" else "Calibrate", { session.calibrate() })
+                    }
                 }
             }
         }
+        val hint = if (session.timeline.captures.isEmpty()) "Add a capture to record this mix." else "Record yourself playing this mix."
+        val clickState = config.isClickOnState.tapOf { if (it) "Click: On" else "Click: Off" }
+        audioMic(hint, configId, clickState, model = session.mic)
         flowBlock(session.clipIdState) { clipId ->
-            if (clipId != null) row(modify(AlignSelfCenter, AlignItemsCenter)) {
-                button("Play take", { session.playWave() })
-                button("Save", { session.saveWave() })
-            }
+            if (clipId != null) row(JustifyContentCenter) { button("Save", { session.saveWave() }) }
         }
         flowBlock(session.stageState) { stage ->
             textBlock(stageLabelOf(session, stage), modify(TextAlignCenter, TextSmall))

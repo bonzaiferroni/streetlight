@@ -198,6 +198,7 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 | [`ClipMenuEditor`](ClipMenuEditor.kt) | Binds the clip of a track or notation, chosen among those that fit it |
 | [`ClipEditor`](ClipEditor.kt) | Shows a saved take: its audio and the feedback on it, read again from the clip library |
 | [`ClipMic`](ClipMic.kt) | Records a clip of a track or notation after a counted lead-in, keeping it only when it reaches the end |
+| [`AudioMic`](AudioMic.kt) | Records from the microphone and plays the recording back, for an owner that decides what becomes of it |
 | [`WaveShelf`](MusicWave.kt) | Reads the clips bound to a music that still fit it, decoded for playback |
 | [`TimelineModel`](TimelineModel.kt) | The state a timeline shows in `StudioEditor` |
 | [`StudioEditor`](StudioEditor.kt) | Records and plays samples on a timeline |

@@ -24,8 +24,9 @@ import web.animations.awaitAnimationFrame
 import kotlin.time.Clock
 
 /**
- * A recording session of [mix] over [sheet]: a lead-in, each of its captures in turn, then the whole music performed
- * over them, each capture playing again through the pedal as it is recorded. Problems go to [messenger].
+ * A recording session of [mix] over [sheet], which [mic] records: a lead-in, each of its captures in turn, then
+ * the whole music performed over them, each capture playing again through the pedal as it is recorded. Problems go to
+ * [messenger].
  */
 class MixSession(
     scope: CoroutineScope,
@@ -41,13 +42,12 @@ class MixSession(
     private val scope = ModelScope(scope, this::class)
     private val playheadStore = storeOf<Double?>(null)
     private val clipIdStore = storeOf(mix.clipId)
-    /** The audio of the latest take, read from the clip library the first time it is played when it predates the session. */
-    private var clipWave: MusicWave? = null
+    /** Records the session, and holds the audio of the mix's latest recording. */
+    val mic = AudioMic(scope, audio, player, messenger, ::record)
     /** The whole music the mix performs. */
     val source = sheet.musicSourceOf(MusicTarget())
     val timeline: MixTimeline = source.mixTimelineOf(mix, LEAD_MEASURES)
     val secondsPerTick get() = source.secondsPerTick
-    val isRecordingState = audio.recorder.isRecordingState
     val isCalibratedState = audio.isCalibratedState
     val isCalibratingState = audio.isCalibratingState
     /** The session tick the recording has reached, `null` while it is still. */
@@ -61,41 +61,44 @@ class MixSession(
         .combine(clipIdStore.flow) { clips, latestId -> clips.filter { it.clipId != latestId }.sortedByDescending { it.recordedAt } }
         .tapIn(scope, emptyList())
 
-    /**
-     * Records a session from its lead-in to the end of its performance, rendered and kept as the mix's latest take once
-     * it reaches the end, overwriting the last. One stopped early is discarded.
-     */
-    fun record() {
-        if (timeline.captures.isEmpty()) return
-        scope.cancelAndLaunch("session", messenger) {
-            try {
-                capture()
-            } finally {
-                audio.pedal.stop()
-                audio.recorder.cancel()
-                playheadStore.set(null)
-            }
+    init {
+        this.scope.launch(messenger = messenger) {
+            val wave = mix.clipId?.let { clipLibrary.readWave(it) } ?: return@launch
+            // a recording made in the meantime stays
+            mic.waveState.update { it ?: wave }
         }
     }
 
-    fun stop() {
-        scope.cancelAndLaunch("session") { player.stop() }
+    /**
+     * Records a session from its lead-in to the end of its performance, rendered and kept as the mix's latest take once
+     * it reaches the end, overwriting the last, and returns its audio. One stopped early is discarded.
+     */
+    private suspend fun record(): Wave? {
+        if (timeline.captures.isEmpty()) return null
+        return try {
+            capture()
+        } finally {
+            audio.pedal.stop()
+            audio.recorder.cancel()
+            playheadStore.set(null)
+        }
     }
 
-    /** Measures the setup's latency, so each capture lands on the beat it was played to. */
+    /** Measures the setup's latency, so each capture lands on the beat it was played to, unless the mic is in use. */
     fun calibrate() {
+        if (audio.recorder.isRecordingState.now) return
+        mic.stop()
         scope.cancelAndLaunch("session") {
-            player.stop()
             val outcome = audio.calibrate() ?: return@cancelAndLaunch
             outcome.toDataOr(messenger) { return@cancelAndLaunch }
             messenger.deliverSuccess("Calibrated")
         }
     }
 
-    private suspend fun capture() {
+    private suspend fun capture(): Wave? {
         audio.startContext()
         audio.recorder.start()
-        val micSource = audio.recorder.liveSource ?: return
+        val micSource = audio.recorder.liveSource ?: return null
         // play once the mic is open, so the lead-in is captured in full
         player.play(MusicPlan(sessionLayers(), emptyList(), secondsPerTick))
         val startClock = audio.clockSeconds - player.readSeconds()
@@ -107,7 +110,7 @@ class MixSession(
             playheadStore.set(player.readSeconds() / secondsPerTick)
             awaitAnimationFrame()
         }
-        val captured = audio.recorder.stop() ?: return
+        val captured = audio.recorder.stop() ?: return null
         val wave = renderWave(MusicWave(captured.pcm, startClock - captured.startClock + latency))
         val clip = Clip(
             clipId = clipIdStore.now ?: ClipId.random(),
@@ -120,9 +123,9 @@ class MixSession(
             musicId = sheet.music.musicId,
             mixId = mix.mixId,
         )
-        clipWave = wave
         // apart from the session, so recording again straight after cannot cut the save short
         scope.launch(messenger = messenger) { saveMixClip(clip, wave.wave) }
+        return wave.wave
     }
 
     /**
@@ -145,16 +148,9 @@ class MixSession(
         return MusicWave(rendered.trimmedFrom((cropSeconds * rendered.sampleRate).toInt()), (timeline.performanceTick - cropTick) * secondsPerTick)
     }
 
-    /** Plays the mix's latest take. */
-    fun playWave() {
-        scope.cancelAndLaunch("session") {
-            val wave = readClipWave() ?: return@cancelAndLaunch
-            player.play(MusicPlan(emptyList(), listOf(0 to wave), secondsPerTick))
-        }
-    }
-
     /** Plays the saved clip [clipId]. */
     fun playClip(clipId: ClipId) {
+        mic.stop()
         scope.cancelAndLaunch("session") {
             val wave = readMusicWave(clipId) ?: return@cancelAndLaunch
             player.play(MusicPlan(emptyList(), listOf(0 to wave), secondsPerTick))
@@ -171,17 +167,10 @@ class MixSession(
         val clipId = clipIdStore.now ?: return
         scope.launch(messenger = messenger) {
             val clip = clipLibrary.readClip(clipId)?.copy(clipId = ClipId.random()) ?: return@launch
-            val wave = readClipWave() ?: return@launch
-            clipLibrary.saveClip(clip, wave.wave).toDataOr(messenger) { return@launch }
+            val wave = mic.waveState.now ?: return@launch
+            clipLibrary.saveClip(clip, wave).toDataOr(messenger) { return@launch }
             messenger.deliverSuccess("Saved")
         }
-    }
-
-    /** The audio of the latest take, or `null` before the first. */
-    private suspend fun readClipWave(): MusicWave? {
-        clipWave?.let { return it }
-        val clipId = clipIdStore.now ?: return null
-        return readMusicWave(clipId)?.also { clipWave = it }
     }
 
     /** The audio of the clip [clipId] with its lead, or `null` when none is stored. */
