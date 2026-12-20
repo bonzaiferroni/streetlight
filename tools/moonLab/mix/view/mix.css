@@ -1,0 +1,117 @@
+/* The mic and the Play tab of a mix. The rules of the mic are those of AudioMicCss, orbButton and ListenDeckCss. */
+:root {
+    --void-bg: color-mix(in srgb, rgb(var(--paper)) 89%, rgb(var(--ink)));
+    --pigment-gold: oklch(0.82 0.1 92);
+    --pigment-blue: oklch(0.82 0.1 236);
+}
+
+main {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: calc(var(--unit) * 3) calc(var(--unit) * 2) 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--unit) * 1.5);
+}
+
+h1 { margin: 0; font-size: 1.5rem; font-weight: 500; }
+h2 { margin: calc(var(--unit) * 2) 0 0; font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; }
+
+.audio-mic {
+    --glow: var(--cyan-fg);
+    display: flex;
+    align-items: center;
+    gap: var(--unit);
+    padding: var(--unit);
+    border-radius: calc(var(--unit) * 5);
+    outline: var(--outline-mid);
+    outline-offset: -2px;
+    background: radial-gradient(circle farthest-side, color-mix(in srgb, var(--glow) 25%, var(--paper-bg)), 70%, color-mix(in srgb, var(--glow) 15%, var(--paper-bg)));
+}
+
+.audio-mic.hot { --glow: var(--magenta-fg); }
+
+.audio-mic-screen {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: calc(var(--unit) * 8);
+    border-radius: var(--unit);
+    outline: var(--outline-low);
+    outline-offset: -2px;
+    background: var(--void-bg);
+    overflow: clip;
+}
+
+/* a mic with no gear puts its screen in the curve of the card */
+.audio-mic-screen:last-child { border-start-end-radius: calc(var(--unit) * 4); border-end-end-radius: calc(var(--unit) * 4); }
+.audio-mic-screen:last-child :is(.time, .status) { inset-inline-end: calc(var(--unit) * 2.5); }
+
+.audio-mic-screen.live::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(50% - 0.5px);
+    height: 1px;
+    background: rgba(var(--magenta), 0.4);
+}
+
+.hint { display: grid; place-items: center; height: 100%; padding-inline: var(--unit); color: var(--ink-dim); font-size: 0.875rem; line-height: 1.25; text-align: center; }
+.time, .status { position: absolute; inset-inline-end: var(--unit); color: var(--ink-dim); font-size: 0.75rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+/* ahead of the ship: a plate of the screen's own color keeps the text legible over a loud wave */
+.time, .status { padding-inline: 0.35em; border-radius: 0.25rem; background: color-mix(in srgb, var(--void-bg) 80%, transparent); }
+.time { inset-block-end: 0; }
+.status { inset-block-start: 2px; }
+
+.wave { position: relative; height: 100%; color: var(--ink-dim); cursor: pointer; }
+.live .wave { color: rgb(var(--magenta)); cursor: default; }
+.wave canvas { display: block; width: 100%; height: 100%; }
+.playhead { position: absolute; inset-block: 0; width: 2px; background: var(--ink-fg); }
+.playhead[hidden] { display: none; }
+
+.orb {
+    --orb-hue: var(--cyan);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(var(--unit) * 8);
+    height: calc(var(--unit) * 8);
+    border: 2px solid rgb(var(--orb-hue));
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, rgba(var(--orb-hue), 0.35), rgba(var(--orb-hue), 0.08) 70%);
+    cursor: pointer;
+}
+.orb:hover:not(:disabled) { background: radial-gradient(circle at 50% 35%, rgba(var(--orb-hue), 0.5), rgba(var(--orb-hue), 0.12) 70%); }
+.orb:disabled { cursor: default; opacity: 0.4; }
+.orb.live { --orb-hue: var(--magenta); box-shadow: 0 0 0 calc(var(--orb-level, 0) * var(--unit) * 2.5) rgba(var(--orb-hue), 0.25); }
+.orb svg { width: 40%; height: 40%; }
+
+.icons-tabler-filled { fill: currentColor; stroke: none; }
+.icon-button :is([stroke-width="1"]), .orb :is([stroke-width="1"]) { stroke-width: 1; }
+
+.icon-button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink-fg); cursor: pointer; }
+.icon-button svg { height: calc(var(--size, 5) * var(--unit)); width: auto; }
+.icon-button:hover { color: var(--magenta-fg); }
+
+.text-button { align-self: center; min-height: 2.5rem; min-width: 8rem; padding: 0.72rem 1rem 0.78rem; border: 0; border-radius: calc(var(--unit) * 2.5); outline: 2px solid rgb(var(--cyan)); outline-offset: -2px; background: rgba(var(--cyan), 0.22); font-size: 0.9rem; font-weight: 500; line-height: 1rem; text-transform: uppercase; cursor: pointer; }
+.text-button[aria-pressed="false"] { outline-color: var(--outline-high-fg); background: none; }
+button:focus-visible { outline: 2px solid var(--ink-fg); outline-offset: 2px; }
+
+[popover] { inset: 0; margin: auto; padding: calc(var(--unit) * 2); border: 0; border-radius: calc(var(--unit) * 2); outline: var(--outline-mid); background: var(--paper-bg); color: var(--ink-fg); }
+.settings { display: flex; flex-direction: column; gap: var(--unit); }
+
+.stage { text-align: center; font-size: 0.875rem; }
+.strip { position: relative; display: flex; height: calc(var(--unit) * 3); border-radius: var(--unit); overflow: clip; }
+.strip .marker { position: absolute; top: 0; width: 2px; height: 100%; background: rgb(var(--cyan)); }
+.lead { background: var(--void-bg); }
+.performance { background: var(--zen-bg); }
+.Chords { background: var(--pigment-gold); }
+.Melody { background: var(--pigment-blue); }
+
+.clip { display: flex; align-items: center; gap: var(--unit); padding: var(--unit) calc(var(--unit) * 1.5); background: var(--card-bg); --size: 3; }
+.clip > div { flex: 1; min-width: 0; }
+.detail, .empty, .note { color: var(--ink-dim); font-size: 0.875rem; }
+.empty { text-align: center; font-style: italic; }
+.toast { position: fixed; inset-inline: 0; inset-block-end: calc(var(--unit) * 3); margin: auto; width: fit-content; padding: var(--unit) calc(var(--unit) * 2); border-radius: var(--unit); background: var(--gray-bg); }
+.toast:empty { display: none; }
