@@ -29,10 +29,3 @@ A `MixTimeline` lays a mix's session out in ticks from its start, read from the 
 ## Drawing
 
 A view draws a `MeasureLine` of a track and derives what it draws from the events: a note's onset across its measure, its heads and ledgers from the track's `StaffWindow`, and its value from its beats. An event's `held` is the time it sounds, a note's under its notation's articulation, read by playback and pitch rolls and never by notation. An event's `sungMidi` is the key a voice sings to follow it: a note's pitch, or a chord's root. Notation draws a note's own `articulation` instead, as the slurs `slursOf` finds. A drum draws as its heads alone, and a rest draws nothing.
-
-## Tests Wanted
-
-- a mix's first capture starts on the downbeat after the lead-in, its pickup within the lead-in
-- a capture with a pickup starts on the first downbeat that leaves room for its pickup after the capture before it
-- a capture plays again at each time its track plays the notation in the performance
-- an item whose notation the song no longer holds is left out of the timeline

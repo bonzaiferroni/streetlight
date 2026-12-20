@@ -115,10 +115,3 @@ The galaxy feed shows the type its route names, and by default shows a caller `S
 A cursor's `search` filters a feed to entities whose searched text holds it: an event's title or location name, a galaxy's name or tagline, a city's name. A feed section refreshes a search with an upcoming cursor whatever its feed, so a feed that pages by another kind reads its first page from its own default cursor and keeps the search. A post feed is not sorted by name, and reads a name cursor as its first page, newest first.
 
 A cursor's `tag`, the ordinal of an `EventTag`, filters its feed to entities carrying that tag, and its `search` to entities whose name or location name holds the text in any case. The next cursor of a feed keeps both. An `Events` feed honors them, and the other types ignore them. The map's endpoint takes them as its `tagParam` and `searchParam`.
-
-## Tests Wanted
-
-- a chord track written to text reads back to the same track
-- a melody track written to jianpu reads back to the same track
-- a jianpu note held across a bar line reads as one note
-- a lyric track written to text reads back to the same track
