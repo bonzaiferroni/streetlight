@@ -88,7 +88,7 @@ class LocationSpawner(
             val edit = place.toEdit().takeIf { it.validity.isValid }
                 ?: return feedLocation.also { tracker.trackFallbackLocation(rawEvent, text) }
             try {
-                server.createLocation(null, crawler.classifier.classifyCrawledLocation(edit, tracker), isImageRequired = false)
+                server.createLocation(crawler.callerId, crawler.classifier.classifyCrawledLocation(edit, tracker), isImageRequired = false)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -294,7 +294,7 @@ class LocationSpawner(
         return crawler.dbWrite {
             edit.mapId?.let { dao.location.readLocationByMapId(it) }?.let { return@dbWrite Ok(it) }
             try {
-                server.createLocation(null, crawler.classifier.classifyCrawledLocation(edit, tracker), isImageRequired = false)
+                server.createLocation(crawler.callerId, crawler.classifier.classifyCrawledLocation(edit, tracker), isImageRequired = false)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -29,6 +29,8 @@ import streetlight.compose.modifier.padding
 import streetlight.model.data.EntityDetail
 import streetlight.model.data.EventLocation
 import streetlight.model.data.costDetailOf
+import streetlight.model.data.hostDetailOf
+import streetlight.model.data.scoutDetailOf
 
 /** The screen of [route]: the logo as its top bar, and its event once inflated, shown in the [EventView]. */
 @Composable
@@ -65,11 +67,12 @@ fun EventView(event: EventLocation, scrollState: ScrollState) {
     }
 }
 
-/** The details an event's header shows: the time it starts, its cost, and its host, as the web's `eventBody`. */
+/** The details an event's header shows: the time it starts, its cost, its host and its scout, as the web's `eventBody`. */
 private val EventLocation.headerDetails get() = listOfNotNull(
     startsAt?.let { EntityDetail(it.toTimeFormat(), SvgFile.Clock.small) },
     cost?.let { costDetailOf(it, url) },
-    EntityDetail(host.value, SvgFile.SomeoneSmall),
+    host?.let { hostDetailOf(it) },
+    scout?.let { scoutDetailOf(it) },
 )
 
 /** The location of [event]: the map at its point, its image, name and address, and its description. */

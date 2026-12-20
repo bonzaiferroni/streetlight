@@ -53,7 +53,7 @@ fun FlowContent.cellGrid(details: List<EntityDetail>?, mod: Modifier? = null) {
             val colorScheme = detail.type?.fg
             val content: FlowContent.() -> Unit = {
                 val svg = detail.svg
-                if (svg != null) iconContent(svg, detail.text, null) else labelContent(detail.label.orEmpty(), detail.text)
+                if (svg != null) iconContent(svg, detail.text, detail.label) else labelContent(detail.label.orEmpty(), detail.text)
             }
             when (val href = detail.route?.toRelativePath() ?: detail.url?.value) {
                 null -> plainCell(colorScheme, content)

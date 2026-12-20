@@ -54,7 +54,7 @@ internal suspend fun Crawler.createEventAt(rawEvent: RawEntity, edit: EventEdit,
             until = day.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone),
         )
         sameDay.firstOrNull { it.title.fuzzyMatches(title) }?.let { return tracker.trackDuplicateRecord(rawEvent, title, it.title) }
-        server.createEvent(null, located, isImageRequired = false)
+        server.createEvent(callerId, located, isImageRequired = false)
     }.toDataOr { return tracker.trackFailedRecord(rawEvent, title, it) }
 
     if (located.image != null && created.image == null) tracker.trackFailedImage(rawEvent, title)

@@ -2,6 +2,7 @@ package streetlight.server.daemon.crawler
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kampfire.model.Problem
+import klutch.db.model.CallerId
 import klutch.server.provide
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import streetlight.server.daemon.agent.HtmlParserClient
 import streetlight.server.daemon.agent.SchemaMediator
 import streetlight.model.data.EventFeed
 import streetlight.model.data.Lead
+import streetlight.server.db.DaemonName
 import streetlight.server.model.MapReferenceClient
 import streetlight.server.model.Server
 import streetlight.server.plugins.logger
@@ -24,13 +26,14 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The reader of each feed that is due, fetching its pages with [fetcher], asking the LM through [client] for the
- * schemas it needs, and classifying events with [classifier].
+ * schemas it needs, classifying events with [classifier], and posting what it finds under the identity of [callerId].
  */
 class Crawler(
     val server: Server,
     client: HtmlParserClient,
     val classifier: EntityClassifier,
     val fetcher: PageFetcher,
+    val callerId: CallerId,
 ) {
 
     val dao = server.dao
@@ -107,9 +110,10 @@ class Crawler(
 
 fun CoroutineScope.startCrawler(server: Server, client: HtmlParserClient, classifier: EntityClassifier) {
     launch {
+        val callerId = server.dao.readDaemonId(DaemonName.Crawler)
         val fetcher = PageFetcher(server.dao)
         try {
-            Crawler(server, client, classifier, fetcher).start()
+            Crawler(server, client, classifier, fetcher, callerId).start()
         } finally {
             fetcher.close()
         }

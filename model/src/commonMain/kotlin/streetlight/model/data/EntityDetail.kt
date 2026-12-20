@@ -5,6 +5,7 @@ import kabinet.utils.toAgoFormat
 import kabinet.utils.toFutureFormat
 import kabinet.utils.toMetricString
 import kabinet.utils.toTimeFormat
+import kampfire.api.Username
 import kampfire.model.Url
 import koala.Svg
 import koala.SvgFile
@@ -14,7 +15,7 @@ import streetlight.model.ui.StarRoute
 import kotlin.time.Instant
 
 /**
- * A fact shown with an entity: its [text] after its [svg], or after its [label] when it has no icon, linking to the
+ * A fact shown with an entity: its [text] after its [svg] and any [label], linking to the
  * page of [route] or to [url] when given, and placed first when [isPriority]. A fact of the entity itself takes the scheme color of where it is
  * shown, and a fact drawn from another entity, such as an event's location, names that entity's [type] for its color.
  */
@@ -95,6 +96,14 @@ fun eventDetailsOf(
     tag?.let { EntityDetail(it.label, SvgFile.Label.small) },
     locationName?.let { EntityDetail(it, SvgFile.MapPin.small, type = EntityType.Location, route = locationRoute) },
 )
+
+/** The one who manages a record, linking to their page. */
+fun hostDetailOf(username: Username) =
+    EntityDetail(username.value, SvgFile.User.small, label = "host", route = StarRoute(username))
+
+/** The one who posted a record, linking to their page. */
+fun scoutDetailOf(username: Username) =
+    EntityDetail(username.value, SvgFile.Binoculars.small, label = "scout", route = StarRoute(username))
 
 /** The details of a location that are known: its [mapType], its [city], and its [eventCount] when it has events. */
 fun locationDetailsOf(mapType: String?, city: String?, eventCount: Int) = listOfNotNull(

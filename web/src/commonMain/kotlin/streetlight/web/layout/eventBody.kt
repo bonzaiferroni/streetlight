@@ -7,6 +7,8 @@ import koala.component.*
 import koala.layout.*
 import koala.markdown.*
 import streetlight.model.data.costDetailOf
+import streetlight.model.data.hostDetailOf
+import streetlight.model.data.scoutDetailOf
 
 /** The page of [event]: its header, and its location and comments in tabs. */
 fun FlowContent.eventBody(event: EventLocation) {
@@ -16,7 +18,8 @@ fun FlowContent.eventBody(event: EventLocation) {
         cells = listOfNotNull(
             event.startsAt?.let { startsAtCell(it) },
             event.cost?.let { costDetailOf(it, event.url) },
-            event.host?.let { starCell(it) },
+            event.host?.let { hostDetailOf(it) },
+            event.scout?.let { scoutDetailOf(it) },
         ),
     )
 

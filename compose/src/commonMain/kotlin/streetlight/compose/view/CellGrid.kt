@@ -61,7 +61,7 @@ fun CellGrid(details: List<EntityDetail>, modifier: Modifier = Modifier) {
 }
 
 /**
- * A cell: the detail's icon, or else its label, in its color or the scheme color at the start, then its text centered
+ * A cell: the detail's icon and any label, in its color or the scheme color at the start, then its text centered
  * in the rest. A cell opens the app's page of its route when clicked, or else its url when it leaves the app.
  */
 @Composable
@@ -85,12 +85,10 @@ private fun Cell(detail: EntityDetail) {
         horizontalArrangement = Arrangement.spacedBy(IconGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val svg = detail.svg
-        val label = detail.label
-        when {
-            svg != null -> Icon(svg = svg, color = { color })
-            label != null -> BasicText(
-                text = label,
+        detail.svg?.let { Icon(svg = it, color = { color }) }
+        detail.label?.let {
+            BasicText(
+                text = it,
                 style = theme.text.small,
                 color = { color },
                 maxLines = 1,

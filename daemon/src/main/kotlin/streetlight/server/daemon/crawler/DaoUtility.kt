@@ -1,6 +1,9 @@
 package streetlight.server.daemon.crawler
 
+import kampfire.api.Username
+import kampfire.model.AccountType
 import kampfire.model.Url
+import klutch.db.model.CallerId
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 import streetlight.model.data.EventPage
 import streetlight.model.data.EventLead
@@ -31,6 +34,14 @@ suspend fun DaoFacade.readCheckable(interval: Duration, limit: Int): List<Lead> 
     val feeds = location.readCheckableFeeds(interval, limit)
     val leads = feeds + if (feeds.size < limit) lead.readCheckable(interval, limit - feeds.size) else emptyList()
     return leads + if (leads.size < limit) location.readCheckableWebsites(limit - leads.size) else emptyList()
+}
+
+/** The id of the daemon named [username], which the server creates at startup. Fails when there is none. */
+suspend fun DaoFacade.readDaemonId(username: Username): CallerId {
+    val starId = star.readIdByUsername(username)
+        ?.takeIf { star.readStar(it)?.accountType == AccountType.Daemon }
+        ?: error("There is no daemon named $username. Start the server once to create it.")
+    return CallerId(starId.value)
 }
 
 /** Marks [lead] as checked now. */

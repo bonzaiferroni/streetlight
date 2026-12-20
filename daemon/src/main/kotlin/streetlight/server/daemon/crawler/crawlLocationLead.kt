@@ -79,7 +79,7 @@ private suspend fun Crawler.mergeAndUpdateLocation(lead: LocationLead, locationI
 
     dbWrite {
         try {
-            server.updateLocation(locationId, null, edit, isImageRequired = false)
+            server.updateLocation(locationId, callerId, edit, isImageRequired = false)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
