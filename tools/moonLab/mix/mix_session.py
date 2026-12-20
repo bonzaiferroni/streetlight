@@ -7,12 +7,14 @@ from dataclasses import replace
 from audio_mic import AudioMic
 from mix_timeline import mix_timeline_of
 from music import Clip
-from music_player import MusicPlan, NoteTone, drummer_layer_of, guide_layer_of
+from music_player import DrumTone, MusicPlan, NoteTone, drummer_layer_of, guide_layer_of
+from studio_audio import arrival_of
 from tap import Store
 from waves import MusicWave, Wave
 
 LEAD_MEASURES = 3
 TAIL_SECONDS = 0.1
+MAX_LATENCY_SECONDS = 0.5
 
 
 class ClipLibrary:
@@ -43,7 +45,8 @@ class MixSession:
     whole music performed over them, each capture playing again through the pedal as it is recorded.
 
     Ahead of Kotlin: a session stopped during its performance keeps what was played, and one stopped before it keeps
-    nothing.
+    nothing. The latency is measured in each session, from the count-in as the mic hears it, in time for the first
+    capture. Where the mic does not hear it, as with headphones, the latest one measured stands.
     """
 
     def __init__(self, mix, source, player, is_click_on_state, audio, clip_library, messenger):
@@ -82,14 +85,25 @@ class MixSession:
         audio, timeline, seconds_per_tick = self._audio, self.timeline, self.source.seconds_per_tick
         await audio.recorder.start()
         # play once the mic is open, so the lead-in is captured in full
-        self._player.play(MusicPlan(self._session_tones(), (), seconds_per_tick), 0.0)
+        tones = self._session_tones()
+        self._player.play(MusicPlan(tones, (), seconds_per_tick), 0.0)
         start_clock = audio.clock_seconds - self._player.read_seconds()
         latency = audio.latency_seconds_state.now or 0.0
         audio.pedal.start(timeline, start_clock, seconds_per_tick, latency)
+        is_listened = False
         # the last sounds arrive a round trip after the session ends
         end = start_clock + timeline.end_tick * seconds_per_tick + latency + TAIL_SECONDS
         while audio.clock_seconds < end and not ending.is_set():
-            self.playhead_state.set((audio.clock_seconds - start_clock) / seconds_per_tick)
+            tick = (audio.clock_seconds - start_clock) / seconds_per_tick
+            self.playhead_state.set(tick)
+            if not is_listened and tick >= timeline.captures[0].window_tick:
+                is_listened = True
+                measured = self._latency_of_count(tones, start_clock)
+                if measured is not None:
+                    latency = measured
+                    end = start_clock + timeline.end_tick * seconds_per_tick + latency + TAIL_SECONDS
+                    audio.pedal.tune(latency)
+                    audio.latency_seconds_state.set(latency)
             await audio.next_block()
         end_tick = min((audio.clock_seconds - latency - start_clock) / seconds_per_tick, timeline.end_tick)
         self._player.stop()
@@ -104,6 +118,18 @@ class MixSession:
         self._clip_library.save_clip(clip, wave.wave)
         self.clip_id_state.set(clip.clip_id)
         return wave.wave
+
+    def _latency_of_count(self, tones, start_clock):
+        """The seconds after it sounds that the mic hears the count-in, or `None` when it does not, as with headphones."""
+        rate = self._audio.sample_rate
+        first = self.timeline.captures[0]
+        counted = tuple(it for it in tones if isinstance(it, DrumTone) and it.start_tick < first.window_tick)
+        sound = self._player.render(MusicPlan(counted, (), self.source.seconds_per_tick)).samples
+        captured = self._audio.recorder.heard_so_far()
+        count_clock = start_clock + counted[0].start_tick * self.source.seconds_per_tick
+        heard = captured.pcm.samples[round((count_clock - captured.start_clock) * rate):]
+        arrival = arrival_of(sound[:len(heard)], heard, round(MAX_LATENCY_SECONDS * rate))
+        return None if arrival is None else arrival / rate
 
     def render_wave(self, wave, end_tick=None):
         """

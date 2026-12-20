@@ -10,11 +10,11 @@ BLOCK_FRAMES = 512
 class SimulatedCard:
     """
     A room with no sound in it. What is played arrives back at the mic [latency_frames] later, [bleed] as loud, along
-    with the playing of [musician], who plays in time with what they hear. It runs at [speed] times the pace of a real
+    with the playing of [musician], who plays in time with what they hear, and with [noise], the level of a hiss. It runs at [speed] times the pace of a real
     card, or as fast as it can when that is `None`.
     """
 
-    def __init__(self, sample_rate=16_000, latency_frames=800, bleed=0.0, musician=None, speed=None):
+    def __init__(self, sample_rate=16_000, latency_frames=800, bleed=0.0, musician=None, speed=None, noise=0.0):
         if latency_frames < BLOCK_FRAMES:
             raise ValueError("a block must leave before it can arrive")
         self.sample_rate = sample_rate
@@ -22,6 +22,8 @@ class SimulatedCard:
         self.bleed = bleed
         self.musician = musician
         self.speed = speed
+        self.noise = noise
+        self._random = np.random.default_rng(7)
         self._air = np.zeros(latency_frames, dtype=np.float32)
 
     async def run(self, process):
@@ -32,6 +34,8 @@ class SimulatedCard:
             heard = self._air[:BLOCK_FRAMES].copy()
             if self.musician:
                 heard = heard + self.musician(frame - self.latency_frames, BLOCK_FRAMES)
+            if self.noise:
+                heard = heard + self._random.normal(0, self.noise, BLOCK_FRAMES)
             played = process(heard.astype(np.float32))
             self._air = np.concatenate([self._air, played * self.bleed])[BLOCK_FRAMES:]
             frame += BLOCK_FRAMES

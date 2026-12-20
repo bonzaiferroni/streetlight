@@ -16,9 +16,9 @@ from tap import Messenger, Store
 class Studio:
     """A session of a demo mix in a simulated room. Use it with `async with`, which runs the room's clock."""
 
-    def __init__(self, items, is_captured=False, bleed=0.0, latency_seconds=0.05):
+    def __init__(self, items, is_captured=False, bleed=0.0, latency_seconds=0.05, latency_frames=800, noise=0.0):
         self.source = demo_music()
-        self.card = SimulatedCard(bleed=bleed)
+        self.card = SimulatedCard(bleed=bleed, latency_frames=latency_frames, noise=noise)
         self.audio = StudioAudio(self.card, latency_seconds)
         self.player = MusicPlayer(self.audio)
         self.card.musician = SimulatedMusician(self.player, self.source)
@@ -110,6 +110,39 @@ class MixSessionTest(unittest.IsolatedAsyncioTestCase):
             await studio.session.calibrate()
             self.assertEqual("problem", studio.messenger.messages[-1]["kind"])
             self.assertFalse(studio.audio.is_calibrated_state.now)
+
+
+class CountInTest(unittest.IsolatedAsyncioTestCase):
+
+    async def latency_after_a_session(self, latency_seconds=None, **room):
+        async with Studio((BASS,), latency_seconds=latency_seconds, **room) as studio:
+            studio.session.mic.record()
+            await studio.until("Capture 1 · Walk")
+            await studio.seconds(0.2)
+            latency = studio.audio.latency_seconds_state.now
+            studio.session.mic.stop()
+            await studio.session.mic.join()
+            return latency
+
+    async def test_the_count_in_gives_the_latency(self):
+        for latency_frames in (800, 1777, 5200):
+            for bleed, noise in ((0.3, 0.0), (0.05, 0.002), (0.02, 0.003)):
+                with self.subTest(latency_frames=latency_frames, bleed=bleed, noise=noise):
+                    latency = await self.latency_after_a_session(latency_frames=latency_frames, bleed=bleed, noise=noise)
+                    self.assertIsNotNone(latency)
+                    self.assertAlmostEqual(latency_frames / 16_000, latency, delta=0.001)
+
+    async def test_a_latency_that_changed_since_the_last_session_is_corrected(self):
+        # the sweep and the take of a real recording, 144 ms and then 285
+        latency = await self.latency_after_a_session(latency_seconds=0.144, latency_frames=4560, bleed=0.05, noise=0.002)
+        self.assertAlmostEqual(0.285, latency, delta=0.001)
+
+    async def test_headphones_keep_the_latency_measured_before(self):
+        self.assertEqual(0.144, await self.latency_after_a_session(latency_seconds=0.144, bleed=0.0, noise=0.003))
+
+    async def test_headphones_leave_the_latency_unmeasured(self):
+        self.assertIsNone(await self.latency_after_a_session(bleed=0.0, noise=0.003))
+        self.assertIsNone(await self.latency_after_a_session(bleed=0.0, noise=0.0))
 
 
 class AudioMicTest(unittest.IsolatedAsyncioTestCase):

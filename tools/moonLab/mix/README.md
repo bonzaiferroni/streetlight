@@ -8,7 +8,7 @@ The mic and the Play tab of a mix, mirrored in Python: recording a session, its 
 ../../../data/listen/venv/bin/python server.py               # then open http://127.0.0.1:8768/
 ../../../data/listen/venv/bin/python server.py --speed 8     # the simulated room, eight times faster
 ../../../data/listen/venv/bin/python server.py --mic         # this computer's mic and speakers
-../../../data/listen/venv/bin/python -m unittest             # whole sessions, in about a second
+../../../data/listen/venv/bin/python -m unittest             # whole sessions, in a few seconds
 ```
 
 It runs on the listen lab's venv, set up as [`tools/listenLab`](../../listenLab/README.md) describes. `--mic` needs PipeWire, and headphones keep the click out of the recording.
@@ -36,5 +36,6 @@ It runs on the listen lab's venv, set up as [`tools/listenLab`](../../listenLab/
 | A recording ends by itself or when asked. `stop` sets an `ending` that the owner's `capture` was handed, and `capture` decides what is kept | `AudioMic` |
 | Without a `capture`, the mic records until it is stopped and keeps it all | `AudioMic` |
 | A session stopped in its performance keeps what was played, and one stopped sooner keeps nothing | `MixSession` |
+| A session measures the latency from its own count-in, and the pedal is corrected before the first capture. Where the mic does not hear the count, the latest latency stands | `MixSession`, `arrival_of` |
 | A mic with no gear rounds its screen to the curve of the card | `mix.css` |
 | The time and the status sit on a plate, legible over a loud wave | `mix.css` |

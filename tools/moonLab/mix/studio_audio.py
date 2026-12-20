@@ -1,7 +1,7 @@
 """The audio the studio shares, the mirror of `StudioAudio.kt`, `AudioRecorder.kt` and `MixPedal.kt`."""
 import asyncio
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -39,6 +39,10 @@ class AudioRecorder:
         # the mic is open once its first chunk arrives
         while self._recording.now and not self._chunks:
             await self._audio.next_block()
+
+    def heard_so_far(self):
+        """What the capture in progress holds, as it would be if it stopped now."""
+        return CapturedPcm(Wave(self._audio.sample_rate, np.concatenate(self._chunks)), self._start_clock)
 
     async def stop(self):
         if not self._recording.now:
@@ -86,6 +90,10 @@ class MixPedal:
         self.session = PedalSession(timeline, round(start_clock * self.sample_rate), round(latency_seconds * self.sample_rate),
                                     seconds_per_tick, np.zeros(length, np.float32), captures)
 
+    def tune(self, latency_seconds):
+        """Corrects the latency of the session under way, before its first capture."""
+        self.session = replace(self.session, latency_frames=round(latency_seconds * self.sample_rate))
+
     def stop(self):
         self.session = None
 
@@ -110,6 +118,25 @@ class MixPedal:
         if end > start:
             out[start - at:end - at] = session.buffer[start:end]
         return out
+
+
+def arrival_of(sound, heard, max_frames):
+    """
+    How many frames after it was made [sound] arrives in [heard], at most [max_frames], or `None` when it is not heard
+    clearly. Both begin at the same moment.
+    """
+    size = 2 ** math.ceil(math.log2(len(sound) + len(heard)))
+    # each frequency counts alike, so a click stands out from a room that hums
+    cross = np.fft.rfft(heard, size) * np.conj(np.fft.rfft(sound, size))
+    spectrum = np.abs(np.fft.rfft(sound, size))
+    cross[spectrum < 0.05 * spectrum.max()] = 0
+    match = np.abs(np.fft.irfft(cross / (np.abs(cross) + 1e-12), size)[:max_frames])
+    arrival = int(match.argmax())
+    return arrival if match[arrival] > CLEAR_ARRIVAL * np.sqrt(np.mean(match ** 2)) else None
+
+
+# how far a peak stands over the rest. Noise alone never reached it in 600 simulated rooms, and a real count-in reached 50
+CLEAR_ARRIVAL = 7
 
 
 class StudioAudio:
