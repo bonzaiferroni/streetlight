@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+import threading
 import urllib.parse
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
@@ -15,6 +16,9 @@ DATA = os.path.join(ROOT, "logs/bonvoya")
 PORT = 8765
 SERVED = ("tools", "logs", "data")
 RESERVED = ("fleet", "log", "porthole")
+MOON_FILES = ("moon-", "replies-")
+VERDICTS = ("keep", "toss")
+LONGEST_REPLY = 4000
 STATUSES = ("open", "underway", "partial", "done", "dropped")
 
 
@@ -31,7 +35,7 @@ def load(name):
 
 
 def save(name, value):
-    call = name if name in RESERVED else "voyage"
+    call = name if name in RESERVED else name.split("-")[0] if name.startswith(MOON_FILES) else "voyage"
     body = json.dumps(value, indent=2, ensure_ascii=False)
     draft = path_of(name) + ".tmp"
     with open(draft, "w", encoding="utf-8") as file:
@@ -176,7 +180,7 @@ def leg(args):
 
 
 def new(args):
-    if not re.fullmatch(r"[a-z0-9-]+", args.id) or args.id in RESERVED or os.path.exists(path_of(args.id)):
+    if not re.fullmatch(r"[a-z0-9-]+", args.id) or args.id in RESERVED or args.id.startswith(MOON_FILES) or os.path.exists(path_of(args.id)):
         sys.exit(f"'{args.id}' is taken, or is not lowercase letters, digits and dashes")
     for port in args.ports:
         check_port(port)
@@ -209,6 +213,41 @@ def finish(args):
     save(args.id, voyage)
 
 
+def load_replies(moon):
+    """What the navigator answered on the page to the moon voyage [moon]."""
+    name = f"replies-{moon}"
+    return load(name) if os.path.isfile(path_of(name)) else {"id": moon, "verdicts": {}, "answers": {}, "messages": []}
+
+
+replies_lock = threading.Lock()
+
+
+def reply(body):
+    """Keeps one reply from the page. Throws ValueError for one that answers nothing on the voyage."""
+    name, kind, about, text = (body.get(it) for it in ("moon", "kind", "about", "text"))
+    if name not in load("fleet").get("moons", []):
+        raise ValueError("no such moon voyage")
+    if not isinstance(text, str) or len(text) > LONGEST_REPLY:
+        raise ValueError("a reply is text, and not a long one")
+    moon = load(name)
+    text = text.strip()
+    with replies_lock:
+        replies = load_replies(name)
+        if kind == "verdict" and any(it["name"] == about for it in moon["bounties"]) and text in (*VERDICTS, ""):
+            replies["verdicts"][about] = text
+        elif kind == "answer" and any(it["id"] == about for it in moon["questions"]):
+            replies["answers"][about] = text
+        elif kind == "message" and text:
+            replies["messages"].append({"at": datetime.datetime.now().isoformat(timespec="minutes"), "text": text})
+        else:
+            raise ValueError("nothing on the voyage to reply to")
+        # an answer taken back is an answer not given
+        for given in (replies["verdicts"], replies["answers"]):
+            for key in [key for key, value in given.items() if not value]:
+                del given[key]
+        save(f"replies-{name}", replies)
+
+
 class Harbor(http.server.SimpleHTTPRequestHandler):
     """Serves the folders of [SERVED] under the repository root, without dotfiles."""
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
@@ -226,6 +265,27 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             return self.send_error(404)
         return super().send_head()
 
+    def do_POST(self):
+        """Takes a reply from the page itself. Another site's page is turned away: the agent acts on what is kept here."""
+        host = self.headers.get("Host", "")
+        is_ours = host in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}")
+        if not is_ours or self.headers.get("Origin") != f"http://{host}" or self.headers.get_content_type() != "application/json":
+            return self.send_error(403)
+        if self.path != "/replies":
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= LONGEST_REPLY * 8:
+                raise ValueError("the reply is empty or too long")
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict):
+                raise ValueError("a reply is an object")
+            reply(body)
+        except ValueError as error:
+            return self.send_error(400, str(error))
+        self.send_response(204)
+        self.end_headers()
+
     def redirect(self, location):
         self.send_response(302)
         self.send_header("Location", location)
@@ -242,10 +302,10 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
 
 def serve(args):
     try:
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(Harbor, directory=ROOT))
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), functools.partial(Harbor, directory=ROOT))
     except OSError:
-        sys.exit(f"port {PORT} is taken; the harbor may already be open at http://127.0.0.1:{PORT}/")
-    print(f"http://127.0.0.1:{PORT}/", flush=True)
+        sys.exit(f"port {args.port} is taken; the harbor may already be open at http://127.0.0.1:{args.port}/")
+    print(f"http://127.0.0.1:{args.port}/", flush=True)
     server.serve_forever()
 
 
@@ -293,7 +353,7 @@ def main():
     sub.add_argument("bounties", nargs="+", help="bounty names, as in logs/bounty")
     command("sail", sail, "make a voyage the one underway").add_argument("id")
     command("finish", finish, "mark a voyage complete").add_argument("id")
-    command("serve", serve, f"serve the page and the labs on port {PORT}")
+    command("serve", serve, "serve the page and the labs").add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
     args.run(args)
 

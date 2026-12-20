@@ -2,15 +2,15 @@
 @import url("https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Fira+Sans:wght@400;500;600&display=swap");
 
 :root {
-    --deep: #f3f9fb;
-    --mid: #d7ebf3;
-    --shallow: #b4d9e8;
-    --land: #efd793;
-    --ink: #1d2f3a;
-    --ink-soft: #4d626e;
-    --rule: #b9ccd5;
-    --route: #b3126c;
-    --page: #ffffff;
+    --deep: light-dark(#f3f9fb, #0d2532);
+    --mid: light-dark(#d7ebf3, #123241);
+    --shallow: light-dark(#b4d9e8, #1a4658);
+    --land: light-dark(#efd793, #857040);
+    --ink: light-dark(#1d2f3a, #dfe9ec);
+    --ink-soft: light-dark(#4d626e, #9db2bc);
+    --rule: light-dark(#b9ccd5, #2b4a59);
+    --route: light-dark(#b3126c, #ff7cc0);
+    --page: light-dark(#ffffff, #091a24);
     --chart-face: "Libre Caslon Text", "Libre Caslon", Georgia, serif;
     color-scheme: light dark;
     font-family: "Fira Sans", system-ui, sans-serif;
@@ -19,19 +19,8 @@
     background: var(--page);
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --deep: #0d2532;
-        --mid: #123241;
-        --shallow: #1a4658;
-        --land: #857040;
-        --ink: #dfe9ec;
-        --ink-soft: #9db2bc;
-        --rule: #2b4a59;
-        --route: #ff7cc0;
-        --page: #091a24;
-    }
-}
+/* under the moon the night palette holds whatever the system is set to */
+:root.night { color-scheme: dark; }
 
 * {
     box-sizing: border-box;
@@ -78,7 +67,7 @@ body {
 
 .console li { display: grid; grid-template-columns: 8.5rem 6.5rem 1fr; }
 .console time { color: var(--ink-soft); }
-.console .completed { color: var(--route); }
+.console .completed, .console .started { color: var(--route); }
 
 .chart svg {
     display: block;
@@ -234,6 +223,43 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .item.underway { background: var(--mid); margin-inline: -0.5rem; padding-inline: 0.5rem; }
 .item.underway svg { stroke: var(--route); }
 .item.underway svg .fill { fill: var(--route); }
+
+.group .item { border-top: 0; padding: 0.4rem 0.5rem; margin-inline: -0.5rem; }
+
+/* the moon as it stands on the night of the voyage */
+.moon { width: 4rem; height: 4rem; flex: none; }
+.moon circle { fill: var(--mid); }
+.moon path { fill: var(--land); }
+
+.moon-head { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 0.75rem; }
+.moon-card { display: flex; gap: 1.25rem; margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--rule); }
+.moon-card > div { flex: 1; min-width: 0; }
+
+.tokens { margin-top: 1rem; color: var(--ink-soft); }
+meter { width: 8rem; margin-right: 0.6rem; vertical-align: -0.1em; }
+code { font: 0.9em ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+.first { margin-top: 0.75rem; }
+
+button, textarea { font: inherit; color: inherit; background: none; border: 1.5px solid var(--ink-soft); }
+button { min-height: 2.75rem; padding: 0 1.1rem; font-weight: 600; cursor: pointer; }
+button:hover { background: var(--mid); }
+button[aria-pressed="true"] { border-color: var(--route); background: var(--route); color: var(--page); }
+button:focus-visible, textarea:focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
+.quiet { min-height: 0; padding: 0; border: 0; font-weight: 400; text-decoration: underline; text-decoration-color: var(--route); text-underline-offset: 0.2em; }
+.quiet:hover { background: none; }
+
+.catch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.catch.toss > :first-child { opacity: 0.55; }
+.choices { display: flex; gap: 0.5rem; }
+
+.group li > button { margin-top: 0.6rem; }
+.answer { margin-top: 0.5rem; padding-left: 0.75rem; border-left: 3px solid var(--route); white-space: pre-line; }
+
+.reply { display: grid; justify-items: start; gap: 0.4rem; margin-top: 1rem; }
+.reply textarea { width: 100%; padding: 0.6rem 0.75rem; resize: vertical; }
+.reply label { color: var(--ink-soft); }
+.problem { color: var(--route); }
+.problem:empty { display: none; }
 
 @media (max-width: 60rem) {
     body { display: block; }

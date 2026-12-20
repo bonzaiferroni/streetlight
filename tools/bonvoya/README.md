@@ -63,6 +63,23 @@ tools/bonvoya/bonvoya.py sail publish-studio
 
 `finish` marks a voyage complete. An open page picks up a change within a few seconds.
 
+## Moon Log
+
+`moon.py` keeps the log of a moon voyage, described in [`AGENTS.md`](../../docs/AGENTS.md), and speaks its lines through Kokoro. The agent runs it as it works:
+
+```sh
+tools/bonvoya/moon.py start "Music tests" --tokens 7500000 --item "MixTimeline"
+tools/bonvoya/moon.py begin "MixTimeline" "Tests for where each capture lands."
+tools/bonvoya/moon.py done "12 tests, all green."
+tools/bonvoya/moon.py bounty moon-foo "What the bounty wants, in a sentence."
+tools/bonvoya/moon.py ask "The question?" "the recommendation."
+tools/bonvoya/moon.py end "What was found and built." --first "what to look at first"
+```
+
+`done` names the commit at HEAD, so it follows the item's commit. `tokens` counts the tokens used since the start against the limit, each kind weighted by what it costs the week's use.
+
+A voyage is `moon-<date>.js`, listed under `moons` in `fleet.js`. Only `moon.py` writes it. What the navigator answers on the page, a verdict on a bounty, an answer or a word for the agent, is kept in `replies-moon-<date>.js`, which only the server writes. The agent reads it with `moon.py replies`.
+
 ## Dev Server
 
 `devServer.py` builds the site and runs it on port 8080, apart from any terminal or session:
@@ -79,4 +96,4 @@ The server's output is in `logs/devServer/server.log`, begun again at each start
 
 ## Serving
 
-The page opens from disk as `index.html`. `bonvoya.py serve` serves it at `http://127.0.0.1:8765/`, with `tools`, `logs` and `data` beneath it. A static lab is listed under `labs` in `fleet.js`, which gives it a link on the page and the address `/labs/<id>`. A lab that needs a server of its own keeps it, and is stopped when its work is done.
+The page opens from disk as `index.html`. `bonvoya.py serve` serves it at `http://127.0.0.1:8765/`, or the `--port` given, with `tools`, `logs` and `data` beneath it. The page takes replies only when it is served, and the server takes them only from its own page. A static lab is listed under `labs` in `fleet.js`, which gives it a link on the page and the address `/labs/<id>`. A lab that needs a server of its own keeps it, and is stopped when its work is done.
