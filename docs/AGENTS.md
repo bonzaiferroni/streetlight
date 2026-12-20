@@ -10,14 +10,14 @@ A tool in `tools/` is documented by the `README.md` in its folder, such as [`too
 
 `docs/readme-documents.md` states what a README contains, how it is written, and the style it follows. This document states when to read one and when to amend one.
 
-A README is specification only. It brings a reader up to speed on the package as it stands, not on the decisions that shaped it. It assumes the reader knows Kotlin, including source sets.
+A README brings a reader up to speed on the package as it stands: the specification to follow, and the intent to build around. It assumes the reader knows Kotlin, including source sets.
 
 | Content | When it belongs |
 |---|---|
 | Specification | Always |
 | Example | When it makes a specification clearer |
 | Explanation | Only when specification and example are not enough, or when the user asks for it to be recorded |
-| Justification | Never |
+| Rationale | When knowing the intent helps a reader build around it, not after every specification |
 
 A negative specification is valuable when it is not redundant and not more clearly stated as a positive specification.
 
@@ -84,6 +84,8 @@ Documentation upkeep is part of the work, not a pass that follows it. A README i
 | A convention is described in conversation | Record it in the same turn |
 
 The third is the one most often missed. A convention described is a convention decided. An explanation of how a package works is the information the document exists to hold, and it is recorded on first hearing — not once the code catches up, and not once the point is raised a second time.
+
+The wording of the conversation is often what the document wants, as described under Documentation From Chat in `docs/readme-documents.md`.
 
 An explanation often covers several packages at once. Each package named gets its own amendment, in its own document.
 

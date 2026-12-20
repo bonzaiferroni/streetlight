@@ -47,9 +47,9 @@ fun FlowContent.connectShell(initialType: OnboardType) {
         OnboardType.entries.forEach { onboardType ->
             column(modify(ConnectStyle.Panel, BodyStyle.MainColumn, AppAttribute.ConnectOption.to(onboardType), FadeIn)) {
                 when (onboardType) {
-                    OnboardType.BusinessOwner -> connectBusiness()
-                    OnboardType.Performer -> connectPerformer()
-                    OnboardType.Developer, OnboardType.EventHost -> card(modify(ZenBg, Padding(4))) {
+                    OnboardType.Merchant -> connectMerchant()
+                    OnboardType.Bard -> connectBard()
+                    OnboardType.Tech, OnboardType.Host -> card(modify(ZenBg, Padding(4))) {
                         textBlock("${onboardType.label}: content coming soon.")
                     }
                 }

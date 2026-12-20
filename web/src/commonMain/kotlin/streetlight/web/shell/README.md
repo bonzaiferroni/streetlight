@@ -30,6 +30,21 @@ A shell declares no state. State the browser needs is carried in attributes and 
 
 A choice the route carries, such as the type on `ConnectRoute`, is rendered for every option. The shell sets the choice as an attribute on an ancestor, and a stylesheet shows the matching option by selecting on that attribute and on the option's own. The route's `screenKey` leaves out the choice, and the view sets the attribute again as the route changes.
 
+## Connect Roles
+
+The connect page beckons people by role, one per `OnboardType`. The roles are recognizable through the archetypes of our stories and games, and we invoke them directly. Some of the best stories mix old ideas with new, so a role need not hail from ancient times. The tone is lighthearted.
+
+| Role | Who it beckons |
+|---|---|
+| Merchant | People who run a business or a place where others gather |
+| Bard | Performers of every kind. A bard can channel any spirit of performance, be it song, comedy, or drama |
+| Tech | People who are generally comfortable with technology, not only developers. They may handle the technical side of event production, collaborate on open source, or help less technical members of the community get up and running with Streetlight |
+| Host | People who bring others together for an event |
+
+Each role casts a wide net, and the more focused paths become clear as a person continues. Roles may overlap: a venue owner can choose Merchant or Host, and either one brings them to the right place, perhaps with a different sight or two along the way. It is possible to switch roles at any stage.
+
+Content for a role speaks to everyone it beckons. Music is the most common performance, but a pitch to the Bard leaves room for the comedian and the actor.
+
 ## Shape
 
 ```kotlin

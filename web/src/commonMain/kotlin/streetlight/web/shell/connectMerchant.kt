@@ -44,13 +44,13 @@ import streetlight.model.ui.HomeRoute
 import streetlight.model.ui.OnboardRoute
 import streetlight.web.layout.BodyStyle
 
-fun FlowContent.connectBusiness() {
+fun FlowContent.connectMerchant() {
     column(modify(BodyStyle.ZenColumn, ContainerTypeInlineSize)) {
         column(MarginTop(4)) {
             filigree {
                 heading2("Put your events on the map")
             }
-            markdown(businessIntro, modify(MaxWidth(80.pct), AlignSelfCenter, PaddingX(2), Prose, TextAlignCenter))
+            markdown(merchantIntro, modify(MaxWidth(80.pct), AlignSelfCenter, PaddingX(2), Prose, TextAlignCenter))
         }
 
         column(modify(ContainerMdRow, FlexItems1, Gap2Px, BorderRadius2, OverflowClip, Outline)) {
@@ -98,14 +98,14 @@ fun FlowContent.connectBusiness() {
             }
 
             row(modify(FlexItems1, Gap(2), Padding(1))) {
-                actionCard(SvgFile.Trekking, "get started", Primary, OnboardRoute(OnboardType.BusinessOwner), selfPathInfo)
+                actionCard(SvgFile.Trekking, "get started", Primary, OnboardRoute(OnboardType.Merchant), selfPathInfo)
                 actionCard(SvgFile.Code, "get support", Accent, HomeRoute(), supportPathInfo)
             }
         }
     }
 }
 
-private val businessIntro by lazyMarkdown("""
+private val merchantIntro by lazyMarkdown("""
 *Streetlight is built upon the idea that the fullest human experience begins shoulder to shoulder, face to face, in a warm and friendly place. You've worked hard to create a place for people to gather, and we've made it easy for people to discover.* 
 """)
 

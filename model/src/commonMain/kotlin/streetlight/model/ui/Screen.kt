@@ -52,7 +52,7 @@ enum class Screen(
     Feedback(StaticParse { FrontDeskRoute }),
     SiteMonitor(StaticParse { SiteMonitorRoute }),
     Contribute(StaticParse { ContributeRoute }),
-    Connect(StaticParse { ConnectRoute(readConnectType() ?: OnboardType.BusinessOwner) }, null, true),
+    Connect(StaticParse { ConnectRoute(readConnectType() ?: OnboardType.Merchant) }, null, true),
     Onboard(StaticParse { readConnectType()?.let { OnboardRoute(it) } ?: ErrorRoute }),
     Studio(StaticParse { StudioRoute }),
     MusicStudio(parseMusicStudioRoute),
@@ -183,7 +183,7 @@ data class HomeRoute(override val feed: FeedType? = null): FeedRoute {
 }
 
 /** The connect page, pitching Streetlight to the audience [type]. */
-data class ConnectRoute(val type: OnboardType = OnboardType.BusinessOwner): StreetlightRoute {
+data class ConnectRoute(val type: OnboardType = OnboardType.Merchant): StreetlightRoute {
     override val screen get() = Screen.Connect
     override val title get() = "Connect"
 

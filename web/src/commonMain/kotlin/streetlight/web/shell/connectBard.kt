@@ -10,13 +10,13 @@ import kotlinx.css.pct
 import kotlinx.html.FlowContent
 import streetlight.web.layout.BodyStyle
 
-fun FlowContent.connectPerformer() {
+fun FlowContent.connectBard() {
     column(modify(BodyStyle.ZenColumn, ContainerTypeInlineSize)) {
         column(MarginTop(4)) {
             filigree {
                 heading2("Share your music")
             }
-            markdown(performerIntro, modify(MaxWidth(80.pct), AlignSelfCenter, PaddingX(2), Prose, TextAlignCenter))
+            markdown(bardIntro, modify(MaxWidth(80.pct), AlignSelfCenter, PaddingX(2), Prose, TextAlignCenter))
         }
 
         // cards
@@ -25,7 +25,7 @@ fun FlowContent.connectPerformer() {
     }
 }
 
-private val performerIntro by lazyMarkdown("""
+private val bardIntro by lazyMarkdown("""
 Music is a journey that wants to be shared, not just across wires but in a place where it can be heard and seen and felt.    
 """)
 

@@ -10,7 +10,7 @@ Then follow the entries of each `## Dependencies` section that the work touches,
 
 ## Documentation Content
 
-A document provides an outline for working with the code in its folder. The code is the primary documentation, and a document carries only specification the code does not make plain.
+A document provides an outline for working with the code in its folder. The code is the primary documentation, and a document carries the specification and rationale the code does not make plain.
 
 Specification the code states plainly, such as which icon a part shows or the color of its background, is left to the code. A document records only the specification the code leaves unsaid: a rule other code must follow, a constraint behind a shape, or an intent a later change could lose.
 
@@ -21,6 +21,7 @@ Include:
 - The shape of a typical member
 - A rule
 - Behavior the compiler does not enforce
+- Rationale, when knowing the intent helps a reader build around it
 
 Exclude:
 
@@ -28,14 +29,24 @@ Exclude:
 - The behavior of a single declaration whose name and code make its intent clear
 - History, deprecations, or planned changes
 - Exceptions to the convention
-- Justification or explanation that does not add clarity to the specification.
+- Justification attached to a specification that stands on its own
 - Defects, inconsistencies, and unfinished work, except under Known Issues
+
+### Rationale
+
+Some exposition of our rationale is desirable and useful, such as the intent behind a set of roles that many pages will be built around. A justification after virtually every specification is excessive. The documents still need to be a tight ship, and most rules need no defense.
+
+## Documentation From Chat
+
+Documentation content will sometimes originate from a chat session between a human and agent. When it fits, wording and phrases can be lifted from the chat directly, and the human's own wording is preferred over a paraphrase. Apply editing only as needed to fit the documentation style guidelines.
+
+Part of the intent is to give the documentation some personality, while not sacrificing clarity. Humans often have a way of presenting ideas that resonates with other humans, and the documents are better when we combine our voices.
 
 ## Style
 
 | Rule                   | Detail                                                                                                      |
 |------------------------|-------------------------------------------------------------------------------------------------------------|
-| Direct language        | No metaphors, analogies, or figures of speech                                                               |
+| Direct language        | Say the thing plainly. Metaphors, analogies, and figures of speech are used when they earn their keep       |
 | Plain headings         | Name the topic: "Reading Documents", not "Reading them"                                                     |
 | Brevity                | Say what is required and stop                                                                               |
 | Single-line paragraphs | No hard wrapping within a paragraph                                                                         |
