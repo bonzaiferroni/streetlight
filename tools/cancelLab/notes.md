@@ -13,6 +13,7 @@ Firefox on Linux, a USB condenser mic, 90 bpm, sticks, take `2026-12-16T20-17-14
 | Take fit, tracked | 6.8 | 5.4 |
 
 - These cuts are a floor: any sound the performer made counts as bleed left over. The take fit saw the stretch it is scored on.
+- The navigator sang something close to layer 1 in layer 2, by mistake. A fit can take a performance like the bleed for the bleed itself, so this take cannot tell how well a method keeps the performer. The delays below are not in doubt: the count-in alone gives 285 ms.
 - Under the click alone, the tracked click fit leaves 0.5 dB over the noise, a cut of 10.6 dB.
 - Most of what is left under layer 2 lies from 120 to 500 Hz, where sticks have no energy to fit from. Above 1 kHz the tracked take fit leaves about the noise.
 - The round trip was 144 ms in the sweep and 285 ms in the take and the replay, steady through each. A latency measured once does not hold for the next recording.
