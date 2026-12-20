@@ -1,6 +1,7 @@
 package streetlight.web.view
 
 import kampfire.api.Username
+import kampfire.utils.launch
 import koala.SvgFile
 import koala.dom.*
 import koala.dom.component.*
@@ -8,7 +9,6 @@ import koala.dom.layout.*
 import koala.model.MessageStore
 import koala.model.MenuAction
 import koala.modifier.*
-import kotlinx.coroutines.launch
 import streetlight.model.Api
 import streetlight.model.data.AgentKey
 import streetlight.web.dom.layout.centeredText
@@ -75,7 +75,7 @@ private fun ViewScope.keyMessage(agentKey: AgentKey) {
     formSubmit(
         label = "Copy",
         onClick = {
-            contentScope.launch {
+            contentScope.launch("copy agent message", messenger = messages) {
                 navigator.clipboard.writeText(text)
                 messages.deliverSuccess("Copied")
             }
