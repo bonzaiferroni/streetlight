@@ -224,7 +224,7 @@ Run only the commands the agreed plan calls for. Do not compile or run tests to 
 | `tools/bonvoya/devServer.py` | Allowed while working with bonvoya: the agent builds and runs the dev server after an edit worth trying |
 | Test commands | Left to the user unless asked or on a moon voyage |
 | Git commands that read, such as `status`, `diff` and `log` | Allowed |
-| Git commands that change the repository or its working tree | Left to the user, except the commits of a moon voyage |
+| Git commands that change the repository or its working tree | Left to the user unless asked, except the stashes of a moon voyage and their review the next morning |
 
 Change a file by editing its current contents. A write built from an older copy reverts whatever changed in between, in lines the task never touched.
 
@@ -244,14 +244,25 @@ Analysis goes first to settled code. Code worked on recently is left to the navi
 | Open to change | Tests, labs, docs, `logs/bounty`, and `tools/bonvoya` with its data. The agent owns these |
 | Builds and tests | Allowed, to write and run tests and labs |
 | Dev database | Never changed |
-| Git | The agent commits its own work to `main`. It never merges, pushes, or rewrites history |
+| Git | The agent stashes its own work, as described in Moon Stash. It never commits, merges, pushes, or rewrites history |
 | Limit | 20 bounties a voyage, and the tokens agreed at the outset. The most a voyage may bring the week's use to is the weekly tokens * day / 7 |
 
-### Moon Commits
+### Moon Stash
 
-The work of a voyage is committed to `main`, in order, once the navigator has committed the day's work. Each item is one commit with a single intent: its message names the item, and a line or two says why. A commit holds only files the agent changed, added by name. Work in a nested repository, such as `server`, is committed there.
+The work of a voyage is kept in git stashes, and the navigator makes every commit. The voyage starts from a clean tree, once the navigator has committed the day's work. A finished item is stashed under its name, which leaves the tree clean for the next:
 
-The Moon Log names the commit of each item, and lists the bounties, which git does not hold. The navigator looks at every commit, and reverts what they do not keep.
+```sh
+git add -- path/to/FooTest.kt
+git stash push -m "moon: Foo tests" -- path/to/FooTest.kt
+```
+
+- A stash holds only files the agent changed, added by name.
+- A stash leans toward a single intent, as a commit does, but this is not strict. Work that builds on other work goes in the same stash, since every stash starts from the same HEAD.
+- A nested repository, such as `server`, keeps its own stashes. An item that spans two repositories has one in each, under the same name.
+
+The Moon Log names the stashes of each item, and lists the bounties, which git does not hold.
+
+The navigator and the agent go through the stashes together the next morning. The agent pops one, in each repository that holds a part of it, and it shows in the IDE as uncommitted code. They walk through it, and the agent makes any edits wanted. The navigator commits it or has it tossed, and the agent pops the next once the tree is clean. A stash is dropped only when the navigator says so.
 
 ### Moon Bounty
 

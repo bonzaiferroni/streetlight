@@ -80,7 +80,7 @@ def start(args):
     name = f"moon-{bonvoya.today()}"
     if os.path.exists(bonvoya.path_of(name)):
         sys.exit(f"{name} has already sailed")
-    moon = {"id": name, "branch": "main", "focus": args.focus, "started": args.at or now(),
+    moon = {"id": name, "focus": args.focus, "started": args.at or now(),
             "tokens": {"used": 0, "limit": args.tokens}, "items": [], "bounties": [], "questions": [], "entries": []}
     for item in args.item:
         moon["items"].append({"name": item, "status": "open"})
@@ -107,16 +107,25 @@ def begin(args):
     speak(args.say or args.gist)
 
 
+def stash_of(repo, item_name):
+    """The hash of the latest stash in [repo], which must be the one named for the item."""
+    shown = subprocess.run(["git", "-C", os.path.join(bonvoya.ROOT, repo), "stash", "list", "-1", "--format=%h %gs"],
+                           check=True, capture_output=True, text=True).stdout.strip()
+    short, _, name = shown.partition(" ")
+    if not name.endswith(f": moon: {item_name}"):
+        sys.exit(f"the latest stash of {repo} is not named 'moon: {item_name}'")
+    return short
+
+
 def done(args):
-    """Finishes the item underway, naming the commit at HEAD unless the item has none."""
+    """Finishes the item underway, recording the latest stash of each repository named."""
     moon = current()
     item = item_underway(moon) or sys.exit("no item is underway")
+    stashes = [{"repo": repo, "hash": stash_of(repo, item["name"])} for repo in args.stash]
     item["status"] = "done"
     item["note"] = args.note
-    if not args.no_commit:
-        item["commit"] = subprocess.run(["git", "-C", os.path.join(bonvoya.ROOT, args.repo), "log", "-1", "--format=%h"],
-                                        check=True, capture_output=True, text=True).stdout.strip()
-        item["repo"] = args.repo
+    if stashes:
+        item["stashes"] = stashes
     enter(moon, "finished", item["name"])
     save(moon)
     if args.say:
@@ -198,9 +207,9 @@ def main():
     sub.add_argument("--item", action="append", default=[], help="an item planned at the outset; repeat for each")
     sub.add_argument("--at", help="when the voyage began, as 2026-12-19T20:00:00-07:00; defaults to now")
     command("begin", begin, "take up an item, and say its gist aloud", "item", "gist").add_argument("--say")
-    sub = command("done", done, "finish the item underway, with the commit that holds it", "note")
-    sub.add_argument("--no-commit", action="store_true")
-    sub.add_argument("--repo", default=".", help="the repository of the commit, as server")
+    sub = command("done", done, "finish the item underway, with the stashes that hold it", "note")
+    sub.add_argument("--stash", action="append", default=[], metavar="REPO",
+                     help="a repository whose latest stash holds the item, as server or .; repeat for each")
     sub.add_argument("--say")
     command("note", note, "add a line to the log", "text").add_argument("--say")
     command("bounty", bounty, "list a bounty written on the voyage", "name", "gist")

@@ -70,7 +70,7 @@ tools/bonvoya/bonvoya.py sail publish-studio
 ```sh
 tools/bonvoya/moon.py start "Music tests" --tokens 7500000 --item "MixTimeline"
 tools/bonvoya/moon.py begin "MixTimeline" "Tests for where each capture lands."
-tools/bonvoya/moon.py done "12 tests, all green."
+tools/bonvoya/moon.py done "12 tests, all green." --stash server
 tools/bonvoya/moon.py bounty moon-foo "What the bounty wants, in a sentence."
 tools/bonvoya/moon.py ask "The question?" "the recommendation."
 tools/bonvoya/moon.py end "What was found and built." --first "what to look at first"
@@ -78,11 +78,11 @@ tools/bonvoya/moon.py end "What was found and built." --first "what to look at f
 
 A question and its recommendation may hold code marks and web links in markdown.
 
-`done` names the commit at HEAD, so it follows the item's commit. `tokens` counts the tokens used since the start against the limit, each kind weighted by what it costs the week's use.
+`done` records the latest stash of each repository given with `--stash`, where `.` is the main one. The stash is made first, and is named `moon: ` and the item. `tokens` counts the tokens used since the start against the limit, each kind weighted by what it costs the week's use.
 
 A voyage is `moon-<date>.js`, listed under `moons` in `fleet.js`. Only `moon.py` writes it. What the navigator answers on the page, a verdict on a bounty, an answer or a word for the agent, is kept in `replies-moon-<date>.js`, which only the server writes. The agent reads it with `moon.py replies`.
 
-Served, the page is also a review desk: a bounty opens to be read and sorted, and an item's commit opens as its diff, under `/commits/<hash>`. The server shows only commits a moon voyage names.
+Served, the page is also a review desk: a bounty opens to be read and sorted, and an item's stash opens as its diff, under `/work/<hash>`, as do the commits of the first voyages. The server shows only work a moon voyage names. Git keeps a popped stash for a few weeks, and its diff can be read until then.
 
 ## Dev Server
 

@@ -431,20 +431,26 @@ function section(title, list) {
     return list.length ? el("section", { class: "group" }, el("h2", {}, title), el("ul", {}, ...list)) : null;
 }
 
-// --- the review desk: a bounty or a commit, read in the page
+// --- the review desk: a bounty or an item's work, read in the page
 
 // the text of each paper read, by its address
 const papers = new Map();
 const reading = new Set();
 
+/** The stashes that hold an item's work, or the commit that does on the first voyages. */
+function workOf(item) {
+    if (item.commit) return [{ label: "Commit", hash: item.commit, repo: item.repo }];
+    return (item.stashes ?? []).map(it => ({ label: "Stash", ...it }));
+}
+
 /** The paper the address names, or `null` when it names none. */
 function moonPaper(moon) {
     const [, kind, name] = address();
     const bounty = kind === "doc" && moon.bounties.find(it => it.name === name);
-    const item = kind === "commit" && moon.items.find(it => it.commit === name);
+    const item = kind === "work" && moon.items.find(it => workOf(it).some(work => work.hash === name));
     if (!bounty && !item) return null;
-    const url = bounty ? `/${bounty.doc}` : `/commits/${name}`;
-    const list = bounty ? moon.bounties.map(it => it.name) : moon.items.filter(it => it.commit).map(it => it.commit);
+    const url = bounty ? `/${bounty.doc}` : `/work/${name}`;
+    const list = bounty ? moon.bounties.map(it => it.name) : moon.items.flatMap(workOf).map(it => it.hash);
     const next = list[list.indexOf(name) + 1];
     const text = papers.get(url);
     if (text === undefined && !reading.has(url)) readPaper(url);
@@ -456,7 +462,7 @@ function moonPaper(moon) {
         bounty ? null : el("p", { class: "gist" }, item.note ?? ""),
         el("article", { class: "paper" }, ...body),
         bounty ? choicesOf(moon, bounty) : null,
-        next ? el("p", { class: "next" }, el("a", { href: `#${moon.id}/${kind}/${next}` }, bounty ? "Next bounty" : "Next commit")) : null,
+        next ? el("p", { class: "next" }, el("a", { href: `#${moon.id}/${kind}/${next}` }, bounty ? "Next bounty" : "Next item")) : null,
     ].filter(Boolean);
 }
 
@@ -522,7 +528,7 @@ function markdown(text) {
     return blocks;
 }
 
-/** A commit as git shows it: its message, then each file folded under its name, open when it is short. */
+/** A stash or commit as git shows it: its message, then each file folded under its name, open when it is short. */
 function diff(text) {
     const [head, ...files] = text.split(/^(?=diff --git )/m);
     const [message, ...stat] = head.trim().split(/\n(?= \S+ +\| )/);
@@ -547,7 +553,8 @@ function moonPage(moon) {
         el("strong", {}, item.name),
         item.gist ? el("p", {}, item.gist) : null,
         item.note ? el("p", { class: "note" }, item.note) : null,
-        item.commit ? el("p", { class: "note" }, "Commit ", isServed ? el("a", { href: `#${moon.id}/commit/${item.commit}` }, el("code", {}, item.commit)) : el("code", {}, item.commit), item.repo !== "." ? ` in ${item.repo}` : "") : null)));
+        ...workOf(item).map(({ label, hash, repo }) => el("p", { class: "note" }, `${label} `,
+            isServed ? el("a", { href: `#${moon.id}/work/${hash}` }, el("code", {}, hash)) : el("code", {}, hash), repo !== "." ? ` in ${repo}` : "")))));
     const messages = repliesTo[moon.id].messages.map(it => el("li", {}, it.text));
     return [
         el("a", { class: "back", href: "#" }, "All voyages"),
@@ -555,7 +562,7 @@ function moonPage(moon) {
         el("p", { class: "gist" }, moon.focus),
         el("p", { class: "tokens" },
             el("meter", { value: used, max: limit, "aria-label": "Tokens used" }),
-            `${millions(used)}M of ${millions(limit)}M tokens, on branch `, el("code", {}, moon.branch)),
+            `${millions(used)}M of ${millions(limit)}M tokens`),
         moon.summary ? el("div", { class: "porthole" }, el("p", {}, moon.summary),
             moon.first ? el("p", { class: "first" }, el("strong", {}, "Look first at "), moon.first) : null) : moonPorthole(moon),
         section("Questions", moon.questions.map(it => questionRow(moon, it))),
