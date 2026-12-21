@@ -221,7 +221,7 @@ Run only the commands the agreed plan calls for. Do not compile or run tests to 
 | Editing and creating files | Allowed, particularly when discussed. Every edit is visible in the git diff |
 | Commands that read files | Allowed |
 | Build commands | Left to the user unless discussed, in a long bounty, or on a moon voyage, then allowed |
-| `tools/bonvoya/devServer.py` | Allowed while working with bonvoya: the agent builds and runs the dev server after an edit worth trying |
+| `tools/bonvoya/devServer.py` | The agent's role while working with bonvoya: it builds and runs the dev server after an edit, unless the work stands at a known compile gap |
 | Test commands | Left to the user unless asked or on a moon voyage |
 | Git commands that read, such as `status`, `diff` and `log` | Allowed |
 | Git commands that change the repository or its working tree | Left to the user unless asked, except the stashes of a moon voyage and their review the next morning |

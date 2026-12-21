@@ -13,6 +13,7 @@ data class Account(
     val email: EmailAddress?,
     val accountType: AccountType,
     val emailStatus: EmailStatus?,
+    val sweepPostsOnDelete: Boolean,
 ): RouteContent
 
 enum class IdentityVisibility {

@@ -54,7 +54,7 @@ fun Entity.toDetails(context: FeedContext? = null): List<EntityDetail> = when (t
     is MediaPost -> media.toDetails(context)
     is Media -> listOfNotNull(
         subtitle?.let { EntityDetail(it, SvgFile.Quote.small, isPriority = true) },
-        EntityDetail(username.value, if (username.isAgent) SvgFile.Robot.small else SvgFile.User.small),
+        EntityDetail(username?.value ?: "Someone", if (username?.isAgent == true) SvgFile.Robot.small else SvgFile.User.small),
     )
     is CustomEntity -> listOfNotNull(
         sublabel?.let { EntityDetail(it, SvgFile.Tag.small, isPriority = true) },
