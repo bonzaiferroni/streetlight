@@ -348,6 +348,18 @@ b. "Foo shared"
 
 **Delta:** +1200 (net +3400)
 
+### Voyage
+
+A voyage in [`bonvoya`](../tools/bonvoya/README.md) is worked bounty by bounty, each as an item sweep. A small bounty may be a single item. When one is finished, the agent marks it done and takes up the next.
+
+Every item is presented and waits for a greenlight.
+
+The heading gives the progress of the bounty and of the voyage, as the number of bounties left:
+
+**Foo Bridge · 3/5** ▰▰▱▱▱ · **Maiden voyage: 13 to go**
+
+A bounty found along the way is added to this voyage or another, so the focus stays on the one underway.
+
 ### Cargo List
 
 Before a planned edit, the agent presents a list of new types, functions, and strings shown to the user as messages that will be a part of the edit. The rationale is given above or understood in the prompt, only the names are needed, and the full text of each string. They are presented with lowercase letters, and the navigator may indicate different names or wording.

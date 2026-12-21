@@ -30,7 +30,7 @@ fun FlowContent.layoutTalkPreview(route: WebRoute, comments: List<Comment>) {
                 navigationIfNotNull(comment.username?.let { StarRoute(it)}) {
                     row(AlignItemsCenter) {
                         image(comment.thumb, Aspect1)
-                        heading5(comment.username?.value ?: "[deleted]")
+                        heading5(comment.username?.value ?: if (comment.isDeleted) "[deleted]" else "Someone")
                         if (comment.username?.isAgent == true) icon(SvgFile.Robot.small)
                     }
                 }

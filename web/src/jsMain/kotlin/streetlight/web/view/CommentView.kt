@@ -242,7 +242,7 @@ class CommentView(
                             image(comment.thumb, modify(Aspect1, Height(6), BorderRadius50P))
                             column(Gap0) {
                                 row(modify(AlignItemsCenter, Gap(0))) {
-                                    _authorText = textBlock(comment.username?.value ?: DELETED_TEXT)
+                                    _authorText = textBlock(comment.username?.value ?: if (comment.isDeleted) DELETED_TEXT else "Someone")
                                     if (comment.username?.isAgent == true) _agentIcon = icon(SvgFile.Robot.small)
                                 }
                                 textBlock(comment.createdAt.toAgoFormat(), modify(OpacityHigh, TextSmall))

@@ -22,7 +22,7 @@ data class Comment(
     val createdAt: Instant,
 ) {
     /** Whether its author deleted it, leaving it in place to hold its replies. */
-    val isDeleted get() = username == null
+    val isDeleted get() = username == null && text.value.isBlank()
 }
 
 @JvmInline

@@ -20,7 +20,7 @@ import kotlin.uuid.Uuid
 data class Media(
     val mediaId: MediaId,
     val slug: Slug,
-    override val username: Username,
+    override val username: Username?,
     val mediaType: MediaType,
     val title: String?,
     val subtitle: String?,
