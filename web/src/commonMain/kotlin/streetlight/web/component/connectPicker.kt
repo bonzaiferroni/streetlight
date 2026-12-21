@@ -41,7 +41,7 @@ fun FlowContent.connectPicker(mod: Modifier? = null) {
 
 /** The icon of this connect type. */
 val OnboardType.svg: SvgPack get() = when (this) {
-    OnboardType.Merchant -> SvgFile.BuildingStore
+    OnboardType.Business -> SvgFile.BuildingStore
     OnboardType.Bard -> SvgFile.AcousticGuitar
     OnboardType.Tech -> SvgFile.Code
     OnboardType.Host -> SvgFile.Speakerphone

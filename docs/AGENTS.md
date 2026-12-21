@@ -240,8 +240,8 @@ Analysis goes first to settled code. Code worked on recently is left to the navi
 
 | Part | Moon voyage |
 |---|---|
-| Deployed source | Never changed. The agent describes the change in a bounty or tries it in a lab, and it is applied together with the navigator |
-| Open to change | `logs/bounty`, `tools/moonLab`, `tools/bonvoya` and its data, and test source sets |
+| Deployed source | Kotlin that ships in the app or the server is never changed. The agent describes the change in a bounty or tries it in a lab, and it is applied together with the navigator |
+| Open to change | Tests, labs, docs, `logs/bounty`, and `tools/bonvoya` with its data. The agent owns these |
 | Builds and tests | Allowed, to write and run tests and labs |
 | Dev database | Never changed |
 | Git | The agent commits its own work to `main`. It never merges, pushes, or rewrites history |
@@ -266,6 +266,16 @@ The interface is the same as the feature's, and so are the services and models b
 ### Moon Tests
 
 Tests live outside the deployed source, so the agent may write and run them on a moon voyage, following `docs/testing.md`. A test that fails on a gremlin in the source is reported in a moon bounty, and the source is left as it is.
+
+### Moon Questions
+
+A question ties up a loose end that needs no bounty. The navigator reads it cold, away from the code, so it stands on its own and stays concise:
+
+- It names the properties, functions and events it is about, as they are in the code. A term coined on the voyage is not used.
+- It says what happens today, then asks one thing, with a recommendation.
+- It links to the source on GitHub, or to the page of the site that shows it, where a look helps.
+
+> `LocationTableDao.update` sets `hostId` to any caller who sends `isHost = true` for a location without a host. Should only registered accounts be allowed to? Recommendation: yes.
 
 ### Moon Log
 

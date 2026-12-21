@@ -78,7 +78,7 @@ data object AppConfigRoute : AppRoute
 
 /** The connect page, opened on the pitch to [onboardType]. */
 @Serializable
-data class ConnectRoute(val onboardType: OnboardType = OnboardType.Merchant) : AppRoute
+data class ConnectRoute(val onboardType: OnboardType = OnboardType.Business) : AppRoute
 
 /** The app's route to the page of this web route, `null` for a page the app does not have. */
 fun WebRoute.toAppRoute(): AppRoute? = when (this) {

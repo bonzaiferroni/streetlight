@@ -397,7 +397,7 @@ function bountyRow(moon, bounty) {
 
 function questionRow(moon, question) {
     const answer = repliesTo[moon.id].answers[question.id];
-    const head = [el("strong", {}, question.text), el("p", { class: "gist" }, `Leadline recommends: ${question.recommendation}`)];
+    const head = [el("strong", {}, ...inline(question.text)), el("p", { class: "gist" }, ...inline(`Leadline recommends: ${question.recommendation}`))];
     if (answer) return el("li", {}, ...head, el("p", { class: "answer" }, answer),
         isServed ? button("Change answer", () => {
             drafts.set(`reply-${moon.id}-answer-${question.id}`, answer);

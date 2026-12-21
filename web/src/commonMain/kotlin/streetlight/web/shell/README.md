@@ -36,12 +36,12 @@ The connect page beckons people by role, one per `OnboardType`. The roles are re
 
 | Role | Who it beckons |
 |---|---|
-| Merchant | People who run a business or a place where others gather |
+| Business | People who run a business or a place where others gather |
 | Bard | Performers of every kind. A bard can channel any spirit of performance, be it song, comedy, or drama |
 | Tech | People who are generally comfortable with technology, not only developers. They may handle the technical side of event production, collaborate on open source, or help less technical members of the community get up and running with Streetlight |
 | Host | People who bring others together for an event |
 
-Each role casts a wide net, and the more focused paths become clear as a person continues. Roles may overlap: a venue owner can choose Merchant or Host, and either one brings them to the right place, perhaps with a different sight or two along the way. It is possible to switch roles at any stage.
+Each role casts a wide net, and the more focused paths become clear as a person continues. Roles may overlap: a venue owner can choose Business or Host, and either one brings them to the right place, perhaps with a different sight or two along the way. It is possible to switch roles at any stage.
 
 Content for a role speaks to everyone it beckons. Music is the most common performance, but a pitch to the Bard leaves room for the comedian and the actor.
 

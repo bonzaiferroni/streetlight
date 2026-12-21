@@ -76,6 +76,8 @@ tools/bonvoya/moon.py ask "The question?" "the recommendation."
 tools/bonvoya/moon.py end "What was found and built." --first "what to look at first"
 ```
 
+A question and its recommendation may hold code marks and web links in markdown.
+
 `done` names the commit at HEAD, so it follows the item's commit. `tokens` counts the tokens used since the start against the limit, each kind weighted by what it costs the week's use.
 
 A voyage is `moon-<date>.js`, listed under `moons` in `fleet.js`. Only `moon.py` writes it. What the navigator answers on the page, a verdict on a bounty, an answer or a word for the agent, is kept in `replies-moon-<date>.js`, which only the server writes. The agent reads it with `moon.py replies`.

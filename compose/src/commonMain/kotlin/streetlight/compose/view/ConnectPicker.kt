@@ -53,7 +53,7 @@ private fun ConnectOption(type: OnboardType, modifier: Modifier) {
 
 /** The icon of this connect type, as the web's. */
 private val OnboardType.svg: SvgPack get() = when (this) {
-    OnboardType.Merchant -> SvgFile.BuildingStore
+    OnboardType.Business -> SvgFile.BuildingStore
     OnboardType.Bard -> SvgFile.AcousticGuitar
     OnboardType.Tech -> SvgFile.Code
     OnboardType.Host -> SvgFile.Speakerphone

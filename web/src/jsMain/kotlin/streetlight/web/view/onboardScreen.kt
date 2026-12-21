@@ -26,7 +26,7 @@ fun ViewScope.onboardScreen() = mainBody("hello: ", route.onboardType.label, "on
             else -> {
                 context(star) {
                     when (route.onboardType) {
-                        OnboardType.Merchant -> locationOnboarder()
+                        OnboardType.Business -> locationOnboarder()
                         OnboardType.Bard, OnboardType.Tech, OnboardType.Host -> {
                             textBlock("hello Onboarder!")
                         }

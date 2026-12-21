@@ -59,7 +59,7 @@ fun ConnectScreen(route: ConnectRoute) {
     ) {
         ConnectIntro { type = it }
         when (type) {
-            OnboardType.Merchant -> ConnectMerchant()
+            OnboardType.Business -> ConnectBusiness()
             else -> ComingSoon(type)
         }
         AppFooter(ConnectViewSource)
@@ -91,9 +91,9 @@ private fun ConnectIntro(onPick: (OnboardType) -> Unit) {
     )
 }
 
-/** The pitch to a merchant: what Streetlight offers, the look and the page it makes, and the paths to take. */
+/** The pitch to a business: what Streetlight offers, the look and the page it makes, and the paths to take. */
 @Composable
-private fun ConnectMerchant() {
+private fun ConnectBusiness() {
     val theme = currentTheme
     val colors = theme.colors
     Column(8, Modifier.fillMaxWidth()) {
@@ -104,7 +104,7 @@ private fun ConnectMerchant() {
                 style = theme.text.heading2.copy(textAlign = TextAlign.Center),
                 color = { colors.ink },
             )
-            Prose(MerchantIntro, Modifier.fillMaxWidth(IntroShare).padding(horizontal = 2), TextAlign.Center)
+            Prose(BusinessIntro, Modifier.fillMaxWidth(IntroShare).padding(horizontal = 2), TextAlign.Center)
         }
         OfferCards()
         ShowcaseRow("Choose your look", ThemeInfo, VideoFile.ThemeShowcase)
@@ -269,7 +269,7 @@ private const val PathIconUnits = 8
 
 private const val ConnectViewSource = "compose/src/commonMain/kotlin/streetlight/compose/view/ConnectScreen.kt"
 
-private const val MerchantIntro = "*Streetlight is built upon the idea that the fullest human experience begins shoulder to " +
+private const val BusinessIntro = "*Streetlight is built upon the idea that the fullest human experience begins shoulder to " +
     "shoulder, face to face, in a warm and friendly place. You've worked hard to create a place for people to gather, " +
     "and we've made it easy for people to discover.*"
 
