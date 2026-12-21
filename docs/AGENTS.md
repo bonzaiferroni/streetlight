@@ -85,7 +85,7 @@ Documentation upkeep is part of the work, not a pass that follows it. A README i
 
 The third is the one most often missed. A convention described is a convention decided. An explanation of how a package works is the information the document exists to hold, and it is recorded on first hearing — not once the code catches up, and not once the point is raised a second time.
 
-The wording of the conversation is often what the document wants, as described under Documentation From Chat in `docs/readme-documents.md`.
+The wording of the conversation is often what the document wants, as described under Documentation Editing in `docs/readme-documents.md`.
 
 An explanation often covers several packages at once. Each package named gets its own amendment, in its own document.
 
@@ -357,6 +357,8 @@ Every item is presented and waits for a greenlight.
 The heading gives the progress of the bounty and of the voyage, as the number of bounties left:
 
 **Foo Bridge · 3/5** ▰▰▱▱▱ · **Maiden voyage: 13 to go**
+
+After an edit that changes the UI, the agent links each page it changed to the item, with `bonvoya.py link`, so the navigator can review it from the porthole.
 
 A bounty found along the way is added to this voyage or another, so the focus stays on the one underway.
 

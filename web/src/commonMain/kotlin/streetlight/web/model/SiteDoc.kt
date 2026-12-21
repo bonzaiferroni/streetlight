@@ -7,6 +7,7 @@ import koala.model.DocSection
 import koala.model.docTreeOf
 import koala.model.toTable
 import streetlight.web.shell.AboutLuke
+import streetlight.web.shell.AccountDeletionContent
 import streetlight.web.shell.IdeasContent
 import streetlight.web.shell.InformationSharedContent
 import streetlight.web.shell.PrivacyIntro
@@ -14,6 +15,9 @@ import streetlight.web.shell.UpcomingSectionsContent
 
 /** The site's own docs, such as About and Privacy. */
 object SiteDoc {
+    /** The title of the privacy policy's section on deletion, which its id is made from. */
+    const val DeletionTitle = "Deleting your account"
+
     val About = Doc("about-streetlight", "About Streetlight", "[Intro Content]".toMarkdown())
 
     val Team = Doc("about-team", "The Team", listOf(
@@ -29,6 +33,7 @@ object SiteDoc {
         sections = listOf(
             DocSection(null, PrivacyIntro),
             DocSection("Information shared on Streetlight", InformationSharedContent),
+            DocSection(DeletionTitle, AccountDeletionContent),
             DocSection("Upcoming Sections", UpcomingSectionsContent),
         ),
         image = SiteImage.crossing

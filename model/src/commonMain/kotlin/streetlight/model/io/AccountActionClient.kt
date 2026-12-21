@@ -33,4 +33,5 @@ class AccountActionClient(private val transport: ApiTransport) {
     suspend fun addEmail(value: EmailChange): Outcome<Unit> = transport.postApi(Api.AccountAction.ChangeEmail, value)
     suspend fun changePassword(value: PasswordChange): Outcome<Unit> = transport.postApi(Api.AccountAction.ChangePassword, value)
     suspend fun updateSweepPosts(value: Boolean): Outcome<Unit> = transport.postApi(Api.AccountAction.UpdateSweepPosts, value)
+    suspend fun deleteAccount(password: PasswordVerification): Outcome<Unit> = transport.postApi(Api.AccountAction.DeleteAccount, password)
 }

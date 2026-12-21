@@ -242,6 +242,8 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         object ChangeEmail: PostEndpoint<EmailChange, Unit>(this)
         /** Sets whether the caller's posts are deleted with their account. */
         object UpdateSweepPosts: PostEndpoint<Boolean, Unit>(this)
+        /** Deletes the caller's account at once, with their password unless they are a guest. */
+        object DeleteAccount: PostEndpoint<PasswordVerification, Unit>(this)
     }
 
     object Agents: ApiNode(this) {

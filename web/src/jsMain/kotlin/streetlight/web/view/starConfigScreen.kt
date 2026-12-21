@@ -31,6 +31,7 @@ fun ViewScope.starConfigScreen() {
 
         if (star.accountType == AccountType.Guest) {
             registerAccountForm()
+            deleteAccountForm()
         } else {
             starConfigTabs()
         }

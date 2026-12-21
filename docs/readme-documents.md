@@ -36,7 +36,23 @@ Exclude:
 
 Some exposition of our rationale is desirable and useful, such as the intent behind a set of roles that many pages will be built around. A justification after virtually every specification is excessive. The documents still need to be a tight ship, and most rules need no defense.
 
-## Documentation From Chat
+## Documentation Editing
+
+A document is written by a human and an agent together, whether it is a README or a page of the site. Each brings a strength. An agent follows the drift no matter how it is said, and can lapse into wording that a reader finds unfamiliar. A human has a direct line on how another human will take it, and provides that analysis.
+
+The work goes in rerolls:
+
+1. **Draft.** The agent writes the whole section from decisions already made, close enough to the mark that the human has something real to respond to.
+2. **Read.** The human reads it where its readers will, such as on the site. The agent does not reprint it in the chat, beyond a part that carries a question.
+3. **Flag.** The human flags each part that needs another pass, with a basic reason, the standard it misses, or the wording they want.
+4. **Reroll.** The agent rewrites the flagged parts, and carries each ruling to every other part it affects, so the section reads as if it had been written that way from the start. It says which changes were not asked for.
+5. **Repeat** until both are proud of it. Other work waits until then.
+
+A statement is checked against the code as it is written. When the text promises something we do not do yet, we either change the text or adapt our behavior, and the work is recorded as a bounty.
+
+A ruling that applies beyond its section is recorded in `docs/english-style.md`.
+
+### Wording From Chat
 
 Documentation content will sometimes originate from a chat session between a human and agent. When it fits, wording and phrases can be lifted from the chat directly, and the human's own wording is preferred over a paraphrase. Apply editing only as needed to fit the documentation style guidelines.
 

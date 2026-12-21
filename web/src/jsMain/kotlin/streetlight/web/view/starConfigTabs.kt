@@ -20,6 +20,7 @@ fun ViewScope.starConfigTabs() = tabs(paramKey = StarConfigRoute.tabParam.key) {
                     formRow {
                         changeEmailForm()
                         changePasswordForm()
+                        deleteAccountForm()
                     }
                 }
                 StarConfigTab.ConnectApps -> {

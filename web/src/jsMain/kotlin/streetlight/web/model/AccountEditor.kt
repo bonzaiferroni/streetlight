@@ -4,7 +4,9 @@ import koala.model.Toaster
 import kampfire.api.EmailAddress
 import kampfire.api.Password
 import kampfire.api.obfuscatePassword
+import kampfire.model.AccountType
 import kampfire.model.AccountUpgradeRequest
+import kampfire.model.AuthProblem
 import kampfire.model.EmailChange
 import kampfire.model.Messenger
 import kampfire.model.PasswordChange
@@ -16,6 +18,7 @@ import kampfire.model.toDataOr
 import kampfire.model.toDataOrNull
 import koala.model.MessageStore
 import kampfire.model.tapOf
+import kampfire.model.handledTapOf
 import kampfire.model.mutableTapOf
 import kampfire.model.storeOf
 import kampfire.utils.launch
@@ -27,8 +30,8 @@ import streetlight.model.data.viableEmail
 import streetlight.model.io.ApiClient
 
 /**
- * Edits the signed-in account: completing a guest registration, and adding, verifying, removing, or changing its
- * email and password.
+ * Edits the signed-in account: completing a guest registration, adding, verifying, removing, or changing its email and
+ * password, and deleting it.
  *
  * A change to an account with a viable email asks for the current password in [verifyPasswordField].
  */
@@ -52,6 +55,11 @@ class AccountEditor(
     val isEditingPasswordField = state.mutableTapOf({ it.isEditingPassword }) { copy(isEditingPassword = it) }
     val isRemovingEmailField = state.mutableTapOf({ it.isRemovingEmail }) { copy(isRemovingEmail = it) }
     val verifyPasswordField = state.mutableTapOf({ it.verifyPassword }) { copy(verifyPassword = it) }
+
+    val isDeletingField = state.mutableTapOf({ it.isDeleting }) { copy(isDeleting = it, verifyPassword = "") }
+
+    /** Whether the account's posts are deleted with it, saved as it is set. */
+    val sweepPostsField = editField.handledTapOf({ it.sweepPostsOnDelete }) { setSweepPosts(it) }
 
     val emailEditor = EmailEditor(emailMutableField, scope)
     val passwordEditor = PasswordEditor()
@@ -170,6 +178,31 @@ class AccountEditor(
         }
     }
 
+    private fun setSweepPosts(sweepPosts: Boolean) {
+        editField.set { copy(sweepPostsOnDelete = sweepPosts) }
+        scope.launch(::setSweepPosts) {
+            api.accountAction.updateSweepPosts(sweepPosts).toDataOr(toaster) {
+                editField.set { copy(sweepPostsOnDelete = !sweepPosts) }
+                return@launch
+            }
+        }
+    }
+
+    /** Deletes the account at once and signs out, with the password unless it is a guest's. */
+    fun deleteAccount(messenger: Messenger) {
+        val password = when (stateNow.account.accountType) {
+            AccountType.Guest -> null
+            else -> stateNow.verifyPassword.takeIf { it.isNotBlank() }?.let { Password(it).obfuscatePassword() }
+                ?: return messenger.deliver(AuthProblem.PasswordRequired.message)
+        }
+        scope.launch(::deleteAccount) {
+            messenger.deliverSending()
+            api.accountAction.deleteAccount(PasswordVerification(password)).toDataOr(messenger) { return@launch }
+            toaster.deliver("Your account has been deleted.")
+            session.signOut()
+        }
+    }
+
     /** Sends a password reset link to [email]. */
     fun resetPassword(email: EmailAddress, messenger: Messenger) {
         scope.launch(::resetPassword) {
@@ -186,6 +219,7 @@ data class AccountEditorState(
     val isEditingPassword: Boolean = false,
     val isChangingEmail: Boolean = false,
     val isRemovingEmail: Boolean = false,
+    val isDeleting: Boolean = false,
     val hasVerifiedEmail: Boolean = account.email != null && account.emailStatus == EmailStatus.Verified,
     val verifyPassword: String = "",
 ) {

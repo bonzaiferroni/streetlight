@@ -7,6 +7,7 @@ import koala.modifier.*
 import kotlinx.html.FlowContent
 import streetlight.web.layout.mainBody
 import streetlight.model.ui.FrontDeskRoute
+import streetlight.model.ui.StarConfigRoute
 import koala.component.*
 import koala.markdown.*
 import koala.page.*
@@ -118,6 +119,30 @@ Creating an account involves sharing the following information:
 These credentials allow a user to sign in to the site. Users are strongly encouraged to pick a unique and strong password with a variety of character types, and a minimum level of complexity is required. All traffic on Streetlight is encrypted and transferred securely using the https protocol. When the server receives this information, it does not store the password as submitted, it transforms the password into a string of characters known as a hash. When the user signs in with their password, this same transformation is applied to verify their credentials. 
 
 Streetlight uses your **email address** to reset your password and as an additional layer of authentication. They may also be used to receive news and messages from Streetlight, strictly on an opt-in basis. This functionality is not yet available on the site, and at this early stage of development we do not gather email addresses. Keep that password safe!
+
+""".toMarkdown()
+
+// language="MD"
+val AccountDeletionContent get() = """
+
+You can delete your account at any time from your [account page](${StarConfigRoute().toRelativePath()}). We automatically delete a guest account after 30 days without activity. Account deletion is permanent and irreversible.
+
+#### What we delete---
+
+* **Private information**: your profile, email address, settings, sessions and likes.
+* **Personal content**: your music, skills and offerings. If you use Streetlight for e-commerce, we also delete our record of your payments and customers. Your Stripe account is not affected.
+* **Posts**: your posts, comments and media, including their images and audio. If another user replied to your comment, we delete your name and your words, and an empty comment marked "[deleted]" is kept above the reply.
+
+#### What we keep---
+
+* **Events, locations and galaxies** you added are kept as part of Streetlight's public data. Your name is removed, and the images shown on them are kept.
+* **Messages** you sent are kept in the recipient's inbox. Your name is removed.
+* Any **song title** or **artist name** you shared may be kept.
+* **Backups** of our database are deleted after 30 days. Until then, they contain the information you deleted.
+
+#### Preserving your posts after you leave---
+
+By default, we delete your posts with your account. If you wish, your posts can be preserved with your name removed. This setting can be configured on the [account page](${StarConfigRoute().toRelativePath()}). The author of a preserved post is shown as "Someone".
 
 """.toMarkdown()
 
