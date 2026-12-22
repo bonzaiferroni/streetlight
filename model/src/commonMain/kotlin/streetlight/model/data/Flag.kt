@@ -13,9 +13,23 @@ data class Flag(
     val policyId: PolicyId?,
     val recordId: Uuid,
     val recordType: RecordType,
+    val note: String?,
     val updatedAt: Instant,
     val createdAt: Instant,
 )
+
+/** The caller's report that a record breaks a policy, with a [note] in their own words. */
+@Serializable
+data class NewFlag(
+    val recordId: Uuid,
+    val recordType: RecordType,
+    val policyId: PolicyId?,
+    val note: String?,
+) {
+    val isValid get() = (note?.length ?: 0) <= MAX_FLAG_NOTE_LENGTH
+}
+
+const val MAX_FLAG_NOTE_LENGTH = 2000
 
 @Serializable
 @JvmInline

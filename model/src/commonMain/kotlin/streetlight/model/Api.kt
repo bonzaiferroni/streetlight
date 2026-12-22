@@ -314,6 +314,10 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         object Create: PostEndpoint<FeedbackEdit, Unit>(this)
     }
 
+    object Flags: ApiNode(this) {
+        object Create: PostEndpoint<NewFlag, Unit>(this)
+    }
+
     object Bugs: ApiNode(this) {
         object Report: PostEndpoint<BugEdit, Unit>(this)
     }

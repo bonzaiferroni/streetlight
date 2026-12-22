@@ -42,7 +42,11 @@ enum class RecordType: Labeled {
     Galaxy,
     Wiki,
     EditLog,
-    Quorum;
+    Quorum,
+    Post,
+    Comment,
+    Message,
+    Star;
 
     override val label = name.pascalToTitle()
     override fun toString() = label
