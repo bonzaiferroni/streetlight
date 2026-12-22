@@ -94,6 +94,16 @@ A bounty takes its gist, document and links from the voyage's item of that name.
 
 `roll` puts up a section of documentation, and the same title again puts up its next version. The navigator selects passages to flag, gives a reason if they like, and sends the flags for a reroll, or settles it when we are both proud of it. The parts that changed from the version before are marked: those a flag fell in as rerolled, and the rest as carried by a ruling. Earlier versions stay to be read. The source is changed once, when the roll is settled, following Documentation Editing in [`readme-documents.md`](../../docs/readme-documents.md).
 
+### Links
+
+Markdown in the porthole links wherever a link helps. A file of a repository goes to its code on GitHub, on `main` as last pushed, with the lines of interest when they are given. A path from the site's root goes to the dev site, and a link named `demo` shows as **[demo]** after the text it demonstrates:
+
+```markdown
+[`wirePostMenu.kt`](web/src/jsMain/kotlin/streetlight/web/interop/wirePostMenu.kt#L18-L40) shows "report". [demo](/m/testing-123)
+```
+
+The repositories and their addresses are listed under `repos` in `fleet.js`.
+
 ### Listening
 
 What the navigator sends from the porthole, a greenlight, an answer, flags, a settled roll or a word, is kept in `events.js`, which only the server writes. The agent waits for it in the background, at no cost while it waits:
@@ -102,7 +112,7 @@ What the navigator sends from the porthole, a greenlight, an answer, flags, a se
 tools/bonvoya/bonvoya.py await
 ```
 
-`await` returns with each event not yet heard, one to a line, and tells the porthole the agent is on it. The agent acts, sets the next level, and waits again. The terminal stays open all the while for talk, and what is typed there outranks the page. `heard.js` counts the events heard.
+The voyage log tells both sides: each level set, and each event sent. `await` returns with each event not yet heard, one to a line, and tells the porthole the agent is on it. The agent acts, sets the next level, and waits again. The terminal stays open all the while for talk, and what is typed there outranks the page. `heard.js` counts the events heard.
 
 ## Moon Log
 

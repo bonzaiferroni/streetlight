@@ -849,8 +849,26 @@ function inline(text) {
         if (part.startsWith("*") && part.length > 2) return el("em", {}, ...inline(part.slice(1, -1)));
         const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (!link) return part;
-        return /^https?:/.test(link[2]) ? el("a", { href: link[2], target: "_blank", rel: "noreferrer" }, link[1]) : link[1];
+        const href = hrefOf(link[2]);
+        if (!href) return inline(link[1]);
+        if (link[1] === "demo") return el("a", { class: "demo", href, target: "_blank" }, "[demo]");
+        return el("a", { href, target: "_blank", rel: "noreferrer" }, ...inline(link[1]));
     });
+}
+
+/**
+ * Where a link of markdown goes: a page of the web as it is, a path from the site's root to the site, a file of a
+ * repository to its code on GitHub, as `web/src/foo.kt#L12-L20`, and a file of the logs to its copy here.
+ */
+function hrefOf(target) {
+    if (/^https?:/.test(target)) return target;
+    if (!fleetNow) return null;
+    if (target.startsWith("/")) return fleetNow.site + target;
+    const [path, lines] = target.split("#");
+    if (/^(logs|data|tools)\//.test(path)) return `../../${target}`;
+    const repo = (fleetNow.repos ?? []).find(it => !it.path || path.startsWith(`${it.path}/`));
+    if (!repo || path.startsWith(".")) return null;
+    return `${repo.url}/blob/${repo.branch ?? "main"}/${repo.path ? path.slice(repo.path.length + 1) : path}${lines ? `#${lines}` : ""}`;
 }
 
 /** The blocks of a markdown document: headings, lists, tables, fenced code and paragraphs. */

@@ -363,6 +363,15 @@ def focus_bounty(args):
         level["links"] = item["links"]
     set_level(level)
     log_line("bounty", level["name"])
+    if item and item["status"] == "open":
+        voyage_id = current_id()
+        voyage = load(voyage_id)
+        for other in (it for leg in voyage.get("legs", []) for it in leg["items"]):
+            if other["name"] == item["name"]:
+                other.update(status="underway", on=today())
+            elif other["status"] == "underway":
+                other["status"] = "open"
+        save(voyage_id, voyage)
 
 
 def focus_item(args):
@@ -373,6 +382,7 @@ def focus_item(args):
     level = {"kind": "item", "name": args.name, "gist": args.gist or "", "body": body_of(args), "cargo": args.cargo,
              "impact": args.impact, "questions": args.ask, "links": links, "steps": args.step, "side": args.side}
     focus = set_level({key: value for key, value in level.items() if value or key in ("kind", "name")})
+    log_line("side quest" if args.side else "item", args.name)
     bounty = next((it for it in focus["stack"] if it["kind"] == "bounty"), None)
     for entry in (bounty or {}).get("sweep", []):
         if entry["name"].lower() == args.name.lower():
@@ -391,6 +401,7 @@ def focus_ask(args):
             sys.exit(f"--recommend names an option from 1 to {len(options)}")
         level["recommended"] = args.recommend - 1
     set_level(level)
+    log_line("asked", args.text)
 
 
 def last_flags(roll_id, version):
@@ -410,12 +421,14 @@ def focus_roll(args):
         top["versions"].append(text)
         focus.update(state="waiting", note="", at=now())
         save("focus", focus)
+        log_line("roll", f"{args.title} v{len(top['versions'])}")
         print(f"{top['id']} v{len(top['versions'])}")
         return
     level = {"kind": "wording", "name": args.title, "versions": [text], "rounds": []}
     if args.source:
         level["source"] = args.source
     focus = set_level(level)
+    log_line("roll", f"{args.title} v1")
     print(f"{focus['stack'][-1]['id']} v1")
 
 
@@ -474,6 +487,21 @@ def take_event(body):
         event["seq"] = len(events["events"]) + 1
         events["events"].append(event)
         save("events", events)
+        log_line("navigator", logged_as(event, level), focus.get("voyage"))
+
+
+def logged_as(event, level):
+    """An event as the voyage log tells it."""
+    name = level["name"] if level else ""
+    if event["kind"] == "greenlight":
+        return f"greenlit {name}"
+    if event["kind"] == "flags":
+        return f"flagged {len(event['flags'])} in {name} v{event['version']}"
+    if event["kind"] == "settle":
+        return f"settled {name}"
+    if event["kind"] == "answer":
+        return f"answered {name}: {event['text'][:80]}"
+    return f"word: {event['text'][:80]}"
 
 
 def describe(event, levels):

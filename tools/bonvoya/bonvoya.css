@@ -111,10 +111,13 @@ body { margin: 0; }
     background: var(--page);
 }
 
+/* the log stays in view at the foot of the bench, and scrolls on its own */
 .bench .console {
-    height: 16rem;
-    margin-top: 2.5rem;
-    padding-inline: 0;
+    position: sticky;
+    bottom: 0;
+    height: 14rem;
+    margin: 2.5rem calc(-1 * clamp(1.25rem, 3vw, 3rem)) -2rem;
+    padding-inline: clamp(1.25rem, 3vw, 3rem);
     border-top: 1px solid var(--ink);
 }
 
@@ -134,6 +137,7 @@ body { margin: 0; }
 .console li.empty { display: block; color: var(--ink-soft); }
 .console time { color: var(--ink-soft); }
 .console .completed, .console .started, .console .swept { color: var(--route); }
+.console .navigator { color: light-dark(#8a6a12, var(--land)); }
 
 #chart {
     display: block;
@@ -268,9 +272,11 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .level .sweep ul, .group ul, .leg ul { list-style: none; padding: 0; }
 .sweep { margin-top: 1.5rem; }
 
+.demo { margin-left: 0.3em; font-size: 0.88em; white-space: nowrap; }
 .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .steps li { padding: 0.15rem 0; }
 
+.actions .reply { justify-self: stretch; }
 .actions { display: grid; justify-items: start; gap: 0.5rem; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
 .go { border-color: var(--route); background: var(--route); color: var(--page); }
 .go:hover { background: var(--route); filter: brightness(1.1); }
