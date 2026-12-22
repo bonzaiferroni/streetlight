@@ -354,7 +354,7 @@ A voyage is a session of work. One charted in [`bonvoya`](../tools/bonvoya/READM
 
 Every item is presented and waits for a greenlight.
 
-When the navigator says we sail with bonvoya, the agent serves it, runs the dev server, and keeps the porthole as the shared focus: it sets each level as the work reaches it (`bonvoya.py focus`), and waits for the navigator's word with `bonvoya.py await` in the background. An item, a question or a roll goes in the porthole rather than the chat, and the reply in the terminal is a line that points to it. Its text links each file it names to the code, and each part of the UI it names to a page that shows it, as a [demo] link. Talk in the terminal goes on as before, and outranks the page.
+When the navigator says we sail with bonvoya, the agent serves it, runs the dev server, and keeps the porthole as the shared focus: it sets each level as the work reaches it (`bonvoya.py focus`), and waits for the navigator's word with `bonvoya.py await` in the background. An item, a question or a roll goes in the porthole rather than the chat, and the reply in the terminal is a line that points to it. Its text links each file it names to the code, and each part of the UI it names to a page that shows it, as a [demo] link. A [demo] lands on something the navigator can try: the agent stages the content it needs first, as `leadline_agent`. A swept item leaves its wake, with the calls the agent made where the shape was uncertain, and a review of it is staged only when the navigator asks to revisit it. Talk in the terminal goes on as before, and outranks the page.
 
 The heading gives the progress of the bounty and of the voyage, as the number of bounties left:
 

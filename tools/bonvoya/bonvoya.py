@@ -24,11 +24,13 @@ VERDICTS = ("keep", "toss")
 LONGEST_REPLY = 4000
 STATUSES = ("open", "underway", "partial", "done", "dropped")
 # the levels of focus, broadest first; setting one drops those as deep or deeper
-DEPTHS = {"parlay": 0, "bounty": 1, "item": 2, "choice": 3, "wording": 3}
-EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "message")
+DEPTHS = {"parlay": 0, "bounty": 1, "item": 2, "choice": 3, "wording": 3, "review": 3}
+EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "message", "revisit")
+# the repositories whose working trees a review shows the diff of
+DIFF_REPOS = (".", "server")
 AWAIT_POLL_S = 0.5
 VOICE = "/tmp/kokoro-tts.fifo"
-LABELS = {"parlay": "Parlay", "bounty": "Bounty", "item": "Sweep item", "choice": "Question", "wording": "Wording"}
+LABELS = {"parlay": "Parlay", "bounty": "Bounty", "item": "Sweep item", "choice": "Question", "wording": "Wording", "review": "Review"}
 
 
 def path_of(name):
@@ -473,9 +475,73 @@ def focus_pop(args):
         for entry in (bounty or {}).get("sweep", []):
             if entry["name"].lower() == level["name"].lower():
                 entry["status"] = "done"
+        if bounty is not None:
+            bounty["wake"] = {"name": level["name"]}
+            fill_wake(bounty["wake"], args)
         log_line("swept", level["name"])
     focus.update(state="waiting", note="", at=now())
     save("focus", focus)
+
+
+def fill_wake(wake, args):
+    """Sets what [args] give of the wake: the summary, demos, commit, delta, calls and follow-ups."""
+    if args.summary:
+        wake["summary"] = body_of(argparse.Namespace(body=args.summary))
+    if args.demo:
+        if any(not path.startswith("/") for _, path in args.demo):
+            sys.exit("a demo's path starts at the site's root, as /galaxy-foundry")
+        wake["demos"] = [{"name": name, "path": path} for name, path in args.demo]
+    for key in ("commit", "delta"):
+        if getattr(args, key):
+            wake[key] = getattr(args, key)
+    for key, values in (("calls", args.call), ("follows", args.follow)):
+        if values:
+            wake[key] = values
+
+
+def focus_wake(args):
+    """Amends the wake of the last item swept, as after a follow-up edit."""
+    focus = load_focus()
+    bounty = next((it for it in focus["stack"] if it["kind"] == "bounty"), None)
+    if not bounty or "wake" not in bounty:
+        sys.exit("no item has been swept on this bounty")
+    fill_wake(bounty["wake"], args)
+    save("focus", focus)
+
+
+def focus_review(args):
+    """Stages a review of the last item swept, from its wake, over what is on deck."""
+    focus = load_focus()
+    bounty = next((it for it in focus["stack"] if it["kind"] == "bounty"), None)
+    wake = (bounty or {}).get("wake")
+    if not wake:
+        sys.exit("no item has been swept on this bounty")
+    level = {"kind": "review", "name": f"Review: {wake['name']}", "wake": wake, "body": body_of(args)}
+    # a review opens over the item on deck, and closes back to it
+    focus["seq"] += 1
+    level["id"] = f"review-{focus['seq']}"
+    focus["stack"] = [it for it in focus["stack"] if it["kind"] != "review"] + [level]
+    focus.update(state="waiting", note="", at=now())
+    save("focus", focus)
+    log_line("review", wake["name"])
+    announce(level, args.say)
+
+
+def working_diff():
+    """The diff of each repository in [DIFF_REPOS] since its last commit, new files included."""
+    parts = []
+    for repo in DIFF_REPOS:
+        shown = git_output(repo, "diff", "HEAD", "--no-color", "--no-ext-diff", "--stat", "--patch") or ""
+        prefix = "" if repo == "." else f"{repo}/"
+        for path in (git_output(repo, "ls-files", "--others", "--exclude-standard") or "").split():
+            if not path.endswith((".kt", ".kts", ".md", ".py", ".js", ".css", ".html", ".json", ".sql")):
+                continue
+            shown += subprocess.run(["git", "-C", os.path.join(ROOT, repo), "diff", "--no-color", "--no-index", "/dev/null", path], capture_output=True, text=True, errors="replace").stdout
+        # a file is named from the repository root, as the page shows it
+        shown = re.sub(r"^(diff --git a/\S+ b/)", lambda it: it.group(1) + prefix, shown, flags=re.M)
+        if shown.strip():
+            parts.append(shown)
+    return "\n".join(parts)
 
 
 def focus_clear(args):
@@ -502,6 +568,8 @@ def take_event(body):
     if kind != "message" and not level:
         raise ValueError("nothing on the focus to answer")
     event = {"at": now(), "kind": kind, "about": about, "text": text.strip()}
+    if kind == "revisit" and level["kind"] != "bounty":
+        raise ValueError("a revisit is of the bounty's wake")
     if kind == "flags":
         flags = body.get("flags")
         if level["kind"] != "wording" or not isinstance(flags, list) or not flags or len(flags) > 50:
@@ -529,6 +597,8 @@ def logged_as(event, level):
         return f"flagged {len(event['flags'])} in {name} v{event['version']}"
     if event["kind"] == "settle":
         return f"settled {name}"
+    if event["kind"] == "revisit":
+        return f"revisit {level.get('wake', {}).get('name', name)}"
     if event["kind"] == "answer":
         return f"answered {name}: {event['text'][:80]}"
     return f"word: {event['text'][:80]}"
@@ -585,6 +655,8 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             return self.redirect("/" + labs[0]["path"]) if labs else self.send_error(404)
         if parts[0] == "work" and len(parts) == 2:
             return self.send_work(parts[1])
+        if parts == ["diff"]:
+            return self.send_text(working_diff())
         if parts[0] not in SERVED or any(it.startswith(".") for it in parts):
             return self.send_error(404)
         return super().send_head()
@@ -622,7 +694,10 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
         shown = work_of(short)
         if shown is None:
             return self.send_error(404)
-        body = shown.encode()
+        return self.send_text(shown)
+
+    def send_text(self, text):
+        body = text.encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -737,7 +812,21 @@ def main():
     part.add_argument("title")
     part.add_argument("file", help="the markdown, or - to read it from the input")
     part.add_argument("--source", help="the file it will be carried back to")
-    level("pop", focus_pop, "take off the deepest level").add_argument("--done", action="store_true", help="the item is swept")
+    def wake_arguments(part):
+        part.add_argument("--summary", help="what the item did, in markdown, or - to read it from the input")
+        part.add_argument("--demo", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
+        part.add_argument("--commit", help="the commit name for the navigator")
+        part.add_argument("--delta", help="the change in size since the last commit")
+        part.add_argument("--call", action="append", default=[], help="a call made where the shape was uncertain")
+        part.add_argument("--follow", action="append", default=[], help="a bounty or note it spawned")
+
+    part = level("pop", focus_pop, "take off the deepest level; --done sweeps an item and leaves its wake")
+    part.add_argument("--done", action="store_true", help="the item is swept")
+    wake_arguments(part)
+    wake_arguments(level("wake", focus_wake, "amend the wake of the last item swept"))
+    part = level("review", focus_review, "stage a review of the last item swept, when the navigator asks to revisit it")
+    part.add_argument("--body", help="markdown, or - to read it from the input")
+    part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     level("clear", focus_clear, "empty the focus")
     level("note", focus_note, "say what the agent is doing").add_argument("text")
     command("await", await_events, "wait for the navigator's next word from the page")

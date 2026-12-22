@@ -17,6 +17,7 @@ chart.append(glowLayer, islandLayer, routeLayer, labelLayer, ship);
 // the log is one list, which scrolls itself
 const consoleLines = el("ol", { id: "console", class: "console", role: "log", tabindex: 0 });
 const consoleBox = consoleLines;
+consoleBox.hidden = localStorage.getItem("bonvoya.logHidden") === "true";
 
 let received = {};
 let fleetNow = null;
@@ -388,7 +389,41 @@ function voyageDeck(voyage) {
                 voyage.legs?.length ? null : el("p", { class: "gist" }, "Not charted yet. Its legs are drawn when we plan it.")))));
 }
 
-const KIND_LABELS = { parlay: "Parlay", bounty: "Bounty", item: "Sweep item", choice: "Question", wording: "Wording" };
+const KIND_LABELS = { parlay: "Parlay", bounty: "Bounty", item: "Sweep item", choice: "Question", wording: "Wording", review: "Review" };
+
+/** The [demo] links of [demos], each to its page of the site. */
+function demosOf(demos) {
+    if (!demos?.length) return null;
+    return el("p", { class: "links" }, ...demos.map(it => el("a", { href: fleetNow.site + it.path, target: "_blank" }, it.name, " ", el("span", { class: "demo" }, "[demo]"))));
+}
+
+/** The wake: the item swept last on [bounty], with what it did, its demos, its commit, and a way to revisit it. */
+function wakeOf(bounty, isLive) {
+    const wake = bounty?.wake;
+    if (!wake) return null;
+    const asked = eventsAbout(bounty, "revisit").length > 0;
+    const revisit = isLive && isServed && !deck.stack.some(it => it.kind === "review")
+        ? (asked ? el("span", { class: "lit" }, "Revisit asked.") : button("Revisit", () => sendEvent({ kind: "revisit", about: bounty.id }), { class: "quiet" }))
+        : null;
+    return el("section", { class: "wake", "aria-label": "In our wake" },
+        el("header", {}, el("span", { class: "kicker" }, "In our wake"), el("strong", {}, ...inline(wake.name)), revisit),
+        wake.summary ? el("div", {}, ...markdown(wake.summary)) : null,
+        demosOf(wake.demos),
+        wake.commit || wake.delta ? el("p", { class: "wake-meta" },
+            wake.commit ? ["Commit: ", el("em", {}, wake.commit)] : null,
+            wake.commit && wake.delta ? " · " : null,
+            wake.delta ? ["Delta: ", wake.delta] : null) : null);
+}
+
+/** The diff of the working trees since the last commit, read from bonvoya, folded. */
+function workingDiffOf() {
+    if (!isServed) return null;
+    const url = "/diff";
+    const text = papers.get(url);
+    if (text === undefined && !reading.has(url)) readPaper(url);
+    const body = text === undefined ? [el("p", {}, "Reading…")] : !text?.trim() ? [el("p", { class: "gist" }, "Nothing since the last commit.")] : diff(text);
+    return el("details", { class: "doc" }, el("summary", {}, "The diff since the last commit"), el("article", { class: "paper" }, ...body));
+}
 
 /** The level of the focus the address names, or else the deepest. */
 function shownLevel(stack) {
@@ -434,6 +469,7 @@ function idleView(voyage) {
     return [el("p", { class: "gist" }, voyage.status === "underway" ? "Nothing on deck yet. We talk it over in the terminal." : "This voyage is not the one underway.")];
 }
 
+const LOG_LINES = `<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>`;
 const GEAR = `<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>`;
 
 // the settings, a popover kept outside the page so a redraw does not close it
@@ -462,9 +498,18 @@ settings.addEventListener("beforetoggle", event => {
 function lampOf() {
     const gear = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
     gear.innerHTML = GEAR;
+    const lines = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    lines.innerHTML = LOG_LINES;
+    const logToggle = el("button", { type: "button", class: "icon", "aria-label": "Log", "aria-pressed": String(!consoleBox.hidden) }, lines);
+    logToggle.addEventListener("click", () => {
+        consoleBox.hidden = !consoleBox.hidden;
+        localStorage.setItem("bonvoya.logHidden", String(consoleBox.hidden));
+        logToggle.setAttribute("aria-pressed", String(!consoleBox.hidden));
+    });
     const status = deck ? statusLine() : el("p", { class: "status" }, "In port");
     return el("footer", { class: `lamp ${status.classList[1] ?? ""}` }, status,
-        isServed ? el("button", { type: "button", class: "gear", popovertarget: "settings", "aria-label": "Settings" }, gear) : null);
+        el("div", { class: "lamp-tools" }, logToggle,
+            isServed ? el("button", { type: "button", class: "icon gear", popovertarget: "settings", "aria-label": "Settings" }, gear) : null));
 }
 
 /** Whether the agent has heard what was sent, and what it is doing. */
@@ -538,7 +583,9 @@ const VIEWS = {
     },
 
     item: (level, isLive, stack) => {
+        const bounty = stack.find(it => it.kind === "bounty");
         return [
+            wakeOf(bounty, isLive),
             level.gist ? el("p", { class: "gist lead" }, ...inline(level.gist)) : null,
             ...markdown(level.body ?? ""),
             cargoOf(level.cargo),
@@ -568,6 +615,20 @@ const VIEWS = {
     },
 
     wording: (level, isLive) => rollView(level, isLive),
+
+    review: (level, isLive) => {
+        const wake = level.wake;
+        return [
+            ...markdown(level.body ?? ""),
+            el("section", { class: "part seen" },
+                el("header", {}, el("h3", {}, "What ye'll see")),
+                el("div", { class: "seen-body" }, ...markdown(wake.summary ?? ""), demosOf(wake.demos))),
+            callsOf(level, wake.calls, isLive && isServed),
+            wake.follows?.length ? part("Follow-ups", "follows", wake.follows.length, el("ul", {}, ...wake.follows.map(it => el("li", {}, ...inline(it))))) : null,
+            workingDiffOf(),
+            isLive ? itemActions(level, "All good") : null,
+        ];
+    },
 };
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
@@ -588,7 +649,7 @@ function cargoOf(cargo) {
 
 function impactOf(impact) {
     if (!impact?.length) return null;
-    return part("Impact", "impact", impact.length, el("ul", {}, ...impact.map(it => el("li", {}, ...inline(it)))));
+    return part("Impact", "impact", impact.length, el("ul", {}, ...impact.map(it => el("li", {}, el("div", {}, ...inline(it))))));
 }
 
 const STANCE_STORE = "bonvoya-stances";
@@ -597,49 +658,83 @@ const stances = new Map(Object.entries(JSON.parse(localStorage.getItem(STANCE_ST
 const keepStances = () => localStorage.setItem(STANCE_STORE, JSON.stringify(Object.fromEntries(stances)));
 const stanceOf = (level, i) => stances.get(`${level.id}/${i}`) ?? { isAye: true, text: "" };
 
+/** A switch to agree, on by default, keyed by [key] in the stances. Turned off, a field for where the navigator stands. */
+function stanceSwitch(key, label, prompt) {
+    const stance = stances.get(key) ?? { isAye: true, text: "" };
+    const agree = button(el("span", { class: "knob" }), () => {
+        stances.set(key, { ...stance, isAye: !stance.isAye });
+        keepStances();
+        draw();
+        if (stance.isAye) document.getElementById(`stance-${key}`)?.focus({ preventScroll: true });
+    }, { class: "switch", role: "switch", "aria-checked": String(stance.isAye), "aria-label": label, title: stance.isAye ? "On the same page" : "Not quite" });
+    let feedback = null;
+    if (!stance.isAye) {
+        feedback = el("textarea", { id: `stance-${key}`, rows: 2, maxlength: 4000, placeholder: prompt, "aria-label": label });
+        feedback.value = stance.text;
+        feedback.addEventListener("input", () => {
+            stances.set(key, { ...(stances.get(key) ?? stance), text: feedback.value });
+            keepStances();
+        });
+    }
+    return { agree, feedback, isAye: stance.isAye };
+}
+
 /** The questions to settle, numbered, each with Leadline's recommendation and, while live, a switch to agree with it. */
 function questionsOf(level, canAnswer) {
     const questions = level.questions;
     if (!questions?.length) return null;
     return part("Questions", "questions", questions.length, el("ol", {}, ...questions.map((it, i) => {
         const [question, recommendation] = it.split(/\s*\*\*Recommendation:\*\*\s*/i);
-        const key = `${level.id}/${i}`;
-        const stance = stanceOf(level, i);
-        const isAye = Boolean(recommendation) && stance.isAye;
-        const agree = canAnswer && recommendation ? button(el("span", { class: "knob" }), () => {
-            stances.set(key, { ...stance, isAye: !stance.isAye });
-            keepStances();
-            draw();
-            if (stance.isAye) document.getElementById(`stance-${key}`)?.focus({ preventScroll: true });
-        }, { class: "switch", role: "switch", "aria-checked": String(isAye), "aria-label": `Aye on question ${i + 1}`, title: isAye ? "On the same page" : "Not quite" }) : null;
-        let feedback = null;
-        if (canAnswer && !isAye) {
-            feedback = el("textarea", { id: `stance-${key}`, rows: 2, maxlength: 4000, placeholder: recommendation ? "Where ye stand instead" : "Yer answer", "aria-label": `Answer to question ${i + 1}` });
-            feedback.value = stance.text;
-            feedback.addEventListener("input", () => {
-                stances.set(key, { ...stanceOf(level, i), text: feedback.value });
-                keepStances();
-            });
-        }
-        return el("li", { class: isAye || !canAnswer ? "" : "differs" },
+        const stance = canAnswer && recommendation ? stanceSwitch(`${level.id}/${i}`, `Aye on question ${i + 1}`, "Where ye stand instead") : null;
+        let feedback = stance?.feedback ?? null;
+        // a question with no recommendation is answered in words
+        if (canAnswer && !recommendation) feedback = stanceField(`${level.id}/${i}`, `Answer to question ${i + 1}`, "Yer answer");
+        return el("li", { class: stance && !stance.isAye ? "differs" : "" },
             el("span", { class: "tag" }, String(i + 1)),
             el("div", {},
                 el("p", {}, ...inline(question)),
                 recommendation ? el("div", { class: "recommends" },
                     el("p", {}, el("span", { class: "rec-label" }, "Leadline recommends"), ...inline(recommendation.charAt(0).toUpperCase() + recommendation.slice(1))),
-                    agree) : null,
+                    stance?.agree) : null,
                 feedback));
     })));
 }
 
-/** Where the navigator stands on the questions of [level], one line to a question, for the greenlight to carry. */
+/** A field for the navigator's own words on [key], kept in the stances. */
+function stanceField(key, label, prompt) {
+    const field = el("textarea", { id: `stance-${key}`, rows: 2, maxlength: 4000, placeholder: prompt, "aria-label": label });
+    field.value = stances.get(key)?.text ?? "";
+    field.addEventListener("input", () => {
+        stances.set(key, { isAye: false, text: field.value });
+        keepStances();
+    });
+    return field;
+}
+
+/** The calls Leadline made where the shape was uncertain, each with a switch to wave it through. */
+function callsOf(level, calls, canAnswer) {
+    if (!calls?.length) return null;
+    return part("Calls I made", "calls", calls.length, el("ol", {}, ...calls.map((it, i) => {
+        const stance = canAnswer ? stanceSwitch(`${level.id}/c${i}`, `Aye on call ${i + 1}`, "What ye'd rather") : null;
+        return el("li", { class: stance && !stance.isAye ? "differs" : "" },
+            el("span", { class: "tag" }, String(i + 1)),
+            el("div", {}, el("div", { class: "call" }, el("p", {}, ...inline(it)), stance?.agree), stance?.feedback));
+    })));
+}
+
+/** Where the navigator stands on the questions and calls of [level], one line to each, for the greenlight to carry. */
 function stancesText(level) {
-    return (level.questions ?? []).map((it, i) => {
+    const questions = (level.questions ?? []).map((it, i) => {
         const stance = stanceOf(level, i);
         const hasRecommendation = /\*\*Recommendation:\*\*/i.test(it);
         if (hasRecommendation && stance.isAye) return `${i + 1}. Aye, as recommended.`;
         return `${i + 1}. ${stance.text.trim() || (hasRecommendation ? "Not as recommended." : "No answer.")}`;
-    }).join("\n");
+    });
+    const calls = (level.wake?.calls ?? []).map((_, i) => {
+        const stance = stances.get(`${level.id}/c${i}`) ?? { isAye: true, text: "" };
+        return `Call ${i + 1}. ${stance.isAye ? "Aye." : stance.text.trim() || "Not as made."}`;
+    });
+    return [...questions, ...calls].join("\n");
 }
 
 /** The helm: room to answer, ask or steer, with the greenlight beside the send. */

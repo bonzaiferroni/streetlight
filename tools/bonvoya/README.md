@@ -12,7 +12,7 @@ A page for sailing together: it charts the voyage underway, those planned and th
 | Voyage | The bench, with the porthole over the log, beside a sidebar of the chart and the plan of the voyage |
 | Moon voyage | The same layout, with its summary and questions on the bench and its work and bounties in the sidebar. Whether it wants a shape of its own is still open |
 
-The crow's nest, held at the top of the bench, gives the crumbs and the status: whose move it is. The porthole is the focus, "what is on deck". Below a level that waits on the navigator is the helm, where they answer, ask, steer, or greenlight. At the foot, below the log, the lamp gives the agent's status in one line, colored by whose move it is, with the settings beside it. A new porthole is read from its top. The log is the history, "where we have been". The sidebar is the overview, "where we are going".
+The crow's nest, held at the top of the bench, gives the crumbs and the status: whose move it is. The porthole is the focus, "what is on deck". Below a level that waits on the navigator is the helm, where they answer, ask, steer, or greenlight. At the foot, below the log, the lamp gives the agent's status in one line, colored by whose move it is, with a toggle that hides the log and the settings beside it. A new porthole is read from its top. The log is the history, "where we have been". The sidebar is the overview, "where we are going".
 
 ## Data
 
@@ -97,6 +97,16 @@ A question of an item with a `**Recommendation:**` has a switch beside it, on by
 `roll` puts up a section of documentation, and the same title again puts up its next version. The navigator selects passages to flag, gives a reason if they like, and sends the flags for a reroll, or settles it when we are both proud of it. The parts that changed from the version before are marked: those a flag fell in as rerolled, and the rest as carried by a ruling. Earlier versions stay to be read. The source is changed once, when the roll is settled, following Documentation Editing in [`readme-documents.md`](../../docs/readme-documents.md).
 
 With the voice on in the settings, kept in `config.js`, setting a level speaks it aloud through Kokoro, as "Sweep item on deck: Report dialog." `--say` gives a line of its own.
+
+### The Wake
+
+An item swept with `pop --done` leaves its wake on the bounty, shown at the top of the next item: what it did, its demos, its commit and delta, the calls made where its shape was uncertain, and what it spawned. `focus wake` amends it after a follow-up edit.
+
+```sh
+tools/bonvoya/bonvoya.py focus pop --done --summary "What it did." --demo "Posts to report" /g/clear-creek-wanderers --commit "added report dialog" --delta "+948" --call "The button sits on the flair's corner." --follow "post-menu-place.md"
+```
+
+The navigator may press Revisit on the wake. Only then does the agent stage a review over the item on deck with `focus review`: what they will see, the calls, each with a switch to wave it through, the follow-ups, and the diff of the working trees since the last commit. "All good" carries the switches back, and `pop` returns to the item.
 
 ### Links
 

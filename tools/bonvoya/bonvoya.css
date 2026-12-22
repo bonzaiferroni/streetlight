@@ -158,9 +158,12 @@ body { margin: 0; }
 .lamp { display: flex; align-items: center; gap: 1rem; padding: 0.55rem var(--pad); background: var(--deep); }
 .lamp.waiting { background: var(--yours); }
 .lamp.sent, .lamp.working { background: var(--working); }
+.icon[aria-pressed="false"] { opacity: 0.5; }
 .lamp .status { flex: 1; min-width: 0; padding: 0; background: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.gear { display: grid; place-items: center; width: 2.25rem; min-height: 2.25rem; padding: 0; border-radius: 50%; background: none; }
-.gear svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
+.console[hidden] { display: none; }
+.lamp-tools { display: flex; gap: 0.25rem; }
+.icon { display: grid; place-items: center; width: 2.25rem; min-height: 2.25rem; padding: 0; border-radius: 50%; background: none; }
+.icon svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
 
 #settings { position: fixed; inset: auto; margin: 0; width: 20rem; padding: 1rem 1.25rem; border: 0; background: var(--page); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); }
 #settings h3 { margin-bottom: 0.75rem; }
@@ -310,6 +313,26 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .switch[aria-checked="true"] { background: var(--route); }
 .switch[aria-checked="true"] .knob { transform: translateX(1.25rem); }
 .recommends .rec-label { display: block; color: var(--route); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* the wake: the item swept last, in the log's color, since it is where we have been */
+.wake { margin-bottom: 1.5rem; padding: 0.9rem 1.25rem; background: var(--mid); }
+.wake > * + * { margin-top: 0.5rem; }
+.wake header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.wake header .quiet, .wake header .lit { margin: 0 0 0 auto; }
+.wake-meta { color: var(--ink-soft); font-size: 0.92rem; }
+
+/* a review: what ye'll see, and the calls made */
+.level .seen { background: var(--impact-strong); }
+.seen-body { padding: 0.7rem 1rem; background: var(--impact); }
+.seen-body > * + * { margin-top: 0.6rem; }
+.level .calls { background: var(--working-strong); }
+.calls li { background: var(--working); }
+.calls .tag { background: var(--land); color: var(--ink); }
+.call { display: flex; align-items: center; gap: 1rem; }
+.call > p { flex: 1; }
+.calls textarea { width: 100%; margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: var(--page); resize: vertical; }
+.level .follows { background: var(--mid); }
+.follows li { grid-template-columns: minmax(0, 1fr); }
 
 /* code, colored by highlight.js */
 code { padding: 0.05em 0.3em; border-radius: 3px; background: var(--deep); }
