@@ -10,6 +10,9 @@ import kampfire.model.storeOf
 import kampfire.model.tapOf
 import koala.LottieFile
 import koala.SvgFile
+import streetlight.model.data.RecordType
+import streetlight.web.interop.ReportTarget
+import streetlight.web.interop.startReport
 import koala.component.heading3
 import koala.component.heading5
 import kotlinx.css.dvh
@@ -139,7 +142,7 @@ fun AppendScope.starBadge(badge: StarBadge) {
     }
 }
 
-context(model: Inbox)
+context(model: Inbox, star: Star)
 private fun ViewScope.messageList() {
     flowBlock(model.openChatState, modify(InboxStyle.MessageList, Flex2, FlexColumn, PositionRelative)) { chat ->
         workSignal(model.messageCursorState, modify(Top0, Right0))
@@ -167,8 +170,15 @@ private fun ViewScope.messageList() {
                 }
             }
 
-            card(modify(ZenBg, BorderRadius1, PaddingX(2), FadeIn)) {
-                markdown(message.content)
+            row(AlignItemsCenter) {
+                card(modify(ZenBg, BorderRadius1, PaddingX(2), FadeIn, Flex1)) {
+                    markdown(message.content)
+                }
+                if (message.author != star.username) {
+                    icon(SvgFile.Flag.small, OpacityLow).onClick {
+                        startReport(ReportTarget(message.messageId.value, RecordType.Message, "message"))
+                    }
+                }
             }
         }
 

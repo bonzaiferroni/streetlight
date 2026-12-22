@@ -6,12 +6,13 @@ import koala.modifier.getAttribute
 import koala.dom.component.popoverOption
 import koala.model.LabeledRoute
 import koala.modifier.Attribute
+import streetlight.model.data.RecordType
 import streetlight.model.ui.StarRoute
 import streetlight.web.page.PopoverId
 import streetlight.web.dom.component.PopoverMenuMod
 import streetlight.web.dom.component.popoverMenu
 
-/** The menu of a star named on the page, to visit or message them. */
+/** The menu of a star named on the page, to visit, message or report them. */
 fun ViewScope.wireStarMenu() {
     popoverMenu(
         popoverId = PopoverId.StarMenu,
@@ -20,6 +21,7 @@ fun ViewScope.wireStarMenu() {
         column(PopoverMenuMod.Column) {
             popoverOption(LabeledRoute(StarRoute(username)))
             popoverOption("Message") { startMessage(username) }
+            popoverOption("Report") { startReport(ReportTarget(null, RecordType.Star, "streetlighter", username)) }
         }
     }
 }

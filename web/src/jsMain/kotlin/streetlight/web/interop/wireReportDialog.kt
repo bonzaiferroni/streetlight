@@ -1,5 +1,7 @@
 package streetlight.web.interop
 
+import kampfire.api.Username
+
 import kampfire.model.UIMessage
 import kampfire.model.UIMessageType
 import kampfire.model.mutableTapOf
@@ -23,11 +25,12 @@ import streetlight.web.model.toaster
 import kotlinx.css.GridTemplateColumns
 import kotlin.uuid.Uuid
 
-/** A record to report, and the word the dialog names it by, as "post". */
+/** A record to report, and the word the dialog names it by, as "post". A streetlighter is named by [username]. */
 data class ReportTarget(
-    val recordId: Uuid,
+    val recordId: Uuid?,
     val recordType: RecordType,
     val label: String,
+    val username: Username? = null,
 )
 
 /** The record being reported; the dialog is open while it is set. */
@@ -78,7 +81,7 @@ fun ViewScope.wireReportDialog() {
                 val note = noteState.now.trim().takeIf { it.isNotEmpty() }
                 if (choice == SOMETHING_ELSE && note == null) return@formSubmit messenger.warn("Tell us what is wrong in a few words.")
                 val policyId = policiesState.now?.firstOrNull { it.label == choice }?.policyId
-                val newFlag = NewFlag(target.recordId, target.recordType, policyId, note).takeIf { it.isValid }
+                val newFlag = NewFlag(target.recordId, target.recordType, policyId, note, target.username).takeIf { it.isValid }
                     ?: return@formSubmit messenger.warn("The note is too long.")
                 launchEffect {
                     api.flag.createFlag(newFlag).toDataOr(messenger, "Thank you. A person will look at this.", toaster) { return@launchEffect }

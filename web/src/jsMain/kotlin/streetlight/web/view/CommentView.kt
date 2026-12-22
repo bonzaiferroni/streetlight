@@ -8,6 +8,9 @@ import kotlin.uuid.Uuid
 import streetlight.web.dom.component.confirmPopover
 import kotlinx.coroutines.launch
 import kabinet.utils.toAgoFormat
+import streetlight.model.data.RecordType
+import streetlight.web.interop.ReportTarget
+import streetlight.web.interop.startReport
 import kampfire.api.Markdown
 import kampfire.api.isAgent
 import kampfire.api.toMarkdown
@@ -290,6 +293,11 @@ class CommentView(
                                 textBlock("show update", ButtonText)
                             }.onClick {
                                 showStagedUpdate()
+                            }
+                            if (!comment.isDeleted) zenButton {
+                                textBlock("report", ButtonText)
+                            }.onClick {
+                                startReport(ReportTarget(comment.commentId.value, RecordType.Comment, "comment"))
                             }
                         }
                         spacer(Flex1)

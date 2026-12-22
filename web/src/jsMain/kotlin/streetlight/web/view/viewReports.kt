@@ -36,6 +36,7 @@ private fun ViewScope.reportCard(report: FlagReport, model: ReportDesk) {
             button("close", onClick = { model.close(report.flag.flagId) })
         }
         report.flag.note?.let { textBlock(it) }
+        report.flag.recordText?.let { card(ZenBg) { +it } }
         cellGrid {
             when (val reporter = report.reporter) {
                 null -> cell(SvgFile.SomeoneSmall, "Someone")
