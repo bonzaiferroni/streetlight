@@ -14,9 +14,9 @@ const routeLayer = svg("g");
 const labelLayer = svg("g");
 const ship = svg("g", { class: "ship" }, svg("path", { d: "M-2-34V-8H-18ZM3-28L18-8H3ZM-22-4H22L14 8H-14Z" }));
 chart.append(glowLayer, islandLayer, routeLayer, labelLayer, ship);
-const consoleTitle = el("h2", { id: "console-title" });
-const consoleLines = el("ol", { id: "console", role: "log", tabindex: 0, "aria-labelledby": "console-title" });
-const consoleBox = el("section", { class: "console", "aria-labelledby": "console-title" }, consoleTitle, consoleLines);
+// the log is one list, which scrolls itself
+const consoleLines = el("ol", { id: "console", class: "console", role: "log", tabindex: 0 });
+const consoleBox = consoleLines;
 
 let received = {};
 let fleetNow = null;
@@ -243,12 +243,12 @@ const logTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric
 /** The log, newest line last and in view: that of the moon voyage, of the voyage, or on the overview, of all voyages. */
 function drawConsole(voyage, moon) {
     const night = moon ?? (!voyage && moonUnderway());
-    consoleTitle.textContent = night ? "Moon log" : "Voyage log";
+    consoleLines.setAttribute("aria-label", night ? "Moon log" : "Voyage log");
     const fleetLines = entries.filter(it => !voyage || it.voyage === voyage.id).map(({ bounties, text, ...it }) => ({ ...it, text: text ?? bounties.join(", ") }));
     const lines = night ? night.entries : fleetLines;
     consoleLines.replaceChildren(...lines.map(({ at, kind, text }) => el("li", {},
         el("time", { datetime: at }, logTime.format(new Date(at))),
-        el("span", { class: kind }, kind),
+        el("span", { class: `kind-${kind.replace(/\W+/g, "-")}` }, kind),
         el("span", {}, text))));
     if (!lines.length) consoleLines.append(el("li", { class: "empty" }, "Nothing logged yet."));
     requestAnimationFrame(() => { consoleLines.scrollTop = consoleLines.scrollHeight; });
@@ -359,17 +359,19 @@ function currentCard(current) {
 // --- a voyage: the porthole and the log beside the chart and the plan
 
 function voyageDeck(voyage) {
+    const stack = deck?.voyage === voyage.id ? deck.stack : [];
+    const shown = stack.length ? shownLevel(stack) : null;
     return el("div", { class: "deck" },
         el("main", { class: "bench" },
-            el("header", { class: "bench-head" },
-                el("a", { class: "back", href: "#" }, "Overview"),
-                el("h1", {}, voyage.name),
-                el("p", { class: "gist" }, voyage.gist, voyage.doc ? [" ", el("a", { href: `../../${voyage.doc}` }, "Read its bounty")] : null)),
-            portholeOf(voyage),
+            crowsNest(voyage, stack, shown),
+            titleRow(voyage, stack, shown),
+            el("div", { class: "level", "data-kind": shown?.kind ?? "idle" }, ...(shown ? VIEWS[shown.kind](shown, shown === stack.at(-1), stack) : idleView(voyage))),
+            wordForm(),
             consoleBox),
         el("aside", { class: "sidebar", "aria-label": "Where we are going" }, el("div", { class: "sidebar-scroll" },
             el("div", { class: "minimap" }, chart),
             el("div", { class: "plan" },
+                el("p", { class: "gist" }, voyage.gist, voyage.doc ? [" ", el("a", { href: `../../${voyage.doc}` }, "Read its bounty")] : null),
                 progressOf(voyage),
                 ...legsOf(voyage),
                 voyage.legs?.length ? null : el("p", { class: "gist" }, "Not charted yet. Its legs are drawn when we plan it.")))));
@@ -383,24 +385,43 @@ function shownLevel(stack) {
     return (at === "at" && stack.find(it => it.id === id)) || stack.at(-1);
 }
 
-/** The porthole: what is on deck, the deepest level of the focus, with the trail of levels above it. */
-function portholeOf(voyage) {
-    const stack = deck?.voyage === voyage.id ? deck.stack : [];
-    if (!stack.length) return el("section", { class: "porthole idle" },
-        el("p", { class: "kicker" }, voyage.status === "underway" ? "Parlay" : "Not underway"),
-        el("p", {}, voyage.status === "underway" ? "Nothing on deck yet. We talk it over in the terminal." : "This voyage is not the one underway."),
-        wordForm());
+/** The crow's nest, held in view: the crumbs from home to the level above the one shown, and the status. */
+function crowsNest(voyage, stack, shown) {
     const top = stack.at(-1);
-    const shown = shownLevel(stack);
-    const isLive = shown === top;
-    const trail = el("ol", { class: "trail", "aria-label": "The focus" }, ...stack.map(level => el("li", {},
-        el("a", { href: level === top ? `#${voyage.id}` : `#${voyage.id}/at/${level.id}`, "aria-current": level === shown ? "true" : null },
-            el("span", { class: "kind" }, level.side ? "Side quest" : KIND_LABELS[level.kind]), " ", ...inline(level.name)))));
-    return el("section", { class: "porthole", "data-kind": shown.kind, "aria-label": "On deck" },
-        trail,
-        isLive ? statusLine() : el("p", { class: "status" }, el("a", { href: `#${voyage.id}` }, "Back to what is on deck")),
-        el("div", { class: "level" }, ...VIEWS[shown.kind](shown, isLive, stack)),
-        wordForm());
+    const above = shown ? stack.slice(0, stack.indexOf(shown)) : [];
+    const crumbs = [
+        el("a", { href: "#" }, "Home"),
+        shown ? el("a", { href: `#${voyage.id}` }, voyage.name) : null,
+        ...above.map(level => el("a", { href: `#${voyage.id}/at/${level.id}` }, ...inline(level.name))),
+    ].filter(Boolean);
+    const status = !shown ? null : shown === top ? statusLine() : el("p", { class: "status" }, el("a", { href: `#${voyage.id}` }, "Back to what is on deck"));
+    return el("header", { class: "crows-nest" },
+        el("nav", { "aria-label": "Crumbs" }, el("ol", { class: "crumbs" }, ...crumbs.map(it => el("li", {}, it)))),
+        status);
+}
+
+/** The name of what is on deck, with the progress of its sweep. */
+function titleRow(voyage, stack, shown) {
+    return el("div", { class: "title-row" },
+        el("h1", {}, ...(shown ? inline(shown.name) : [voyage.name])),
+        shown ? metaOf(shown, stack) : null);
+}
+
+/** What sits beside the name of a level: its kind, and the progress of the sweep or the versions of a roll. */
+function metaOf(level, stack) {
+    const label = level.side ? "Side quest" : KIND_LABELS[level.kind];
+    const sweep = stack.find(it => it.kind === "bounty")?.sweep ?? [];
+    if (level.kind === "wording") return el("div", { class: "meta" }, el("span", { class: "kind" }, label), versionTabs(level));
+    if (!sweep.length || level.side || level.kind === "parlay") return el("div", { class: "meta" }, el("span", { class: "kind" }, label));
+    const at = sweep.findIndex(it => it.name.toLowerCase() === level.name.toLowerCase());
+    const caption = level.kind === "item" && at >= 0 ? `${at + 1} of ${sweep.length}` : `${sweep.filter(isSettled).length} of ${sweep.length} swept`;
+    return el("div", { class: "meta" },
+        el("span", { class: "kind" }, label, " · ", caption),
+        el("div", { class: "sweep-bar", "aria-hidden": "true" }, ...sweep.map(it => el("span", { class: it.status, title: it.name }))));
+}
+
+function idleView(voyage) {
+    return [el("p", { class: "gist" }, voyage.status === "underway" ? "Nothing on deck yet. We talk it over in the terminal." : "This voyage is not the one underway.")];
 }
 
 /** Whether the agent has heard what was sent, and what it is doing. */
@@ -425,12 +446,12 @@ async function sendEvent(body) {
 }
 
 /** A field that sends what is typed with [send], keeping it when it could not be sent. */
-function replyForm(id, label, action, send) {
+function replyForm(id, label, action, send, beside = null) {
     const field = el("textarea", { id, rows: 2, maxlength: 4000, required: "" });
     field.value = drafts.get(id) ?? "";
     field.addEventListener("input", () => drafts.set(id, field.value));
     const problem = el("p", { class: "problem", role: "alert" });
-    const form = el("form", { class: "reply" }, el("label", { for: id }, label), field, el("button", {}, action), problem);
+    const form = el("form", { class: "reply" }, el("label", { for: id }, label), field, el("div", { class: "form-row" }, el("button", {}, action), beside), problem);
     form.addEventListener("submit", async event => {
         event.preventDefault();
         const text = field.value.trim();
@@ -455,21 +476,18 @@ function linksOf(level) {
     return links.length ? el("p", { class: "links" }, "See it on the site: ", ...links) : null;
 }
 
-const heading = text => el("h2", {}, ...inline(text));
 
 const VIEWS = {
-    parlay: level => [heading(level.name), ...markdown(level.body ?? "")],
+    parlay: level => markdown(level.body ?? ""),
 
     bounty: (level, isLive) => {
         const sweep = level.sweep ?? [];
         const swept = sweep.filter(isSettled).length;
         return [
-            heading(level.name),
-            level.gist ? el("p", { class: "gist" }, ...inline(level.gist)) : null,
+            level.gist ? el("p", { class: "gist lead" }, ...inline(level.gist)) : null,
             ...markdown(level.body ?? ""),
-            sweep.length ? el("section", { class: "sweep" },
-                el("h3", {}, `The sweep · ${swept}/${sweep.length}`),
-                el("ul", {}, ...sweep.map(it => el("li", { class: `item ${it.status}` }, markOf(it.status), el("span", {}, ...inline(it.name)))))) : null,
+            sweep.length ? part("The sweep", "sweep", `${swept}/${sweep.length}`,
+                el("ol", {}, ...sweep.map((it, i) => el("li", { class: it.status }, el("span", { class: "tag" }, String(i + 1)), el("div", {}, ...inline(it.name)))))) : null,
             linksOf(level),
             level.doc ? docOf(level.doc, !level.body && !sweep.length) : null,
             isLive ? itemActions(level, sweep.length && swept === sweep.length ? "Settle the bounty" : "Set sail on the sweep") : null,
@@ -477,16 +495,12 @@ const VIEWS = {
     },
 
     item: (level, isLive, stack) => {
-        const sweep = stack.find(it => it.kind === "bounty")?.sweep ?? [];
-        const at = sweep.findIndex(it => it.name.toLowerCase() === level.name.toLowerCase());
         return [
-            at >= 0 ? el("p", { class: "kicker" }, `Item ${at + 1} of ${sweep.length}`) : null,
-            heading(level.name),
-            level.gist ? el("p", { class: "gist" }, ...inline(level.gist)) : null,
+            level.gist ? el("p", { class: "gist lead" }, ...inline(level.gist)) : null,
             ...markdown(level.body ?? ""),
-            listOf("Cargo", level.cargo, "ol", "cargo"),
-            listOf("Impact", level.impact, "ul"),
-            listOf("Questions", level.questions, "ol"),
+            cargoOf(level.cargo),
+            impactOf(level.impact),
+            questionsOf(level, isLive && isServed),
             linksOf(level),
             level.steps?.length ? el("ol", { class: "steps" }, ...level.steps.map(it => el("li", {}, ...inline(it)))) : null,
             isLive ? itemActions(level, "Greenlight") : null,
@@ -496,7 +510,6 @@ const VIEWS = {
     choice: (level, isLive) => {
         const chosen = eventsAbout(level, "answer").at(-1)?.text;
         return [
-            heading(level.name),
             ...markdown(level.body ?? ""),
             el("div", { class: "options" }, ...level.options.map((option, i) => {
                 const label = [el("strong", {}, ...inline(option.label)), option.detail ? el("span", {}, ...inline(option.detail)) : null,
@@ -514,18 +527,94 @@ const VIEWS = {
     wording: (level, isLive) => rollView(level, isLive),
 };
 
-function listOf(title, list, tag, kind) {
-    if (!list?.length) return null;
-    return el("section", { class: "part" }, el("h3", {}, title), el(tag, { class: kind ?? null }, ...list.map(it => el("li", {}, ...inline(it)))));
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+
+/** A part of an item in a container of its own, under its heading and a count. */
+function part(title, kind, count, ...children) {
+    return el("section", { class: `part ${kind}` },
+        el("header", {}, el("h3", {}, title), el("span", { class: "count" }, String(count))),
+        ...children);
 }
 
-/** The greenlight, and room to answer or ask instead, on a level that waits for one. */
+/** The types, functions and strings an item brings in, lettered so they can be named in the terminal. */
+function cargoOf(cargo) {
+    if (!cargo?.length) return null;
+    return part("Cargo", "cargo", cargo.length, el("ol", {}, ...cargo.map((it, i) =>
+        el("li", {}, el("span", { class: "tag" }, LETTERS[i] ?? i + 1), el("div", {}, ...inline(it))))));
+}
+
+function impactOf(impact) {
+    if (!impact?.length) return null;
+    return part("Impact", "impact", impact.length, el("ul", {}, ...impact.map(it => el("li", {}, ...inline(it)))));
+}
+
+const STANCE_STORE = "bonvoya-stances";
+// where the navigator stands on each question, by level id and number, kept until the greenlight carries it
+const stances = new Map(Object.entries(JSON.parse(localStorage.getItem(STANCE_STORE) ?? "{}")));
+const keepStances = () => localStorage.setItem(STANCE_STORE, JSON.stringify(Object.fromEntries(stances)));
+const stanceOf = (level, i) => stances.get(`${level.id}/${i}`) ?? { isAye: true, text: "" };
+
+/** The questions to settle, numbered, each with Leadline's recommendation and, while live, a switch to agree with it. */
+function questionsOf(level, canAnswer) {
+    const questions = level.questions;
+    if (!questions?.length) return null;
+    return part("Questions", "questions", questions.length, el("ol", {}, ...questions.map((it, i) => {
+        const [question, recommendation] = it.split(/\s*\*\*Recommendation:\*\*\s*/i);
+        const key = `${level.id}/${i}`;
+        const stance = stanceOf(level, i);
+        const isAye = Boolean(recommendation) && stance.isAye;
+        const agree = canAnswer && recommendation ? button(el("span", { class: "knob" }), () => {
+            stances.set(key, { ...stance, isAye: !stance.isAye });
+            keepStances();
+            draw();
+            if (stance.isAye) document.getElementById(`stance-${key}`)?.focus({ preventScroll: true });
+        }, { class: "switch", role: "switch", "aria-checked": String(isAye), "aria-label": `Aye on question ${i + 1}`, title: isAye ? "On the same page" : "Not quite" }) : null;
+        let feedback = null;
+        if (canAnswer && !isAye) {
+            feedback = el("textarea", { id: `stance-${key}`, rows: 2, maxlength: 4000, placeholder: recommendation ? "Where ye stand instead" : "Yer answer", "aria-label": `Answer to question ${i + 1}` });
+            feedback.value = stance.text;
+            feedback.addEventListener("input", () => {
+                stances.set(key, { ...stanceOf(level, i), text: feedback.value });
+                keepStances();
+            });
+        }
+        return el("li", { class: isAye || !canAnswer ? "" : "differs" },
+            el("span", { class: "tag" }, String(i + 1)),
+            el("div", {},
+                el("p", {}, ...inline(question)),
+                recommendation ? el("div", { class: "recommends" },
+                    el("p", {}, el("span", { class: "rec-label" }, "Leadline recommends"), ...inline(recommendation.charAt(0).toUpperCase() + recommendation.slice(1))),
+                    agree) : null,
+                feedback));
+    })));
+}
+
+/** Where the navigator stands on the questions of [level], one line to a question, for the greenlight to carry. */
+function stancesText(level) {
+    return (level.questions ?? []).map((it, i) => {
+        const stance = stanceOf(level, i);
+        const hasRecommendation = /\*\*Recommendation:\*\*/i.test(it);
+        if (hasRecommendation && stance.isAye) return `${i + 1}. Aye, as recommended.`;
+        return `${i + 1}. ${stance.text.trim() || (hasRecommendation ? "Not as recommended." : "No answer.")}`;
+    }).join("\n");
+}
+
+/** The helm: room to answer, ask or steer, with the greenlight beside the send. */
 function itemActions(level, action) {
     if (!isServed) return null;
     const lit = eventsAbout(level, "greenlight").length > 0;
-    return el("div", { class: "actions" },
-        lit ? el("p", { class: "lit" }, "Greenlit.") : button(action, () => sendEvent({ kind: "greenlight", about: level.id }), { class: "go" }),
-        replyForm(`answer-${level.id}`, "Or answer, ask, or steer", "Send", text => sendEvent({ kind: "answer", about: level.id, text })));
+    const go = lit ? el("p", { class: "lit" }, "Greenlit.") : button(action, async () => {
+        // the greenlight carries where the navigator stands on each question, and anything typed at the helm
+        const typed = drafts.get(`answer-${level.id}`)?.trim();
+        const text = [stancesText(level), typed].filter(Boolean).join("\n");
+        if (!await sendEvent({ kind: "greenlight", about: level.id, text })) return;
+        drafts.delete(`answer-${level.id}`);
+        for (const key of [...stances.keys()].filter(it => it.startsWith(`${level.id}/`))) stances.delete(key);
+        keepStances();
+        draw();
+    }, { class: "go" });
+    return el("section", { class: "helm", "aria-label": "The helm" },
+        replyForm(`answer-${level.id}`, "Answer, ask, or steer", "Send", text => sendEvent({ kind: "answer", about: level.id, text }), go));
 }
 
 /** A document read into the page, folded unless [isOpen]. */
@@ -557,6 +646,15 @@ function keepFlags(id, flags) {
 /** The lines of a flag's text, each of which may sit in a block of its own. */
 const piecesOf = text => text.split(/\n+/).map(it => it.trim()).filter(it => it.length > 2);
 
+/** The version of a roll shown, and buttons for the others. */
+function versionTabs(level) {
+    const versions = level.versions;
+    const at = Math.min(versionShown.get(level.id) ?? versions.length - 1, versions.length - 1);
+    if (versions.length < 2) return el("span", { class: "kind" }, "v1");
+    return el("div", { class: "versions", role: "group", "aria-label": "Versions" }, ...versions.map((_, i) =>
+        button(`v${i + 1}`, () => { versionShown.set(level.id, i); draw(); }, { class: "quiet", "aria-pressed": String(i === at) })));
+}
+
 /** The paragraphs and list items of rendered markdown, the parts a flag or a change is marked on. */
 const unitsOf = blocks => blocks.flatMap(it => /^(UL|OL)$/.test(it.tagName) ? [...it.children] : [it]);
 
@@ -575,11 +673,7 @@ function rollView(level, isLive) {
         if (flags.some(flag => piecesOf(flag.text).some(piece => unit.textContent.includes(piece)))) unit.classList.add("flagged");
     }
     const sentOn = eventsAbout(level, "flags").filter(it => it.version === versions.length).length > 0;
-    const tabs = versions.length > 1 ? el("div", { class: "versions", role: "group", "aria-label": "Versions" }, ...versions.map((_, i) =>
-        button(`v${i + 1}`, () => { versionShown.set(level.id, i); draw(); }, { class: "quiet", "aria-pressed": String(i === at) }))) : null;
     return [
-        el("p", { class: "kicker" }, `Version ${at + 1}${versions.length > 1 ? ` of ${versions.length}` : ""}`, tabs),
-        heading(level.name),
         level.source ? el("p", { class: "gist source" }, "For ", el("code", {}, level.source)) : null,
         at > 0 ? el("p", { class: "legend" }, el("mark", { class: "rerolled" }, "rerolled from a flag"), " ", el("mark", { class: "carried" }, "carried by a ruling")) : null,
         el("article", { class: "paper roll", "data-roll": canFlag && !settled ? level.id : null }, ...blocks),
@@ -844,7 +938,7 @@ async function readPaper(url) {
 /** The inline marks of markdown: code, bold, and links, whose address is shown as text unless it is a page of the web. */
 function inline(text) {
     return String(text ?? "").split(/(`[^`]+`|\*\*.+?\*\*|(?<!\w)\*[^*\s][^*]*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map(part => {
-        if (part.startsWith("`") && part.length > 2) return el("code", {}, part.slice(1, -1));
+        if (part.startsWith("`") && part.length > 2) return codeOf(part.slice(1, -1));
         if (part.startsWith("**") && part.length > 4) return el("strong", {}, ...inline(part.slice(2, -2)));
         if (part.startsWith("*") && part.length > 2) return el("em", {}, ...inline(part.slice(1, -1)));
         const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
@@ -871,6 +965,14 @@ function hrefOf(target) {
     return `${repo.url}/blob/${repo.branch ?? "main"}/${repo.path ? path.slice(repo.path.length + 1) : path}${lines ? `#${lines}` : ""}`;
 }
 
+/** Code, colored as [language] when highlight.js has loaded, and plain when the page is offline. */
+function codeOf(text, language = "kotlin") {
+    const code = el("code", {});
+    if (window.hljs?.getLanguage(language)) code.innerHTML = hljs.highlight(text, { language, ignoreIllegals: true }).value;
+    else code.textContent = text;
+    return code;
+}
+
 /** The blocks of a markdown document: headings, lists, tables, fenced code and paragraphs. */
 function markdown(text) {
     const blocks = [];
@@ -885,7 +987,7 @@ function markdown(text) {
             const code = [];
             while (lines.length && !lines[0].startsWith("```")) code.push(lines.shift());
             lines.shift();
-            blocks.push(el("pre", { tabindex: 0 }, el("code", {}, code.join("\n"))));
+            blocks.push(el("pre", { tabindex: 0 }, codeOf(code.join("\n"), line.slice(3).trim() || "kotlin")));
         } else if (heading) blocks.push(el(`h${Math.min(heading[1].length + 1, 4)}`, {}, ...inline(heading[2])));
         else if (line.startsWith("|")) {
             const rows = [line];

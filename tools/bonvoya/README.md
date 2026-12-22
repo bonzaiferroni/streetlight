@@ -12,7 +12,7 @@ A page for sailing together: it charts the voyage underway, those planned and th
 | Voyage | The bench, with the porthole over the log, beside a sidebar of the chart and the plan of the voyage |
 | Moon voyage | The same layout, with its summary and questions on the bench and its work and bounties in the sidebar. Whether it wants a shape of its own is still open |
 
-The porthole is the focus, "what is on deck". The log is the history, "where we have been". The sidebar is the overview, "where we are going".
+The crow's nest, held at the top of the bench, gives the crumbs and the status: whose move it is. The porthole is the focus, "what is on deck". Below a level that waits on the navigator is the helm, where they answer, ask, steer, or greenlight. The log is the history, "where we have been". The sidebar is the overview, "where we are going".
 
 ## Data
 
@@ -91,6 +91,8 @@ tools/bonvoya/bonvoya.py focus
 ```
 
 A bounty takes its gist, document and links from the voyage's item of that name. An item of the sweep is marked underway when it is focused, and done when it is popped with `--done`. `--body` takes markdown, or `-` to read it from the input. A side quest is an item with `--side`, or set with `porthole`, which `porthole --clear` takes off.
+
+A question of an item with a `**Recommendation:**` has a switch beside it, on by default: we are on the same page. Turned off, it opens a field for where the navigator stands instead. Nothing is sent until the greenlight, which carries a line for each question and anything typed at the helm.
 
 `roll` puts up a section of documentation, and the same title again puts up its next version. The navigator selects passages to flag, gives a reason if they like, and sends the flags for a reroll, or settles it when we are both proud of it. The parts that changed from the version before are marked: those a flag fell in as rerolled, and the rest as carried by a ruling. Earlier versions stay to be read. The source is changed once, when the roll is settled, following Documentation Editing in [`readme-documents.md`](../../docs/readme-documents.md).
 
