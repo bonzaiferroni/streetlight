@@ -28,7 +28,7 @@ fun ViewScope.guestRegistrationForm() {
                 textBlock(guestAccountIntro1)
                 textBlock {
                     span(guestAccountIntro2, Flex1)
-                    navigation { +"→ Learn More" }
+                    deletionPolicyLink("→ Learn More")
                 }
             }
             card(modify(PrimaryCardBg, Outline, MoonShadow)) {
@@ -91,7 +91,7 @@ private fun ViewScope.requirementsSection() = formSection("Requirements") {
 
 context(model: UserCreator)
 private fun ViewScope.usernameSection() = formSection("Username") {
-    row {
+    row(AlignItemsCenter) {
         textField(
             label = null,
             mod = Flex1,

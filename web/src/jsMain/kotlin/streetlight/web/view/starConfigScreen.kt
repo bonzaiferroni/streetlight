@@ -8,7 +8,6 @@ import koala.dom.RouteScope
 import koala.dom.ViewScope
 import koala.dom.component.card
 import koala.dom.component.column
-import koala.dom.component.navigation
 import koala.dom.component.textBlock
 import koala.component.bulletsOf
 import koala.component.filigree
@@ -57,7 +56,7 @@ fun ViewScope.registerAccountForm() = formColumn {
             textBlock(registerInfo1)
             textBlock {
                 span(registerInfo2)
-                navigation { +"→ Learn about the difference" }
+                deletionPolicyLink("→ Learn about the difference")
             }
         }
         card(modify(PrimaryCardBg, AlignSelfStart)) {

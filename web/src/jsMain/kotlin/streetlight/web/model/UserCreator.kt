@@ -10,6 +10,7 @@ import kampfire.model.Labeled
 import kampfire.model.PrintLnMessenger
 import kampfire.model.SignUpRequest
 import kampfire.model.toDataOr
+import kampfire.model.toDataOrNull
 import koala.model.MessageStore
 import kampfire.model.mutableTapOf
 import kampfire.model.tapOf
@@ -18,6 +19,7 @@ import koala.SvgFile
 import koala.SvgPack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import streetlight.model.data.Account
 import streetlight.model.io.ApiClient
 
 /** Creates a guest or registered account and signs in. */
@@ -38,6 +40,7 @@ class UserCreator(
 
     val usernameField = state.mutableTapOf({ it.username }) { copy(username = it) }
     val isValidField = state.tapOf { it.isValid }
+    val createdAccountState = state.tapOf { it.createdAccount }
     val guestField = state.mutableTapOf({ it.guestUsername }) { copy(guestUsername = it) }
 
     val minAgeField = state.mutableTapOf({ it.isMinimumAge }) { copy(isMinimumAge = it) }
@@ -76,6 +79,10 @@ class UserCreator(
         scope.launch {
             api.user.createUser(request).toDataOr(messages) { return@launch }
             cred.followUpAuth(true)
+            // set before the sign-in, so a view knows the star is new
+            api.star.readAccount().toDataOrNull(PrintLnMessenger)?.let { account ->
+                state.set { copy(createdAccount = account) }
+            }
             gate.signIn(messages)
             if (accountType == AccountType.Guest) {
                 state.set { copy(guestUsername = username) }
@@ -88,6 +95,7 @@ data class UserCreatorState(
     val username: String = "",
     val isMinimumAge: Boolean = false,
     val guestUsername: Username? = null,
+    val createdAccount: Account? = null,
 ) {
     val isValid get() = isMinimumAge && username.toUsername().toValidOutcome().isOk
 

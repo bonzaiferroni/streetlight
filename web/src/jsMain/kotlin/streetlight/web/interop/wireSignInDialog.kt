@@ -9,6 +9,11 @@ import koala.dom.ViewScope
 import koala.dom.component.dialog
 import koala.dom.component.dialogCard
 import koala.dom.layout.lazyTabs
+import streetlight.web.view.registeredWelcome
+import streetlight.web.view.guestWelcome
+import streetlight.web.model.getAccountEditor
+import streetlight.web.model.UserCreator
+import koala.dom.layout.flowBlock
 import koala.dom.component.rawDialogContent
 import streetlight.model.data.Star
 import streetlight.web.dom.layout.formColumn
@@ -19,35 +24,54 @@ import streetlight.web.model.getUserCreator
 import streetlight.web.view.guestRegistrationForm
 import streetlight.web.model.session
 
-/** The sign-in dialog, opened by [SignIn.isOpen] and closed once a star signs in. */
+/**
+ * The dialog that creates an account, opened by [SignIn.isOpen]. It welcomes a star it created, and closes once any
+ * other star signs in.
+ */
 fun ViewScope.wireSignInDialog() {
-    session.starState.reactIn(contentScope) { star ->
-        if (star != null) {
-            SignIn.isOpen.setFalse()
-        }
-    }
-
     dialog(SignIn.isOpen) {
         val model = app.getUserCreator(contentScope)
-        rawDialogContent("Create Account") {
-            context(model) {
-                lazyTabs("sign-in-tabs") { // mod = Width64
-                    SignInPath.entries.forEach {
-                        tab(it.label, it.svg) {
-                            dialogCard {
-                                when (it) {
-                                    SignInPath.Guest -> guestRegistrationForm()
-                                    SignInPath.Register -> formColumn {
-                                        fullRegistrationForm()
-                                        formSubmit(
-                                            label = "Sign up",
-                                            onClick = { model.createAccount(AccountType.Registered) },
-                                            messenger = model.messages,
-                                            enabledTap = model.isValidField
-                                        )
-                                    }
-                                }
+
+        session.starState.reactIn(contentScope) { star ->
+            if (star != null && model.stateNow.createdAccount == null) {
+                SignIn.isOpen.setFalse()
+            }
+        }
+
+        flowBlock(model.createdAccountState) { account ->
+            when (account) {
+                null -> context(model) { createAccountTabs() }
+                else -> rawDialogContent("Welcome to Streetlight, ${model.stateNow.username.trim()}!") {
+                    dialogCard {
+                        when (account.accountType) {
+                            AccountType.Guest -> context(app.getAccountEditor(account, contentScope)) {
+                                guestWelcome { SignIn.isOpen.setFalse() }
                             }
+                            else -> registeredWelcome { SignIn.isOpen.setFalse() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+context(model: UserCreator)
+private fun ViewScope.createAccountTabs() = rawDialogContent("Create Account") {
+    lazyTabs("sign-in-tabs") { // mod = Width64
+        SignInPath.entries.forEach {
+            tab(it.label, it.svg) {
+                dialogCard {
+                    when (it) {
+                        SignInPath.Guest -> guestRegistrationForm()
+                        SignInPath.Register -> formColumn {
+                            fullRegistrationForm()
+                            formSubmit(
+                                label = "Sign up",
+                                onClick = { model.createAccount(AccountType.Registered) },
+                                messenger = model.messages,
+                                enabledTap = model.isValidField
+                            )
                         }
                     }
                 }

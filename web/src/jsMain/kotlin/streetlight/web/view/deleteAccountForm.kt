@@ -38,14 +38,18 @@ fun ViewScope.deleteAccountForm() = formSection("Delete account") {
     }
 }
 
-/** The choice to delete the account's posts with it, beside a link to the policy, which opens in a new tab. */
+/** The choice to delete the account's posts with it, beside a link to the policy. */
 context(model: AccountEditor)
-private fun ViewScope.sweepPostsCheckBox() {
+fun ViewScope.sweepPostsCheckBox() {
     checkBox(model.sweepPostsField, "Delete my posts with my account")
-    navigation("more info", "${SiteDoc.Privacy.route.toRelativePath()}#${SiteDoc.DeletionTitle.toElementId().identifier}") {
+    deletionPolicyLink("more info")
+}
+
+/** A link to the policy on deleted accounts, opened in a new tab to keep what is typed in a form. */
+fun ViewScope.deletionPolicyLink(label: String) =
+    navigation(label, "${SiteDoc.Privacy.route.toRelativePath()}#${SiteDoc.DeletionTitle.toElementId().identifier}") {
         target = "_blank"
     }
-}
 
 context(model: AccountEditor)
 private fun ViewScope.confirmDeletionForm(messages: MessageStore) = column {
