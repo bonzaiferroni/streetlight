@@ -350,15 +350,17 @@ b. "Foo shared"
 
 ### Voyage
 
-A voyage in [`bonvoya`](../tools/bonvoya/README.md) is worked bounty by bounty, each as an item sweep. A small bounty may be a single item. When one is finished, the agent marks it done and takes up the next.
+A voyage is a session of work. One charted in [`bonvoya`](../tools/bonvoya/README.md) is worked bounty by bounty, each as an item sweep. A small bounty may be a single item. When one is finished, the agent marks it done and takes up the next.
 
 Every item is presented and waits for a greenlight.
+
+When the navigator says we sail with bonvoya, the agent serves it, runs the dev server, and keeps the porthole as the shared focus: it sets each level as the work reaches it (`bonvoya.py focus`), and waits for the navigator's word with `bonvoya.py await` in the background. An item, a question or a roll goes in the porthole rather than the chat, and the reply in the terminal is a line that points to it. Talk in the terminal goes on as before, and outranks the page.
 
 The heading gives the progress of the bounty and of the voyage, as the number of bounties left:
 
 **Foo Bridge · 3/5** ▰▰▱▱▱ · **Maiden voyage: 13 to go**
 
-After an edit that changes the UI, the agent links each page it changed to the item, with `bonvoya.py link`, so the navigator can review it from the porthole.
+After an edit that changes the UI, the agent links each page it changed, with `--link` on the item in focus or `bonvoya.py link` on the voyage's item, so the navigator can review it from the porthole.
 
 A bounty found along the way is added to this voyage or another, so the focus stays on the one underway.
 

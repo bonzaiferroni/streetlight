@@ -48,6 +48,8 @@ The work goes in rerolls:
 4. **Reroll.** The agent rewrites the flagged parts, and carries each ruling to every other part it affects, so the section reads as if it had been written that way from the start. It says which changes were not asked for.
 5. **Repeat** until both are proud of it. Other work waits until then.
 
+In [`bonvoya`](../tools/bonvoya/README.md), the loop runs in the porthole as a roll: the human flags by selecting, and sends the flags with their reasons.
+
 A statement is checked against the code as it is written. When the text promises something we do not do yet, we either change the text or adapt our behavior, and the work is recorded as a bounty.
 
 A ruling that applies beyond its section is recorded in `docs/english-style.md`.

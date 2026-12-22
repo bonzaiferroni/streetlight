@@ -2,15 +2,26 @@
 
 ## Introduction
 
-A page that charts bodies of work: the voyage underway, those planned, and those past. One server holds the page and the static labs.
+A page for sailing together: it charts the voyage underway, those planned and those past, and holds the porthole, the shared workbench where the navigator and the agent meet on whatever is on deck. One server holds the page and the static labs.
+
+## Pages
+
+| Page | Role |
+|---|---|
+| Overview | Where we stand: the voyage underway and what is on deck, a link to watch a moon voyage, the voyages past and planned, and the chart of the realm, where a port glows with the work done there of late |
+| Voyage | The bench, with the porthole over the log, beside a sidebar of the chart and the plan of the voyage |
+| Moon voyage | The same layout, with its summary and questions on the bench and its work and bounties in the sidebar. Whether it wants a shape of its own is still open |
+
+The porthole is the focus, "what is on deck". The log is the history, "where we have been". The sidebar is the overview, "where we are going".
 
 ## Data
 
-The voyages live in `logs/bonvoya`, outside git, since they may name open security issues. `fleet.js` lists the voyages in order, the ports with their place on the chart, the labs, and the address of the `site` that items link to. `log.js` holds the lines of the voyage log, oldest first. Every other file is one voyage, named by its id.
+The voyages live in `logs/bonvoya`, outside git, since they may name open security issues. `fleet.js` lists the voyages in order, the ports with their place on the chart, the labs, and the address of the `site` that items link to. `log.js` holds the lines of the voyage log, oldest first, each under the voyage it was written on. `focus.js` holds the focus, and `events.js` and `heard.js` what the navigator sent from it. Every other file is one voyage, named by its id.
 
 | Term | Meaning |
 |---|---|
-| Voyage | A body of work, `planned`, `underway` or `complete`. One is underway at a time |
+| Voyage | A session of work, such as a chat between the navigator and the agent, or a moon voyage that sails on without the navigator. A charted voyage is `planned`, `underway` or `complete`, one at a time underway, and some run over several sessions |
+| Bounty | A section of work. A voyage may cover several, and each is free to take its own shape, organized as it helps by questions, cargo and sweep items |
 | Leg | A part of a voyage, worked in order, that calls at one port |
 | Port | An area of the project, shared by every voyage |
 | Item | One piece of work: a name, a gist of one sentence, a status, and optionally a note and the path of its full document |
@@ -19,7 +30,7 @@ An item's status is `open`, `underway`, `partial`, `done`, or `dropped` for work
 
 The page holds only the gist. Detail stays in the item's document.
 
-A data file is a single call, `voyage({...});`, `fleet({...});` or `log([...]);`, whose argument is strict JSON, so `bonvoya.py` can read it back.
+A data file is a single call, `voyage({...});`, `fleet({...});` or `log([...]);`, or `onDeck({...});` for the focus, whose argument is strict JSON, so `bonvoya.py` can read it back.
 
 ## Workflows
 
@@ -33,17 +44,10 @@ tools/bonvoya/bonvoya.py done StarSession "Usernames now match without case."
 
 An item whose document is a bounty in `logs/bounty` has it moved to `logs/bounty/complete` when it is marked `done` or `dropped`, and moved back when it is reopened. A voyage whose items share one bounty holds it as its own `doc`, moved by `finish`.
 
-The porthole is the panel that shows the item underway. Link an item to the pages of the site that show it, and the links appear there:
+Link an item to the pages of the site that show it, and the links appear in the porthole when its bounty is on deck:
 
 ```sh
 tools/bonvoya/bonvoya.py link serveGalaxies "Found a galaxy" /galaxy-foundry
-```
-
-A side quest takes the porthole's place from the item underway until it is cleared, with the steps that reproduce it:
-
-```sh
-tools/bonvoya/bonvoya.py porthole "Blank page" "The page is blank after a sign-in." --link "Start here" /location-update/foo --step "Sign out." --step "Open the link."
-tools/bonvoya/bonvoya.py porthole --clear
 ```
 
 The voyage log, below the chart, reports bounties added and completed. Completing a bounty as above adds its line. New bounties are logged once their documents are written, those written together on one line:
@@ -62,6 +66,43 @@ tools/bonvoya/bonvoya.py sail publish-studio
 ```
 
 `finish` marks a voyage complete. An open page picks up a change within a few seconds.
+
+## The Focus
+
+Humans work best with a single focus, and the porthole holds it. The focus is a stack, broadest first, and the porthole shows its deepest level, with a trail of those above it:
+
+| Level | What it holds |
+|---|---|
+| Parlay | The talk at the outset of a voyage, of ideas, issues and which bounties to take up. It mostly happens in the terminal |
+| Bounty | Its intent and its sweep, the items it will be worked in |
+| Item | One item of the sweep, or a side quest: what it is, its cargo, its impact and the questions to settle |
+| Question | A question given the whole porthole: a choice among options, or wording, a section of documentation to flag and reroll |
+
+The agent sets each level as the work reaches it. Setting a level replaces those as deep or deeper, and the porthole then waits on the navigator:
+
+```sh
+tools/bonvoya/bonvoya.py focus bounty "Doc roller" --sweep "Focus stack" --sweep "Wording"
+tools/bonvoya/bonvoya.py focus item "Focus stack" --gist "One sentence." --cargo "fun focus_item(args)" --impact "What changes." --ask "A question?"
+tools/bonvoya/bonvoya.py focus ask "Which name?" --option "Focus: the plain word" --option "Deck: the ship's word" --recommend 1
+tools/bonvoya/bonvoya.py focus roll "Deleting your account" draft.md --source web/.../privacyPolicyShell.kt
+tools/bonvoya/bonvoya.py focus note "Rerolling the second paragraph"
+tools/bonvoya/bonvoya.py focus pop --done
+tools/bonvoya/bonvoya.py focus
+```
+
+A bounty takes its gist, document and links from the voyage's item of that name. An item of the sweep is marked underway when it is focused, and done when it is popped with `--done`. `--body` takes markdown, or `-` to read it from the input. A side quest is an item with `--side`, or set with `porthole`, which `porthole --clear` takes off.
+
+`roll` puts up a section of documentation, and the same title again puts up its next version. The navigator selects passages to flag, gives a reason if they like, and sends the flags for a reroll, or settles it when we are both proud of it. The parts that changed from the version before are marked: those a flag fell in as rerolled, and the rest as carried by a ruling. Earlier versions stay to be read. The source is changed once, when the roll is settled, following Documentation Editing in [`readme-documents.md`](../../docs/readme-documents.md).
+
+### Listening
+
+What the navigator sends from the porthole, a greenlight, an answer, flags, a settled roll or a word, is kept in `events.js`, which only the server writes. The agent waits for it in the background, at no cost while it waits:
+
+```sh
+tools/bonvoya/bonvoya.py await
+```
+
+`await` returns with each event not yet heard, one to a line, and tells the porthole the agent is on it. The agent acts, sets the next level, and waits again. The terminal stays open all the while for talk, and what is typed there outranks the page. `heard.js` counts the events heard.
 
 ## Moon Log
 
@@ -100,4 +141,4 @@ The server's output is in `logs/devServer/server.log`, begun again at each start
 
 ## Serving
 
-The page opens from disk as `index.html`. `bonvoya.py serve` serves it at `http://127.0.0.1:8765/`, or the `--port` given, with `tools`, `logs` and `data` beneath it. The page takes replies only when it is served, and the server takes them only from its own page. A static lab is listed under `labs` in `fleet.js`, which gives it a link on the page and the address `/labs/<id>`. A lab that needs a server of its own keeps it, and is stopped when its work is done.
+The page opens from disk as `index.html`, though only a served page can send. `bonvoya.py serve` serves it at `http://127.0.0.1:8765/`, or the `--port` given, with `tools`, `logs` and `data` beneath it. The page takes replies and events only when it is served, and the server takes them only from its own page. A static lab is listed under `labs` in `fleet.js`, which gives it a link on the page and the address `/labs/<id>`. A lab that needs a server of its own keeps it, and is stopped when its work is done.

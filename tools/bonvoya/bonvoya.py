@@ -11,17 +11,22 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
-DATA = os.path.join(ROOT, "logs/bonvoya")
+DATA = os.environ.get("BONVOYA_DATA") or os.path.join(ROOT, "logs/bonvoya")
 PORT = 8765
 SERVED = ("tools", "logs", "data")
-RESERVED = ("fleet", "log", "porthole")
+RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard")
 MOON_FILES = ("moon-", "replies-")
 VERDICTS = ("keep", "toss")
 LONGEST_REPLY = 4000
 STATUSES = ("open", "underway", "partial", "done", "dropped")
+# the levels of focus, broadest first; setting one drops those as deep or deeper
+DEPTHS = {"parlay": 0, "bounty": 1, "item": 2, "choice": 3, "wording": 3}
+EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "message")
+AWAIT_POLL_S = 0.5
 
 
 def path_of(name):
@@ -37,7 +42,8 @@ def load(name):
 
 
 def save(name, value):
-    call = name if name in RESERVED else name.split("-")[0] if name.startswith(MOON_FILES) else "voyage"
+    # the page's window has a focus() of its own
+    call = "onDeck" if name == "focus" else name if name in RESERVED else name.split("-")[0] if name.startswith(MOON_FILES) else "voyage"
     body = json.dumps(value, indent=2, ensure_ascii=False)
     draft = path_of(name) + ".tmp"
     with open(draft, "w", encoding="utf-8") as file:
@@ -87,7 +93,11 @@ def log_bounties(kind, docs):
     """Adds a line to the voyage log that names the bounties of [docs], `kind` being `added` or `completed`."""
     entries = load("log") if os.path.isfile(path_of("log")) else []
     names = [os.path.splitext(os.path.basename(doc))[0] for doc in docs]
-    entries.append({"at": datetime.datetime.now().isoformat(timespec="minutes"), "kind": kind, "bounties": names})
+    entry = {"at": datetime.datetime.now().isoformat(timespec="minutes"), "kind": kind, "bounties": names}
+    voyage = next((it for it in load("fleet")["voyages"] if load(it)["status"] == "underway"), None)
+    if voyage:
+        entry["voyage"] = voyage
+    entries.append(entry)
     save("log", entries)
     print(f"logged: {kind} {', '.join(names)}")
 
@@ -155,16 +165,17 @@ def link(args):
 
 
 def porthole(args):
-    """Shows a side quest in the porthole, in place of the item underway, until it is cleared."""
+    """Shows a side quest in the porthole, over the focus, until it is cleared."""
     if args.clear:
-        save("porthole", None)
+        focus = load_focus()
+        focus["stack"] = [it for it in focus["stack"] if not it.get("side")]
+        save("focus", focus)
         return
     if not args.name or not args.gist:
         sys.exit("the porthole needs a name and a gist, or --clear")
-    links = [{"name": name, "path": path} for name, path in args.link]
-    if any(not it["path"].startswith("/") for it in links):
-        sys.exit("a link's path starts at the site's root, as /galaxy-foundry")
-    save("porthole", {"name": args.name, "gist": args.gist, "links": links, "steps": args.step})
+    args.body, args.cargo, args.impact, args.ask = None, [], [], []
+    args.side = True
+    focus_item(args)
 
 
 def check_port(port):
@@ -269,6 +280,229 @@ def git_output(repo, *args):
     return shown.stdout if shown.returncode == 0 else None
 
 
+# --- the focus: what the porthole shows, as a stack from the parlay down to a question
+
+def now():
+    return datetime.datetime.now().isoformat(timespec="seconds")
+
+
+def load_focus():
+    return load("focus") if os.path.isfile(path_of("focus")) else {"stack": [], "seq": 0, "state": "waiting", "note": ""}
+
+
+def load_events():
+    return load("events") if os.path.isfile(path_of("events")) else {"events": []}
+
+
+def heard_count():
+    return load("heard")["count"] if os.path.isfile(path_of("heard")) else 0
+
+
+def log_line(kind, text, voyage=None):
+    """Adds a line of [text] to the voyage log, under [voyage] or the voyage underway."""
+    entries = load("log") if os.path.isfile(path_of("log")) else []
+    entry = {"at": datetime.datetime.now().isoformat(timespec="minutes"), "kind": kind, "text": text}
+    voyage = voyage or next((it for it in load("fleet")["voyages"] if load(it)["status"] == "underway"), None)
+    if voyage:
+        entry["voyage"] = voyage
+    entries.append(entry)
+    save("log", entries)
+
+
+def body_of(args):
+    """The markdown of --body, read from the input when it is `-`."""
+    if getattr(args, "body", None) == "-":
+        return sys.stdin.read().strip()
+    return getattr(args, "body", None) or ""
+
+
+def set_level(level):
+    """Puts [level] on the focus, in place of those as deep or deeper, and waits on the navigator."""
+    focus = load_focus()
+    focus["seq"] += 1
+    level["id"] = f"{level['kind']}-{focus['seq']}"
+    depth = DEPTHS[level["kind"]]
+    focus["stack"] = [it for it in focus["stack"] if DEPTHS[it["kind"]] < depth] + [level]
+    focus["voyage"] = focus.get("voyage") or current_id()
+    focus.update(state="waiting", note="", at=now())
+    save("focus", focus)
+    return focus
+
+
+def voyage_item(name):
+    """The item of the voyage underway named [name], or `None`."""
+    voyage = load(current_id())
+    items = [item for leg in voyage.get("legs", []) for item in leg["items"]]
+    exact = [it for it in items if it["name"].lower() == name.lower()]
+    return (exact or [it for it in items if name.lower() in it["name"].lower()] or [None])[0]
+
+
+def focus_show(args):
+    focus = load_focus()
+    for level in focus["stack"]:
+        print(f"{'  ' * DEPTHS[level['kind']]}{level['kind']} {level['id']}: {level['name']}")
+    print(f"{focus['state']}{': ' + focus['note'] if focus['note'] else ''}")
+
+
+def focus_parlay(args):
+    focus = load_focus()
+    focus["voyage"] = current_id()
+    save("focus", focus)
+    set_level({"kind": "parlay", "name": args.name, "body": body_of(args)})
+
+
+def focus_bounty(args):
+    """Focuses a bounty, taking its gist, document and links from the voyage's item of that name."""
+    item = voyage_item(args.name) or {}
+    level = {"kind": "bounty", "name": item.get("name", args.name), "gist": args.gist or item.get("gist", ""),
+             "body": body_of(args), "sweep": [{"name": it, "status": "open"} for it in args.sweep]}
+    doc = args.doc or item.get("doc")
+    if doc:
+        level["doc"] = doc
+    if item.get("links"):
+        level["links"] = item["links"]
+    set_level(level)
+    log_line("bounty", level["name"])
+
+
+def focus_item(args):
+    """Focuses an item of the sweep, or a side quest, and marks it underway in the bounty's sweep."""
+    links = [{"name": name, "path": path} for name, path in args.link]
+    if any(not it["path"].startswith("/") for it in links):
+        sys.exit("a link's path starts at the site's root, as /galaxy-foundry")
+    level = {"kind": "item", "name": args.name, "gist": args.gist or "", "body": body_of(args), "cargo": args.cargo,
+             "impact": args.impact, "questions": args.ask, "links": links, "steps": args.step, "side": args.side}
+    focus = set_level({key: value for key, value in level.items() if value or key in ("kind", "name")})
+    bounty = next((it for it in focus["stack"] if it["kind"] == "bounty"), None)
+    for entry in (bounty or {}).get("sweep", []):
+        if entry["name"].lower() == args.name.lower():
+            entry["status"] = "underway"
+    save("focus", focus)
+
+
+def focus_ask(args):
+    options = []
+    for option in args.option:
+        label, _, detail = option.partition(": ")
+        options.append({"label": label, "detail": detail})
+    level = {"kind": "choice", "name": args.text, "body": body_of(args), "options": options}
+    if args.recommend is not None:
+        if not 0 < args.recommend <= len(options):
+            sys.exit(f"--recommend names an option from 1 to {len(options)}")
+        level["recommended"] = args.recommend - 1
+    set_level(level)
+
+
+def last_flags(roll_id, version):
+    """The flags of the latest Submit on [version] of the roll [roll_id]."""
+    flagged = [it for it in load_events()["events"] if it["about"] == roll_id and it["kind"] == "flags" and it.get("version") == version]
+    return flagged[-1].get("flags", []) if flagged else []
+
+
+def focus_roll(args):
+    """Puts a section of documentation up for flags, or its next version when it is up already."""
+    text = open(args.file, encoding="utf-8").read().strip() if args.file != "-" else sys.stdin.read().strip()
+    focus = load_focus()
+    top = focus["stack"][-1] if focus["stack"] else None
+    if top and top["kind"] == "wording" and top["name"] == args.title:
+        # the flags of each round, the first having made the second version
+        top["rounds"].append(last_flags(top["id"], len(top["versions"])))
+        top["versions"].append(text)
+        focus.update(state="waiting", note="", at=now())
+        save("focus", focus)
+        print(f"{top['id']} v{len(top['versions'])}")
+        return
+    level = {"kind": "wording", "name": args.title, "versions": [text], "rounds": []}
+    if args.source:
+        level["source"] = args.source
+    focus = set_level(level)
+    print(f"{focus['stack'][-1]['id']} v1")
+
+
+def focus_pop(args):
+    """Takes the deepest level off the focus; with --done, its sweep entry is marked done."""
+    focus = load_focus()
+    if not focus["stack"]:
+        sys.exit("the focus is empty")
+    level = focus["stack"].pop()
+    if args.done and level["kind"] == "item":
+        bounty = next((it for it in focus["stack"] if it["kind"] == "bounty"), None)
+        for entry in (bounty or {}).get("sweep", []):
+            if entry["name"].lower() == level["name"].lower():
+                entry["status"] = "done"
+        log_line("swept", level["name"])
+    focus.update(state="waiting", note="", at=now())
+    save("focus", focus)
+
+
+def focus_clear(args):
+    save("focus", {"stack": [], "seq": load_focus()["seq"], "state": "waiting", "note": ""})
+
+
+def focus_note(args):
+    """Tells the porthole what the agent is doing."""
+    focus = load_focus()
+    focus.update(state="working", note=args.text, at=now())
+    save("focus", focus)
+
+
+events_lock = threading.Lock()
+
+
+def take_event(body):
+    """Keeps one event from the page. Throws ValueError for one about nothing on the focus."""
+    kind, about, text = body.get("kind"), body.get("about", ""), body.get("text", "")
+    if kind not in EVENT_KINDS or not isinstance(text, str) or len(text) > LONGEST_REPLY:
+        raise ValueError("no such event")
+    focus = load_focus()
+    level = next((it for it in focus["stack"] if it["id"] == about), None)
+    if kind != "message" and not level:
+        raise ValueError("nothing on the focus to answer")
+    event = {"at": now(), "kind": kind, "about": about, "text": text.strip()}
+    if kind == "flags":
+        flags = body.get("flags")
+        if level["kind"] != "wording" or not isinstance(flags, list) or not flags or len(flags) > 50:
+            raise ValueError("flags are for a roll")
+        if any(not isinstance(it, dict) or not isinstance(it.get("text"), str) or not isinstance(it.get("reason", ""), str) for it in flags):
+            raise ValueError("a flag is text and a reason")
+        event["flags"] = [{"text": it["text"][:LONGEST_REPLY], "reason": it.get("reason", "")[:LONGEST_REPLY].strip()} for it in flags]
+        event["version"] = len(level["versions"])
+    elif kind == "message" and not event["text"]:
+        raise ValueError("a message has words")
+    with events_lock:
+        events = load_events()
+        event["seq"] = len(events["events"]) + 1
+        events["events"].append(event)
+        save("events", events)
+
+
+def describe(event, levels):
+    """One event as the agent reads it."""
+    level = levels.get(event["about"])
+    head = f"{event['kind']} {event['about']}".strip() + (f" ({level['name']})" if level else "")
+    if event["kind"] == "flags":
+        flags = "".join(f"\n  {i}. \"{it['text']}\"" + (f" — {it['reason']}" if it["reason"] else "") for i, it in enumerate(event["flags"], 1))
+        return f"{head} on v{event['version']}{': ' + event['text'] if event['text'] else ''}{flags}"
+    return f"{head}{': ' + event['text'] if event['text'] else ''}"
+
+
+def await_events(args):
+    """Waits for what the navigator sends from the page, prints it, and tells the porthole the agent is on it."""
+    while True:
+        events = load_events()["events"]
+        count = heard_count()
+        if len(events) > count:
+            break
+        time.sleep(AWAIT_POLL_S)
+    focus = load_focus()
+    levels = {it["id"]: it for it in focus["stack"]}
+    for event in events[count:]:
+        print(describe(event, levels))
+    save("heard", {"count": len(events)})
+    focus.update(state="working", note="", at=now())
+    save("focus", focus)
+
+
 class Harbor(http.server.SimpleHTTPRequestHandler):
     """Serves the folders of [SERVED] under the repository root, without dotfiles."""
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
@@ -288,13 +522,21 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             return self.send_error(404)
         return super().send_head()
 
+    def translate_path(self, path):
+        """The file a path names, the charts coming from [DATA] when it is not their usual place."""
+        served = super().translate_path(path)
+        charts = os.path.join(ROOT, "logs/bonvoya")
+        if DATA != charts and served.startswith(charts + os.sep):
+            return os.path.join(DATA, os.path.relpath(served, charts))
+        return served
+
     def do_POST(self):
         """Takes a reply from the page itself. Another site's page is turned away: the agent acts on what is kept here."""
         host = self.headers.get("Host", "")
         is_ours = host in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}")
         if not is_ours or self.headers.get("Origin") != f"http://{host}" or self.headers.get_content_type() != "application/json":
             return self.send_error(403)
-        if self.path != "/replies":
+        if self.path not in ("/replies", "/events"):
             return self.send_error(404)
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -303,7 +545,7 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError("a reply is an object")
-            reply(body)
+            take_event(body) if self.path == "/events" else reply(body)
         except ValueError as error:
             return self.send_error(400, str(error))
         self.send_response(204)
@@ -387,6 +629,46 @@ def main():
     sub.add_argument("bounties", nargs="+", help="bounty names, as in logs/bounty")
     command("sail", sail, "make a voyage the one underway").add_argument("id")
     command("finish", finish, "mark a voyage complete").add_argument("id")
+    sub = command("focus", focus_show, "show the focus, or set a level of it")
+    levels = sub.add_subparsers(dest="level")
+
+    def level(name, run, help):
+        part = levels.add_parser(name, help=help)
+        part.set_defaults(run=run)
+        return part
+
+    part = level("parlay", focus_parlay, "the talk at the outset: what we are deciding")
+    part.add_argument("name")
+    part.add_argument("--body", help="markdown, or - to read it from the input")
+    part = level("bounty", focus_bounty, "a bounty; its gist and document come from the voyage's item of that name")
+    part.add_argument("name")
+    part.add_argument("--gist")
+    part.add_argument("--doc", help="path from the repository root")
+    part.add_argument("--body", help="markdown, or - to read it from the input")
+    part.add_argument("--sweep", action="append", default=[], help="an item of the sweep; repeat for each")
+    part = level("item", focus_item, "an item of the sweep, or a side quest with --side")
+    part.add_argument("name")
+    part.add_argument("--gist")
+    part.add_argument("--body", help="markdown, or - to read it from the input")
+    part.add_argument("--cargo", action="append", default=[])
+    part.add_argument("--impact", action="append", default=[])
+    part.add_argument("--ask", action="append", default=[], help="a question to settle, in markdown")
+    part.add_argument("--link", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
+    part.add_argument("--step", action="append", default=[], help="a step to reproduce it")
+    part.add_argument("--side", action="store_true")
+    part = level("ask", focus_ask, "a question of its own, with options to choose from")
+    part.add_argument("text")
+    part.add_argument("--body", help="markdown, or - to read it from the input")
+    part.add_argument("--option", action="append", default=[], help="Label: what it means")
+    part.add_argument("--recommend", type=int, help="the number of the option recommended")
+    part = level("roll", focus_roll, "a section of documentation to flag, or its next version")
+    part.add_argument("title")
+    part.add_argument("file", help="the markdown, or - to read it from the input")
+    part.add_argument("--source", help="the file it will be carried back to")
+    level("pop", focus_pop, "take off the deepest level").add_argument("--done", action="store_true", help="the item is swept")
+    level("clear", focus_clear, "empty the focus")
+    level("note", focus_note, "say what the agent is doing").add_argument("text")
+    command("await", await_events, "wait for the navigator's next word from the page")
     command("serve", serve, "serve the page and the labs").add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
     args.run(args)

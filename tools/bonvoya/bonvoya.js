@@ -2,30 +2,40 @@
 // rather than fetch, so the page also works opened from disk.
 const DATA = "../../logs/bonvoya/";
 const REFRESH_MS = 3000;
+const LATELY_DAYS = 14;
 const SVG = "http://www.w3.org/2000/svg";
 
-const chart = document.getElementById("chart");
-const logbook = document.getElementById("logbook");
-const consoleLines = document.getElementById("console");
+const page = document.getElementById("page");
+const flagButton = document.getElementById("flag-selection");
+const chart = svg("svg", { id: "chart", viewBox: "0 0 1000 900", role: "img", "aria-label": "Chart of voyages" });
+const glowLayer = svg("g");
 const islandLayer = svg("g");
 const routeLayer = svg("g");
 const labelLayer = svg("g");
 const ship = svg("g", { class: "ship" }, svg("path", { d: "M-2-34V-8H-18ZM3-28L18-8H3ZM-22-4H22L14 8H-14Z" }));
-chart.append(islandLayer, routeLayer, labelLayer, ship);
+chart.append(glowLayer, islandLayer, routeLayer, labelLayer, ship);
+const consoleTitle = el("h2", { id: "console-title" });
+const consoleLines = el("ol", { id: "console", role: "log", tabindex: 0, "aria-labelledby": "console-title" });
+const consoleBox = el("section", { class: "console", "aria-labelledby": "console-title" }, consoleTitle, consoleLines);
 
 let received = {};
 let fleetNow = null;
 let voyages = [];
 let entries = [];
-let sideQuest = null;
 let moons = [];
 let repliesTo = {};
+let deck = null;
+let sentEvents = [];
+let heardCount = 0;
 let drawn = "";
 
 // the calls the data files make
 window.fleet = value => { received.fleet = value; };
 window.log = value => { received.log = value; };
-window.porthole = value => { received.porthole = value; };
+window.onDeck = value => { received.focus = value; };
+window.events = value => { received.events = value; };
+window.heard = value => { received.heard = value; };
+window.porthole = () => {};
 window.moon = value => { received[value.id] = value; };
 window.replies = value => { received[`replies-${value.id}`] = value; };
 window.voyage = value => { received[value.id] = value; };
@@ -39,8 +49,8 @@ function svg(tag, attributes = {}, ...children) {
 
 function el(tag, attributes = {}, ...children) {
     const element = document.createElement(tag);
-    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-    element.append(...children.filter(it => it != null));
+    for (const [name, value] of Object.entries(attributes)) if (value != null && value !== false) element.setAttribute(name, value);
+    element.append(...children.flat().filter(it => it != null));
     return element;
 }
 
@@ -52,7 +62,7 @@ const load = name => new Promise(resolve => {
 
 async function refresh() {
     received = {};
-    await Promise.all(["fleet", "log", "porthole"].map(load));
+    await Promise.all(["fleet", "log", "focus", "events", "heard"].map(load));
     if (received.fleet) {
         const moonIds = received.fleet.moons ?? [];
         await Promise.all([...received.fleet.voyages, ...moonIds, ...moonIds.map(it => `replies-${it}`)].map(load));
@@ -62,14 +72,15 @@ async function refresh() {
             fleetNow = received.fleet;
             voyages = fleetNow.voyages.map(it => received[it]).filter(Boolean);
             entries = received.log ?? [];
-            sideQuest = received.porthole ?? null;
+            deck = received.focus ?? null;
+            sentEvents = received.events?.events ?? [];
+            heardCount = received.heard?.count ?? 0;
             moons = moonIds.map(it => received[it]).filter(Boolean);
             repliesTo = Object.fromEntries(moonIds.map(it => [it, received[`replies-${it}`] ?? { verdicts: {}, answers: {}, messages: [] }]));
             draw();
-            drawConsole();
         }
     } else if (!fleetNow) {
-        logbook.replaceChildren(el("h1", {}, "No charts yet"), el("p", { class: "gist" }, "The voyages are read from logs/bonvoya/fleet.js."));
+        page.replaceChildren(el("main", { class: "harbor" }, el("h1", {}, "No charts yet"), el("p", { class: "gist" }, "The voyages are read from logs/bonvoya/fleet.js.")));
     }
     setTimeout(refresh, REFRESH_MS);
 }
@@ -77,12 +88,13 @@ async function refresh() {
 const isSettled = item => item.status === "done" || item.status === "dropped";
 const itemsOf = voyage => (voyage.legs ?? []).flatMap(leg => leg.items);
 const isLegSettled = leg => leg.items.length > 0 && leg.items.every(isSettled);
-// the address of a page is its voyage, and for a paper on the review desk, what the paper is: #moon-2026-12-19/doc/moon-foo
+// the address of a page is its voyage, then what in it is shown: #moon-2026-12-19/doc/moon-foo, #maiden-voyage/at/item-4
 const address = () => location.hash.slice(1).split("/");
 const selectedMoon = () => moons.find(it => it.id === address()[0]);
 const moonUnderway = () => moons.find(it => !it.ended);
 const selected = () => voyages.find(it => it.id === address()[0]);
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+const isServed = location.protocol !== "file:";
 
 /** The leg a voyage is on: the one with an item underway, or else the first with work left. */
 function legNow(voyage) {
@@ -94,13 +106,16 @@ function legNow(voyage) {
 }
 
 function draw() {
-    const focus = selected();
+    const voyage = selected();
     const moon = selectedMoon();
-    document.title = focus ? `${focus.name}, bonvoya` : moon ? `${moonName(moon)}, bonvoya` : "bonvoya";
-    document.documentElement.classList.toggle("night", Boolean(moon ?? moonUnderway()));
-    drawIslands(focus);
-    drawRoutes(focus);
-    keepingFocus(() => logbook.replaceChildren(...(focus ? voyagePage(focus) : moon ? moonPaper(moon) ?? moonPage(moon) : landingPage())));
+    document.title = voyage ? `${voyage.name}, bonvoya` : moon ? `${moonName(moon)}, bonvoya` : "bonvoya";
+    document.documentElement.classList.toggle("night", Boolean(moon ?? (!voyage && moonUnderway())));
+    chart.classList.toggle("mini", Boolean(voyage));
+    drawIslands(voyage);
+    drawRoutes(voyage);
+    drawConsole(voyage, moon);
+    keepingFocus(() => page.replaceChildren(voyage ? voyageDeck(voyage) : moon ? moonDeck(moon) : harbor()));
+    placeFlagButton();
 }
 
 // --- the chart
@@ -121,10 +136,22 @@ function coast({ id, x, y, size }) {
 
 const portIdsOf = voyage => voyage.legs?.length ? voyage.legs.map(it => it.port) : voyage.ports ?? [];
 
+/** The items settled at [port] in the last [LATELY_DAYS] days, on any voyage. */
+function settledLately(port) {
+    const since = new Date(Date.now() - LATELY_DAYS * 86400000).toISOString().slice(0, 10);
+    return voyages.flatMap(it => it.legs ?? []).filter(it => it.port === port.id)
+        .flatMap(it => it.items).filter(it => isSettled(it) && (it.on ?? "") >= since).length;
+}
+
 function drawIslands(focus) {
     const ports = fleetNow.ports;
     const isFaded = port => focus && !portIdsOf(focus).includes(port.id);
     const layer = name => ports.map(port => svg("path", { class: name + (isFaded(port) ? " faded" : ""), d: coast(port) }));
+    // on the overview, a port glows with the work done there of late
+    glowLayer.replaceChildren(...(focus ? [] : ports.map(port => {
+        const lately = Math.min(settledLately(port), 8);
+        return lately ? svg("ellipse", { class: "glow", cx: port.x, cy: port.y, rx: port.size * (1.55 + lately * 0.05), ry: port.size * (1.25 + lately * 0.05), "fill-opacity": 0.06 + lately * 0.025 }) : null;
+    }).filter(Boolean)));
     islandLayer.replaceChildren(...layer("shoal-outer"), ...layer("shoal-inner"), ...layer("island"));
     labelLayer.replaceChildren(...ports.map(port => {
         const left = (focus ? [focus] : voyages).flatMap(it => it.legs ?? []).filter(it => it.port === port.id)
@@ -209,23 +236,25 @@ function drawRoutes(focus) {
     }
 }
 
-// --- the voyage log
+// --- the log: where we have been
 
 const logTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-/** The log, newest line last and in view: that of the moon voyage selected or underway, or else that of the voyages. */
-function drawConsole() {
-    const moon = selectedMoon() ?? moonUnderway();
-    document.getElementById("console-title").textContent = moon ? "Moon log" : "Voyage log";
-    const lines = moon?.entries ?? entries.map(({ bounties, ...it }) => ({ ...it, text: bounties.join(", ") }));
+/** The log, newest line last and in view: that of the moon voyage, of the voyage, or on the overview, of all voyages. */
+function drawConsole(voyage, moon) {
+    const night = moon ?? (!voyage && moonUnderway());
+    consoleTitle.textContent = night ? "Moon log" : "Voyage log";
+    const fleetLines = entries.filter(it => !voyage || it.voyage === voyage.id).map(({ bounties, text, ...it }) => ({ ...it, text: text ?? bounties.join(", ") }));
+    const lines = night ? night.entries : fleetLines;
     consoleLines.replaceChildren(...lines.map(({ at, kind, text }) => el("li", {},
         el("time", { datetime: at }, logTime.format(new Date(at))),
         el("span", { class: kind }, kind),
         el("span", {}, text))));
-    consoleLines.scrollTop = consoleLines.scrollHeight;
+    if (!lines.length) consoleLines.append(el("li", { class: "empty" }, "Nothing logged yet."));
+    requestAnimationFrame(() => { consoleLines.scrollTop = consoleLines.scrollHeight; });
 }
 
-// --- the logbook
+// --- marks and small pieces
 
 const MARKS = {
     open: "",
@@ -244,38 +273,25 @@ function markOf(status) {
 function progressOf(voyage) {
     const items = itemsOf(voyage);
     if (!items.length) return null;
-    return el("div", {},
+    return el("div", { class: "progress" },
         el("div", { class: "scale", "aria-hidden": "true" }, ...items.map(it => el("span", { class: it.status, title: it.name }))),
         el("p", {}, `${items.filter(isSettled).length} of ${items.length} settled`));
 }
 
-/** The porthole: the side quest when there is one, or else the item underway in [voyage]. */
-function portholeOf(voyage) {
-    const item = (voyage.status === "underway" && sideQuest) || itemsOf(voyage).find(it => it.status === "underway");
-    if (!item) return null;
-    const links = (item.links ?? []).map(it => el("a", { href: fleetNow.site + it.path, target: "_blank" }, it.name));
-    return el("div", { class: "porthole" },
-        el("p", {}, item === sideQuest ? "Side quest: " : "Working on ", el("strong", {}, item.name)),
-        el("p", {}, item.gist),
-        links.length ? el("p", { class: "links" }, "See it on the site: ", ...links) : null,
-        item.steps?.length ? el("ol", { class: "steps" }, ...item.steps.map(it => el("li", {}, it))) : null);
+function groupOf(title, list) {
+    if (!list.length) return null;
+    return el("section", { class: "group" }, el("h2", {}, title), el("ul", {}, ...list.map(({ href, name, gist, meta }) =>
+        el("li", {}, el("div", { class: "group-head" }, el("a", { href }, name), meta ? el("span", {}, meta) : null), gist ? el("p", { class: "gist" }, gist) : null))));
 }
 
-function groupOf(title, entries) {
-    if (!entries.length) return null;
-    return el("section", { class: "group" }, el("h2", {}, title), el("ul", {}, ...entries.map(({ href, name, gist }) =>
-        el("li", {}, el("a", { href }, name), el("p", { class: "gist" }, gist)))));
+function section(title, list) {
+    return list.length ? el("section", { class: "group" }, el("h2", {}, title), el("ul", {}, ...list)) : null;
 }
 
-function landingPage() {
-    const current = voyages.find(it => it.status === "underway");
-    const entriesOf = status => voyages.filter(it => it.status === status).map(it => ({ href: `#${it.id}`, name: it.name, gist: it.gist }));
-    const head = current
-        ? [el("h1", {}, el("a", { href: `#${current.id}` }, current.name)), el("p", { class: "gist" }, current.gist), progressOf(current), portholeOf(current)]
-        : [el("h1", {}, "In port"), el("p", { class: "gist" }, "No voyage is underway. Pick the next from those planned.")];
-    const pastMoons = moons.filter(it => it.ended && !hasUnsorted(it)).reverse().map(it => ({ href: `#${it.id}`, name: moonName(it), gist: it.focus }));
-    const labs = (fleetNow.labs ?? []).map(it => ({ href: `../../${it.path}`, name: it.name, gist: it.gist }));
-    return [...moonCards(), ...head, groupOf("Planned voyages", entriesOf("planned")), groupOf("Past voyages", entriesOf("complete").reverse()), groupOf("Moon voyages", pastMoons), groupOf("Labs", labs)].filter(Boolean);
+function button(label, onPress, attributes = {}) {
+    const element = el("button", { type: "button", ...attributes }, label);
+    element.addEventListener("click", onPress);
+    return element;
 }
 
 function itemRow(item) {
@@ -286,29 +302,405 @@ function itemRow(item) {
         item.note ? el("p", { class: "note" }, item.note) : null));
 }
 
-function voyagePage(voyage) {
-    const legs = (voyage.legs ?? []).map(leg => {
+function legsOf(voyage) {
+    return (voyage.legs ?? []).map(leg => {
         const left = leg.items.filter(it => !isSettled(it)).length;
         return el("section", { class: `leg${isLegSettled(leg) ? " settled" : ""}` },
-            el("div", { class: "leg-head" }, el("h2", {}, leg.name), el("span", {}, left ? plural(left, "item") + " left" : leg.items.length ? "Settled" : "")),
+            el("div", { class: "leg-head" }, el("h3", {}, leg.name), el("span", {}, left ? `${left} left` : leg.items.length ? "Settled" : "")),
             el("ul", {}, ...leg.items.map(itemRow)));
     });
-    return [
-        el("a", { class: "back", href: "#" }, "All voyages"),
-        el("h1", {}, voyage.name),
-        el("p", { class: "gist" }, voyage.gist),
-        voyage.doc ? el("p", {}, el("a", { href: `../../${voyage.doc}` }, "Read its bounty")) : null,
-        progressOf(voyage),
-        portholeOf(voyage),
-        legs.length ? el("div", { class: "course" }, ...legs) : el("p", { class: "porthole" }, "Not charted yet. Its legs are drawn when we plan it."),
-    ].filter(Boolean);
 }
+
+const shortDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const dayOf = date => shortDay.format(new Date(`${date}T12:00`));
+
+// --- the overview: where we stand, and what came before
+
+function harbor() {
+    const current = voyages.find(it => it.status === "underway");
+    const entriesOf = status => voyages.filter(it => it.status === status).map(it => {
+        const items = itemsOf(it);
+        const when = it.ended ? dayOf(it.ended) : it.started ? `since ${dayOf(it.started)}` : null;
+        const count = items.length ? `${items.filter(isSettled).length}/${items.length}` : null;
+        return { href: `#${it.id}`, name: it.name, gist: it.gist, meta: [when, count].filter(Boolean).join(" · ") };
+    });
+    const pastMoons = moons.filter(it => it.ended && !hasUnsorted(it)).reverse().map(it => ({ href: `#${it.id}`, name: moonName(it), gist: it.focus }));
+    const labs = (fleetNow.labs ?? []).map(it => ({ href: `../../${it.path}`, name: it.name, gist: it.gist }));
+    return el("div", { class: "harbor" },
+        el("header", { class: "harbor-head" }, el("h1", {}, "bonvoya"), el("p", { class: "gist" }, "Where we stand, where we have sailed, and where we are bound.")),
+        el("div", { class: "harbor-grid" },
+            el("div", { class: "harbor-chart" },
+                el("div", { class: "chart-frame" }, chart),
+                el("p", { class: "legend" }, `A glowing port saw work in the last ${LATELY_DAYS} days.`),
+                consoleBox),
+            el("div", { class: "harbor-side" },
+                currentCard(current),
+                ...moonCards(),
+                groupOf("Past voyages", entriesOf("complete").reverse()),
+                groupOf("Planned voyages", entriesOf("planned")),
+                groupOf("Moon voyages", pastMoons),
+                groupOf("Labs", labs))));
+}
+
+/** The voyage underway, with what is on deck. */
+function currentCard(current) {
+    if (!current) return el("section", { class: "current-card" }, el("p", { class: "kicker" }, "In port"), el("p", { class: "gist" }, "No voyage is underway. Pick the next from those planned."));
+    const top = deck?.voyage === current.id ? deck.stack.at(-1) : null;
+    return el("section", { class: "current-card" },
+        el("p", { class: "kicker" }, "Underway"),
+        el("h2", {}, el("a", { href: `#${current.id}` }, current.name)),
+        el("p", { class: "gist" }, current.gist),
+        progressOf(current),
+        top ? el("p", { class: "on-deck" }, "On deck: ", el("span", { class: "kind" }, KIND_LABELS[top.kind]), " ", el("strong", {}, ...inline(top.name))) : null,
+        top ? statusLine() : null,
+        el("p", {}, el("a", { class: "join", href: `#${current.id}` }, "Join the voyage")));
+}
+
+// --- a voyage: the porthole and the log beside the chart and the plan
+
+function voyageDeck(voyage) {
+    return el("div", { class: "deck" },
+        el("main", { class: "bench" },
+            el("header", { class: "bench-head" },
+                el("a", { class: "back", href: "#" }, "Overview"),
+                el("h1", {}, voyage.name),
+                el("p", { class: "gist" }, voyage.gist, voyage.doc ? [" ", el("a", { href: `../../${voyage.doc}` }, "Read its bounty")] : null)),
+            portholeOf(voyage),
+            consoleBox),
+        el("aside", { class: "sidebar", "aria-label": "Where we are going" }, el("div", { class: "sidebar-scroll" },
+            el("div", { class: "minimap" }, chart),
+            el("div", { class: "plan" },
+                progressOf(voyage),
+                ...legsOf(voyage),
+                voyage.legs?.length ? null : el("p", { class: "gist" }, "Not charted yet. Its legs are drawn when we plan it.")))));
+}
+
+const KIND_LABELS = { parlay: "Parlay", bounty: "Bounty", item: "Sweep item", choice: "Question", wording: "Wording" };
+
+/** The level of the focus the address names, or else the deepest. */
+function shownLevel(stack) {
+    const [, at, id] = address();
+    return (at === "at" && stack.find(it => it.id === id)) || stack.at(-1);
+}
+
+/** The porthole: what is on deck, the deepest level of the focus, with the trail of levels above it. */
+function portholeOf(voyage) {
+    const stack = deck?.voyage === voyage.id ? deck.stack : [];
+    if (!stack.length) return el("section", { class: "porthole idle" },
+        el("p", { class: "kicker" }, voyage.status === "underway" ? "Parlay" : "Not underway"),
+        el("p", {}, voyage.status === "underway" ? "Nothing on deck yet. We talk it over in the terminal." : "This voyage is not the one underway."),
+        wordForm());
+    const top = stack.at(-1);
+    const shown = shownLevel(stack);
+    const isLive = shown === top;
+    const trail = el("ol", { class: "trail", "aria-label": "The focus" }, ...stack.map(level => el("li", {},
+        el("a", { href: level === top ? `#${voyage.id}` : `#${voyage.id}/at/${level.id}`, "aria-current": level === shown ? "true" : null },
+            el("span", { class: "kind" }, level.side ? "Side quest" : KIND_LABELS[level.kind]), " ", ...inline(level.name)))));
+    return el("section", { class: "porthole", "data-kind": shown.kind, "aria-label": "On deck" },
+        trail,
+        isLive ? statusLine() : el("p", { class: "status" }, el("a", { href: `#${voyage.id}` }, "Back to what is on deck")),
+        el("div", { class: "level" }, ...VIEWS[shown.kind](shown, isLive, stack)),
+        wordForm());
+}
+
+/** Whether the agent has heard what was sent, and what it is doing. */
+function statusLine() {
+    if (sentEvents.length > heardCount) return el("p", { class: "status sent" }, "Sent. Leadline has not heard it yet.");
+    if (deck.state === "working") return el("p", { class: "status working" }, "Leadline is on it", deck.note ? `: ${deck.note}` : ".");
+    return el("p", { class: "status waiting" }, "Awaiting yer word");
+}
+
+const eventsAbout = (level, kind) => sentEvents.filter(it => it.about === level.id && (!kind || it.kind === kind));
+
+async function sendEvent(body) {
+    const response = await fetch("/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    }).catch(() => null);
+    if (!response?.ok) return false;
+    sentEvents = [...sentEvents, { ...body, at: new Date().toISOString(), seq: sentEvents.length + 1 }];
+    draw();
+    return true;
+}
+
+/** A field that sends what is typed with [send], keeping it when it could not be sent. */
+function replyForm(id, label, action, send) {
+    const field = el("textarea", { id, rows: 2, maxlength: 4000, required: "" });
+    field.value = drafts.get(id) ?? "";
+    field.addEventListener("input", () => drafts.set(id, field.value));
+    const problem = el("p", { class: "problem", role: "alert" });
+    const form = el("form", { class: "reply" }, el("label", { for: id }, label), field, el("button", {}, action), problem);
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const text = field.value.trim();
+        if (!text) return;
+        drafts.delete(id);
+        if (await send(text)) return;
+        drafts.set(id, text);
+        problem.textContent = "Not sent. Is bonvoya still being served?";
+    });
+    return form;
+}
+
+function wordForm() {
+    if (!isServed) return null;
+    return el("details", { class: "word", open: drafts.get("word") ? "" : null },
+        el("summary", {}, "A word for Leadline"),
+        replyForm("word", "Anything at all, read at once", "Send", text => sendEvent({ kind: "message", text })));
+}
+
+function linksOf(level) {
+    const links = (level.links ?? []).map(it => el("a", { href: fleetNow.site + it.path, target: "_blank" }, it.name));
+    return links.length ? el("p", { class: "links" }, "See it on the site: ", ...links) : null;
+}
+
+const heading = text => el("h2", {}, ...inline(text));
+
+const VIEWS = {
+    parlay: level => [heading(level.name), ...markdown(level.body ?? "")],
+
+    bounty: (level, isLive) => {
+        const sweep = level.sweep ?? [];
+        const swept = sweep.filter(isSettled).length;
+        return [
+            heading(level.name),
+            level.gist ? el("p", { class: "gist" }, ...inline(level.gist)) : null,
+            ...markdown(level.body ?? ""),
+            sweep.length ? el("section", { class: "sweep" },
+                el("h3", {}, `The sweep · ${swept}/${sweep.length}`),
+                el("ul", {}, ...sweep.map(it => el("li", { class: `item ${it.status}` }, markOf(it.status), el("span", {}, ...inline(it.name)))))) : null,
+            linksOf(level),
+            level.doc ? docOf(level.doc, !level.body && !sweep.length) : null,
+            isLive ? itemActions(level, sweep.length && swept === sweep.length ? "Settle the bounty" : "Set sail on the sweep") : null,
+        ];
+    },
+
+    item: (level, isLive, stack) => {
+        const sweep = stack.find(it => it.kind === "bounty")?.sweep ?? [];
+        const at = sweep.findIndex(it => it.name.toLowerCase() === level.name.toLowerCase());
+        return [
+            at >= 0 ? el("p", { class: "kicker" }, `Item ${at + 1} of ${sweep.length}`) : null,
+            heading(level.name),
+            level.gist ? el("p", { class: "gist" }, ...inline(level.gist)) : null,
+            ...markdown(level.body ?? ""),
+            listOf("Cargo", level.cargo, "ol", "cargo"),
+            listOf("Impact", level.impact, "ul"),
+            listOf("Questions", level.questions, "ol"),
+            linksOf(level),
+            level.steps?.length ? el("ol", { class: "steps" }, ...level.steps.map(it => el("li", {}, ...inline(it)))) : null,
+            isLive ? itemActions(level, "Greenlight") : null,
+        ];
+    },
+
+    choice: (level, isLive) => {
+        const chosen = eventsAbout(level, "answer").at(-1)?.text;
+        return [
+            heading(level.name),
+            ...markdown(level.body ?? ""),
+            el("div", { class: "options" }, ...level.options.map((option, i) => {
+                const label = [el("strong", {}, ...inline(option.label)), option.detail ? el("span", {}, ...inline(option.detail)) : null,
+                    i === level.recommended ? el("em", { class: "pick" }, "Leadline's pick") : null];
+                return isLive && isServed
+                    ? button(label, () => sendEvent({ kind: "answer", about: level.id, text: option.label }), { class: "option", "aria-pressed": String(chosen === option.label) })
+                    : el("div", { class: "option" }, ...label);
+            })),
+            chosen && !level.options.some(it => it.label === chosen) ? el("p", { class: "answer" }, chosen) : null,
+            isLive && isServed ? replyForm(`answer-${level.id}`, "Or answer in yer own words", "Answer",
+                text => sendEvent({ kind: "answer", about: level.id, text })) : null,
+        ];
+    },
+
+    wording: (level, isLive) => rollView(level, isLive),
+};
+
+function listOf(title, list, tag, kind) {
+    if (!list?.length) return null;
+    return el("section", { class: "part" }, el("h3", {}, title), el(tag, { class: kind ?? null }, ...list.map(it => el("li", {}, ...inline(it)))));
+}
+
+/** The greenlight, and room to answer or ask instead, on a level that waits for one. */
+function itemActions(level, action) {
+    if (!isServed) return null;
+    const lit = eventsAbout(level, "greenlight").length > 0;
+    return el("div", { class: "actions" },
+        lit ? el("p", { class: "lit" }, "Greenlit.") : button(action, () => sendEvent({ kind: "greenlight", about: level.id }), { class: "go" }),
+        replyForm(`answer-${level.id}`, "Or answer, ask, or steer", "Send", text => sendEvent({ kind: "answer", about: level.id, text })));
+}
+
+/** A document read into the page, folded unless [isOpen]. */
+function docOf(doc, isOpen) {
+    if (!isServed) return el("p", {}, el("a", { href: `../../${doc}` }, "Read the bounty"));
+    const url = `/${doc}`;
+    const text = papers.get(url);
+    if (text === undefined && !reading.has(url)) readPaper(url);
+    const body = text === undefined ? [el("p", {}, "Reading…")] : text === null ? [el("p", {}, "It could not be read.")] : markdown(text);
+    return el("details", { class: "doc", open: isOpen ? "" : null }, el("summary", {}, "The bounty document"), el("article", { class: "paper" }, ...body));
+}
+
+// --- the roll: a section of documentation, flagged and rerolled until we are proud of it
+
+const ROLL_STORE = "bonvoya-flags";
+// the flags not yet sent, by roll id
+const unsent = new Map(Object.entries(JSON.parse(localStorage.getItem(ROLL_STORE) ?? "{}")));
+// the version shown of each roll, when not the latest
+const versionShown = new Map();
+
+const flagsOf = id => unsent.get(id) ?? [];
+
+function keepFlags(id, flags) {
+    if (flags.length) unsent.set(id, flags);
+    else unsent.delete(id);
+    localStorage.setItem(ROLL_STORE, JSON.stringify(Object.fromEntries(unsent)));
+}
+
+/** The lines of a flag's text, each of which may sit in a block of its own. */
+const piecesOf = text => text.split(/\n+/).map(it => it.trim()).filter(it => it.length > 2);
+
+/** The paragraphs and list items of rendered markdown, the parts a flag or a change is marked on. */
+const unitsOf = blocks => blocks.flatMap(it => /^(UL|OL)$/.test(it.tagName) ? [...it.children] : [it]);
+
+function rollView(level, isLive) {
+    const versions = level.versions;
+    const latest = versions.length - 1;
+    const at = Math.min(versionShown.get(level.id) ?? latest, latest);
+    const isLatest = at === latest;
+    const canFlag = isLive && isLatest && isServed;
+    const settled = eventsAbout(level, "settle").length > 0;
+    const flags = canFlag ? flagsOf(level.id) : [];
+    const blocks = markdown(versions[at]);
+    const units = unitsOf(blocks);
+    if (at > 0) markChanges(units, unitsOf(markdown(versions[at - 1])), level.rounds?.[at - 1] ?? []);
+    for (const unit of units) {
+        if (flags.some(flag => piecesOf(flag.text).some(piece => unit.textContent.includes(piece)))) unit.classList.add("flagged");
+    }
+    const sentOn = eventsAbout(level, "flags").filter(it => it.version === versions.length).length > 0;
+    const tabs = versions.length > 1 ? el("div", { class: "versions", role: "group", "aria-label": "Versions" }, ...versions.map((_, i) =>
+        button(`v${i + 1}`, () => { versionShown.set(level.id, i); draw(); }, { class: "quiet", "aria-pressed": String(i === at) }))) : null;
+    return [
+        el("p", { class: "kicker" }, `Version ${at + 1}${versions.length > 1 ? ` of ${versions.length}` : ""}`, tabs),
+        heading(level.name),
+        level.source ? el("p", { class: "gist source" }, "For ", el("code", {}, level.source)) : null,
+        at > 0 ? el("p", { class: "legend" }, el("mark", { class: "rerolled" }, "rerolled from a flag"), " ", el("mark", { class: "carried" }, "carried by a ruling")) : null,
+        el("article", { class: "paper roll", "data-roll": canFlag && !settled ? level.id : null }, ...blocks),
+        settled ? el("p", { class: "lit" }, "Settled. Leadline carries it to its source.")
+            : canFlag ? flagDesk(level, flags, sentOn) : null,
+    ];
+}
+
+function flagDesk(level, flags, sentOn) {
+    if (sentOn && !flags.length) return el("p", { class: "lit" }, "Flags sent. The reroll is coming.");
+    const rows = flags.map((flag, i) => {
+        const reason = el("input", { type: "text", id: `reason-${level.id}-${i}`, placeholder: "Why, if ye like", "aria-label": "Reason", maxlength: 4000 });
+        reason.value = flag.reason;
+        reason.addEventListener("input", () => {
+            flags[i] = { ...flag, reason: reason.value };
+            keepFlags(level.id, flags);
+        });
+        return el("li", {},
+            el("blockquote", {}, flag.text),
+            el("div", { class: "flag-row" }, reason,
+                button("Remove", () => { keepFlags(level.id, flags.filter((_, j) => j !== i)); draw(); }, { class: "quiet" })));
+    });
+    return el("section", { class: "flags" },
+        el("h3", {}, flags.length ? `Flags · ${flags.length}` : "Flags"),
+        flags.length ? el("ol", {}, ...rows) : el("p", { class: "gist" }, "Select a passage to flag it for a reroll."),
+        el("div", { class: "choices" },
+            button("Send for a reroll", async () => {
+                const sent = flagsOf(level.id);
+                if (await sendEvent({ kind: "flags", about: level.id, flags: sent, version: level.versions.length })) keepFlags(level.id, []);
+                draw();
+            }, { class: "go", disabled: flags.length ? null : "" }),
+            flags.length ? null : button("Proud of it", () => sendEvent({ kind: "settle", about: level.id }))));
+}
+
+/** Marks each part that changed from [before], as rerolled when a flag of [round] fell in it, or else as carried. */
+function markChanges(units, before, round) {
+    const beforeTexts = new Set(before.map(it => it.textContent));
+    const wordsOf = node => textNodes(node).flatMap(it => it.data.split(/\s+/).filter(Boolean)).map(keyOf);
+    for (const unit of units) {
+        if (beforeTexts.has(unit.textContent)) continue;
+        const words = new Set(wordsOf(unit));
+        const overlap = it => wordsOf(it).filter(word => words.has(word)).length;
+        const was = before.reduce((best, it) => !best || overlap(it) > overlap(best) ? it : best, null);
+        const wasText = was && overlap(was) > 0 ? was.textContent : "";
+        const isRerolled = round.some(flag => piecesOf(flag.text).some(piece => wasText.includes(piece) || unit.textContent.includes(piece)));
+        unit.classList.add(isRerolled ? "rerolled" : "carried");
+        markNewWords(unit, wasText ? wordsOf(was) : []);
+    }
+}
+
+/** A word as it is compared, without its case or the marks around it. */
+const keyOf = word => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") || word;
+
+function textNodes(node) {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes;
+}
+
+/** Wraps the words of [unit] that [wasWords] did not hold, by the longest run the two share. */
+function markNewWords(unit, wasWords) {
+    const nodes = textNodes(unit);
+    const words = nodes.flatMap(it => it.data.split(/\s+/).filter(Boolean)).map(keyOf);
+    const table = Array.from({ length: words.length + 1 }, () => new Uint16Array(wasWords.length + 1));
+    for (let i = words.length - 1; i >= 0; i--) for (let j = wasWords.length - 1; j >= 0; j--) {
+        table[i][j] = words[i] === wasWords[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+    }
+    const isKept = [];
+    for (let i = 0, j = 0; i < words.length;) {
+        if (j < wasWords.length && words[i] === wasWords[j]) { isKept[i++] = true; j++; }
+        else if (j < wasWords.length && table[i][j + 1] >= table[i + 1][j]) j++;
+        else isKept[i++] = false;
+    }
+    let index = 0;
+    for (const node of nodes) {
+        let isChanged = false;
+        const pieces = node.data.split(/(\s+)/).filter(it => it !== "").map(part => {
+            if (!part.trim() || isKept[index++]) return document.createTextNode(part);
+            isChanged = true;
+            return el("mark", { class: "new" }, part);
+        });
+        if (isChanged) node.replaceWith(...pieces);
+    }
+}
+
+/** Shows the flag button under a selection inside a roll that takes flags. */
+function placeFlagButton() {
+    const selection = getSelection();
+    const range = selection.rangeCount ? selection.getRangeAt(0) : null;
+    const container = range && (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement);
+    const roll = container?.closest(".roll[data-roll]");
+    if (!roll || selection.isCollapsed || !selection.toString().trim()) {
+        flagButton.hidden = true;
+        return;
+    }
+    const rect = range.getBoundingClientRect();
+    flagButton.dataset.roll = roll.dataset.roll;
+    flagButton.style.top = `${Math.min(rect.bottom + 8, innerHeight - 52)}px`;
+    flagButton.style.left = `${Math.max(rect.left, 8)}px`;
+    flagButton.hidden = false;
+}
+
+document.addEventListener("selectionchange", placeFlagButton);
+addEventListener("scroll", placeFlagButton, { passive: true });
+// pressing the button keeps the selection it flags
+flagButton.addEventListener("pointerdown", event => event.preventDefault());
+flagButton.addEventListener("click", () => {
+    const text = getSelection().toString().trim();
+    const id = flagButton.dataset.roll;
+    if (!text || !id) return;
+    keepFlags(id, [...flagsOf(id), { text, reason: "" }]);
+    getSelection().removeAllRanges();
+    draw();
+    document.getElementById(`reason-${id}-${flagsOf(id).length - 1}`)?.focus({ preventScroll: true });
+});
 
 // --- the moon voyages
 
 const moonDay = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" });
 const moonName = moon => `Moon voyage, ${moonDay.format(new Date(moon.started))}`;
-const isServed = location.protocol !== "file:";
 
 /** Whether the navigator has a bounty to sort or a question to answer. */
 const hasUnsorted = moon => moon.bounties.some(it => !repliesTo[moon.id].verdicts[it.name]) || moon.questions.some(it => !repliesTo[moon.id].answers[it.id]);
@@ -321,7 +713,7 @@ function keepingFocus(redraw) {
     const { id, selectionStart, selectionEnd } = document.activeElement ?? {};
     redraw();
     const field = id && document.getElementById(id);
-    if (!field || field === document.activeElement || !logbook.contains(field)) return;
+    if (!field || field === document.activeElement || !page.contains(field)) return;
     field.focus({ preventScroll: true });
     if (selectionStart != null) field.setSelectionRange(selectionStart, selectionEnd);
 }
@@ -353,31 +745,8 @@ async function sendReply(moon, kind, about, text) {
     return true;
 }
 
-function button(label, onPress, attributes = {}) {
-    const element = el("button", { type: "button", ...attributes }, label);
-    element.addEventListener("click", onPress);
-    return element;
-}
-
-/** A field that sends what is typed as a reply, keeping it when it could not be sent. */
-function replyForm(moon, kind, about, label, action) {
-    const id = `reply-${moon.id}-${kind}-${about}`;
-    const field = el("textarea", { id, rows: 2, maxlength: 4000, required: "" });
-    field.value = drafts.get(id) ?? "";
-    field.addEventListener("input", () => drafts.set(id, field.value));
-    const problem = el("p", { class: "problem", role: "alert" });
-    const form = el("form", { class: "reply" }, el("label", { for: id }, label), field, el("button", {}, action), problem);
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-        const text = field.value.trim();
-        if (!text) return;
-        drafts.delete(id);
-        if (await sendReply(moon, kind, about, text)) return;
-        drafts.set(id, text);
-        problem.textContent = "Not sent. Is bonvoya still being served?";
-    });
-    return form;
-}
+const moonReplyForm = (moon, kind, about, label, action) =>
+    replyForm(`reply-${moon.id}-${kind}-${about}`, label, action, text => sendReply(moon, kind, about, text));
 
 /** The buttons that keep or toss [bounty], none when the page cannot send a reply. */
 function choicesOf(moon, bounty) {
@@ -405,30 +774,28 @@ function questionRow(moon, question) {
         }, { class: "quiet" }) : null);
     return el("li", {}, ...head, ...(isServed ? [
         button("Aye, as recommended", () => sendReply(moon, "answer", question.id, "Aye, as recommended.")),
-        replyForm(moon, "answer", question.id, "Or answer in yer own words", "Answer"),
+        moonReplyForm(moon, "answer", question.id, "Or answer in yer own words", "Answer"),
     ] : []));
 }
 
 const millions = count => (count / 1e6).toFixed(1);
 
-/** The item underway on [moon], as the porthole shows it. */
-function moonPorthole(moon) {
+/** The item underway on [moon]. */
+function moonGlimpse(moon) {
     const item = moon.items.find(it => it.status === "underway");
-    return item && el("div", { class: "porthole" }, el("p", {}, "Working on ", el("strong", {}, item.name)), el("p", {}, item.gist));
+    return item && el("div", { class: "glimpse" }, el("p", {}, "Working on ", el("strong", {}, item.name)), el("p", {}, item.gist));
 }
 
-/** A moon voyage on the landing page, while it is underway or has something for the navigator to sort. */
+/** A moon voyage on the overview, while it is underway or has something for the navigator to sort. */
 function moonCards() {
     return moons.filter(it => !it.ended || hasUnsorted(it)).reverse().map(moon => el("section", { class: "moon-card" },
         moonFace(new Date(moon.started)),
         el("div", {},
+            el("p", { class: "kicker" }, moon.ended ? "Back in port, with work to sort" : "Sailing by moonlight"),
             el("h2", {}, el("a", { href: `#${moon.id}` }, moonName(moon))),
             el("p", { class: "gist" }, moon.ended ? moon.summary : moon.focus),
-            moonPorthole(moon))));
-}
-
-function section(title, list) {
-    return list.length ? el("section", { class: "group" }, el("h2", {}, title), el("ul", {}, ...list)) : null;
+            moonGlimpse(moon),
+            el("p", {}, el("a", { class: "join", href: `#${moon.id}` }, moon.ended ? "Sort the catch" : "Watch the voyage")))));
 }
 
 // --- the review desk: a bounty or an item's work, read in the page
@@ -476,7 +843,7 @@ async function readPaper(url) {
 
 /** The inline marks of markdown: code, bold, and links, whose address is shown as text unless it is a page of the web. */
 function inline(text) {
-    return text.split(/(`[^`]+`|\*\*.+?\*\*|(?<!\w)\*[^*\s][^*]*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map(part => {
+    return String(text ?? "").split(/(`[^`]+`|\*\*.+?\*\*|(?<!\w)\*[^*\s][^*]*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map(part => {
         if (part.startsWith("`") && part.length > 2) return el("code", {}, part.slice(1, -1));
         if (part.startsWith("**") && part.length > 4) return el("strong", {}, ...inline(part.slice(2, -2)));
         if (part.startsWith("*") && part.length > 2) return el("em", {}, ...inline(part.slice(1, -1)));
@@ -486,7 +853,7 @@ function inline(text) {
     });
 }
 
-/** The blocks of a bounty document: headings, lists, tables, fenced code and paragraphs. */
+/** The blocks of a markdown document: headings, lists, tables, fenced code and paragraphs. */
 function markdown(text) {
     const blocks = [];
     const lines = text.split("\n");
@@ -501,7 +868,7 @@ function markdown(text) {
             while (lines.length && !lines[0].startsWith("```")) code.push(lines.shift());
             lines.shift();
             blocks.push(el("pre", { tabindex: 0 }, el("code", {}, code.join("\n"))));
-        } else if (heading) blocks.push(el(`h${Math.min(heading[1].length, 3)}`, {}, ...inline(heading[2])));
+        } else if (heading) blocks.push(el(`h${Math.min(heading[1].length + 1, 4)}`, {}, ...inline(heading[2])));
         else if (line.startsWith("|")) {
             const rows = [line];
             while (lines[0]?.startsWith("|")) rows.push(lines.shift());
@@ -547,7 +914,8 @@ function diff(text) {
     ];
 }
 
-function moonPage(moon) {
+/** A moon voyage in the voyage's layout: the porthole and log on the bench, the work and the catch beside them. */
+function moonDeck(moon) {
     const { used, limit } = moon.tokens;
     const items = moon.items.map(item => el("li", { class: `item ${item.status}` }, markOf(item.status), el("div", {},
         el("strong", {}, item.name),
@@ -556,22 +924,28 @@ function moonPage(moon) {
         ...workOf(item).map(({ label, hash, repo }) => el("p", { class: "note" }, `${label} `,
             isServed ? el("a", { href: `#${moon.id}/work/${hash}` }, el("code", {}, hash)) : el("code", {}, hash), repo !== "." ? ` in ${repo}` : "")))));
     const messages = repliesTo[moon.id].messages.map(it => el("li", {}, it.text));
-    return [
-        el("a", { class: "back", href: "#" }, "All voyages"),
-        el("div", { class: "moon-head" }, moonFace(new Date(moon.started)), el("h1", {}, moonName(moon))),
-        el("p", { class: "gist" }, moon.focus),
-        el("p", { class: "tokens" },
-            el("meter", { value: used, max: limit, "aria-label": "Tokens used" }),
-            `${millions(used)}M of ${millions(limit)}M tokens`),
-        moon.summary ? el("div", { class: "porthole" }, el("p", {}, moon.summary),
-            moon.first ? el("p", { class: "first" }, el("strong", {}, "Look first at "), moon.first) : null) : moonPorthole(moon),
-        section("Questions", moon.questions.map(it => questionRow(moon, it))),
-        section("Work", items),
-        section("Bounties", moon.bounties.map(it => bountyRow(moon, it))),
-        section("Yer words to Leadline", messages),
-        isServed ? replyForm(moon, "message", "", "Leave a word for Leadline", "Leave it")
-            : el("p", { class: "gist" }, "Run bonvoya.py serve to sort the bounties and answer from this page."),
-    ].filter(Boolean);
+    const paper = moonPaper(moon);
+    const bench = paper ?? [
+        el("header", { class: "bench-head" },
+            el("a", { class: "back", href: "#" }, "Overview"),
+            el("div", { class: "moon-head" }, moonFace(new Date(moon.started)), el("h1", {}, moonName(moon))),
+            el("p", { class: "gist" }, moon.focus),
+            el("p", { class: "tokens" },
+                el("meter", { value: used, max: limit, "aria-label": "Tokens used" }),
+                `${millions(used)}M of ${millions(limit)}M tokens`)),
+        el("section", { class: "porthole" },
+            el("p", { class: "kicker" }, moon.ended ? "Back in port" : "On deck"),
+            moon.summary ? el("div", { class: "level" }, el("p", {}, moon.summary),
+                moon.first ? el("p", { class: "first" }, el("strong", {}, "Look first at "), moon.first) : null) : moonGlimpse(moon) ?? el("p", {}, "Between items."),
+            section("Questions", moon.questions.map(it => questionRow(moon, it))),
+            section("Yer words to Leadline", messages),
+            isServed ? moonReplyForm(moon, "message", "", "Leave a word for Leadline", "Leave it")
+                : el("p", { class: "gist" }, "Run bonvoya.py serve to sort the bounties and answer from this page.")),
+    ];
+    return el("div", { class: "deck" },
+        el("main", { class: "bench" }, ...[bench].flat().filter(Boolean), consoleBox),
+        el("aside", { class: "sidebar", "aria-label": "The work of the voyage" }, el("div", { class: "sidebar-scroll" },
+            el("div", { class: "plan" }, section("Work", items), section("Bounties", moon.bounties.map(it => bountyRow(moon, it)))))));
 }
 
 window.addEventListener("hashchange", () => {
@@ -579,7 +953,6 @@ window.addEventListener("hashchange", () => {
     // a paper is read afresh each time it is opened
     papers.clear();
     draw();
-    drawConsole();
     scrollTo(0, 0);
 });
 
