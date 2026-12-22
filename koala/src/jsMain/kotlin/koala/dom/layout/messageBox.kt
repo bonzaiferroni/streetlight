@@ -8,6 +8,7 @@ import koala.dom.ViewScope
 import koala.dom.component.card
 import koala.dom.component.textBlock
 import koala.layout.MessageBox
+import kotlinx.html.strong
 
 /** The message of [tap] in a card styled by its type, or nothing while it is `null`. */
 fun ViewScope.messageBox(
@@ -18,7 +19,13 @@ fun ViewScope.messageBox(
         val message = message ?: return@flowBlock
         val typeMod = message.messageType.toModifier()
         card(modify(mod, MessageBox.Mod, MoonShadow, typeMod)) {
-            textBlock(message.text)
+            textBlock {
+                message.label?.let {
+                    strong { +it }
+                    +": "
+                }
+                +message.text
+            }
         }
     }
 }

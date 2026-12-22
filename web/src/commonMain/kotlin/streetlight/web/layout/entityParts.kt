@@ -7,6 +7,7 @@ import streetlight.model.data.Entity
 import streetlight.model.data.EntityRef
 import koala.model.ExtraLink
 import streetlight.web.component.curatorBadge
+import streetlight.web.component.postMenu
 import koala.component.*
 import koala.markdown.*
 import streetlight.web.model.flair
@@ -83,12 +84,16 @@ fun FlowContent.entityBadge(
     curator: CuratorStatus? = null,
     mod: Modifier? = null,
     flairMod: Modifier? = null,
+    postMenuMod: Modifier? = null,
 ) {
     div(mod) {
         when (curator) {
             null -> magicIcon(entity.toFlair(), modify(flairMod, ColorSchemeFg, OpacityLow))
             else -> curatorBadge(curator)
         }
+        // a post's menu, for reporting or removing it, sits on the badge when [postMenuMod] places it
+        val post = entity.post
+        if (post != null && postMenuMod != null) postMenu(post.postId, post.username, postMenuMod)
     }
 }
 

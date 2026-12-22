@@ -14,9 +14,8 @@ import streetlight.model.data.PostId
 import streetlight.web.page.PopoverId
 
 /** Opens the menu of the post [postId]. */
-fun FlowContent.postMenu(postId: PostId, username: Username?) {
-    // val anchor = PositionAnchor("menu-${slug}")
-    button(AlignSelfCenter) {
+fun FlowContent.postMenu(postId: PostId, username: Username?, mod: Modifier? = AlignSelfCenter) {
+    button(mod) {
         setPopoverTarget(PostMenu.PopoverId)
         setAttribute(PostMenu.PostId.to(postId))
         setAttribute(Attribute.Username.to(username))

@@ -1,9 +1,10 @@
 package kampfire.model
 
-/** A message shown to the user, of a [messageType] that decides how it looks. */
+/** A message shown to the user, of a [messageType] that decides how it looks, with a [label] that names its subject. */
 data class UIMessage(
     val text: String,
     val messageType: UIMessageType = UIMessageType.Info,
+    val label: String? = null,
 )
 
 /** The kind of a [UIMessage]. */

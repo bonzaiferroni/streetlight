@@ -31,6 +31,7 @@ import streetlight.web.interop.wireGalaxyMenu
 import streetlight.web.interop.wireMessageDialog
 import streetlight.web.interop.wireOmni
 import streetlight.web.interop.wirePostMenu
+import streetlight.web.interop.wireReportDialog
 import streetlight.web.interop.wireRightPanel
 import streetlight.web.interop.wireSignInDialog
 import streetlight.web.interop.wireStarHelm
@@ -76,6 +77,7 @@ fun viewApp() {
                     wirePostMenu()
                     wireTagFilterMenu()
                     wireMessageDialog()
+                    wireReportDialog()
                     wireEntityDialog()
                     wireGalaxyMenu()
                     wireFps()

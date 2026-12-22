@@ -20,6 +20,7 @@ class ApiClient(transport: ApiTransport) {
     val media = MediaClient(transport)
     val music = MusicClient(transport)
     val message = MessageClient(transport)
+    val flag = FlagClient(transport)
     val omniLog = OmniLogClient(transport)
     val post = PostClient(transport)
     val seller = SellerClient(transport)

@@ -68,7 +68,7 @@ fun DIV.configureFeedRow(
             entitySummary(entity, modify(FeedRowStyle.Summary, MarginTop(2.px), TextSmall, OpacityHigh, LineHeight115))
             entityDetails(rest, isColored = false, modify(FeedRowStyle.Details, TextSmall, SingleLine, OpacityHigh))
         }
-        entityBadge(entity, curator, FeedRowStyle.Badge, FeedRowStyle.Flair)
+        entityBadge(entity, curator, FeedRowStyle.Badge, FeedRowStyle.Flair, modify(FeedRowStyle.PostMenu, OpacityHalf))
         cellGrid(cells, modify(FeedRowStyle.Cells, BorderRadius25, OverflowClip, Outline))
     }
 }
@@ -128,6 +128,7 @@ object FeedRowStyle {
     val Details = Base.withBemElement("details")
     val Badge = Base.withBemElement("badge")
     val Flair = Base.withBemElement("flair")
+    val PostMenu = Base.withBemElement("post-menu")
     val Feature = Base.withBemElement("feature")
     val Cells = Base.withBemElement("cells")
 
@@ -214,7 +215,10 @@ $Text ${MarkdownStyle.Container} {
 /* the thumbnail is cut to match a cover fit, which hides the backdrop */
 $Image $Feature { object-fit: cover; }
 
-$Badge { grid-area: badge; }
+$Badge { grid-area: badge; position: relative; }
+
+/* the post's menu sits on the corner of the flair, so the row keeps its shape */
+$PostMenu { position: absolute; right: 0; bottom: 0; }
 
 /* a block, so the badge holds no line box below the icon */
 $Flair { display: block; ${KoalaVar.IconSize.identifier}: var(--row-height); }

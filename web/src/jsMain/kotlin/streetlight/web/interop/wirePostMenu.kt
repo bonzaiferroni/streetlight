@@ -6,6 +6,8 @@ import koala.modifier.*
 import koala.dom.*
 import koala.modifier.Attribute
 import streetlight.model.data.PostId
+import streetlight.model.data.RecordType
+import web.dom.document
 import koala.dom.component.*
 import streetlight.web.page.PopoverId
 import streetlight.web.component.PostMenu
@@ -35,7 +37,10 @@ fun ViewScope.wirePostMenu() {
                     }
                 })
             } else {
-                button("report", mod = Zen)
+                button("report", onClick = {
+                    document.getElementById(PostMenu.PopoverId).closePopover()
+                    startReport(ReportTarget(postId.value, RecordType.Post, "post"))
+                }, mod = Zen)
             }
         }
     }

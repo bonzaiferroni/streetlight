@@ -316,6 +316,7 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
 
     object Flags: ApiNode(this) {
         object Create: PostEndpoint<NewFlag, Unit>(this)
+        object ReadPolicies: GetEndpoint<List<Policy>>(this)
     }
 
     object Bugs: ApiNode(this) {
