@@ -55,6 +55,7 @@ data class ChatPreview(
     val lastReadAt: Instant?,
     val archivedAt: Instant?,
     val createdAt: Instant,
+    val isBlocked: Boolean = false,
 ) {
     val isRead = lastReadAt != null && lastReadAt >= lastMessageAt
 }

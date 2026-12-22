@@ -68,6 +68,9 @@ fun ViewScope.inboxScreen(content: InboxContent) {
                     val icon = if (isArchive) SvgFile.DatabaseMinus.large else SvgFile.DatabasePlus.large
                     row(modify(Flex1, JustifyContentStart)) {
                         button(icon, if (isArchive) "Unarchive chat" else "Archive chat", model::toggleArchive)
+                        if (chat.badges.size == 2) flowBlock(model.isBlockedState) { isBlocked ->
+                            button(SvgFile.Ban.large, if (isBlocked) "Unblock" else "Block", model::toggleBlock)
+                        }
                     }
                 }
             }

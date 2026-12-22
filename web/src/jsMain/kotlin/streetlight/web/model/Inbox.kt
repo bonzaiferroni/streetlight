@@ -51,6 +51,7 @@ class Inbox(
     val messageCursorState = storeOf(CursorStatus())
 
     val openChatState = state.tapOf { it.openChat }
+    val isBlockedState = state.tapOf { it.isBlocked }
 
     init {
         omni.lastRecordState.reactIn(scope) { omni ->
@@ -82,7 +83,7 @@ class Inbox(
     fun openChat(chat: ChatPreview?) {
         scope.launch(::openChat) {
             messageList.clear()
-            state.set { copy(openChat = chat) }
+            state.set { copy(openChat = chat, isBlocked = chat?.isBlocked == true) }
             messageCursorState.set { CursorStatus() }
             requestMoreMessages()
         }
@@ -112,6 +113,21 @@ class Inbox(
             chatList.remove(chatId)
             val nextChat = index?.let { chatList.liveItems.getOrNull(index) }
             openChat(nextChat)
+        }
+    }
+
+    /** Blocks or unblocks the other member of the open chat. */
+    fun toggleBlock() {
+        val chat = state.now.openChat ?: return
+        val other = chat.badges.firstOrNull { it.username != star.username }?.username ?: return
+        val isBlocked = !state.now.isBlocked
+        scope.launch {
+            when (isBlocked) {
+                true -> api.star.block(other).toDataOr(toaster) { return@launch }
+                else -> api.star.unblock(other).toDataOr(toaster) { return@launch }
+            }
+            state.set { copy(isBlocked = isBlocked) }
+            toaster.toast(if (isBlocked) "Blocked." else "Unblocked.")
         }
     }
 
@@ -188,6 +204,7 @@ class Inbox(
 data class InboxState(
     val openChat: ChatPreview? = null,
     val isArchive: Boolean = false,
+    val isBlocked: Boolean = false,
 )
 
 

@@ -37,4 +37,6 @@ class StarClient(private val transport: ApiTransport) {
     suspend fun editStarLink(edit: EditLightRequest): Outcome<Boolean> = transport.postApi(Api.Stars.EditLight, edit)
     suspend fun readProfileDesign(): Outcome<ProfileConfig> = transport.getApi(Api.Stars.ReadProfileConfig)
     suspend fun createLead(lead: StarLead): Outcome<LeadId> = transport.postApi(Api.Stars.CreateLead, lead)
+    suspend fun block(username: Username): Outcome<Unit> = transport.postApi(Api.Stars.Block, username)
+    suspend fun unblock(username: Username): Outcome<Unit> = transport.postApi(Api.Stars.Unblock, username)
 }

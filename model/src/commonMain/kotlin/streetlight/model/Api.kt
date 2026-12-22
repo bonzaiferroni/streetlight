@@ -226,6 +226,8 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         }
         object ReadProfileConfig: GetEndpoint<ProfileConfig>(this)
         object CreateLead: PostEndpoint<StarLead, LeadId>(this)
+        object Block: PostEndpoint<Username, Unit>(this)
+        object Unblock: PostEndpoint<Username, Unit>(this)
     }
 
     object AccountAction: ApiNode(this) {
