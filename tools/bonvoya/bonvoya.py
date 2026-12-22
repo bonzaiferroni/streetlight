@@ -18,7 +18,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 DATA = os.environ.get("BONVOYA_DATA") or os.path.join(ROOT, "logs/bonvoya")
 PORT = 8765
 SERVED = ("tools", "logs", "data")
-RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard")
+RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard", "config")
 MOON_FILES = ("moon-", "replies-")
 VERDICTS = ("keep", "toss")
 LONGEST_REPLY = 4000
@@ -27,6 +27,8 @@ STATUSES = ("open", "underway", "partial", "done", "dropped")
 DEPTHS = {"parlay": 0, "bounty": 1, "item": 2, "choice": 3, "wording": 3}
 EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "message")
 AWAIT_POLL_S = 0.5
+VOICE = "/tmp/kokoro-tts.fifo"
+LABELS = {"parlay": "Parlay", "bounty": "Bounty", "item": "Sweep item", "choice": "Question", "wording": "Wording"}
 
 
 def path_of(name):
@@ -316,6 +318,29 @@ def body_of(args):
     return getattr(args, "body", None) or ""
 
 
+def load_config():
+    """The navigator's settings from the page: `voice`, whether a new level is spoken aloud."""
+    return load("config") if os.path.isfile(path_of("config")) else {"voice": False}
+
+
+def speak(text):
+    """Says [text] through Kokoro, or carries on in silence when no one is listening."""
+    try:
+        pipe = os.open(VOICE, os.O_WRONLY | os.O_NONBLOCK)
+    except OSError:
+        return
+    with os.fdopen(pipe, "w") as file:
+        file.write(text + "\n")
+
+
+def announce(level, say=None):
+    """Speaks what is now on deck, when the navigator has the voice on."""
+    if not load_config().get("voice"):
+        return
+    name = re.sub(r"[`*_\[\]]|\(.*?\)", "", level["name"])
+    speak(say or f"{'Side quest' if level.get('side') else LABELS[level['kind']]} on deck: {name}.")
+
+
 def set_level(level):
     """Puts [level] on the focus, in place of those as deep or deeper, and waits on the navigator."""
     focus = load_focus()
@@ -348,7 +373,7 @@ def focus_parlay(args):
     focus = load_focus()
     focus["voyage"] = current_id()
     save("focus", focus)
-    set_level({"kind": "parlay", "name": args.name, "body": body_of(args)})
+    announce(set_level({"kind": "parlay", "name": args.name, "body": body_of(args)})["stack"][-1], args.say)
 
 
 def focus_bounty(args):
@@ -362,6 +387,7 @@ def focus_bounty(args):
     if item.get("links"):
         level["links"] = item["links"]
     set_level(level)
+    announce(level, args.say)
     log_line("bounty", level["name"])
     if item and item["status"] == "open":
         voyage_id = current_id()
@@ -383,6 +409,7 @@ def focus_item(args):
              "impact": args.impact, "questions": args.ask, "links": links, "steps": args.step, "side": args.side}
     focus = set_level({key: value for key, value in level.items() if value or key in ("kind", "name")})
     log_line("side quest" if args.side else "item", args.name)
+    announce(focus["stack"][-1], getattr(args, "say", None))
     bounty = next((it for it in focus["stack"] if it["kind"] == "bounty"), None)
     for entry in (bounty or {}).get("sweep", []):
         if entry["name"].lower() == args.name.lower():
@@ -401,6 +428,7 @@ def focus_ask(args):
             sys.exit(f"--recommend names an option from 1 to {len(options)}")
         level["recommended"] = args.recommend - 1
     set_level(level)
+    announce(level, args.say)
     log_line("asked", args.text)
 
 
@@ -422,6 +450,7 @@ def focus_roll(args):
         focus.update(state="waiting", note="", at=now())
         save("focus", focus)
         log_line("roll", f"{args.title} v{len(top['versions'])}")
+        announce(top, args.say or f"Version {len(top['versions'])} of {args.title} is up.")
         print(f"{top['id']} v{len(top['versions'])}")
         return
     level = {"kind": "wording", "name": args.title, "versions": [text], "rounds": []}
@@ -429,6 +458,7 @@ def focus_roll(args):
         level["source"] = args.source
     focus = set_level(level)
     log_line("roll", f"{args.title} v1")
+    announce(level, args.say)
     print(f"{focus['stack'][-1]['id']} v1")
 
 
@@ -504,6 +534,15 @@ def logged_as(event, level):
     return f"word: {event['text'][:80]}"
 
 
+def take_config(body):
+    """Keeps the navigator's settings from the page. Throws ValueError for one it does not know."""
+    if set(body) != {"voice"} or not isinstance(body["voice"], bool):
+        raise ValueError("no such setting")
+    config = load_config()
+    config.update(body)
+    save("config", config)
+
+
 def describe(event, levels):
     """One event as the agent reads it."""
     level = levels.get(event["about"])
@@ -564,7 +603,7 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
         is_ours = host in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}")
         if not is_ours or self.headers.get("Origin") != f"http://{host}" or self.headers.get_content_type() != "application/json":
             return self.send_error(403)
-        if self.path not in ("/replies", "/events"):
+        if self.path not in ("/replies", "/events", "/config"):
             return self.send_error(404)
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -573,7 +612,7 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError("a reply is an object")
-            take_event(body) if self.path == "/events" else reply(body)
+            {"/events": take_event, "/config": take_config}.get(self.path, reply)(body)
         except ValueError as error:
             return self.send_error(400, str(error))
         self.send_response(204)
@@ -666,15 +705,18 @@ def main():
         return part
 
     part = level("parlay", focus_parlay, "the talk at the outset: what we are deciding")
+    part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part.add_argument("name")
     part.add_argument("--body", help="markdown, or - to read it from the input")
     part = level("bounty", focus_bounty, "a bounty; its gist and document come from the voyage's item of that name")
+    part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part.add_argument("name")
     part.add_argument("--gist")
     part.add_argument("--doc", help="path from the repository root")
     part.add_argument("--body", help="markdown, or - to read it from the input")
     part.add_argument("--sweep", action="append", default=[], help="an item of the sweep; repeat for each")
     part = level("item", focus_item, "an item of the sweep, or a side quest with --side")
+    part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part.add_argument("name")
     part.add_argument("--gist")
     part.add_argument("--body", help="markdown, or - to read it from the input")
@@ -685,11 +727,13 @@ def main():
     part.add_argument("--step", action="append", default=[], help="a step to reproduce it")
     part.add_argument("--side", action="store_true")
     part = level("ask", focus_ask, "a question of its own, with options to choose from")
+    part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part.add_argument("text")
     part.add_argument("--body", help="markdown, or - to read it from the input")
     part.add_argument("--option", action="append", default=[], help="Label: what it means")
     part.add_argument("--recommend", type=int, help="the number of the option recommended")
     part = level("roll", focus_roll, "a section of documentation to flag, or its next version")
+    part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part.add_argument("title")
     part.add_argument("file", help="the markdown, or - to read it from the input")
     part.add_argument("--source", help="the file it will be carried back to")

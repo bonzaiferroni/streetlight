@@ -230,7 +230,7 @@ Change a file by editing its current contents. A write built from an older copy 
 
 ## Voice
 
-The agent speaks aloud by writing a line to the Kokoro TTS server's pipe, as `echo "Message" > /tmp/kokoro-tts.fifo`. The navigator says when a voice message is wanted. A long bounty and a moon voyage call for them without being asked.
+The agent speaks aloud by writing a line to the Kokoro TTS server's pipe, as `echo "Message" > /tmp/kokoro-tts.fifo`. The navigator says when a voice message is wanted. In bonvoya, the voice setting speaks each new porthole. A long bounty and a moon voyage call for them without being asked.
 
 ## Moon Voyage
 

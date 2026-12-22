@@ -144,15 +144,27 @@ body { margin: 0; }
     background: var(--page);
 }
 
-/* the log stays in view at the foot of the bench, and scrolls on its own */
-.bench .console {
+/* the foot of the bench stays in view: the log, which scrolls on its own, and the lamp below it */
+.foot {
     position: sticky;
     bottom: 0;
-    height: 14rem;
+    z-index: 2;
     margin: 2.5rem calc(-1 * var(--pad)) 0;
-    padding-inline: var(--pad);
-    background: var(--mid);
 }
+
+.foot .console { height: 12rem; padding-inline: var(--pad); background: var(--mid); }
+
+/* the lamp: the agent's status, in the color of whose move it is */
+.lamp { display: flex; align-items: center; gap: 1rem; padding: 0.55rem var(--pad); background: var(--deep); }
+.lamp.waiting { background: var(--yours); }
+.lamp.sent, .lamp.working { background: var(--working); }
+.lamp .status { flex: 1; min-width: 0; padding: 0; background: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gear { display: grid; place-items: center; width: 2.25rem; min-height: 2.25rem; padding: 0; border-radius: 50%; background: none; }
+.gear svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
+
+#settings { position: fixed; inset: auto; margin: 0; width: 20rem; padding: 1rem 1.25rem; border: 0; background: var(--page); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); }
+#settings h3 { margin-bottom: 0.75rem; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 
 
 .console li { display: grid; grid-template-columns: 8.5rem 6.5rem 1fr; }
@@ -250,7 +262,7 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .porthole > * + * { margin-top: 1rem; }
 
 /* the status: magenta when it is the navigator's move, amber while the agent has it */
-.status { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.8rem; border-radius: 999px; background: var(--deep); font-size: 0.88rem; }
+.status { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.8rem; border-radius: 999px; background: var(--deep); font-size: 0.92rem; }
 .status::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--ink-soft); }
 .status:has(a)::before { display: none; }
 .status.waiting { background: var(--yours); color: var(--route); font-weight: 600; }

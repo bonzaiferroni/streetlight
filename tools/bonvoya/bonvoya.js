@@ -27,6 +27,9 @@ let repliesTo = {};
 let deck = null;
 let sentEvents = [];
 let heardCount = 0;
+let configNow = { voice: false };
+// what was on deck at the last draw, so a new porthole is read from its top
+let deckKey = null;
 let drawn = "";
 
 // the calls the data files make
@@ -35,6 +38,7 @@ window.log = value => { received.log = value; };
 window.onDeck = value => { received.focus = value; };
 window.events = value => { received.events = value; };
 window.heard = value => { received.heard = value; };
+window.config = value => { received.config = value; };
 window.porthole = () => {};
 window.moon = value => { received[value.id] = value; };
 window.replies = value => { received[`replies-${value.id}`] = value; };
@@ -62,7 +66,7 @@ const load = name => new Promise(resolve => {
 
 async function refresh() {
     received = {};
-    await Promise.all(["fleet", "log", "focus", "events", "heard"].map(load));
+    await Promise.all(["fleet", "log", "focus", "events", "heard", "config"].map(load));
     if (received.fleet) {
         const moonIds = received.fleet.moons ?? [];
         await Promise.all([...received.fleet.voyages, ...moonIds, ...moonIds.map(it => `replies-${it}`)].map(load));
@@ -75,6 +79,7 @@ async function refresh() {
             deck = received.focus ?? null;
             sentEvents = received.events?.events ?? [];
             heardCount = received.heard?.count ?? 0;
+            configNow = received.config ?? { voice: false };
             moons = moonIds.map(it => received[it]).filter(Boolean);
             repliesTo = Object.fromEntries(moonIds.map(it => [it, received[`replies-${it}`] ?? { verdicts: {}, answers: {}, messages: [] }]));
             draw();
@@ -115,6 +120,12 @@ function draw() {
     drawRoutes(voyage);
     drawConsole(voyage, moon);
     keepingFocus(() => page.replaceChildren(voyage ? voyageDeck(voyage) : moon ? moonDeck(moon) : harbor()));
+    voiceSwitch.setAttribute("aria-checked", String(Boolean(configNow.voice)));
+    const top = deck?.stack.at(-1);
+    const key = top ? `${top.id}:${top.versions?.length ?? ""}` : "";
+    // a new porthole, or a new version of a roll, is read from its top
+    if (voyage && key !== deckKey) scrollTo(0, 0);
+    deckKey = key;
     placeFlagButton();
 }
 
@@ -367,7 +378,7 @@ function voyageDeck(voyage) {
             titleRow(voyage, stack, shown),
             el("div", { class: "level", "data-kind": shown?.kind ?? "idle" }, ...(shown ? VIEWS[shown.kind](shown, shown === stack.at(-1), stack) : idleView(voyage))),
             wordForm(),
-            consoleBox),
+            el("div", { class: "foot" }, consoleBox, lampOf())),
         el("aside", { class: "sidebar", "aria-label": "Where we are going" }, el("div", { class: "sidebar-scroll" },
             el("div", { class: "minimap" }, chart),
             el("div", { class: "plan" },
@@ -385,7 +396,7 @@ function shownLevel(stack) {
     return (at === "at" && stack.find(it => it.id === id)) || stack.at(-1);
 }
 
-/** The crow's nest, held in view: the crumbs from home to the level above the one shown, and the status. */
+/** The crow's nest, held in view: the crumbs from home to the level above the one shown. */
 function crowsNest(voyage, stack, shown) {
     const top = stack.at(-1);
     const above = shown ? stack.slice(0, stack.indexOf(shown)) : [];
@@ -394,10 +405,9 @@ function crowsNest(voyage, stack, shown) {
         shown ? el("a", { href: `#${voyage.id}` }, voyage.name) : null,
         ...above.map(level => el("a", { href: `#${voyage.id}/at/${level.id}` }, ...inline(level.name))),
     ].filter(Boolean);
-    const status = !shown ? null : shown === top ? statusLine() : el("p", { class: "status" }, el("a", { href: `#${voyage.id}` }, "Back to what is on deck"));
     return el("header", { class: "crows-nest" },
         el("nav", { "aria-label": "Crumbs" }, el("ol", { class: "crumbs" }, ...crumbs.map(it => el("li", {}, it)))),
-        status);
+        shown && shown !== top ? el("a", { href: `#${voyage.id}` }, "Back to what is on deck") : null);
 }
 
 /** The name of what is on deck, with the progress of its sweep. */
@@ -422,6 +432,39 @@ function metaOf(level, stack) {
 
 function idleView(voyage) {
     return [el("p", { class: "gist" }, voyage.status === "underway" ? "Nothing on deck yet. We talk it over in the terminal." : "This voyage is not the one underway.")];
+}
+
+const GEAR = `<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>`;
+
+// the settings, a popover kept outside the page so a redraw does not close it
+const voiceSwitch = el("button", { type: "button", class: "switch", role: "switch", "aria-checked": "false", "aria-labelledby": "voice-label" }, el("span", { class: "knob" }));
+const settings = el("div", { id: "settings", popover: "" },
+    el("h3", {}, "Settings"),
+    el("div", { class: "setting" }, el("span", { id: "voice-label" }, "Speak each new porthole aloud, through Kokoro"), voiceSwitch));
+document.body.append(settings);
+voiceSwitch.addEventListener("click", async () => {
+    const voice = !configNow.voice;
+    const response = await fetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voice }) }).catch(() => null);
+    if (!response?.ok) return;
+    configNow = { ...configNow, voice };
+    voiceSwitch.setAttribute("aria-checked", String(voice));
+});
+// the popover opens above the gear that opened it
+settings.addEventListener("beforetoggle", event => {
+    const gear = document.querySelector(".gear");
+    if (event.newState !== "open" || !gear) return;
+    const rect = gear.getBoundingClientRect();
+    settings.style.right = `${innerWidth - rect.right}px`;
+    settings.style.bottom = `${innerHeight - rect.top + 8}px`;
+});
+
+/** The lamp: one line of what the agent is doing or waiting on, with the settings beside it. */
+function lampOf() {
+    const gear = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    gear.innerHTML = GEAR;
+    const status = deck ? statusLine() : el("p", { class: "status" }, "In port");
+    return el("footer", { class: `lamp ${status.classList[1] ?? ""}` }, status,
+        isServed ? el("button", { type: "button", class: "gear", popovertarget: "settings", "aria-label": "Settings" }, gear) : null);
 }
 
 /** Whether the agent has heard what was sent, and what it is doing. */
