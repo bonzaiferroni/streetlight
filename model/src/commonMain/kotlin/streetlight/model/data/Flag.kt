@@ -1,5 +1,6 @@
 package streetlight.model.data
 
+import kampfire.api.Username
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
@@ -14,8 +15,18 @@ data class Flag(
     val recordId: Uuid,
     val recordType: RecordType,
     val note: String?,
+    val resolvedAt: Instant?,
     val updatedAt: Instant,
     val createdAt: Instant,
+)
+
+/** An open [flag] as an admin reads it, with the [reporter], the [policyLabel], and the site path of the record. */
+@Serializable
+data class FlagReport(
+    val flag: Flag,
+    val reporter: Username?,
+    val policyLabel: String?,
+    val recordPath: String?,
 )
 
 /** The caller's report that a record breaks a policy, with a [note] in their own words. */

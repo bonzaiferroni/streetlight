@@ -121,6 +121,8 @@ As we make progress, we will sometimes need to rethink earlier decisions. Whenev
 
 The fixtures belonging to a test package are documented in that package's own document, not in `docs/testing.md`.
 
+A bounty swept with the navigator carries no tests in its cargo, unless a test serves a compelling and immediate purpose. Tests are rigged on a moon voyage, without the navigator waiting on them; see Moon Tests.
+
 ## Dependencies
 
 Every dependency is declared in `gradle/libs.versions.toml` and referenced from the build file through `libs`. A coordinate written as a string in a `build.gradle.kts` is not an accepted declaration, and is moved to the catalog when found.

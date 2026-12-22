@@ -9,20 +9,26 @@ import streetlight.model.ui.FrontDeskRoute
 import streetlight.web.dom.layout.mainBody
 import streetlight.web.layout.mainBody
 import streetlight.web.layout.pageHeader
+import streetlight.web.model.session
 
 fun ViewScope.frontDeskScreen() {
     mainBody("frontDeskScreen.kt") {
         pageHeader("Help & Feedback", "The Front Desk", SiteImage.FrontDesk)
 
-        lazyTabs {
-            tab("Help") {
-                textBlock("yer help")
-            }
-            tab("Feedback") {
-                viewFeedbackHub()
-            }
-            tab("Report a bug") {
-                viewBugReporter()
+        flowBlock(session.starState) { star ->
+            lazyTabs {
+                tab("Help") {
+                    textBlock("yer help")
+                }
+                tab("Feedback") {
+                    viewFeedbackHub()
+                }
+                tab("Report a bug") {
+                    viewBugReporter()
+                }
+                if (star?.isAdmin == true) tab("Reports") {
+                    viewReports()
+                }
             }
         }
     }
