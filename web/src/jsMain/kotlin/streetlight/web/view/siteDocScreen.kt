@@ -3,6 +3,7 @@ package streetlight.web.view
 import koala.dom.*
 import streetlight.model.data.DocContent
 import streetlight.model.ui.SiteDocRoute
+import streetlight.web.shell.SiteDocShell
 import streetlight.web.shell.SiteDocStyle
 import streetlight.web.shell.siteDocShell
 import koala.core.queryAll
@@ -61,7 +62,7 @@ private fun ViewScope.highlightCurrentSection(shell: Element, content: DocConten
 private const val CurrentSectionLinePct = 25
 
 fun RouteScope.viewSiteDocRoute() {
-    routeBlock<SiteDocRoute, DocContent> { node ->
+    routeBlock<SiteDocRoute, DocContent>(SiteDocShell.IslandId) { node ->
         siteDocScreen(node)
     }
 }

@@ -93,7 +93,7 @@ enum class Screen(
     MediaForge(SlugOrNullParse { MediaForgeRoute(it) }),
     SiteConfig(StaticParse { SiteConfigRoute }),
     AboutApp(StaticParse { AboutRoute }),
-    Docs(IdParse { SiteDocRoute(it) }),
+    Docs(IdParse { SiteDocRoute(it) }, null, true),
     Talk(UuidParse { TalkRoute(GalaxyId(it)) }),
 
     // earth

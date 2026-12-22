@@ -40,6 +40,12 @@ fun FlowContent.siteDocShell(content: DocContent) {
             }
         }
     }
+
+    dataIsland(SiteDocShell.IslandId, content)
+}
+
+object SiteDocShell {
+    val IslandId = Id("doc-data")
 }
 
 /** The links of [table], nested by level, with the link of [currentId] marked. */
