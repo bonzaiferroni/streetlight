@@ -16,8 +16,8 @@ value class Username(override val value: String): SlugValue, LoginIdentity {
         val Empty = Username("")
         const val MAX_LENGTH = 24
         const val MIN_LENGTH = 3
-        const val AGENT_ENDING = "_agent"
-        const val DAEMON_ENDING = "_daemon"
+        const val AGENT_SUFFIX = "_agent"
+        const val DAEMON_SUFFIX = "_daemon"
     }
 }
 
@@ -29,9 +29,9 @@ val Username.validUsernameLength get() = value.length in Username.MIN_LENGTH..Us
 fun Username.getInvalidCharacter() = value.firstOrNull { !it.isLetterOrDigit() && it != '_' }
 val Username.validUsernameChars get() = getInvalidCharacter() == null
 /** Whether this is the name of an agent, which every agent's name shows by its ending. */
-val Username.isAgent get() = value.endsWith(Username.AGENT_ENDING, ignoreCase = true)
+val Username.isAgent get() = value.endsWith(Username.AGENT_SUFFIX, ignoreCase = true)
 /** Whether this is the name of a daemon, which every daemon's name shows by its ending. */
-val Username.isDaemon get() = value.endsWith(Username.DAEMON_ENDING, ignoreCase = true)
+val Username.isDaemon get() = value.endsWith(Username.DAEMON_SUFFIX, ignoreCase = true)
 val Username.isValid get() = validUsernameLength && validUsernameChars
 
 /**
@@ -41,7 +41,7 @@ val Username.isValid get() = validUsernameLength && validUsernameChars
 fun Username.toValidOutcome(): Outcome<Username> = when {
     !validUsernameChars -> Problem("Username must be letters, numbers, or _")
     !validUsernameLength -> Problem("Username must be within ${Username.MIN_LENGTH} and ${Username.MAX_LENGTH} characters")
-    isAgent -> Problem("Names ending in ${Username.AGENT_ENDING} are reserved for agents.")
-    isDaemon -> Problem("Names ending in ${Username.DAEMON_ENDING} are reserved for daemons.")
+    isAgent -> Problem("Names ending in ${Username.AGENT_SUFFIX} are reserved for agents.")
+    isDaemon -> Problem("Names ending in ${Username.DAEMON_SUFFIX} are reserved for daemons.")
     else -> Ok(this)
 }

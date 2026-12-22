@@ -35,8 +35,8 @@ fun ViewScope.agentForm() = formSection("Agent") {
                     textField(
                         model.nameField,
                         "agent name",
-                        maxLength = Username.MAX_LENGTH - Username.AGENT_ENDING.length,
-                        suffix = Username.AGENT_ENDING,
+                        maxLength = Username.MAX_LENGTH - Username.AGENT_SUFFIX.length,
+                        suffix = Username.AGENT_SUFFIX,
                         icon = SvgFile.Robot,
                     )
                     formSubmit("Create agent", { model.createAgent(messages) }, messages)
