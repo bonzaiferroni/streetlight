@@ -135,7 +135,7 @@ You can delete your account at any time from your [account page](${StarConfigRou
 
 #### What we keep---
 
-* **Events, locations and galaxies** you added are kept as part of Streetlight's public data. Your name is removed, and the images shown on them are kept.
+* **Events, locations and galaxies** you added are kept as part of Streetlight's public data. Your name is removed, and the associated images are kept.
 * **Messages** you sent are kept in the recipient's inbox. Your name is removed.
 * Any **song title** or **artist name** you shared may be kept.
 * **Backups** of our database are deleted after 30 days. Until then, they contain the information you deleted.
