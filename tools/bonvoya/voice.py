@@ -47,12 +47,8 @@ def load_cuda_libraries():
         os.execv(sys.executable, [sys.executable] + sys.argv)
 
 
-load_cuda_libraries()
-
-from faster_whisper import WhisperModel  # noqa: E402
-from faster_whisper.vad import VadOptions, get_speech_timestamps  # noqa: E402
-
-model = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
+# Whisper, loaded by main; the turn logic runs without it, as in the tests
+model = None
 
 
 class Ear:
@@ -83,6 +79,7 @@ class Ear:
         with self.lock:
             self.heard_at = time.time()
             self.audio = np.concatenate([self.audio, samples])
+            from faster_whisper.vad import VadOptions, get_speech_timestamps
             speech = get_speech_timestamps(self.audio, VadOptions(min_silence_duration_ms=300))
             if not speech:
                 if self.turn is None:
@@ -226,5 +223,8 @@ class Port(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    load_cuda_libraries()
+    from faster_whisper import WhisperModel
+    model = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
     print(f"listening on 127.0.0.1:{PORT}", flush=True)
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Port).serve_forever()

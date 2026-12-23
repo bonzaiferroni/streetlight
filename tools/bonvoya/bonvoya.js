@@ -1128,6 +1128,7 @@ async function sendReply(moon, kind, about, text) {
     if (kind === "verdict") given.verdicts[about] = text;
     if (kind === "answer") given.answers[about] = text;
     if (kind === "message") given.messages.push({ at: new Date().toISOString(), text });
+    if (kind === "steer") (given.steers ??= {})[about] = text;
     draw();
     return true;
 }
@@ -1168,9 +1169,17 @@ function questionRow(moon, question) {
 const millions = count => (count / 1e6).toFixed(1);
 
 /** The item underway on [moon]. */
+/** The item underway, with a way to steer it: skip it, or go deeper. Leadline heeds the steer at its next look. */
 function moonGlimpse(moon) {
     const item = moon.items.find(it => it.status === "underway");
-    return item && el("div", { class: "glimpse" }, el("p", {}, "Working on ", el("strong", {}, item.name)), el("p", {}, item.gist));
+    if (!item) return null;
+    const steer = repliesTo[moon.id].steers?.[item.name];
+    const steering = isServed && !moon.ended
+        ? el("div", { class: "choices" },
+            ...[["skip", "Skip"], ["deeper", "Go deeper"]].map(([value, label]) =>
+                button(label, () => sendReply(moon, "steer", item.name, steer === value ? "" : value), { class: "quiet", "aria-pressed": String(steer === value) })))
+        : null;
+    return el("div", { class: "glimpse" }, el("p", {}, "Working on ", el("strong", {}, item.name)), el("p", {}, item.gist), steering);
 }
 
 /** A moon voyage on the overview, while it is underway or has something for the navigator to sort. */
@@ -1230,8 +1239,11 @@ async function readPaper(url) {
 
 /** The inline marks of markdown: code, bold, and links, whose address is shown as text unless it is a page of the web. */
 function inline(text) {
-    return String(text ?? "").split(/(`[^`]+`|\*\*.+?\*\*|(?<!\w)\*[^*\s][^*]*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map(part => {
+    return String(text ?? "").split(/(`[^`]+`|\*\*.+?\*\*|(?<!\w)\*[^*\s][^*]*\*|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map(part => {
         if (part.startsWith("`") && part.length > 2) return codeOf(part.slice(1, -1));
+        // a picture kept beside the work, such as a walk's screenshot, from the folders this page serves
+        const picture = part.match(/^!\[([^\]]*)\]\(((?:logs|data|tools)\/[^)]+)\)$/);
+        if (picture) return el("a", { href: `../../${picture[2]}`, target: "_blank" }, el("img", { class: "shot", src: `../../${picture[2]}`, alt: picture[1], loading: "lazy" }));
         if (part.startsWith("**") && part.length > 4) return el("strong", {}, ...inline(part.slice(2, -2)));
         if (part.startsWith("*") && part.length > 2) return el("em", {}, ...inline(part.slice(1, -1)));
         const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
@@ -1330,13 +1342,6 @@ function diff(text) {
 /** A moon voyage in the voyage's layout: the porthole and log on the bench, the work and the catch beside them. */
 function moonDeck(moon) {
     const { used, limit } = moon.tokens;
-    const items = moon.items.map(item => el("li", { class: `item ${item.status}` }, markOf(item.status), el("div", {},
-        el("strong", {}, item.name),
-        item.gist ? el("p", {}, item.gist) : null,
-        item.note ? el("p", { class: "note" }, item.note) : null,
-        ...workOf(item).map(({ label, hash, repo }) => el("p", { class: "note" }, `${label} `,
-            isServed ? el("a", { href: `#${moon.id}/work/${hash}` }, el("code", {}, hash)) : el("code", {}, hash), repo !== "." ? ` in ${repo}` : "")))));
-    const messages = repliesTo[moon.id].messages.map(it => el("li", {}, it.text));
     const paper = moonPaper(moon);
     const bench = paper ?? [
         el("header", { class: "bench-head" },
@@ -1346,19 +1351,85 @@ function moonDeck(moon) {
             el("p", { class: "tokens" },
                 el("meter", { value: used, max: limit, "aria-label": "Tokens used" }),
                 `${millions(used)}M of ${millions(limit)}M tokens`)),
-        el("section", { class: "porthole" },
-            el("p", { class: "kicker" }, moon.ended ? "Back in port" : "On deck"),
-            moon.summary ? el("div", { class: "level" }, el("p", {}, moon.summary),
-                moon.first ? el("p", { class: "first" }, el("strong", {}, "Look first at "), moon.first) : null) : moonGlimpse(moon) ?? el("p", {}, "Between items."),
-            section("Questions", moon.questions.map(it => questionRow(moon, it))),
-            section("Yer words to Leadline", messages),
-            isServed ? moonReplyForm(moon, "message", "", "Leave a word for Leadline", "Leave it")
-                : el("p", { class: "gist" }, "Run bonvoya.py serve to sort the bounties and answer from this page.")),
+        waitingOf(moon),
+        el("ol", { class: "feed", "aria-label": "The voyage" }, ...moonFeed(moon)),
     ];
     return el("div", { class: "deck" },
-        el("main", { class: "bench" }, ...[bench].flat().filter(Boolean), consoleBox),
-        el("aside", { class: "sidebar", "aria-label": "The work of the voyage" }, el("div", { class: "sidebar-scroll" },
-            el("div", { class: "plan" }, section("Work", items), section("Bounties", moon.bounties.map(it => bountyRow(moon, it)))))));
+        el("main", { class: "bench" }, ...[bench].flat().filter(Boolean)),
+        el("aside", { class: "sidebar", "aria-label": "Our exchange" }, el("div", { class: "sidebar-scroll" },
+            el("div", { class: "plan" }, el("h2", {}, "Our exchange"), moonExchangeOf(moon),
+                isServed ? moonReplyForm(moon, "message", "", "A word for Leadline", "Send")
+                    : el("p", { class: "gist" }, "Run bonvoya.py serve to answer from this page.")))));
+}
+
+/** The voyage as one feed, oldest first: each quest as it went, each bounty and question as it was raised, and the summary. */
+function moonFeed(moon) {
+    const at = time => el("time", {}, new Date(time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    const shown = new Set();
+    const cards = moon.entries.flatMap(entry => {
+        if (entry.kind === "started") {
+            const item = moon.items.find(it => it.name === entry.text);
+            if (!item || shown.has(item.name)) return [];
+            shown.add(item.name);
+            return [questCard(moon, item, at(entry.at))];
+        }
+        if (entry.kind === "bounty") {
+            const bounty = moon.bounties.find(it => it.name === entry.text);
+            return bounty ? [el("li", { class: "card bounty", id: `bounty-${bounty.name}` }, el("header", {}, el("span", { class: "kicker" }, "Bounty"), at(entry.at)),
+                el("ul", { class: "rows" }, bountyRow(moon, bounty)))] : [];
+        }
+        if (entry.kind === "question") {
+            const question = moon.questions.find(it => it.text === entry.text);
+            return question ? [el("li", { class: "card question", id: `question-${question.id}` }, el("header", {}, el("span", { class: "kicker" }, "Question"), at(entry.at)),
+                el("ul", { class: "rows" }, questionRow(moon, question)))] : [];
+        }
+        if (entry.kind === "note") return [el("li", { class: "card note" }, el("p", {}, ...inline(entry.text)), at(entry.at))];
+        return [];
+    });
+    if (moon.summary) cards.push(el("li", { class: "card summary" }, el("header", {}, el("span", { class: "kicker" }, "Back in port"), moon.ended ? at(moon.ended) : null),
+        el("p", {}, ...inline(moon.summary)), moon.first ? el("p", { class: "first" }, el("strong", {}, "Look first at "), ...inline(moon.first)) : null));
+    return cards;
+}
+
+/** A quest's card: its kind, its steps laid out in a row, each turn with its screenshot, its report and its stashes. */
+function questCard(moon, item, started) {
+    const steps = item.steps ?? [];
+    const turns = steps.filter(it => it.turn);
+    const steer = repliesTo[moon.id].steers?.[item.name];
+    const steering = item.status === "underway" && isServed && !moon.ended
+        ? el("div", { class: "choices" }, ...[["skip", "Skip"], ["deeper", "Go deeper"]].map(([value, label]) =>
+            button(label, () => sendReply(moon, "steer", item.name, steer === value ? "" : value), { class: "quiet", "aria-pressed": String(steer === value) })))
+        : null;
+    const work = workOf(item).map(({ label, hash, repo }) => el("span", { class: "work" }, `${label} `,
+        isServed ? el("a", { href: `#${moon.id}/work/${hash}` }, el("code", {}, hash)) : el("code", {}, hash), repo !== "." ? ` in ${repo}` : ""));
+    return el("li", { class: `card quest ${item.status}` },
+        el("header", {}, markOf(item.status), item.kind ? el("span", { class: "kicker" }, item.kind) : null, el("strong", {}, item.name), started),
+        item.gist ? el("p", { class: "gist" }, ...inline(item.gist)) : null,
+        steps.length ? el("ol", { class: "steps" }, ...steps.map(it => el("li", { class: it.turn ? "turn" : "" }, ...inline(it.text)))) : null,
+        ...turns.map(it => el("div", { class: "turn-note" }, el("p", {}, el("strong", {}, ...inline(it.text)), ": ", ...inline(it.turn)),
+            it.shot ? inline(`![${it.text}](${it.shot})`) : null)),
+        item.note ? el("p", {}, ...inline(item.note)) : null,
+        work.length ? el("p", { class: "note" }, ...work) : null,
+        steering);
+}
+
+/** What waits on the navigator: the questions unanswered and the bounties unsorted, with a link to the oldest. */
+function waitingOf(moon) {
+    const given = repliesTo[moon.id];
+    const questions = moon.questions.filter(it => !given.answers[it.id]);
+    const bounties = moon.bounties.filter(it => !given.verdicts[it.name]);
+    if (!questions.length && !bounties.length) return null;
+    const first = questions[0] ? `question-${questions[0].id}` : `bounty-${bounties[0].name}`;
+    const parts = [questions.length ? `${questions.length} question${questions.length > 1 ? "s" : ""}` : null, bounties.length ? `${bounties.length} ${bounties.length > 1 ? "bounties" : "bounty"} to sort` : null].filter(Boolean);
+    return el("p", { class: "waiting" }, `Waiting on ye: ${parts.join(", ")}. `, el("a", { href: `#${first}`, onclick: "event.preventDefault(); document.getElementById(this.hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })" }, "The oldest"));
+}
+
+/** The navigator's words and Leadline's replies, oldest first. */
+function moonExchangeOf(moon) {
+    const lines = [...repliesTo[moon.id].messages.map(it => ({ ...it, from: "navigator" })), ...(moon.exchange ?? []).map(it => ({ ...it, from: "leadline" }))]
+        .sort((a, b) => a.at < b.at ? -1 : 1);
+    return lines.length ? el("ol", { class: "exchange", "aria-label": "Our exchange" },
+        ...lines.map(it => el("li", { class: `from-${it.from}` }, el("div", {}, ...inline(it.text))))) : el("p", { class: "gist" }, "No words yet.");
 }
 
 window.addEventListener("hashchange", () => {

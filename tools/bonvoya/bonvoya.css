@@ -384,6 +384,8 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .exchange .from-navigator { align-self: flex-end; background: var(--yours); }
 .exchange .from-leadline { align-self: flex-start; background: var(--working); }
 .helm-tools { display: flex; align-items: center; gap: var(--unit); }
+/* a screenshot in a document, such as a walk's, sized to the column and opened whole on a click */
+.shot { display: block; max-width: 100%; margin-top: var(--unit); border: 1px solid var(--rule); }
 /* the mic shows what the ear listens for: off, the wake word, or the words of a turn */
 .mic::before { content: ""; width: 1.4rem; height: 1.4rem; background: var(--ink-soft); mask: url(/www/icon/microphone-small.svg) center / contain no-repeat; }
 .mic[data-mode="wake"]::before { background: var(--ink); }
@@ -434,6 +436,32 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 
 /* a glimpse of the work underway, on a card */
 .glimpse { margin-top: 1rem; padding: 0.8rem 1rem; background: var(--mid); }
+/* a moon voyage's feed: one card per moment, oldest first, laid wide so it scrolls little */
+.feed { display: flex; flex-direction: column; gap: var(--unit); margin: 1.5rem 0 3rem; padding: 0; list-style: none; }
+.card { padding: 0.7rem 1rem; background: var(--mid); }
+.card > * + * { margin-top: 0.4rem; }
+.card header { display: flex; align-items: center; gap: var(--unit); }
+.card header strong { flex: 1; min-width: 0; }
+.card header time { margin-left: auto; color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; }
+.card header svg { width: 0.9rem; height: 0.9rem; flex: none; }
+.card.note { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: 0.4rem; background: none; color: var(--ink-soft); }
+.card.note p { margin: 0; }
+.card.question { background: var(--yours); }
+.card.summary { background: var(--moon-strong); }
+.card .rows { margin: 0; padding: 0; list-style: none; }
+.card .gist { margin: 0; }
+/* the steps of a quest in a row, a turn marked in the route's color */
+.steps { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--deep); font-size: 0.85rem; }
+.steps li::before { content: "✓ "; color: var(--go); }
+.steps li.turn { background: var(--yours-strong); }
+.steps li.turn::before { content: "↯ "; color: var(--route); }
+/* a turn beside its screenshot, kept small and opened whole on a click */
+.turn-note { display: flex; align-items: flex-start; gap: 0.75rem; }
+.turn-note p { flex: 1; margin: 0; }
+.turn-note .shot { width: 16rem; margin-top: 0; }
+.card .work + .work::before { content: " · "; }
+.waiting { margin-top: 1rem; padding: 0.55rem 1rem; background: var(--yours); }
 
 .group { margin-top: 2.75rem; }
 .group ul, .leg ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }

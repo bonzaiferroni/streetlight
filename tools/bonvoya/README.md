@@ -10,7 +10,7 @@ A page for sailing together: it charts the voyage underway, those planned and th
 |---|---|
 | Overview | Where we stand: the voyage underway and what is on deck, a link to watch a moon voyage, the voyages past and planned, and the chart of the realm, where a port glows with the work done there of late |
 | Voyage | The bench, with the porthole over the log, beside a sidebar of the chart and the plan of the voyage |
-| Moon voyage | The same layout, with its summary and questions on the bench and its work and bounties in the sidebar. Whether it wants a shape of its own is still open |
+| Moon voyage | One feed on the bench, oldest first and the newest at the foot: a card for each quest, its kind and its steps in a row, each bounty and question as it was raised, and the summary to close it, under a line of what waits on the navigator. The sidebar holds our exchange |
 
 The crow's nest, held at the top of the bench, gives the crumbs and the status: whose move it is. The porthole is the focus, "what is on deck". Below a level that waits on the navigator is the helm, where they answer, ask, steer, or greenlight. At the foot, below the log, the lamp gives the agent's status in one line, colored by whose move it is, with a toggle that hides the log and the settings beside it. A new porthole is read from its top. The log is the history, "where we have been". The sidebar is the overview, "where we are going".
 
@@ -114,7 +114,7 @@ The navigator may press Revisit on the wake. Only then does the agent stage a re
 
 ### Links
 
-Markdown in the porthole links wherever a link helps. A file of a repository goes to its code on GitHub, on `main` as last pushed, with the lines of interest when they are given. A path from the site's root goes to the dev site, and a link named `demo` shows as **[demo]** after the text it demonstrates:
+Markdown in the porthole links wherever a link helps, and shows a picture kept under `logs`, `data` or `tools`, such as a walk's screenshot, as `![what it shows](logs/moon/walks/…/shot.png)`. A file of a repository goes to its code on GitHub, on `main` as last pushed, with the lines of interest when they are given. A path from the site's root goes to the dev site, and a link named `demo` shows as **[demo]** after the text it demonstrates:
 
 ```markdown
 [`wirePostMenu.kt`](web/src/jsMain/kotlin/streetlight/web/interop/wirePostMenu.kt#L18-L40) shows "report". [demo](/m/testing-123)
@@ -144,7 +144,7 @@ A turn is written into the helm's field as it is heard, and may be sent by hand 
 
 The agent replies with `bonvoya.py say "..."`. While the page is sending, `say` and the porthole's own voice write a wav to `logs/bonvoya/voice` for the page to play, so the browser cancels its echo, and the microphone is not heard while it plays. The Kokoro pipe would be heard as speech, and is not used then.
 
-The ear keeps its last 300 utterances in `data/voice/turns`, each a wav beside its transcript, so other models can be tried on the navigator's own voice. The ear runs on its own venv, built with `faster-whisper` and the CUDA libraries from pip, and transcribes with Whisper large-v3-turbo. The agent starts it beside the page:
+The ear keeps its last 300 utterances in `data/voice/turns`, each a wav beside its transcript, so other models can be tried on the navigator's own voice. The ear's turns are tested in `test_voice.py`, run with `data/voice/venv/bin/python -m unittest test_voice` from this folder; Whisper is loaded only when the ear runs, so the tests need no GPU. The ear runs on its own venv, built with `faster-whisper` and the CUDA libraries from pip, and transcribes with Whisper large-v3-turbo. The agent starts it beside the page:
 
 ```sh
 python3 -m venv data/voice/venv && data/voice/venv/bin/pip install faster-whisper nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
@@ -157,14 +157,20 @@ data/voice/venv/bin/python tools/bonvoya/voice.py
 
 ```sh
 tools/bonvoya/moon.py start "Music tests" --tokens 7500000 --item "MixTimeline"
-tools/bonvoya/moon.py begin "MixTimeline" "Tests for where each capture lands."
+tools/bonvoya/moon.py begin "MixTimeline" "Tests for where each capture lands." --kind tests
+tools/bonvoya/moon.py step "Guest opens the onboarder"
+tools/bonvoya/moon.py step "Venue name" --turn "the most cut cell" --shot logs/moon/walks/claims/claims.png
 tools/bonvoya/moon.py done "12 tests, all green." --stash server
 tools/bonvoya/moon.py bounty moon-foo "What the bounty wants, in a sentence."
 tools/bonvoya/moon.py ask "The question?" "the recommendation."
+tools/bonvoya/moon.py replies --new
+tools/bonvoya/moon.py say "On the walk now; the guest path holds so far."
 tools/bonvoya/moon.py end "What was found and built." --first "what to look at first"
 ```
 
 A question and its recommendation may hold code marks and web links in markdown.
+
+While a voyage sails, its page shows the item underway with Skip and Go deeper, and an exchange. What the navigator presses or writes is heard at the agent's next look, `moon.py replies --new`, between items.
 
 `done` records the latest stash of each repository given with `--stash`, where `.` is the main one. The stash is made first, and is named `moon: ` and the item. `tokens` counts the tokens used since the start against the limit, each kind weighted by what it costs the week's use.
 

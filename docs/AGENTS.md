@@ -247,7 +247,7 @@ Analysis goes first to settled code. Code worked on recently is left to the navi
 | Builds and tests | Allowed, to write and run tests and labs |
 | Dev database | A sandbox. Work that changes it, such as a Moon Walk, puts it back as near its first state as it can; a lingering side effect is fine |
 | Git | The agent stashes its own work, as described in Moon Stash. It never commits, merges, pushes, or rewrites history |
-| Limit | 20 bounties a voyage, and the tokens agreed at the outset. The most a voyage may bring the week's use to is the weekly tokens * day / 7 |
+| Limit | 20 bounties a voyage. Its tokens are a target, not a ceiling: the voyage sails on, finding work, until the week's use reaches day / 7 of the weekly tokens, day 1 being the first day of the week. The navigator gives the week's use at the outset |
 
 ### Moon Stash
 
@@ -282,7 +282,7 @@ Tests live outside the deployed source, so the agent may write and run them on a
 
 ### Moon Walk
 
-A walk carries out a path through the site in a headless browser, as a streetlighter would, to prove the UX we have in mind works end to end. It walks the main path and the variations worth trying, such as a guest and a registered account on the same flow. The accounts it creates are named `walk_…` and deleted when it is done. What it finds goes in the Moon Log, and a path that fails is reported in a moon bounty.
+A walk carries out a path through the site in a headless browser, as a streetlighter would, to prove the UX we have in mind works end to end. It walks the main path and the variations worth trying, such as a guest and a registered account on the same flow. The accounts it creates are named `walk_…` and deleted when it is done. Each step is recorded with `moon.py step` as it is taken, so its card fills in a row as the walk goes; a step that goes another way than planned is a turn, recorded with `--turn` and a screenshot. A walk that holds keeps no screenshots. A path that fails is reported in a moon bounty.
 
 Integration tests still cover what they can. A walk proves what only the whole site in a browser shows.
 
@@ -302,9 +302,11 @@ A question ties up a loose end that needs no bounty. The navigator reads it cold
 
 ### Moon Log
 
-The agent keeps a log in [`bonvoya`](../tools/bonvoya/README.md) as it works, so the navigator can watch: the item underway, each item started or finished, and anything else worth telling. It closes with a summary for the morning: what was found, what was built, the questions, and what to look at first.
+The agent keeps a log in [`bonvoya`](../tools/bonvoya/README.md) as it works, which the voyage's page shows as one feed, so the navigator can watch. Each quest is begun with its kind (`--kind walk`, `tests`, `lab`, `survey` and so on), and finished with a report in a line or two: what was done, what was found, and its stash. The log holds the item underway, each item started or finished, and anything else worth telling. It closes with a summary for the morning: what was found, what was built, the questions, and what to look at first.
 
 The agent also speaks (see Voice): a line or two when it starts an item, and a farewell when the voyage ends.
+
+The navigator may watch the voyage live and weigh in from its page: a verdict on a bounty, an answer to a question, a word in its exchange, or a steer on the item underway, to skip it or go deeper. After each item, the agent reads what is new with `moon.py replies --new`, heeds it in the work that follows, and answers a word with `moon.py say`. It never stops to wait for one.
 
 ## Session Reports
 

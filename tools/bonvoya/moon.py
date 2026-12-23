@@ -68,6 +68,10 @@ def speak(text):
         file.write(text + "\n")
 
 
+# the kinds of quest a voyage takes up, as the cards of its feed name them
+KINDS = ("walk", "tests", "lab", "survey", "bounty", "bonvoya", "review")
+
+
 def enter(moon, kind, text, **more):
     moon["entries"].append({"at": now(), "kind": kind, "text": text, **more})
 
@@ -102,6 +106,8 @@ def begin(args):
         moon["items"].append(item)
     item["status"] = "underway"
     item["gist"] = args.gist
+    if args.kind:
+        item["kind"] = args.kind
     enter(moon, "started", args.item)
     save(moon)
     speak(args.say or args.gist)
@@ -130,6 +136,21 @@ def done(args):
     save(moon)
     if args.say:
         speak(args.say)
+
+
+def step(args):
+    """Records a step of the item underway as it is taken: a step as planned, or with --turn, one that went another way."""
+    moon = current()
+    item = item_underway(moon) or sys.exit("no item is underway")
+    taken = {"text": args.text}
+    if args.turn:
+        taken["turn"] = args.turn
+    if args.shot:
+        if not args.shot.startswith(("logs/", "data/", "tools/")):
+            sys.exit("a shot is kept under logs, data or tools, as logs/moon/walks/foo/shot.png")
+        taken["shot"] = args.shot
+    item.setdefault("steps", []).append(taken)
+    save(moon)
 
 
 def note(args):
@@ -179,16 +200,47 @@ def tokens(args):
 
 
 def replies(args):
-    """Prints what the navigator answered on the page."""
+    """Prints what the navigator answered on the page, or with --new only what changed since the last --new."""
     moons = bonvoya.load("fleet").get("moons", [])
     name = args.moon or (moons[-1] if moons else sys.exit("no moon voyage has sailed"))
     moon, given = bonvoya.load(name), bonvoya.load_replies(name)
+    if args.new:
+        return print_new_replies(moon, given)
     for it in moon["bounties"]:
         print(f"{given['verdicts'].get(it['name'], 'unsorted'):9}{it['name']}")
     for it in moon["questions"]:
         print(f"{it['id']}. {it['text']}\n   {given['answers'].get(it['id'], 'unanswered')}")
     for it in given["messages"]:
         print(f"{it['at']}  {it['text']}")
+
+
+def print_new_replies(moon, given):
+    """Prints each verdict, answer and word the navigator gave since the last look, and remembers this look."""
+    heard = moon.get("heard", {"verdicts": {}, "answers": {}, "messages": 0})
+    for name, steer in given.get("steers", {}).items():
+        if heard.get("steers", {}).get(name) != steer:
+            meaning = {"skip": "skip it, and move on", "deeper": "go deeper before moving on"}.get(steer, "taken back")
+            print(f"steer {name}: {meaning}")
+    for name, verdict in given["verdicts"].items():
+        if heard["verdicts"].get(name) != verdict:
+            print(f"verdict {name}: {verdict or 'taken back'}")
+    questions = {it["id"]: it["text"] for it in moon["questions"]}
+    for id, answer in given["answers"].items():
+        if heard["answers"].get(id) != answer:
+            print(f"answer {id} ({questions.get(id, '?')}): {answer or 'taken back'}")
+    for it in given["messages"][heard["messages"]:]:
+        print(f"word: {it['text']}")
+    moon["heard"] = {"verdicts": dict(given["verdicts"]), "answers": dict(given["answers"]), "messages": len(given["messages"]),
+                     "steers": dict(given.get("steers", {}))}
+    # a look leaves the tokens as they are, so a voyage looked over after it ended keeps its count
+    bonvoya.save(moon["id"], moon)
+
+
+def say(args):
+    """Replies in the voyage's exchange, beside the navigator's words."""
+    moon = current()
+    moon.setdefault("exchange", []).append({"at": now(), "text": args.text})
+    save(moon)
 
 
 def main():
@@ -206,7 +258,12 @@ def main():
     sub.add_argument("--tokens", type=int, required=True, help="the most the voyage may use, weighted as WEIGHTS")
     sub.add_argument("--item", action="append", default=[], help="an item planned at the outset; repeat for each")
     sub.add_argument("--at", help="when the voyage began, as 2026-12-19T20:00:00-07:00; defaults to now")
-    command("begin", begin, "take up an item, and say its gist aloud", "item", "gist").add_argument("--say")
+    sub = command("begin", begin, "take up an item, and say its gist aloud", "item", "gist")
+    sub.add_argument("--say")
+    sub.add_argument("--kind", choices=KINDS, help="the kind of quest, shown on its card")
+    sub = command("step", step, "record a step of the item underway", "text")
+    sub.add_argument("--turn", help="how the step went other than planned")
+    sub.add_argument("--shot", help="a screenshot of the turn, under logs, data or tools")
     sub = command("done", done, "finish the item underway, with the stashes that hold it", "note")
     sub.add_argument("--stash", action="append", default=[], metavar="REPO",
                      help="a repository whose latest stash holds the item, as server or .; repeat for each")
@@ -218,7 +275,10 @@ def main():
     sub.add_argument("--first", help="what to look at first")
     sub.add_argument("--say")
     command("tokens", tokens, "count the tokens used so far")
-    command("replies", replies, "read the navigator's answers").add_argument("moon", nargs="?")
+    sub = command("replies", replies, "read the navigator's answers")
+    sub.add_argument("moon", nargs="?")
+    sub.add_argument("--new", action="store_true", help="only what changed since the last --new, as between items")
+    command("say", say, "reply in the voyage's exchange", "text")
     args = parser.parse_args()
     args.run(args)
 

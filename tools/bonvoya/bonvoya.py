@@ -23,6 +23,8 @@ RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard", "config", "s
 MOON_FILES = ("moon-", "replies-")
 VERDICTS = ("keep", "toss")
 LONGEST_REPLY = 4000
+# how the navigator may steer the item underway on a moon voyage, heeded at the agent's next look
+STEERS = ("skip", "deeper")
 STATUSES = ("open", "underway", "partial", "done", "dropped")
 # the levels of focus, broadest first; setting one drops those as deep or deeper
 DEPTHS = {"parlay": 0, "bounty": 1, "item": 2, "choice": 3, "wording": 3, "review": 3}
@@ -236,7 +238,9 @@ def finish(args):
 def load_replies(moon):
     """What the navigator answered on the page to the moon voyage [moon]."""
     name = f"replies-{moon}"
-    return load(name) if os.path.isfile(path_of(name)) else {"id": moon, "verdicts": {}, "answers": {}, "messages": []}
+    given = load(name) if os.path.isfile(path_of(name)) else {"id": moon, "verdicts": {}, "answers": {}, "messages": []}
+    given.setdefault("steers", {})
+    return given
 
 
 replies_lock = threading.Lock()
@@ -257,6 +261,8 @@ def reply(body):
             replies["verdicts"][about] = text
         elif kind == "answer" and any(it["id"] == about for it in moon["questions"]):
             replies["answers"][about] = text
+        elif kind == "steer" and any(it["name"] == about for it in moon["items"]) and text in (*STEERS, ""):
+            replies["steers"][about] = text
         elif kind == "message" and text:
             replies["messages"].append({"at": datetime.datetime.now().isoformat(timespec="minutes"), "text": text})
         else:
