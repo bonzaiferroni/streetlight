@@ -22,6 +22,7 @@
     /* what a change does */
     --impact: light-dark(#e8f4ea, #11281a);
     --impact-strong: light-dark(#cde7d2, #1c4129);
+    --impact-ink: light-dark(#2d7a3a, #8fd694);
     /* the moon voyage's own work */
     --moon: light-dark(#eef0f6, #182030);
     --moon-strong: light-dark(#d9deec, #232d45);
@@ -304,7 +305,8 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .questions .tag { background: var(--route); color: var(--page); }
 .cargo li > div { overflow-wrap: anywhere; }
 .impact li { grid-template-columns: 1.6rem minmax(0, 1fr); }
-.impact li::before { content: "→"; color: light-dark(#2d7a3a, #8fd694); font-weight: 600; text-align: center; }
+.impact li::before { content: "→"; color: var(--impact-ink); font-weight: 600; text-align: center; }
+.impact li[data-kind]::before { content: ""; align-self: center; justify-self: center; width: 1.1rem; height: 1.1rem; background: var(--impact-ink); mask: var(--icon) center / contain no-repeat; }
 .level .impact { background: var(--impact-strong); }
 .impact li { background: var(--impact); }
 .level .questions { background: var(--yours-strong); }

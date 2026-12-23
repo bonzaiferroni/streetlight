@@ -644,9 +644,17 @@ function cargoOf(cargo) {
         el("li", {}, el("span", { class: "tag" }, LETTERS[i] ?? i + 1), el("div", {}, ...inline(it))))));
 }
 
+// the kinds of impact, written as a prefix such as "guard: ", each shown by its icon from the site
+const IMPACT_ICONS = { ui: "eye", ux: "bolt", guard: "shield", communication: "mail", database: "database" };
+
 function impactOf(impact) {
     if (!impact?.length) return null;
-    return part("Impact", "impact", impact.length, el("ul", {}, ...impact.map(it => el("li", {}, el("div", {}, ...inline(it))))));
+    return part("Impact", "impact", impact.length, el("ul", {}, ...impact.map(it => {
+        const [, kind, text] = it.match(/^(\w+):\s*(.*)$/s) ?? [];
+        const icon = IMPACT_ICONS[kind?.toLowerCase()];
+        if (!icon) return el("li", {}, el("div", {}, ...inline(it)));
+        return el("li", { "data-kind": kind.toLowerCase(), title: kind, style: `--icon: url(/www/icon/${icon}-small.svg)` }, el("div", {}, ...inline(text)));
+    })));
 }
 
 const STANCE_STORE = "bonvoya-stances";

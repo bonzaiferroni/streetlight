@@ -655,7 +655,9 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             return self.send_work(parts[1])
         if parts == ["diff"]:
             return self.send_text(working_diff())
-        if parts[0] not in SERVED or any(it.startswith(".") for it in parts):
+        # the site's icons, for the kinds of impact
+        is_icon = parts[:2] == ["www", "icon"]
+        if (parts[0] not in SERVED and not is_icon) or any(it.startswith(".") for it in parts):
             return self.send_error(404)
         return super().send_head()
 

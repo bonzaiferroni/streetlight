@@ -19,7 +19,7 @@ DICTIONARIES = {
     "critters": """Cat Crow Fox Rat Owl Moth Bat Toad Gull Mutt Hound Pigeon Possum Sparrow Cricket Beetle
         Raccoon Mouse Dog Pup Kitten Ferret Badger Otter Skunk Squirrel Hare Frog Snail Wasp Bee Ant
         Lizard Gecko Newt Magpie Raven Robin Wren Finch Duck Goose Swan Heron Bear Wolf Coyote Weasel
-        Mole Eel Crab Pug Hen Cub Yak Emu Elk Koi Gnat Slug Lark""",
+        Mole Eel Crab Pug Hen Cub Yak Emu Elk Koi Gnat Slug Lark Boa""",
     "eats": """Taco Bao Gyro Bagel Churro Donut Crepe Kebab Nacho Waffle Noodle Pickle Pretzel Tamale Samosa
         Biscuit Burrito Pizza Slice Hotdog Burger Falafel Dumpling Ramen Curry Sushi Mochi Muffin Cookie
         Fudge Toffee Popcorn Corndog Arepa Pierogi Satay Pho Boba Latte Cocoa Soda Lemon Mango Peach

@@ -94,7 +94,7 @@ tools/bonvoya/bonvoya.py focus pop --done
 tools/bonvoya/bonvoya.py focus
 ```
 
-A bounty takes its gist, document and links from the voyage's item of that name. An item of the sweep is marked underway when it is focused, and done when it is popped with `--done`. `--body` takes markdown, or `-` to read it from the input. A side quest is an item with `--side`, or set with `porthole`, which `porthole --clear` takes off.
+A bounty takes its gist, document and links from the voyage's item of that name. An item of the sweep is marked underway when it is focused, and done when it is popped with `--done`. An impact may open with its kind, as `--impact "guard: A guest's claim is refused."`, and the porthole shows the kind by its icon from `www/icon`: `ui`, `ux`, `guard`, `communication` or `database`. `--body` takes markdown, or `-` to read it from the input. A side quest is an item with `--side`, or set with `porthole`, which `porthole --clear` takes off.
 
 A question of an item with a `**Recommendation:**` has a switch beside it, on by default: we are on the same page. Turned off, it opens a field for where the navigator stands instead. Nothing is sent until the greenlight, which carries a line for each question and anything typed at the helm.
 
@@ -169,4 +169,4 @@ The server's output is in `logs/devServer/server.log`, begun again at each start
 
 ## Serving
 
-The page opens from disk as `index.html`, though only a served page can send. `bonvoya.py serve` serves it at `http://127.0.0.1:8765/`, or the `--port` given, with `tools`, `logs` and `data` beneath it. The page takes replies and events only when it is served, and the server takes them only from its own page. A static lab is listed under `labs` in `fleet.js`, which gives it a link on the page and the address `/labs/<id>`. A lab that needs a server of its own keeps it, and is stopped when its work is done.
+The page opens from disk as `index.html`, though only a served page can send. `bonvoya.py serve` serves it at `http://127.0.0.1:8765/`, or the `--port` given, with `tools`, `logs`, `data` and the site's `www/icon` beneath it. The page takes replies and events only when it is served, and the server takes them only from its own page. A static lab is listed under `labs` in `fleet.js`, which gives it a link on the page and the address `/labs/<id>`. A lab that needs a server of its own keeps it, and is stopped when its work is done.
