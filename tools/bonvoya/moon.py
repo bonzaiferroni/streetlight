@@ -136,6 +136,8 @@ def done(args):
         item["shot"] = args.shot
     if args.doc:
         item["doc"] = args.doc
+    # how it came out: given, or a pass when nothing turned and a partial when something did
+    item["outcome"] = args.outcome or ("partial" if any(it.get("turn") for it in item.get("steps", [])) else "pass")
     if stashes:
         item["stashes"] = stashes
     enter(moon, "finished", item["name"])
@@ -274,6 +276,7 @@ def main():
     sub.add_argument("--stash", action="append", default=[], metavar="REPO",
                      help="a repository whose latest stash holds the item, as server or .; repeat for each")
     sub.add_argument("--shot", help="the vista at the end of a walk: a screenshot of where it came out, under logs, data or tools")
+    sub.add_argument("--outcome", choices=("pass", "partial", "fail"), help="how it came out; a pass, or a partial when a step turned, if not given")
     sub.add_argument("--doc", help="the item's report, such as a walk's, from the repository root; read from its card, with no verdict")
     sub.add_argument("--say")
     command("note", note, "add a line to the log", "text").add_argument("--say")

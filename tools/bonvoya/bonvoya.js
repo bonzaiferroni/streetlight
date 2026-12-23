@@ -125,6 +125,9 @@ function draw() {
     drawRoutes(voyage);
     drawConsole(voyage, moon);
     const isAtBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 8;
+    // the sidebar of a moon voyage opens at its foot, on the last word, and stays there while it is read there
+    const sidebar = document.querySelector(".sidebar-scroll");
+    const isSidebarAtFoot = !sidebar || sidebar.scrollTop + sidebar.clientHeight >= sidebar.scrollHeight - 8;
     keepingFocus(() => page.replaceChildren(voyage ? voyageDeck(voyage) : moon ? moonDeck(moon) : harbor()));
     voiceSwitch.setAttribute("aria-checked", String(Boolean(configNow.voice)));
     const top = deck?.stack.at(-1);
@@ -134,6 +137,8 @@ function draw() {
     // read at the bottom, the porthole follows what is added there
     else if (voyage && isAtBottom) scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
     deckKey = key;
+    const newSidebar = moon && document.querySelector(".sidebar-scroll");
+    if (newSidebar && isSidebarAtFoot) newSidebar.scrollTop = newSidebar.scrollHeight;
     placeFlagButton();
 }
 
@@ -1404,8 +1409,15 @@ function feedWithFilters(cards) {
     const present = new Set(cards.map(it => it.dataset.kind));
     const kinds = Object.keys(FEED_LABELS).filter(it => present.has(it));
     const shown = cards.filter(it => !feedShown.size || feedShown.has(it.dataset.kind));
-    const toggles = kinds.map(kind => button(FEED_LABELS[kind] ?? kind, () => {
-        if (feedShown.has(kind)) feedShown.delete(kind); else feedShown.add(kind);
+    // a click shows that kind alone, or every kind when it was alone already; a shift-click adds or takes away one
+    const toggles = kinds.map(kind => button(FEED_LABELS[kind] ?? kind, event => {
+        if (event.shiftKey) {
+            if (feedShown.has(kind)) feedShown.delete(kind); else feedShown.add(kind);
+        } else {
+            const isAlone = feedShown.size === 1 && feedShown.has(kind);
+            feedShown.clear();
+            if (!isAlone) feedShown.add(kind);
+        }
         localStorage.setItem("bonvoya.feedShown", JSON.stringify([...feedShown]));
         draw();
     }, { class: "quiet", "aria-pressed": String(feedShown.has(kind)) }));
@@ -1429,7 +1441,7 @@ function questCard(moon, item, started) {
         : null;
     const work = workOf(item).map(({ label, hash, repo }) => el("span", { class: "work" }, `${label} `,
         isServed ? el("a", { href: `#${moon.id}/work/${hash}` }, el("code", {}, hash)) : el("code", {}, hash), repo !== "." ? ` in ${repo}` : ""));
-    return el("li", { class: `card quest ${item.status}` },
+    return el("li", { class: `card quest ${item.status} ${item.outcome ?? ""}` },
         el("header", {}, markOf(item.status), item.kind ? el("span", { class: "kicker" }, item.kind) : null, el("strong", {}, item.name),
             item.doc ? el("a", { href: isServed ? `#${moon.id}/report/${encodeURIComponent(item.name)}` : `../../${item.doc}` }, "The report") : null, started),
         item.gist ? el("p", { class: "gist" }, ...inline(item.gist)) : null,
@@ -1438,7 +1450,7 @@ function questCard(moon, item, started) {
             it.shot ? inline(`![${it.text}](${it.shot})`) : null)),
         // the report, beside the vista where the quest came out
         item.note ? el("div", { class: item.shot ? "turn-note" : "" }, el("p", {}, ...inline(item.note)),
-            item.shot ? inline(`![Where ${item.name} came out](${item.shot})`) : null) : null,
+            item.shot && !turns.some(it => it.shot === item.shot) ? inline(`![Where ${item.name} came out](${item.shot})`) : null) : null,
         work.length ? el("p", { class: "note" }, ...work) : null,
         steering);
 }

@@ -26,6 +26,8 @@
     /* the moon voyage's own work */
     --moon: light-dark(#eef0f6, #182030);
     --moon-strong: light-dark(#d9deec, #232d45);
+    /* a quest that failed */
+    --fail: light-dark(#fbe3e1, #3a1a1c);
     /* the greenlight */
     --go: light-dark(#1f8a4c, #3ccf7a);
     /* the spacing unit, as koala's Units */
@@ -447,6 +449,10 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .card.note { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: 0.4rem; background: none; color: var(--ink-soft); }
 .card.note p { margin: 0; }
 .card.question { background: var(--yours); }
+/* how a quest came out, in tints light enough to read on */
+.card.pass { background: var(--impact); }
+.card.partial { background: var(--working); }
+.card.fail { background: var(--fail); }
 .card.summary { background: var(--moon-strong); }
 .card .rows { margin: 0; padding: 0; list-style: none; }
 .card .gist { margin: 0; }
@@ -462,7 +468,9 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .turn-note .shot { width: 16rem; margin-top: 0; }
 .card .work + .work::before { content: " · "; }
 /* the feed's filters, stuck to its foot: none pressed shows every card */
-.feed-filters { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.1rem; margin: 0 calc(-1 * var(--pad)); padding: var(--unit) var(--pad); background: var(--deep); }
+/* a bench holding a feed runs the full height, so its filters sit at the foot however short the feed */
+.bench:has(> .feed-filters) { display: flex; flex-direction: column; }
+.feed-filters { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.1rem; margin: auto calc(-1 * var(--pad)) 0; padding: var(--unit) var(--pad); background: var(--deep); }
 .feed-filters button { min-height: 2rem; padding: 0 0.45rem; font-size: 0.85rem; }
 .feed-filters button[aria-pressed="true"] { background: var(--route); color: var(--page); text-decoration: none; }
 .waiting { margin-top: 1rem; padding: 0.55rem 1rem; background: var(--yours); }
