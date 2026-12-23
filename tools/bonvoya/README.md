@@ -132,11 +132,17 @@ tools/bonvoya/bonvoya.py await
 
 The voyage log tells both sides: each level set, and each event sent. `await` returns with each event not yet heard, one to a line, and tells the porthole the agent is on it. The agent acts, sets the next level, and waits again. The page holds the structured presentation, and the terminal stays open all the while for talk, unstructured or shaped to the moment. What is typed there outranks the page. `heard.js` counts the events heard.
 
+## The Exchange
+
+The helm stands at the foot of the bench, below the porthole, which scrolls above it; read at the bottom, the porthole follows what is added there. Above the helm, under the level, is the exchange: what the navigator sent about the level, typed or spoken, and the agent's replies, written with `bonvoya.py say`, as a chat.
+
 ## Voice Mode
 
-The mic at the helm turns voice mode on and off. While it is on, the page sends the microphone to `voice.py`, the ear, through `bonvoya.py serve`, and the ear listens for the wake word, "Leadline", said *led-line*. Once woken, it gathers what follows, pauses and second thoughts included, until a turn ends in "over", and hands the turn on as a `voice` event, which `await` returns like any other. For a while after an exchange, a turn opens without the wake word. The mic shows what the ear listens for: off, the wake word, or a turn.
+The mic at the helm turns voice mode on and off. While it is on, the page sends the microphone to `voice.py`, the ear, through `bonvoya.py serve`, and the ear listens for the wake word, "Leadline", said *led-line*. Once woken, it gathers what follows, pauses and second thoughts included, until a turn ends in "over", and hands the turn on as a `voice` event, which `await` returns like any other. For a while after an exchange, a turn opens without the wake word. "Greenlight" at the end of an utterance sends the turn as a greenlight of the level on deck, with or without the wake word, and said alone it greenlights the level as it stands. The mic shows what the ear listens for: off, the wake word, or a turn.
 
-The agent answers a `voice` event aloud with `bonvoya.py say "..."`. While the page is sending, `say` and the porthole's own voice write a wav to `logs/bonvoya/voice` for the page to play, so the browser cancels its echo, and the microphone is not heard while it plays. The Kokoro pipe would be heard as speech, and is not used then.
+A turn is written into the helm's field as it is heard, and may be sent by hand as well as by "over".
+
+The agent replies with `bonvoya.py say "..."`. While the page is sending, `say` and the porthole's own voice write a wav to `logs/bonvoya/voice` for the page to play, so the browser cancels its echo, and the microphone is not heard while it plays. The Kokoro pipe would be heard as speech, and is not used then.
 
 The ear keeps its last 300 utterances in `data/voice/turns`, each a wav beside its transcript, so other models can be tried on the navigator's own voice. The ear runs on its own venv, built with `faster-whisper` and the CUDA libraries from pip, and transcribes with Whisper large-v3-turbo. The agent starts it beside the page:
 

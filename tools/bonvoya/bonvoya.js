@@ -29,6 +29,7 @@ let deck = null;
 let sentEvents = [];
 let heardCount = 0;
 let configNow = { voice: false };
+let spokenNow = [];
 // what was on deck at the last draw, so a new porthole is read from its top
 let deckKey = null;
 let drawn = "";
@@ -82,7 +83,8 @@ async function refresh() {
             sentEvents = received.events?.events ?? [];
             heardCount = received.heard?.count ?? 0;
             configNow = received.config ?? { voice: false };
-            playSpoken(received.spoken?.lines ?? []);
+            spokenNow = received.spoken?.lines ?? [];
+            playSpoken(spokenNow);
             moons = moonIds.map(it => received[it]).filter(Boolean);
             repliesTo = Object.fromEntries(moonIds.map(it => [it, received[`replies-${it}`] ?? { verdicts: {}, answers: {}, messages: [] }]));
             draw();
@@ -122,12 +124,15 @@ function draw() {
     drawIslands(voyage);
     drawRoutes(voyage);
     drawConsole(voyage, moon);
+    const isAtBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 8;
     keepingFocus(() => page.replaceChildren(voyage ? voyageDeck(voyage) : moon ? moonDeck(moon) : harbor()));
     voiceSwitch.setAttribute("aria-checked", String(Boolean(configNow.voice)));
     const top = deck?.stack.at(-1);
     const key = top ? `${top.id}:${top.versions?.length ?? ""}` : "";
     // a new porthole, or a new version of a roll, is read from its top
     if (voyage && key !== deckKey) scrollTo(0, 0);
+    // read at the bottom, the porthole follows what is added there
+    else if (voyage && isAtBottom) scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
     deckKey = key;
     placeFlagButton();
 }
@@ -375,12 +380,16 @@ function currentCard(current) {
 function voyageDeck(voyage) {
     const stack = deck?.voyage === voyage.id ? deck.stack : [];
     const shown = stack.length ? shownLevel(stack) : null;
+    // the helm stands in the foot, below the porthole, which scrolls above it
+    const parts = (shown ? VIEWS[shown.kind](shown, shown === stack.at(-1), stack) : idleView(voyage)).flat(Infinity).filter(Boolean);
+    const helm = parts.find(it => it.classList?.contains("helm")) ?? null;
+    const content = parts.filter(it => it !== helm);
     return el("div", { class: "deck" },
         el("main", { class: "bench" },
             crowsNest(voyage, stack, shown),
             titleRow(voyage, stack, shown),
-            el("div", { class: "level", "data-kind": shown?.kind ?? "idle" }, ...(shown ? VIEWS[shown.kind](shown, shown === stack.at(-1), stack) : idleView(voyage))),
-            el("div", { class: "foot" }, consoleBox, lampOf())),
+            el("div", { class: "level", "data-kind": shown?.kind ?? "idle" }, ...content, shown ? exchangeOf(shown) : null),
+            el("div", { class: "foot" }, helm, consoleBox, lampOf())),
         el("aside", { class: "sidebar", "aria-label": "Where we are going" }, el("div", { class: "sidebar-scroll" },
             el("div", { class: "minimap" }, chart),
             el("div", { class: "plan" },
@@ -388,6 +397,17 @@ function voyageDeck(voyage) {
                 progressOf(voyage),
                 ...legsOf(voyage),
                 voyage.legs?.length ? null : el("p", { class: "gist" }, "Not charted yet. Its legs are drawn when we plan it.")))));
+}
+
+/** The exchange over [level]: what the navigator sent about it and Leadline's replies, oldest first. */
+function exchangeOf(level) {
+    const sent = sentEvents.filter(it => it.about === level.id && ["answer", "voice", "greenlight"].includes(it.kind) && (it.text || it.kind === "greenlight"))
+        .map(it => ({ at: it.at, from: "navigator", text: it.kind === "greenlight" ? ["Greenlit", it.text].filter(Boolean).join(": ") : it.text }));
+    const replies = spokenNow.filter(it => it.about === level.id).map(it => ({ at: it.at, from: "leadline", text: it.text }));
+    const lines = [...sent, ...replies].sort((a, b) => a.at < b.at ? -1 : 1);
+    if (!lines.length) return null;
+    return el("ol", { class: "exchange", "aria-label": "Our exchange" },
+        ...lines.map(it => el("li", { class: `from-${it.from}` }, el("div", {}, ...inline(it.text)))));
 }
 
 const KIND_LABELS = { parlay: "Parlay", bounty: "Bounty", item: "Sweep item", choice: "Question", wording: "Wording", review: "Review" };
@@ -539,11 +559,12 @@ async function sendEvent(body) {
 
 /** A field that sends what is typed with [send], keeping it when it could not be sent. */
 function replyForm(id, label, action, send, beside = null) {
-    const field = el("textarea", { id, rows: 2, maxlength: 4000, required: "" });
+    // a form without a label reads as the helm, whose purpose is plain where it stands
+    const field = el("textarea", { id, rows: 2, maxlength: 4000, required: "", "aria-label": label ?? "Yer word", placeholder: label });
     field.value = drafts.get(id) ?? "";
     field.addEventListener("input", () => drafts.set(id, field.value));
     const problem = el("p", { class: "problem", role: "alert" });
-    const form = el("form", { class: "reply" }, el("label", { for: id }, label), field, el("div", { class: "form-row" }, el("button", {}, action), beside), problem);
+    const form = el("form", { class: "reply" }, field, el("div", { class: "form-row" }, el("button", {}, action), beside), problem);
     form.addEventListener("submit", async event => {
         event.preventDefault();
         const text = field.value.trim();
@@ -759,7 +780,12 @@ function itemActions(level, action) {
         draw();
     }, { class: "go" });
     return el("section", { class: "helm", "aria-label": "The helm" },
-        replyForm(`answer-${level.id}`, "Answer, ask, or steer", "Send", text => sendEvent({ kind: "answer", about: level.id, text }),
+        replyForm(`answer-${level.id}`, null, "Send", async text => {
+            const isSent = await sendEvent({ kind: "answer", about: level.id, text });
+            // a turn sent by hand is not sent again by "over"
+            if (isSent && voice.stream) await fetch("/voice/drop", { method: "POST" }).catch(() => null);
+            return isSent;
+        },
             el("div", { class: "helm-tools" }, micButton, go)));
 }
 
@@ -816,11 +842,22 @@ async function sendVoice() {
     const audio = new Float32Array(chunks.reduce((sum, it) => sum + it.length, 0));
     chunks.reduce((at, it) => (audio.set(it, at), at + it.length), 0);
     voice.isSending = true;
-    const response = await fetch("/voice/hear", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: audio.buffer }).catch(() => null);
+    const about = encodeURIComponent(deck?.stack.at(-1)?.id ?? "");
+    const response = await fetch(`/voice/hear?about=${about}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: audio.buffer }).catch(() => null);
     voice.isSending = false;
     if (!voice.stream) return;
-    voice.mode = response?.ok ? (await response.json()).mode : "offline";
+    const state = response?.ok ? await response.json() : null;
+    voice.mode = state?.mode ?? "offline";
     showMic();
+    if (state) showTurn(state);
+}
+
+/** Writes the turn being spoken into the helm's field as it is heard, and clears it once "over" sends it. */
+function showTurn(state) {
+    const field = document.querySelector(".helm textarea");
+    if (!field || (!state.turn && !state.sent)) return;
+    field.value = state.sent ? "" : state.turn;
+    if (state.sent) drafts.delete(field.id); else drafts.set(field.id, field.value);
 }
 
 /** Plays the lines Leadline spoke since voice mode came on, one after another, then opens the follow-up window. */

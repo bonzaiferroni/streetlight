@@ -343,20 +343,27 @@ def ask_ear(path, body=None):
         return None
 
 
-def say_on_page(text):
-    """Writes [text] as speech for the page to play, keeping the last [SPOKEN_KEPT] lines."""
+def say_on_page(text, about=None):
+    """Writes [text] as speech for the page to play, keeping the last [SPOKEN_KEPT] lines. A line [about] a level
+    is a reply in its exchange."""
     spoken = load("spoken") if os.path.isfile(path_of("spoken")) else {"lines": []}
     seq = (spoken["lines"][-1]["seq"] if spoken["lines"] else 0) + 1
     os.makedirs(SPOKEN_DIR, exist_ok=True)
     wav = f"{seq}.wav"
     subprocess.run([os.path.join(ROOT, "tools/bonvoya/voiceSay.py"), text, os.path.join(SPOKEN_DIR, wav)], check=True)
-    spoken["lines"].append({"seq": seq, "text": text, "wav": wav})
+    spoken["lines"].append({"seq": seq, "at": now(), "text": text, "wav": wav, "about": about})
     for old in spoken["lines"][:-SPOKEN_KEPT]:
         path = os.path.join(SPOKEN_DIR, old["wav"])
         if os.path.isfile(path):
             os.remove(path)
     spoken["lines"] = spoken["lines"][-SPOKEN_KEPT:]
     save("spoken", spoken)
+
+
+def say(args):
+    """Replies in the exchange of the level on deck, spoken by the page while voice mode is on."""
+    top = (load_focus()["stack"] or [None])[-1]
+    say_on_page(args.text, top["id"] if top else None)
 
 
 def speak(text):
@@ -735,16 +742,27 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
 
     def pass_to_ear(self):
         """Hands the page's audio, or a word of voice mode, to the ear, and keeps the turn it finishes as an event."""
-        if self.path not in ("/voice/hear", "/voice/follow", "/voice/stop"):
+        url = urllib.parse.urlparse(self.path)
+        about = urllib.parse.parse_qs(url.query).get("about", [""])[0]
+        if url.path not in ("/voice/hear", "/voice/follow", "/voice/drop", "/voice/stop"):
             return self.send_error(404)
         length = int(self.headers.get("Content-Length", 0))
         if length > RATE_BYTES * 10:
             return self.send_error(400, "too much audio at once")
-        state = ask_ear(self.path[len("/voice"):], self.rfile.read(length) if length else b"")
+        state = ask_ear(url.path[len("/voice"):], self.rfile.read(length) if length else b"")
         if state is None:
             return self.send_error(503, "the ear is not running")
         if state.get("sent"):
-            take_event({"kind": "voice", "text": state["sent"][:LONGEST_REPLY]})
+            text = state["sent"][:LONGEST_REPLY]
+            if state.get("sentKind") == "greenlight":
+                # a spoken greenlight carries its words, and a bare one none
+                try:
+                    take_event({"kind": "greenlight", "about": about, "text": "" if text == "greenlight" else text})
+                except ValueError:
+                    # nothing on deck to greenlight: it reaches the agent as words
+                    take_event({"kind": "voice", "about": about, "text": text})
+            else:
+                take_event({"kind": "voice", "about": about, "text": text})
         body = json.dumps(state).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -893,7 +911,7 @@ def main():
     level("clear", focus_clear, "empty the focus")
     level("note", focus_note, "say what the agent is doing").add_argument("text")
     command("await", await_events, "wait for the navigator's next word from the page")
-    command("say", lambda args: speak(args.text), "speak a line aloud, through the page while voice mode is on").add_argument("text")
+    command("say", say, "reply in the porthole's exchange, played aloud while voice mode is on").add_argument("text")
     command("serve", serve, "serve the page and the labs").add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
     args.run(args)

@@ -368,11 +368,17 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .steps li { padding: 0.15rem 0; }
 
 /* the helm, where the navigator steers */
-.level .helm { margin-top: 1.75rem; padding: 1.25rem; background: var(--helm); }
+.helm { padding: var(--unit) var(--pad); background: var(--helm); }
 .helm .reply { margin-top: 0; }
 .helm textarea { background: var(--page); }
 .helm .form-row { justify-content: space-between; }
 .helm .lit { margin: 0; }
+/* the exchange over the porthole, a chat: the navigator's lines to the right, Leadline's to the left */
+.exchange { display: flex; flex-direction: column; gap: var(--unit); margin-top: 1.5rem; padding: 0; list-style: none; }
+.exchange li { max-width: 80%; padding: 0.55rem 0.9rem; border-radius: 0.75rem; }
+.level .exchange li + li { margin-top: 0; }
+.exchange .from-navigator { align-self: flex-end; background: var(--yours); }
+.exchange .from-leadline { align-self: flex-start; background: var(--working); }
 .helm-tools { display: flex; align-items: center; gap: var(--unit); }
 /* the mic shows what the ear listens for: off, the wake word, or the words of a turn */
 .mic::before { content: ""; width: 1.4rem; height: 1.4rem; background: var(--ink-soft); mask: url(/www/icon/microphone-small.svg) center / contain no-repeat; }
@@ -521,7 +527,6 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--route); 
 .reply { display: grid; gap: 0.4rem; margin-top: 1rem; }
 .form-row { display: flex; align-items: center; gap: 0.75rem; }
 .reply textarea { width: 100%; padding: 0.6rem 0.75rem; resize: vertical; }
-.reply label { color: var(--ink-soft); }
 .problem { color: var(--route); }
 .problem:empty { display: none; }
 

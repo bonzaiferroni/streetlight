@@ -28,9 +28,14 @@ FOLLOW_UP = 25.0
 IDLE_KEEP = 8.0
 WAKE = re.compile(r"\b(lead|led)[\s-]*line\b[\s,.!?:;-]*", re.I)
 OVER = re.compile(r"[\s,.!?-]*\bover\b[\s.!?]*$", re.I)
+# ends a turn as "over" does and sends it as a greenlight, and needs no wake word
+GREENLIGHT = re.compile(r"[\s,.!?-]*\bgreen[\s-]*light\b[\s.!?]*$", re.I)
 # the recent utterances, each a wav beside its transcript, kept to try other models on
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../data/voice/turns")
 CACHE_KEPT = 300
+# the loudest 25 ms an utterance must reach to be heard: Whisper hears "Thank you." in a quiet breath or room tone,
+# which peaked near 0.01 against 0.1 and more for the navigator's speech
+QUIET_PEAK = 0.04
 
 
 def load_cuda_libraries():
@@ -60,6 +65,7 @@ class Ear:
         self.follow_until = 0.0
         self.heard = ""
         self.heard_at = 0.0
+        self.sent_kind = "voice"
 
     def mode(self):
         if self.turn is not None:
@@ -67,9 +73,10 @@ class Ear:
         return "follow" if time.time() < self.follow_until else "wake"
 
     def state(self, sent=None):
+        kind = self.sent_kind if sent else None
         # live while the page is sending: a reply is then played by the page, not the Kokoro server
         is_live = time.time() - self.heard_at < 3
-        return {"mode": self.mode(), "live": is_live, "heard": self.heard, "turn": " ".join(self.turn or []), "sent": sent}
+        return {"mode": self.mode(), "live": is_live, "heard": self.heard, "turn": " ".join(self.turn or []), "sent": sent, "sentKind": kind}
 
     def hear(self, samples):
         """Takes a chunk of audio, and returns the state with the turn it finished, if any."""
@@ -86,6 +93,8 @@ class Ear:
             # an utterance is finished: hear it, and drop it from the audio
             utterance = self.audio[max(0, speech[0]["start"] - RATE // 4):speech[-1]["end"] + RATE // 4]
             self.audio = self.audio[speech[-1]["end"]:]
+            if loudness_peak(utterance) < QUIET_PEAK:
+                return self.state()
             text = transcribe(utterance)
             keep_utterance(utterance, text)
             return self.state(self.take(text))
@@ -95,6 +104,14 @@ class Ear:
         self.heard = text
         if not text:
             return None
+        green = GREENLIGHT.search(text)
+        if green:
+            words = " ".join((self.turn or []) + [WAKE.sub("", text[:green.start()]).strip()]).strip()
+            self.turn, self.sent_kind = None, "greenlight"
+            self.follow_until = time.time() + FOLLOW_UP
+            # a greenlight with no words is sent all the same
+            return words or "greenlight"
+        self.sent_kind = "voice"
         if self.turn is None:
             wake = WAKE.search(text)
             if wake:
@@ -118,12 +135,24 @@ class Ear:
             self.follow_until = time.time() + FOLLOW_UP
             return self.state()
 
+    def drop(self):
+        """Drops the open turn, as when the navigator sends it by hand, and opens the follow-up window."""
+        with self.lock:
+            self.turn, self.follow_until = None, time.time() + FOLLOW_UP
+            return self.state()
+
     def stop(self):
         """Drops the audio and any open turn, as when voice mode is turned off."""
         with self.lock:
             self.audio = np.zeros(0, dtype=np.float32)
             self.turn, self.follow_until, self.heard_at = None, 0.0, 0.0
             return self.state()
+
+
+def loudness_peak(samples):
+    """The loudest 25 ms of [samples], as root mean square."""
+    frames = samples[:len(samples) // 400 * 400].reshape(-1, 400)
+    return float(np.sqrt((frames ** 2).mean(axis=1)).max()) if len(frames) else 0.0
 
 
 def keep_utterance(samples, text):
@@ -146,14 +175,17 @@ def keep_utterance(samples, text):
 def transcribe(samples):
     segments, _ = model.transcribe(samples, language="en", beam_size=5, initial_prompt="Leadline, over.",
                                    condition_on_previous_text=False)
-    return " ".join(it.text.strip() for it in segments).strip()
+    # Whisper hears "Thank you." in a breath or a strum; a segment it doubts is speech is dropped
+    heard = [it for it in segments if it.no_speech_prob < 0.5 and it.avg_logprob > -1.0]
+    return " ".join(it.text.strip() for it in heard).strip()
 
 
 ear = Ear()
 
 
 class Port(http.server.BaseHTTPRequestHandler):
-    """Answers bonvoya: `/hear` takes audio, `/follow` opens the window, `/stop` clears, `/state` tells."""
+    """Answers bonvoya: `/hear` takes audio, `/follow` opens the window, `/drop` ends a turn, `/stop` clears,
+    `/state` tells."""
 
     def do_GET(self):
         if self.path != "/state":
@@ -167,6 +199,8 @@ class Port(http.server.BaseHTTPRequestHandler):
             return self.reply(ear.hear(np.frombuffer(body, dtype=np.float32)))
         if self.path == "/follow":
             return self.reply(ear.follow())
+        if self.path == "/drop":
+            return self.reply(ear.drop())
         if self.path == "/stop":
             return self.reply(ear.stop())
         self.send_error(404)
