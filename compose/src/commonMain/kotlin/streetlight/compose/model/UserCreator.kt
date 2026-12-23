@@ -2,6 +2,7 @@ package streetlight.compose.model
 
 import kampfire.api.EmailAddress
 import kampfire.api.Password
+import kampfire.api.UsernameCase
 import kampfire.api.obfuscatePassword
 import kampfire.api.toEmailAddress
 import kampfire.api.toUsername
@@ -34,6 +35,7 @@ class UserCreator(
     private val store = storeOf(UserCreatorState())
 
     val usernameField = store.mutableTapOf({ it.username }) { copy(username = it) }
+    val rollCaseField = store.mutableTapOf({ it.rollCase }) { copy(rollCase = it) }
     val emailField = store.mutableTapOf({ it.email }) { copy(email = it) }
     val passwordField = store.mutableTapOf({ it.password }) { copy(password = it) }
     val confirmationField = store.mutableTapOf({ it.confirmation }) { copy(confirmation = it) }
@@ -41,10 +43,10 @@ class UserCreator(
     val isValidState = store.tapOf { it.isValid }
     val messages = MessageStore()
 
-    /** Fills the username with one the server makes up. */
+    /** Fills the username with one the server rolls, in the case of [UserCreatorState.rollCase]. */
     fun rollUsername() {
         scope.launch {
-            val username = api.user.rollUsername().toDataOr(toaster) { return@launch }
+            val username = api.user.rollUsername(store.now.rollCase).toDataOr(toaster) { return@launch }
             store.set { copy(username = username.value) }
         }
     }
@@ -93,6 +95,7 @@ private fun passwordOf(state: UserCreatorState): Outcome<Password> = when {
 /** The fields of a [UserCreator], and whether an account [isCreating]. */
 data class UserCreatorState(
     val username: String = "",
+    val rollCase: UsernameCase = UsernameCase.Pascal,
     val email: String = "",
     val password: String = "",
     val confirmation: String = "",

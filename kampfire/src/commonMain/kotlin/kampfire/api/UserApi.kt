@@ -16,7 +16,7 @@ object UserApi: ApiNode(ApiNode(ApiNode(null, "api"),
     object Logout: PostEndpoint<Unit, Boolean>(this)
     object Create: PostEndpoint<SignUpRequest, Unit>(this)
     object Private: GetEndpoint<PrivateInfo>(this)
-    object RollUsername: GetEndpoint<Username>(this)
+    object RollUsername: GetByIdEndpoint<UsernameCase, Username>(this)
     object AccountUpgrade: PostEndpoint<AccountUpgradeRequest, Boolean>(this)
 }
 

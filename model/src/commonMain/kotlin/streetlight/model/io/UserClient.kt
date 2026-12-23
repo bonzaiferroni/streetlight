@@ -9,6 +9,7 @@ import kampfire.api.EmailAddress
 import kampfire.api.Slug
 import kampfire.api.UserApi
 import kampfire.api.Username
+import kampfire.api.UsernameCase
 import kampfire.api.getApi
 import kampfire.api.postApi
 import kampfire.model.AccountUpgradeRequest
@@ -35,7 +36,7 @@ class UserClient(private val transport: ApiTransport) {
     suspend fun checkGuest(): Outcome<Username?> = transport.getApi(UserApi.Login.CheckGuest)
     suspend fun upgradeAccount(request: AccountUpgradeRequest): Outcome<Boolean> = transport.postApi(UserApi.AccountUpgrade, request)
     suspend fun logout(): Outcome<Boolean> = transport.postApi(UserApi.Logout, Unit)
-    suspend fun rollUsername(): Outcome<Username> = transport.getApi(UserApi.RollUsername)
+    suspend fun rollUsername(case: UsernameCase): Outcome<Username> = transport.getApi(UserApi.RollUsername, case)
     /** Uploads [bytes], the file of [image], to be stored for [target], returning the stored image. */
     suspend fun uploadImage(image: Image, bytes: ByteArray, target: ImageTarget): Outcome<Image> =
         transport.postForm(Api.Users.UploadImage, listOf(

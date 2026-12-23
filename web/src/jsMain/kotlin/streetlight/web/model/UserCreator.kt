@@ -2,6 +2,7 @@ package streetlight.web.model
 
 import koala.model.Toaster
 import kampfire.api.Username
+import kampfire.api.UsernameCase
 import kampfire.api.obfuscatePassword
 import kampfire.api.toUsername
 import kampfire.api.toValidOutcome
@@ -39,6 +40,7 @@ class UserCreator(
     val messages = MessageStore()
 
     val usernameField = state.mutableTapOf({ it.username }) { copy(username = it) }
+    val rollCaseField = state.mutableTapOf({ it.rollCase }) { copy(rollCase = it) }
     val isValidField = state.tapOf { it.isValid }
     val createdAccountState = state.tapOf { it.createdAccount }
     val guestField = state.mutableTapOf({ it.guestUsername }) { copy(guestUsername = it) }
@@ -53,7 +55,7 @@ class UserCreator(
     }
 
     fun rollUsername() = scope.launch {
-        val username = api.user.rollUsername().toDataOr(toaster) { return@launch }
+        val username = api.user.rollUsername(stateNow.rollCase).toDataOr(toaster) { return@launch }
         state.set { copy(username = username.value)}
     }
 
@@ -93,6 +95,7 @@ class UserCreator(
 
 data class UserCreatorState(
     val username: String = "",
+    val rollCase: UsernameCase = UsernameCase.Pascal,
     val isMinimumAge: Boolean = false,
     val guestUsername: Username? = null,
     val createdAccount: Account? = null,

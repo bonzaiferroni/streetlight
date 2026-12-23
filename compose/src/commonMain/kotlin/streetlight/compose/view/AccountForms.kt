@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import kampfire.api.Password
 import kampfire.api.Username
+import kampfire.api.UsernameCase
 import kampfire.model.AccountType
 import koala.SvgFile
 import streetlight.compose.model.UserCreator
@@ -108,6 +109,7 @@ context(model: UserCreator)
 private fun FlowRowScope.UsernameSection() = FormSection("Username") {
     Row(1, verticalAlignment = Alignment.CenterVertically) {
         TextField(model.usernameField, "username", Modifier.weight(1f), icon = SvgFile.User)
+        DropMenu(model.rollCaseField, UsernameCase.entries, { it.label })
         Button("Choose for me", onClick = model::rollUsername, style = ButtonStyle.Secondary)
     }
     FormBullets("Between ${Username.MIN_LENGTH} and ${Username.MAX_LENGTH} characters.")

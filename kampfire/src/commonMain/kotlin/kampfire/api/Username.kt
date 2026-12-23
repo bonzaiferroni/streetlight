@@ -1,5 +1,6 @@
 package kampfire.api
 
+import kampfire.model.Labeled
 import kampfire.model.Ok
 import kampfire.model.Outcome
 import kampfire.model.Problem
@@ -22,6 +23,13 @@ value class Username(override val value: String): SlugValue, LoginIdentity {
 }
 
 fun String.toUsername() = Username(this)
+
+/** The case a rolled username's words are joined in, labeled in its own case. */
+enum class UsernameCase(override val label: String): Labeled {
+    Pascal("PascalCase"),
+    Snake("snake_case"),
+    Kebab("kebab-case"),
+}
 
 /** True when the length is within [Username.MIN_LENGTH] and [Username.MAX_LENGTH]. */
 val Username.validUsernameLength get() = value.length in Username.MIN_LENGTH..Username.MAX_LENGTH
