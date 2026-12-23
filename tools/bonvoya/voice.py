@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""The ear of bonvoya's voice mode: hears the navigator's microphone and hands each finished turn to bonvoya.
+
+Runs on the voice venv, `data/voice/venv/bin/python tools/bonvoya/voice.py`, and answers bonvoya alone on
+127.0.0.1:8766. The page sends 16 kHz mono float32 audio through bonvoya, which passes each finished turn on as an
+event. A turn opens on the wake word, "Leadline", or at once inside the follow-up window after an exchange, and is
+sent when it ends in "over".
+"""
+import glob
+import http.server
+import json
+import os
+import re
+import sys
+import threading
+import time
+import wave
+
+import numpy as np
+
+PORT = 8766
+RATE = 16000
+# the silence that ends an utterance, not a turn: a turn ends only in "over"
+UTTERANCE_GAP = 0.9
+# how long the wake word is not needed after an exchange
+FOLLOW_UP = 25.0
+# how much unspoken audio is kept while waiting for the wake word
+IDLE_KEEP = 8.0
+WAKE = re.compile(r"\b(lead|led)[\s-]*line\b[\s,.!?:;-]*", re.I)
+OVER = re.compile(r"[\s,.!?-]*\bover\b[\s.!?]*$", re.I)
+# the recent utterances, each a wav beside its transcript, kept to try other models on
+CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../data/voice/turns")
+CACHE_KEPT = 300
+
+
+def load_cuda_libraries():
+    """Puts the venv's CUDA libraries where CTranslate2 finds them."""
+    venv = os.path.dirname(os.path.dirname(sys.executable))
+    found = glob.glob(f"{venv}/lib/python3*/site-packages/nvidia/*/lib")
+    if found and os.environ.get("LD_LIBRARY_PATH", "").split(":")[0] != found[0]:
+        os.environ["LD_LIBRARY_PATH"] = ":".join(found + [os.environ.get("LD_LIBRARY_PATH", "")])
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+
+
+load_cuda_libraries()
+
+from faster_whisper import WhisperModel  # noqa: E402
+from faster_whisper.vad import VadOptions, get_speech_timestamps  # noqa: E402
+
+model = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
+
+
+class Ear:
+    """The state of voice mode: the audio not yet heard out, the turn being spoken, and the follow-up window."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.audio = np.zeros(0, dtype=np.float32)
+        self.turn = None  # the words of an open turn, or None while waiting for the wake word
+        self.follow_until = 0.0
+        self.heard = ""
+        self.heard_at = 0.0
+
+    def mode(self):
+        if self.turn is not None:
+            return "turn"
+        return "follow" if time.time() < self.follow_until else "wake"
+
+    def state(self, sent=None):
+        # live while the page is sending: a reply is then played by the page, not the Kokoro server
+        is_live = time.time() - self.heard_at < 3
+        return {"mode": self.mode(), "live": is_live, "heard": self.heard, "turn": " ".join(self.turn or []), "sent": sent}
+
+    def hear(self, samples):
+        """Takes a chunk of audio, and returns the state with the turn it finished, if any."""
+        with self.lock:
+            self.heard_at = time.time()
+            self.audio = np.concatenate([self.audio, samples])
+            speech = get_speech_timestamps(self.audio, VadOptions(min_silence_duration_ms=300))
+            if not speech:
+                if self.turn is None:
+                    self.audio = self.audio[-int(IDLE_KEEP * RATE):]
+                return self.state()
+            if (len(self.audio) - speech[-1]["end"]) / RATE < UTTERANCE_GAP:
+                return self.state()
+            # an utterance is finished: hear it, and drop it from the audio
+            utterance = self.audio[max(0, speech[0]["start"] - RATE // 4):speech[-1]["end"] + RATE // 4]
+            self.audio = self.audio[speech[-1]["end"]:]
+            text = transcribe(utterance)
+            keep_utterance(utterance, text)
+            return self.state(self.take(text))
+
+    def take(self, text):
+        """Carries a heard utterance into the turn, and returns the turn when it ends in "over"."""
+        self.heard = text
+        if not text:
+            return None
+        if self.turn is None:
+            wake = WAKE.search(text)
+            if wake:
+                text = text[wake.end():]
+            elif self.mode() != "follow":
+                return None
+            self.turn = []
+        ending = OVER.search(text)
+        words = text[:ending.start()] if ending else text
+        if words.strip():
+            self.turn.append(words.strip())
+        if not ending:
+            return None
+        sent, self.turn = " ".join(self.turn), None
+        self.follow_until = time.time() + FOLLOW_UP
+        return sent or None
+
+    def follow(self):
+        """Opens the follow-up window, as after a reply has been played."""
+        with self.lock:
+            self.follow_until = time.time() + FOLLOW_UP
+            return self.state()
+
+    def stop(self):
+        """Drops the audio and any open turn, as when voice mode is turned off."""
+        with self.lock:
+            self.audio = np.zeros(0, dtype=np.float32)
+            self.turn, self.follow_until, self.heard_at = None, 0.0, 0.0
+            return self.state()
+
+
+def keep_utterance(samples, text):
+    """Keeps [samples] and its transcript in [CACHE], dropping the oldest past [CACHE_KEPT]."""
+    os.makedirs(CACHE, exist_ok=True)
+    name = os.path.join(CACHE, time.strftime("%Y%m%d-%H%M%S"))
+    with wave.open(f"{name}.wav", "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(RATE)
+        file.writeframes((np.clip(samples, -1, 1) * 32767).astype(np.int16).tobytes())
+    with open(f"{name}.txt", "w", encoding="utf-8") as file:
+        file.write(text + "\n")
+    for old in sorted(glob.glob(os.path.join(CACHE, "*.wav")))[:-CACHE_KEPT]:
+        os.remove(old)
+        if os.path.isfile(old[:-4] + ".txt"):
+            os.remove(old[:-4] + ".txt")
+
+
+def transcribe(samples):
+    segments, _ = model.transcribe(samples, language="en", beam_size=5, initial_prompt="Leadline, over.",
+                                   condition_on_previous_text=False)
+    return " ".join(it.text.strip() for it in segments).strip()
+
+
+ear = Ear()
+
+
+class Port(http.server.BaseHTTPRequestHandler):
+    """Answers bonvoya: `/hear` takes audio, `/follow` opens the window, `/stop` clears, `/state` tells."""
+
+    def do_GET(self):
+        if self.path != "/state":
+            return self.send_error(404)
+        self.reply(ear.state())
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length) if length else b""
+        if self.path == "/hear":
+            return self.reply(ear.hear(np.frombuffer(body, dtype=np.float32)))
+        if self.path == "/follow":
+            return self.reply(ear.follow())
+        if self.path == "/stop":
+            return self.reply(ear.stop())
+        self.send_error(404)
+
+    def reply(self, state):
+        body = json.dumps(state).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == "__main__":
+    print(f"listening on 127.0.0.1:{PORT}", flush=True)
+    http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Port).serve_forever()

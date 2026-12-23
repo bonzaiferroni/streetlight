@@ -40,6 +40,7 @@ window.onDeck = value => { received.focus = value; };
 window.events = value => { received.events = value; };
 window.heard = value => { received.heard = value; };
 window.config = value => { received.config = value; };
+window.spoken = value => { received.spoken = value; };
 window.porthole = () => {};
 window.moon = value => { received[value.id] = value; };
 window.replies = value => { received[`replies-${value.id}`] = value; };
@@ -67,7 +68,7 @@ const load = name => new Promise(resolve => {
 
 async function refresh() {
     received = {};
-    await Promise.all(["fleet", "log", "focus", "events", "heard", "config"].map(load));
+    await Promise.all(["fleet", "log", "focus", "events", "heard", "config", "spoken"].map(load));
     if (received.fleet) {
         const moonIds = received.fleet.moons ?? [];
         await Promise.all([...received.fleet.voyages, ...moonIds, ...moonIds.map(it => `replies-${it}`)].map(load));
@@ -81,6 +82,7 @@ async function refresh() {
             sentEvents = received.events?.events ?? [];
             heardCount = received.heard?.count ?? 0;
             configNow = received.config ?? { voice: false };
+            playSpoken(received.spoken?.lines ?? []);
             moons = moonIds.map(it => received[it]).filter(Boolean);
             repliesTo = Object.fromEntries(moonIds.map(it => [it, received[`replies-${it}`] ?? { verdicts: {}, answers: {}, messages: [] }]));
             draw();
@@ -757,7 +759,92 @@ function itemActions(level, action) {
         draw();
     }, { class: "go" });
     return el("section", { class: "helm", "aria-label": "The helm" },
-        replyForm(`answer-${level.id}`, "Answer, ask, or steer", "Send", text => sendEvent({ kind: "answer", about: level.id, text }), go));
+        replyForm(`answer-${level.id}`, "Answer, ask, or steer", "Send", text => sendEvent({ kind: "answer", about: level.id, text }),
+            el("div", { class: "helm-tools" }, micButton, go)));
+}
+
+// --- voice mode: the microphone goes to the ear through bonvoya, and Leadline's replies play here, so their echo is cancelled
+
+const VOICE_SEND_MS = 500;
+const MIC_TITLES = {
+    off: "Voice off",
+    wake: "Listening for \u201cLeadline\u201d",
+    turn: "Listening, until \u201cover\u201d",
+    follow: "Listening for a follow-up",
+    offline: "The ear is not running",
+};
+const voice = { mode: "off", stream: null, context: null, timer: null, buffer: [], isSending: false, isPlaying: false, playedSeq: null, queue: [] };
+// kept across redraws, so the helm moves it rather than making a new one
+const micButton = el("button", { type: "button", class: "icon mic", "data-mode": "off", "aria-pressed": "false" });
+micButton.addEventListener("click", () => voice.stream ? stopVoice() : startVoice());
+showMic();
+
+function showMic() {
+    micButton.dataset.mode = voice.mode;
+    micButton.setAttribute("aria-pressed", String(voice.mode !== "off"));
+    micButton.setAttribute("aria-label", MIC_TITLES[voice.mode]);
+    micButton.title = MIC_TITLES[voice.mode];
+}
+
+async function startVoice() {
+    voice.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(() => null);
+    if (!voice.stream) return;
+    voice.context = new AudioContext({ sampleRate: 16000 });
+    const source = voice.context.createMediaStreamSource(voice.stream);
+    const tap = voice.context.createScriptProcessor(4096, 1, 1);
+    // while a reply plays, the microphone is not heard at all
+    tap.onaudioprocess = event => { if (!voice.isPlaying) voice.buffer.push(new Float32Array(event.inputBuffer.getChannelData(0))); };
+    source.connect(tap);
+    tap.connect(voice.context.destination);
+    voice.timer = setInterval(sendVoice, VOICE_SEND_MS);
+    voice.mode = "wake";
+    showMic();
+}
+
+async function stopVoice() {
+    clearInterval(voice.timer);
+    voice.stream.getTracks().forEach(it => it.stop());
+    await voice.context.close();
+    Object.assign(voice, { stream: null, context: null, timer: null, buffer: [], mode: "off" });
+    showMic();
+    await fetch("/voice/stop", { method: "POST" }).catch(() => null);
+}
+
+async function sendVoice() {
+    if (voice.isSending || !voice.buffer.length) return;
+    const chunks = voice.buffer.splice(0);
+    const audio = new Float32Array(chunks.reduce((sum, it) => sum + it.length, 0));
+    chunks.reduce((at, it) => (audio.set(it, at), at + it.length), 0);
+    voice.isSending = true;
+    const response = await fetch("/voice/hear", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: audio.buffer }).catch(() => null);
+    voice.isSending = false;
+    if (!voice.stream) return;
+    voice.mode = response?.ok ? (await response.json()).mode : "offline";
+    showMic();
+}
+
+/** Plays the lines Leadline spoke since voice mode came on, one after another, then opens the follow-up window. */
+function playSpoken(lines) {
+    const lastSeq = lines.at(-1)?.seq ?? 0;
+    if (!voice.stream) { voice.playedSeq = lastSeq; return; }
+    voice.queue.push(...lines.filter(it => it.seq > (voice.playedSeq ?? lastSeq)));
+    voice.playedSeq = lastSeq;
+    if (!voice.isPlaying) playNext();
+}
+
+function playNext() {
+    const line = voice.queue.shift();
+    if (!line) return;
+    voice.isPlaying = true;
+    voice.buffer = [];
+    const audio = new Audio(`${DATA}voice/${line.wav}`);
+    audio.onended = audio.onerror = async () => {
+        if (voice.queue.length) return playNext();
+        voice.isPlaying = false;
+        const response = await fetch("/voice/follow", { method: "POST" }).catch(() => null);
+        if (voice.stream && response?.ok) { voice.mode = (await response.json()).mode; showMic(); }
+    };
+    audio.play().catch(audio.onended);
 }
 
 /** A document read into the page, folded unless [isOpen]. */

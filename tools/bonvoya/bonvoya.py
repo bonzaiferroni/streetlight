@@ -13,22 +13,25 @@ import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 DATA = os.environ.get("BONVOYA_DATA") or os.path.join(ROOT, "logs/bonvoya")
 PORT = 8765
 SERVED = ("tools", "logs", "data")
-RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard", "config")
+RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard", "config", "spoken")
 MOON_FILES = ("moon-", "replies-")
 VERDICTS = ("keep", "toss")
 LONGEST_REPLY = 4000
 STATUSES = ("open", "underway", "partial", "done", "dropped")
 # the levels of focus, broadest first; setting one drops those as deep or deeper
 DEPTHS = {"parlay": 0, "bounty": 1, "item": 2, "choice": 3, "wording": 3, "review": 3}
-EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "revisit")
+EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "revisit", "voice")
 # the repositories whose working trees a review shows the diff of
 DIFF_REPOS = (".", "server")
 AWAIT_POLL_S = 0.5
+# a second of the page's audio: 16 kHz mono float32
+RATE_BYTES = 16000 * 4
 VOICE = "/tmp/kokoro-tts.fifo"
 LABELS = {"parlay": "Parlay", "bounty": "Bounty", "item": "Sweep item", "choice": "Question", "wording": "Wording", "review": "Review"}
 
@@ -325,8 +328,42 @@ def load_config():
     return load("config") if os.path.isfile(path_of("config")) else {"voice": False}
 
 
+# the ear of voice mode, voice.py, and where the replies it plays are written
+EAR = "http://127.0.0.1:8766"
+SPOKEN_DIR = os.path.join(DATA, "voice")
+SPOKEN_KEPT = 20
+
+
+def ask_ear(path, body=None):
+    """What the ear answers at [path], or `None` when it is not running."""
+    try:
+        request = urllib.request.Request(EAR + path, data=body, method="GET" if body is None else "POST")
+        return json.loads(urllib.request.urlopen(request, timeout=30).read())
+    except (OSError, ValueError):
+        return None
+
+
+def say_on_page(text):
+    """Writes [text] as speech for the page to play, keeping the last [SPOKEN_KEPT] lines."""
+    spoken = load("spoken") if os.path.isfile(path_of("spoken")) else {"lines": []}
+    seq = (spoken["lines"][-1]["seq"] if spoken["lines"] else 0) + 1
+    os.makedirs(SPOKEN_DIR, exist_ok=True)
+    wav = f"{seq}.wav"
+    subprocess.run([os.path.join(ROOT, "tools/bonvoya/voiceSay.py"), text, os.path.join(SPOKEN_DIR, wav)], check=True)
+    spoken["lines"].append({"seq": seq, "text": text, "wav": wav})
+    for old in spoken["lines"][:-SPOKEN_KEPT]:
+        path = os.path.join(SPOKEN_DIR, old["wav"])
+        if os.path.isfile(path):
+            os.remove(path)
+    spoken["lines"] = spoken["lines"][-SPOKEN_KEPT:]
+    save("spoken", spoken)
+
+
 def speak(text):
-    """Says [text] through Kokoro, or carries on in silence when no one is listening."""
+    """Says [text] through the page while voice mode is on, so its echo is cancelled; else through Kokoro, or in
+    silence when no one is listening."""
+    if (ask_ear("/state") or {}).get("live"):
+        return say_on_page(text)
     try:
         pipe = os.open(VOICE, os.O_WRONLY | os.O_NONBLOCK)
     except OSError:
@@ -565,7 +602,7 @@ def take_event(body):
         raise ValueError("no such event")
     focus = load_focus()
     level = next((it for it in focus["stack"] if it["id"] == about), None)
-    if not level:
+    if not level and kind != "voice":
         raise ValueError("nothing on the focus to answer")
     event = {"at": now(), "kind": kind, "about": about, "text": text.strip()}
     if kind == "revisit" and level["kind"] != "bounty":
@@ -599,6 +636,8 @@ def logged_as(event, level):
         return f"revisit {level.get('wake', {}).get('name', name)}"
     if event["kind"] == "answer":
         return f"answered {name}: {event['text'][:80]}"
+    if event["kind"] == "voice":
+        return f"said: {event['text'][:80]}"
     return f"word: {event['text'][:80]}"
 
 
@@ -673,7 +712,11 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
         """Takes a reply from the page itself. Another site's page is turned away: the agent acts on what is kept here."""
         host = self.headers.get("Host", "")
         is_ours = host in (f"{name}:{self.server.server_port}" for name in ("bonvoya.localhost", "127.0.0.1", "localhost"))
-        if not is_ours or self.headers.get("Origin") != f"http://{host}" or self.headers.get_content_type() != "application/json":
+        if not is_ours or self.headers.get("Origin") != f"http://{host}":
+            return self.send_error(403)
+        if self.path.startswith("/voice/"):
+            return self.pass_to_ear()
+        if self.headers.get_content_type() != "application/json":
             return self.send_error(403)
         if self.path not in ("/replies", "/events", "/config"):
             return self.send_error(404)
@@ -689,6 +732,25 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             return self.send_error(400, str(error))
         self.send_response(204)
         self.end_headers()
+
+    def pass_to_ear(self):
+        """Hands the page's audio, or a word of voice mode, to the ear, and keeps the turn it finishes as an event."""
+        if self.path not in ("/voice/hear", "/voice/follow", "/voice/stop"):
+            return self.send_error(404)
+        length = int(self.headers.get("Content-Length", 0))
+        if length > RATE_BYTES * 10:
+            return self.send_error(400, "too much audio at once")
+        state = ask_ear(self.path[len("/voice"):], self.rfile.read(length) if length else b"")
+        if state is None:
+            return self.send_error(503, "the ear is not running")
+        if state.get("sent"):
+            take_event({"kind": "voice", "text": state["sent"][:LONGEST_REPLY]})
+        body = json.dumps(state).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def send_work(self, short):
         shown = work_of(short)
@@ -831,6 +893,7 @@ def main():
     level("clear", focus_clear, "empty the focus")
     level("note", focus_note, "say what the agent is doing").add_argument("text")
     command("await", await_events, "wait for the navigator's next word from the page")
+    command("say", lambda args: speak(args.text), "speak a line aloud, through the page while voice mode is on").add_argument("text")
     command("serve", serve, "serve the page and the labs").add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
     args.run(args)

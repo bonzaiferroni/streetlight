@@ -373,6 +373,13 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .helm textarea { background: var(--page); }
 .helm .form-row { justify-content: space-between; }
 .helm .lit { margin: 0; }
+.helm-tools { display: flex; align-items: center; gap: var(--unit); }
+/* the mic shows what the ear listens for: off, the wake word, or the words of a turn */
+.mic::before { content: ""; width: 1.4rem; height: 1.4rem; background: var(--ink-soft); mask: url(/www/icon/microphone-small.svg) center / contain no-repeat; }
+.mic[data-mode="wake"]::before { background: var(--ink); }
+.mic:is([data-mode="turn"], [data-mode="follow"])::before { background: var(--go); mask-image: url(/www/icon/microphone-filled.svg); }
+.mic[data-mode="turn"] { box-shadow: 0 0 0.75rem color-mix(in srgb, var(--go) 45%, transparent); }
+.mic[data-mode="offline"]::before { background: var(--route); }
 .go { background: var(--go); color: var(--page); box-shadow: 0 0 0.75rem color-mix(in srgb, var(--go) 45%, transparent); }
 .go:hover { background: var(--go); filter: brightness(1.1); }
 .go:disabled { opacity: 0.4; cursor: default; filter: none; box-shadow: none; }
