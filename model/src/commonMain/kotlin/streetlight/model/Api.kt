@@ -316,6 +316,9 @@ object Api: ApiNode(ApiNode(null, "api"), "v1") {
         object Create: PostEndpoint<FeedbackEdit, Unit>(this)
     }
 
+    /** Every host claim on a location or an event, for admins. */
+    object HostClaims: GetEndpoint<List<HostClaim>>(this)
+
     object Flags: ApiNode(this) {
         object Create: PostEndpoint<NewFlag, Unit>(this)
         object ReadPolicies: GetEndpoint<List<Policy>>(this)

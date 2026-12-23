@@ -24,6 +24,7 @@ import streetlight.model.data.*
 
 /** The calls of `Api.Locations`. */
 class LocationClient(private val transport: ApiTransport) {
+    suspend fun readHostClaims(): Outcome<List<HostClaim>> = transport.getApi(Api.HostClaims)
     suspend fun readLocation(locationId: LocationId): Outcome<Location> = transport.getApi(Api.Locations, locationId)
     suspend fun readLocation(slug: Slug): Outcome<Location> = transport.getApi(Api.Locations.ReadLocation, slug)
     suspend fun readLocationContent(slug: Slug): Outcome<LocationContent> = transport.getApi(Api.Locations.ReadContent, slug)

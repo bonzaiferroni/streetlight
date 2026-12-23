@@ -1,10 +1,12 @@
 package streetlight.web.view
 
+import kampfire.model.AccountType
 import kampfire.model.Labeled
 import kampfire.model.combine
 import kampfire.model.reactIn
 import kampfire.model.refine
 import kampfire.model.storeOf
+import kampfire.model.toDataOrNull
 import koala.SvgFile
 import koala.dom.ViewScope
 import kotlinx.coroutines.flow.debounce
@@ -17,6 +19,8 @@ import koala.markdown.toMarkdown
 import koala.modifier.*
 import kotlinx.coroutines.FlowPreview
 import kotlinx.css.dvh
+import kotlinx.coroutines.launch
+import streetlight.model.data.Account
 import streetlight.model.data.LocationConfigContent
 import streetlight.model.data.LocationEdit
 import streetlight.model.data.Star
@@ -31,14 +35,19 @@ import streetlight.web.model.HostedLocations
 import streetlight.web.model.LocationOnboarder
 import streetlight.web.model.NullLocation
 import streetlight.web.model.ParseModeFocus
+import streetlight.web.model.api
+import streetlight.web.model.getAccountEditor
 import streetlight.web.model.getLocationEditor
 import streetlight.web.model.getLocationOnboarder
 import streetlight.web.model.portal
+import streetlight.web.model.toaster
 import streetlight.web.model.route
 import streetlight.model.ui.StarDashRoute
 
 context(star: Star)
 fun ViewScope.locationOnboarder() {
+    if (star.accountType != AccountType.Registered) return onboardStage(0) { guestHostRegistration() }
+
     val editor = app.getLocationEditor(LocationEdit(), contentScope)
     val model = app.getLocationOnboarder(star.username, editor, contentScope)
 
@@ -75,6 +84,22 @@ fun ViewScope.locationOnboarder() {
                 }
                 else -> error("unknown Onboarder focus: $focus")
             }
+        }
+    }
+}
+
+/** The upgrade of a guest's account, which hosting a location needs, after which the onboarder takes over. */
+private fun ViewScope.guestHostRegistration() = column(BodyStyle.MainColumn) {
+    val accountStore = storeOf<Account?>(null)
+    contentScope.launch {
+        accountStore.set(api.star.readAccount().toDataOrNull(toaster))
+    }
+
+    centeredText("Hosting a venue takes a registered account.")
+    flowBlock(accountStore) { account ->
+        account ?: return@flowBlock
+        context(app.getAccountEditor(account, contentScope)) {
+            registerAccountForm()
         }
     }
 }

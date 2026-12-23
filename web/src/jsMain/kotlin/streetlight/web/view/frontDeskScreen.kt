@@ -29,6 +29,9 @@ fun ViewScope.frontDeskScreen() {
                 if (star?.isAdmin == true) tab("Reports") {
                     viewReports()
                 }
+                if (star?.isAdmin == true) tab("Claims") {
+                    viewClaims()
+                }
             }
         }
     }

@@ -22,6 +22,13 @@ The text is read by a person who knows nothing of our code or our conversations.
 | Choose the plain, precise verb | "Events stay" | "Events are kept" |
 | Give a period or an amount where there is one | "until newer backups replace them" | "deleted after 30 days" |
 
+## Terms
+
+| Term | Means |
+|---|---|
+| Mail | A message read in an inbox on the site |
+| Email | A message sent out of the site, through Postmark or otherwise |
+
 ## Antipatterns
 
 ### Avoid documentation that adds no meaning beyond its identifiers
