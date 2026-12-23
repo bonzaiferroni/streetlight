@@ -672,7 +672,7 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         """Takes a reply from the page itself. Another site's page is turned away: the agent acts on what is kept here."""
         host = self.headers.get("Host", "")
-        is_ours = host in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}")
+        is_ours = host in (f"{name}:{self.server.server_port}" for name in ("bonvoya.localhost", "127.0.0.1", "localhost"))
         if not is_ours or self.headers.get("Origin") != f"http://{host}" or self.headers.get_content_type() != "application/json":
             return self.send_error(403)
         if self.path not in ("/replies", "/events", "/config"):
@@ -722,8 +722,8 @@ def serve(args):
     try:
         server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), functools.partial(Harbor, directory=ROOT))
     except OSError:
-        sys.exit(f"port {args.port} is taken; the harbor may already be open at http://127.0.0.1:{args.port}/")
-    print(f"http://127.0.0.1:{args.port}/", flush=True)
+        sys.exit(f"port {args.port} is taken; the harbor may already be open at http://bonvoya.localhost:{args.port}/")
+    print(f"http://bonvoya.localhost:{args.port}/", flush=True)
     server.serve_forever()
 
 
