@@ -10,13 +10,17 @@ TEMPLATES = {
     "theAdjectiveNoun": ["The", ADJECTIVES, NOUNS],                     # TheSlyRaccoon
     "thingCritter": [THINGS, ["critters"]],                             # CurbCrow
     "roleOfThePlace": [["roles"], "Of", "The", ["places"]],             # MayorOfTheStoop
-    "adjectiveThingCritter": [ADJECTIVES, THINGS, ["critters"]],        # NeonCurbCrow
     "verbTheNoun": [["verbs"], "The", NOUNS + FLOCKS],                  # ChaseTheMoon, FeedTheCrows
     "thingRole": [THINGS, ["roles"]],                                   # TacoBaron
     "nounAndNoun": [NOUNS, "And", NOUNS],                               # BanjoAndOwl
+    "verbTheAdjectiveNoun": [["verbs"], "The", ADJECTIVES, NOUNS + FLOCKS],  # ChaseTheNeonMoon
+}
+
+# denser templates, held back until the drawn ones run short of free names
+RESERVE_TEMPLATES = {
+    "adjectiveThingCritter": [ADJECTIVES, THINGS, ["critters"]],        # NeonCurbCrow
     "adjectiveThingRole": [ADJECTIVES, THINGS, ["roles"]],              # FuzzyTacoBaron
     "adjectiveCritterRole": [ADJECTIVES, ["critters"], ["roles"]],      # SlyOwlWizard
-    "verbTheAdjectiveNoun": [["verbs"], "The", ADJECTIVES, NOUNS + FLOCKS],  # ChaseTheNeonMoon
     "adjectiveRoleOfPlace": [ADJECTIVES, ["roles"], "Of", ["places"]],  # SlyMayorOfDocks
 }
 

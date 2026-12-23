@@ -5,7 +5,7 @@ import sys
 from collections import Counter
 
 from dictionaries import DICTIONARIES
-from templates import MAX_LENGTH, TEMPLATES
+from templates import MAX_LENGTH, RESERVE_TEMPLATES, TEMPLATES
 
 
 def slot_words(slot):
@@ -49,6 +49,13 @@ def main():
         total += count
         print(f"{name:24} {count:>10,}")
     print(f"{'total':24} {total:>10,}")
+    print("reserve")
+    reserve = 0
+    for name, template in RESERVE_TEMPLATES.items():
+        count = tally(template)
+        reserve += count
+        print(f"{name:24} {count:>10,}")
+    print(f"{'reserve total':24} {reserve:>10,}")
 
 
 if __name__ == "__main__":
