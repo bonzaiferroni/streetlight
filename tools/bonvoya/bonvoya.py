@@ -25,7 +25,7 @@ LONGEST_REPLY = 4000
 STATUSES = ("open", "underway", "partial", "done", "dropped")
 # the levels of focus, broadest first; setting one drops those as deep or deeper
 DEPTHS = {"parlay": 0, "bounty": 1, "item": 2, "choice": 3, "wording": 3, "review": 3}
-EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "message", "revisit")
+EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "revisit")
 # the repositories whose working trees a review shows the diff of
 DIFF_REPOS = (".", "server")
 AWAIT_POLL_S = 0.5
@@ -565,7 +565,7 @@ def take_event(body):
         raise ValueError("no such event")
     focus = load_focus()
     level = next((it for it in focus["stack"] if it["id"] == about), None)
-    if kind != "message" and not level:
+    if not level:
         raise ValueError("nothing on the focus to answer")
     event = {"at": now(), "kind": kind, "about": about, "text": text.strip()}
     if kind == "revisit" and level["kind"] != "bounty":
@@ -578,8 +578,6 @@ def take_event(body):
             raise ValueError("a flag is text and a reason")
         event["flags"] = [{"text": it["text"][:LONGEST_REPLY], "reason": it.get("reason", "")[:LONGEST_REPLY].strip()} for it in flags]
         event["version"] = len(level["versions"])
-    elif kind == "message" and not event["text"]:
-        raise ValueError("a message has words")
     with events_lock:
         events = load_events()
         event["seq"] = len(events["events"]) + 1

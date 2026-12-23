@@ -22,6 +22,10 @@
     /* what a change does */
     --impact: light-dark(#e8f4ea, #11281a);
     --impact-strong: light-dark(#cde7d2, #1c4129);
+    /* the greenlight */
+    --go: light-dark(#1f8a4c, #3ccf7a);
+    /* the spacing unit, as koala's Units */
+    --unit: 0.5rem;
     --chart-face: "Libre Caslon Text", "Libre Caslon", Georgia, serif;
     color-scheme: light dark;
     font-family: "Fira Sans", system-ui, sans-serif;
@@ -70,9 +74,8 @@ body { margin: 0; }
 .bench-head { margin: 0 calc(-1 * var(--pad)) 1.75rem; padding: 1.5rem var(--pad); background: var(--mid); }
 .crumbs { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font-size: 0.92rem; }
 .crumbs li + li::before { content: "›"; padding: 0 0.55rem; color: var(--ink-soft); }
-.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 1.75rem 0 1.25rem; }
+.title-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.5rem; margin: 1.75rem 0 1.25rem; }
 .title-row h1 { font-size: 2rem; }
-.meta { display: flex; align-items: center; gap: 0.75rem; }
 
 .sweep-bar { display: flex; gap: 3px; }
 .sweep-bar span { width: 1.4rem; height: 0.5rem; border-radius: 2px; background: var(--shallow); }
@@ -281,6 +284,8 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .lead { font-size: 1.1rem; }
 /* the parts of an item, each in a container of its own */
 .level .part { margin-top: 1.5rem; background: var(--mid); }
+/* the parts of an item, related, sit a unit apart */
+.level .part + .part { margin-top: var(--unit); }
 .part header { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 1rem; }
 .part h3 { font: 600 0.8rem/1.2 "Fira Sans", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
 .part .count { padding: 0 0.45rem; border-radius: 999px; background: var(--page); color: var(--ink-soft); font-size: 0.78rem; }
@@ -361,9 +366,9 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .helm textarea { background: var(--page); }
 .helm .form-row { justify-content: space-between; }
 .helm .lit { margin: 0; }
-.go { background: var(--route); color: var(--page); }
-.go:hover { background: var(--route); filter: brightness(1.1); }
-.go:disabled { opacity: 0.4; cursor: default; filter: none; }
+.go { background: var(--go); color: var(--page); box-shadow: 0 0 0.75rem color-mix(in srgb, var(--go) 45%, transparent); }
+.go:hover { background: var(--go); filter: brightness(1.1); }
+.go:disabled { opacity: 0.4; cursor: default; filter: none; box-shadow: none; }
 .lit { margin-top: 1.25rem; color: var(--route); font-weight: 600; }
 
 .options { display: grid; gap: 0.6rem; margin-top: 1.25rem; }
@@ -377,9 +382,6 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .doc { margin-top: 1.5rem; }
 .doc summary { cursor: pointer; font-weight: 600; }
 
-.word { max-width: 46rem; margin-top: 1.5rem; padding: 0.75rem 1.25rem; background: var(--deep); }
-.word textarea { background: var(--page); }
-.word summary { cursor: pointer; color: var(--ink-soft); }
 
 /* the roll */
 .versions { display: inline-flex; gap: 0.75rem; margin-left: 1rem; text-transform: none; letter-spacing: 0; }

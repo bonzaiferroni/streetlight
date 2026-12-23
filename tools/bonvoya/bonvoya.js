@@ -378,7 +378,6 @@ function voyageDeck(voyage) {
             crowsNest(voyage, stack, shown),
             titleRow(voyage, stack, shown),
             el("div", { class: "level", "data-kind": shown?.kind ?? "idle" }, ...(shown ? VIEWS[shown.kind](shown, shown === stack.at(-1), stack) : idleView(voyage))),
-            wordForm(),
             el("div", { class: "foot" }, consoleBox, lampOf())),
         el("aside", { class: "sidebar", "aria-label": "Where we are going" }, el("div", { class: "sidebar-scroll" },
             el("div", { class: "minimap" }, chart),
@@ -445,24 +444,20 @@ function crowsNest(voyage, stack, shown) {
         shown && shown !== top ? el("a", { href: `#${voyage.id}` }, "Back to what is on deck") : null);
 }
 
-/** The name of what is on deck, with the progress of its sweep. */
+/** The name of what is on deck, its kind, and the progress of its sweep, spread across the row. */
 function titleRow(voyage, stack, shown) {
     return el("div", { class: "title-row" },
         el("h1", {}, ...(shown ? inline(shown.name) : [voyage.name])),
-        shown ? metaOf(shown, stack) : null);
+        ...(shown ? metaOf(shown, stack) : []));
 }
 
-/** What sits beside the name of a level: its kind, and the progress of the sweep or the versions of a roll. */
+/** What sits beside the name of a level: its kind, and the bar of the sweep or the versions of a roll. */
 function metaOf(level, stack) {
-    const label = level.side ? "Side quest" : KIND_LABELS[level.kind];
+    const label = el("span", { class: "kind" }, level.side ? "Side quest" : KIND_LABELS[level.kind]);
     const sweep = stack.find(it => it.kind === "bounty")?.sweep ?? [];
-    if (level.kind === "wording") return el("div", { class: "meta" }, el("span", { class: "kind" }, label), versionTabs(level));
-    if (!sweep.length || level.side || level.kind === "parlay") return el("div", { class: "meta" }, el("span", { class: "kind" }, label));
-    const at = sweep.findIndex(it => it.name.toLowerCase() === level.name.toLowerCase());
-    const caption = level.kind === "item" && at >= 0 ? `${at + 1} of ${sweep.length}` : `${sweep.filter(isSettled).length} of ${sweep.length} swept`;
-    return el("div", { class: "meta" },
-        el("span", { class: "kind" }, label, " · ", caption),
-        el("div", { class: "sweep-bar", "aria-hidden": "true" }, ...sweep.map(it => el("span", { class: it.status, title: it.name }))));
+    if (level.kind === "wording") return [label, versionTabs(level)];
+    if (!sweep.length || level.side || level.kind === "parlay") return [label];
+    return [label, el("div", { class: "sweep-bar", "aria-hidden": "true" }, ...sweep.map(it => el("span", { class: it.status, title: it.name })))];
 }
 
 function idleView(voyage) {
@@ -552,12 +547,6 @@ function replyForm(id, label, action, send, beside = null) {
     return form;
 }
 
-function wordForm() {
-    if (!isServed) return null;
-    return el("details", { class: "word", open: drafts.get("word") ? "" : null },
-        el("summary", {}, "A word for Leadline"),
-        replyForm("word", "Anything at all, read at once", "Send", text => sendEvent({ kind: "message", text })));
-}
 
 function linksOf(level) {
     const links = (level.links ?? []).map(it => el("a", { href: fleetNow.site + it.path, target: "_blank" }, it.name));
@@ -588,8 +577,8 @@ const VIEWS = {
             wakeOf(bounty, isLive),
             level.gist ? el("p", { class: "gist lead" }, ...inline(level.gist)) : null,
             ...markdown(level.body ?? ""),
-            cargoOf(level.cargo),
             impactOf(level.impact),
+            cargoOf(level.cargo),
             questionsOf(level, isLive && isServed),
             linksOf(level),
             level.steps?.length ? el("ol", { class: "steps" }, ...level.steps.map(it => el("li", {}, ...inline(it)))) : null,

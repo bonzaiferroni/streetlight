@@ -32,6 +32,10 @@ The page holds only the gist. Detail stays in the item's document.
 
 A data file is a single call, `voyage({...});`, `fleet({...});` or `log([...]);`, or `onDeck({...});` for the focus, whose argument is strict JSON, so `bonvoya.py` can read it back.
 
+## Spacing
+
+Spacing is measured in `--unit`, the half rem of koala's `Units`, so the page and the Kotlin realm share one language. Parts that work together, such as an item's impact, cargo and questions, sit one unit apart; the helm stands off by a larger gap.
+
 ## Workflows
 
 Chart progress, where part of an item's name is enough and the voyage underway is the default:
@@ -75,7 +79,7 @@ Humans work best with a single focus, and the porthole holds it. The focus is a 
 |---|---|
 | Parlay | The talk at the outset of a voyage, of ideas, issues and which bounties to take up. It mostly happens in the terminal |
 | Bounty | Its intent and its sweep, the items it will be worked in |
-| Item | One item of the sweep, or a side quest: what it is, its cargo, its impact and the questions to settle |
+| Item | One item of the sweep, or a side quest: what it is, its impact, its cargo and the questions to settle |
 | Question | A question given the whole porthole: a choice among options, or wording, a section of documentation to flag and reroll |
 
 The agent sets each level as the work reaches it. Setting a level replaces those as deep or deeper, and the porthole then waits on the navigator:
@@ -120,13 +124,13 @@ The repositories and their addresses are listed under `repos` in `fleet.js`.
 
 ### Listening
 
-What the navigator sends from the porthole, a greenlight, an answer, flags, a settled roll or a word, is kept in `events.js`, which only the server writes. The agent waits for it in the background, at no cost while it waits:
+What the navigator sends from the porthole, a greenlight, an answer, flags or a settled roll, is kept in `events.js`, which only the server writes. The agent waits for it in the background, at no cost while it waits:
 
 ```sh
 tools/bonvoya/bonvoya.py await
 ```
 
-The voyage log tells both sides: each level set, and each event sent. `await` returns with each event not yet heard, one to a line, and tells the porthole the agent is on it. The agent acts, sets the next level, and waits again. The terminal stays open all the while for talk, and what is typed there outranks the page. `heard.js` counts the events heard.
+The voyage log tells both sides: each level set, and each event sent. `await` returns with each event not yet heard, one to a line, and tells the porthole the agent is on it. The agent acts, sets the next level, and waits again. The page holds the structured presentation, and the terminal stays open all the while for talk, unstructured or shaped to the moment. What is typed there outranks the page. `heard.js` counts the events heard.
 
 ## Moon Log
 
