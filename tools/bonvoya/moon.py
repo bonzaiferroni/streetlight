@@ -130,6 +130,12 @@ def done(args):
     stashes = [{"repo": repo, "hash": stash_of(repo, item["name"])} for repo in args.stash]
     item["status"] = "done"
     item["note"] = args.note
+    if args.shot:
+        if not args.shot.startswith(("logs/", "data/", "tools/")):
+            sys.exit("a shot is kept under logs, data or tools, as logs/moon/walks/foo/vista.png")
+        item["shot"] = args.shot
+    if args.doc:
+        item["doc"] = args.doc
     if stashes:
         item["stashes"] = stashes
     enter(moon, "finished", item["name"])
@@ -267,6 +273,8 @@ def main():
     sub = command("done", done, "finish the item underway, with the stashes that hold it", "note")
     sub.add_argument("--stash", action="append", default=[], metavar="REPO",
                      help="a repository whose latest stash holds the item, as server or .; repeat for each")
+    sub.add_argument("--shot", help="the vista at the end of a walk: a screenshot of where it came out, under logs, data or tools")
+    sub.add_argument("--doc", help="the item's report, such as a walk's, from the repository root; read from its card, with no verdict")
     sub.add_argument("--say")
     command("note", note, "add a line to the log", "text").add_argument("--say")
     command("bounty", bounty, "list a bounty written on the voyage", "name", "gist")

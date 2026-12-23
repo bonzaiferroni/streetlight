@@ -10,7 +10,7 @@ A page for sailing together: it charts the voyage underway, those planned and th
 |---|---|
 | Overview | Where we stand: the voyage underway and what is on deck, a link to watch a moon voyage, the voyages past and planned, and the chart of the realm, where a port glows with the work done there of late |
 | Voyage | The bench, with the porthole over the log, beside a sidebar of the chart and the plan of the voyage |
-| Moon voyage | One feed on the bench, oldest first and the newest at the foot: a card for each quest, its kind and its steps in a row, each bounty and question as it was raised, and the summary to close it, under a line of what waits on the navigator. The sidebar holds our exchange |
+| Moon voyage | One feed on the bench, oldest first and the newest at the foot: a card for each quest, its kind and its steps in a row, each bounty and question as it was raised, and the summary to close it, under a line of what waits on the navigator. A bar stuck to the foot of the feed shows only the kinds toggled on, or every card when none is. The sidebar holds our exchange |
 
 The crow's nest, held at the top of the bench, gives the crumbs and the status: whose move it is. The porthole is the focus, "what is on deck". Below a level that waits on the navigator is the helm, where they answer, ask, steer, or greenlight. At the foot, below the log, the lamp gives the agent's status in one line, colored by whose move it is, with a toggle that hides the log and the settings beside it. A new porthole is read from its top. The log is the history, "where we have been". The sidebar is the overview, "where we are going".
 
@@ -161,6 +161,7 @@ tools/bonvoya/moon.py begin "MixTimeline" "Tests for where each capture lands." 
 tools/bonvoya/moon.py step "Guest opens the onboarder"
 tools/bonvoya/moon.py step "Venue name" --turn "the most cut cell" --shot logs/moon/walks/claims/claims.png
 tools/bonvoya/moon.py done "12 tests, all green." --stash server
+tools/bonvoya/moon.py done "The guest path holds end to end." --shot logs/moon/walks/guest/vista.png
 tools/bonvoya/moon.py bounty moon-foo "What the bounty wants, in a sentence."
 tools/bonvoya/moon.py ask "The question?" "the recommendation."
 tools/bonvoya/moon.py replies --new

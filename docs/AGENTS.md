@@ -242,7 +242,7 @@ Analysis goes first to settled code. Code worked on recently is left to the navi
 
 | Part | Moon voyage |
 |---|---|
-| Deployed source | Kotlin that ships in the app or the server is never changed. The agent describes the change in a bounty or tries it in a lab, and it is applied together with the navigator |
+| Deployed source | Changed only for a fix that is clear to the agent, and kept in a Moon Stash, where the navigator, who owns it, lays eyes on it before any commit. A fix whose way is unclear goes in a moon bounty, or is tried in a lab. No fix changes the schema or sign-in |
 | Open to change | Tests, labs, docs, `logs/bounty`, and `tools/bonvoya` with its data. The agent owns these |
 | Builds and tests | Allowed, to write and run tests and labs |
 | Dev database | A sandbox. Work that changes it, such as a Moon Walk, puts it back as near its first state as it can; a lingering side effect is fine |
@@ -278,11 +278,13 @@ The interface is the same as the feature's, and so are the services and models b
 
 ### Moon Tests
 
-Tests live outside the deployed source, so the agent may write and run them on a moon voyage, following `docs/testing.md`. A test that fails on a gremlin in the source is reported in a moon bounty, and the source is left as it is.
+Tests live outside the deployed source, so the agent may write and run them on a moon voyage, following `docs/testing.md`. A test that fails on a gremlin in the source is fixed as Deployed source says: a clear fix in a Moon Stash beside the test, an unclear one in a moon bounty.
 
 ### Moon Walk
 
-A walk carries out a path through the site in a headless browser, as a streetlighter would, to prove the UX we have in mind works end to end. It walks the main path and the variations worth trying, such as a guest and a registered account on the same flow. The accounts it creates are named `walk_…` and deleted when it is done. Each step is recorded with `moon.py step` as it is taken, so its card fills in a row as the walk goes; a step that goes another way than planned is a turn, recorded with `--turn` and a screenshot. A walk that holds keeps no screenshots. A path that fails is reported in a moon bounty.
+A walk carries out a path through the site in a headless browser, as a streetlighter would, to prove the UX we have in mind works end to end. It walks the main path and the variations worth trying, such as a guest and a registered account on the same flow. The accounts it creates are named `walk_…` and deleted when it is done. Each step is recorded with `moon.py step` as it is taken, so its card fills in a row as the walk goes; a step that goes another way than planned is a turn, recorded with `--turn` and a screenshot. Every walk ends on a vista, a screenshot of where it came out, given to `moon.py done --shot`, and its report, `logs/moon/walks/<path>/report.md` beside its scripts, hangs on its card with `--doc`. A report is a record, and takes no verdict: the agent walks what it deems useful. A finding is fixed as any other is, under Deployed source: a clear fix in a Moon Stash, an unclear one in a moon bounty.
+
+The walks are recorded in the Walks leg of the `quests` voyage, one item to a path, with where its scripts are. A path walked is `done`, clean. When a change to the interface could make a difference to a walked path, the agent marks it dirty, reopening the item with `bonvoya.py open … -v quests` and a note of the change, and a later voyage walks it again.
 
 Integration tests still cover what they can. A walk proves what only the whole site in a browser shows.
 

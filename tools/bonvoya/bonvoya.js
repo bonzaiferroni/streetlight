@@ -1209,12 +1209,14 @@ function workOf(item) {
 /** The paper the address names, or `null` when it names none. */
 function moonPaper(moon) {
     const [, kind, name] = address();
-    const bounty = kind === "doc" && moon.bounties.find(it => it.name === name);
+    // a quest's report reads as a bounty does, with no verdict to give
+    const report = kind === "report" && moon.items.find(it => it.name === decodeURIComponent(name) && it.doc);
+    const bounty = (kind === "doc" && moon.bounties.find(it => it.name === name)) || (report && { name: report.name, doc: report.doc, isReport: true });
     const item = kind === "work" && moon.items.find(it => workOf(it).some(work => work.hash === name));
     if (!bounty && !item) return null;
     const url = bounty ? `/${bounty.doc}` : `/work/${name}`;
     const list = bounty ? moon.bounties.map(it => it.name) : moon.items.flatMap(workOf).map(it => it.hash);
-    const next = list[list.indexOf(name) + 1];
+    const next = bounty?.isReport ? null : list[list.indexOf(name) + 1];
     const text = papers.get(url);
     if (text === undefined && !reading.has(url)) readPaper(url);
     const body = text === undefined ? [el("p", {}, "Reading…")] : text === null ? [el("p", {}, "It could not be read. It may have been moved or renamed.")]
@@ -1224,7 +1226,7 @@ function moonPaper(moon) {
         bounty ? null : el("h1", {}, item.name),
         bounty ? null : el("p", { class: "gist" }, item.note ?? ""),
         el("article", { class: "paper" }, ...body),
-        bounty ? choicesOf(moon, bounty) : null,
+        bounty && !bounty.isReport ? choicesOf(moon, bounty) : null,
         next ? el("p", { class: "next" }, el("a", { href: `#${moon.id}/${kind}/${next}` }, bounty ? "Next bounty" : "Next item")) : null,
     ].filter(Boolean);
 }
@@ -1352,7 +1354,7 @@ function moonDeck(moon) {
                 el("meter", { value: used, max: limit, "aria-label": "Tokens used" }),
                 `${millions(used)}M of ${millions(limit)}M tokens`)),
         waitingOf(moon),
-        el("ol", { class: "feed", "aria-label": "The voyage" }, ...moonFeed(moon)),
+        ...feedWithFilters(moonFeed(moon)),
     ];
     return el("div", { class: "deck" },
         el("main", { class: "bench" }, ...[bench].flat().filter(Boolean)),
@@ -1371,25 +1373,50 @@ function moonFeed(moon) {
             const item = moon.items.find(it => it.name === entry.text);
             if (!item || shown.has(item.name)) return [];
             shown.add(item.name);
-            return [questCard(moon, item, at(entry.at))];
+            const card = questCard(moon, item, at(entry.at));
+            // a quest that writes a bounty is not a bounty to sort, so it files with the other quests
+            card.dataset.kind = !item.kind || item.kind === "bounty" ? "quest" : item.kind;
+            return [card];
         }
         if (entry.kind === "bounty") {
             const bounty = moon.bounties.find(it => it.name === entry.text);
-            return bounty ? [el("li", { class: "card bounty", id: `bounty-${bounty.name}` }, el("header", {}, el("span", { class: "kicker" }, "Bounty"), at(entry.at)),
+            return bounty ? [el("li", { class: "card bounty", id: `bounty-${bounty.name}`, "data-kind": "bounty" }, el("header", {}, el("span", { class: "kicker" }, "Bounty"), at(entry.at)),
                 el("ul", { class: "rows" }, bountyRow(moon, bounty)))] : [];
         }
         if (entry.kind === "question") {
             const question = moon.questions.find(it => it.text === entry.text);
-            return question ? [el("li", { class: "card question", id: `question-${question.id}` }, el("header", {}, el("span", { class: "kicker" }, "Question"), at(entry.at)),
+            return question ? [el("li", { class: "card question", id: `question-${question.id}`, "data-kind": "question" }, el("header", {}, el("span", { class: "kicker" }, "Question"), at(entry.at)),
                 el("ul", { class: "rows" }, questionRow(moon, question)))] : [];
         }
-        if (entry.kind === "note") return [el("li", { class: "card note" }, el("p", {}, ...inline(entry.text)), at(entry.at))];
+        if (entry.kind === "note") return [el("li", { class: "card note", "data-kind": "note" }, el("p", {}, ...inline(entry.text)), at(entry.at))];
         return [];
     });
-    if (moon.summary) cards.push(el("li", { class: "card summary" }, el("header", {}, el("span", { class: "kicker" }, "Back in port"), moon.ended ? at(moon.ended) : null),
+    if (moon.summary) cards.push(el("li", { class: "card summary", "data-kind": "summary" }, el("header", {}, el("span", { class: "kicker" }, "Back in port"), moon.ended ? at(moon.ended) : null),
         el("p", {}, ...inline(moon.summary)), moon.first ? el("p", { class: "first" }, el("strong", {}, "Look first at "), ...inline(moon.first)) : null));
     return cards;
 }
+
+// the kinds of card shown in a moon voyage's feed, none meaning every kind, kept across visits
+const feedShown = new Set(JSON.parse(localStorage.getItem("bonvoya.feedShown") ?? "[]"));
+
+/** The feed's cards of the kinds toggled on, or every card when none is, over a bar of toggles stuck to the foot of the feed. */
+function feedWithFilters(cards) {
+    const present = new Set(cards.map(it => it.dataset.kind));
+    const kinds = Object.keys(FEED_LABELS).filter(it => present.has(it));
+    const shown = cards.filter(it => !feedShown.size || feedShown.has(it.dataset.kind));
+    const toggles = kinds.map(kind => button(FEED_LABELS[kind] ?? kind, () => {
+        if (feedShown.has(kind)) feedShown.delete(kind); else feedShown.add(kind);
+        localStorage.setItem("bonvoya.feedShown", JSON.stringify([...feedShown]));
+        draw();
+    }, { class: "quiet", "aria-pressed": String(feedShown.has(kind)) }));
+    return [
+        el("ol", { class: "feed", "aria-label": "The voyage" }, ...shown),
+        el("nav", { class: "feed-filters", "aria-label": "Show only" }, ...toggles),
+    ];
+}
+
+const FEED_LABELS = { walk: "Walks", tests: "Tests", lab: "Labs", survey: "Surveys", bonvoya: "Bonvoya", review: "Reviews", quest: "Other quests",
+    bounty: "Bounties", question: "Questions", note: "Notes", summary: "Summary" };
 
 /** A quest's card: its kind, its steps laid out in a row, each turn with its screenshot, its report and its stashes. */
 function questCard(moon, item, started) {
@@ -1403,12 +1430,15 @@ function questCard(moon, item, started) {
     const work = workOf(item).map(({ label, hash, repo }) => el("span", { class: "work" }, `${label} `,
         isServed ? el("a", { href: `#${moon.id}/work/${hash}` }, el("code", {}, hash)) : el("code", {}, hash), repo !== "." ? ` in ${repo}` : ""));
     return el("li", { class: `card quest ${item.status}` },
-        el("header", {}, markOf(item.status), item.kind ? el("span", { class: "kicker" }, item.kind) : null, el("strong", {}, item.name), started),
+        el("header", {}, markOf(item.status), item.kind ? el("span", { class: "kicker" }, item.kind) : null, el("strong", {}, item.name),
+            item.doc ? el("a", { href: isServed ? `#${moon.id}/report/${encodeURIComponent(item.name)}` : `../../${item.doc}` }, "The report") : null, started),
         item.gist ? el("p", { class: "gist" }, ...inline(item.gist)) : null,
         steps.length ? el("ol", { class: "steps" }, ...steps.map(it => el("li", { class: it.turn ? "turn" : "" }, ...inline(it.text)))) : null,
         ...turns.map(it => el("div", { class: "turn-note" }, el("p", {}, el("strong", {}, ...inline(it.text)), ": ", ...inline(it.turn)),
             it.shot ? inline(`![${it.text}](${it.shot})`) : null)),
-        item.note ? el("p", {}, ...inline(item.note)) : null,
+        // the report, beside the vista where the quest came out
+        item.note ? el("div", { class: item.shot ? "turn-note" : "" }, el("p", {}, ...inline(item.note)),
+            item.shot ? inline(`![Where ${item.name} came out](${item.shot})`) : null) : null,
         work.length ? el("p", { class: "note" }, ...work) : null,
         steering);
 }
