@@ -245,7 +245,7 @@ Analysis goes first to settled code. Code worked on recently is left to the navi
 | Deployed source | Kotlin that ships in the app or the server is never changed. The agent describes the change in a bounty or tries it in a lab, and it is applied together with the navigator |
 | Open to change | Tests, labs, docs, `logs/bounty`, and `tools/bonvoya` with its data. The agent owns these |
 | Builds and tests | Allowed, to write and run tests and labs |
-| Dev database | Never changed |
+| Dev database | A sandbox. Work that changes it, such as a Moon Walk, puts it back as near its first state as it can; a lingering side effect is fine |
 | Git | The agent stashes its own work, as described in Moon Stash. It never commits, merges, pushes, or rewrites history |
 | Limit | 20 bounties a voyage, and the tokens agreed at the outset. The most a voyage may bring the week's use to is the weekly tokens * day / 7 |
 
@@ -279,6 +279,16 @@ The interface is the same as the feature's, and so are the services and models b
 ### Moon Tests
 
 Tests live outside the deployed source, so the agent may write and run them on a moon voyage, following `docs/testing.md`. A test that fails on a gremlin in the source is reported in a moon bounty, and the source is left as it is.
+
+### Moon Walk
+
+A walk carries out a path through the site in a headless browser, as a streetlighter would, to prove the UX we have in mind works end to end. It walks the main path and the variations worth trying, such as a guest and a registered account on the same flow. The accounts it creates are named `walk_…` and deleted when it is done. What it finds goes in the Moon Log, and a path that fails is reported in a moon bounty.
+
+Integration tests still cover what they can. A walk proves what only the whole site in a browser shows.
+
+### Moon Quests
+
+Quests for a later voyage are queued in the planned [`bonvoya`](../tools/bonvoya/README.md) voyage `quests` as they turn up in our work, one leg to each kind: Walks, Tests, Labs. Each is added with `bonvoya.py add` and a gist the agent can work from cold, and named in the wake of the item it came from, with `--quest`. A moon voyage takes from the queue first, and marks each quest `done` as it finishes it.
 
 ### Moon Questions
 

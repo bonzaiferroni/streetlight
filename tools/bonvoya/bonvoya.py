@@ -484,7 +484,7 @@ def focus_pop(args):
 
 
 def fill_wake(wake, args):
-    """Sets what [args] give of the wake: the summary, demos, commit, delta, calls and follow-ups."""
+    """Sets what [args] give of the wake: the summary, demos, commit, delta, calls, follow-ups and moon quests."""
     if args.summary:
         wake["summary"] = body_of(argparse.Namespace(body=args.summary))
     if args.demo:
@@ -494,7 +494,7 @@ def fill_wake(wake, args):
     for key in ("commit", "delta"):
         if getattr(args, key):
             wake[key] = getattr(args, key)
-    for key, values in (("calls", args.call), ("follows", args.follow)):
+    for key, values in (("calls", args.call), ("follows", args.follow), ("quests", args.quest)):
         if values:
             wake[key] = values
 
@@ -817,6 +817,7 @@ def main():
         part.add_argument("--delta", help="the change in size since the last commit")
         part.add_argument("--call", action="append", default=[], help="a call made where the shape was uncertain")
         part.add_argument("--follow", action="append", default=[], help="a bounty or note it spawned")
+        part.add_argument("--quest", action="append", default=[], help="a moon quest it queued, as 'Walks: Guest venue onboarding'")
 
     part = level("pop", focus_pop, "take off the deepest level; --done sweeps an item and leaves its wake")
     part.add_argument("--done", action="store_true", help="the item is swept")

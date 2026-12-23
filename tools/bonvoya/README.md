@@ -104,10 +104,10 @@ With the voice on in the settings, kept in `config.js`, setting a level speaks i
 
 ### The Wake
 
-An item swept with `pop --done` leaves its wake on the bounty, shown at the top of the next item: what it did, its demos, its commit and delta, the calls made where its shape was uncertain, and what it spawned. `focus wake` amends it after a follow-up edit.
+An item swept with `pop --done` leaves its wake on the bounty, shown at the top of the next item: what it did, its demos, its commit and delta, the calls made where its shape was uncertain, what it spawned, and the moon quests it queued. `focus wake` amends it after a follow-up edit.
 
 ```sh
-tools/bonvoya/bonvoya.py focus pop --done --summary "What it did." --demo "Posts to report" /g/clear-creek-wanderers --commit "added report dialog" --delta "+948" --call "The button sits on the flair's corner." --follow "post-menu-place.md"
+tools/bonvoya/bonvoya.py focus pop --done --summary "What it did." --demo "Posts to report" /g/clear-creek-wanderers --commit "added report dialog" --delta "+948" --call "The button sits on the flair's corner." --follow "post-menu-place.md" --quest "Walks: Guest venue onboarding"
 ```
 
 The navigator may press Revisit on the wake. Only then does the agent stage a review over the item on deck with `focus review`: what they will see, the calls, each with a switch to wave it through, the follow-ups, and the diff of the working trees since the last commit. "All good" carries the switches back, and `pop` returns to the item.

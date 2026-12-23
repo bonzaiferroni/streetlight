@@ -22,6 +22,9 @@
     /* what a change does */
     --impact: light-dark(#e8f4ea, #11281a);
     --impact-strong: light-dark(#cde7d2, #1c4129);
+    /* the moon voyage's own work */
+    --moon: light-dark(#eef0f6, #182030);
+    --moon-strong: light-dark(#d9deec, #232d45);
     /* the greenlight */
     --go: light-dark(#1f8a4c, #3ccf7a);
     /* the spacing unit, as koala's Units */
@@ -337,6 +340,8 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .call > p { flex: 1; }
 .calls textarea { width: 100%; margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: var(--page); resize: vertical; }
 .level .follows { background: var(--mid); }
+.level .quests { background: var(--moon-strong); }
+.quests li { grid-template-columns: minmax(0, 1fr); background: var(--moon); }
 .follows li { grid-template-columns: minmax(0, 1fr); }
 
 /* code, colored by highlight.js */

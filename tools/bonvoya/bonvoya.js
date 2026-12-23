@@ -411,7 +411,14 @@ function wakeOf(bounty, isLive) {
         wake.commit || wake.delta ? el("p", { class: "wake-meta" },
             wake.commit ? ["Commit: ", el("em", {}, wake.commit)] : null,
             wake.commit && wake.delta ? " · " : null,
-            wake.delta ? ["Delta: ", wake.delta] : null) : null);
+            wake.delta ? ["Delta: ", wake.delta] : null) : null,
+        questsOf(wake.quests));
+}
+
+/** The moon quests an item queued, for a voyage to take up. */
+function questsOf(quests) {
+    if (!quests?.length) return null;
+    return part("Moon quests", "quests", quests.length, el("ul", {}, ...quests.map(it => el("li", {}, el("div", {}, ...inline(it))))));
 }
 
 /** The diff of the working trees since the last commit, read from bonvoya, folded. */
@@ -614,6 +621,7 @@ const VIEWS = {
                 el("div", { class: "seen-body" }, ...markdown(wake.summary ?? ""), demosOf(wake.demos))),
             callsOf(level, wake.calls, isLive && isServed),
             wake.follows?.length ? part("Follow-ups", "follows", wake.follows.length, el("ul", {}, ...wake.follows.map(it => el("li", {}, ...inline(it))))) : null,
+            questsOf(wake.quests),
             workingDiffOf(),
             isLive ? itemActions(level, "All good") : null,
         ];
