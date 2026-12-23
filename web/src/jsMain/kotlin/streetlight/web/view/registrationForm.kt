@@ -100,7 +100,7 @@ private fun ViewScope.usernameSection() = formSection("Username") {
             placeholder = "Username",
             icon = SvgFile.User,
         )
-        button("Choose for me", model::generateUsername, Secondary)
+        button("Choose for me", model::rollUsername, Secondary)
     }
     formBullets(null, "Between ${Username.MIN_LENGTH} and ${Username.MAX_LENGTH} characters.")
 }

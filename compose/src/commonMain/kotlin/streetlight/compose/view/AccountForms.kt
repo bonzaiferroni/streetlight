@@ -108,7 +108,7 @@ context(model: UserCreator)
 private fun FlowRowScope.UsernameSection() = FormSection("Username") {
     Row(1, verticalAlignment = Alignment.CenterVertically) {
         TextField(model.usernameField, "username", Modifier.weight(1f), icon = SvgFile.User)
-        Button("Choose for me", onClick = model::generateUsername, style = ButtonStyle.Secondary)
+        Button("Choose for me", onClick = model::rollUsername, style = ButtonStyle.Secondary)
     }
     FormBullets("Between ${Username.MIN_LENGTH} and ${Username.MAX_LENGTH} characters.")
 }

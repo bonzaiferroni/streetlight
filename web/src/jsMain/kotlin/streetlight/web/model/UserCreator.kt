@@ -52,8 +52,8 @@ class UserCreator(
         }
     }
 
-    fun generateUsername() = scope.launch {
-        val username = api.user.generateUsername().toDataOr(toaster) { return@launch }
+    fun rollUsername() = scope.launch {
+        val username = api.user.rollUsername().toDataOr(toaster) { return@launch }
         state.set { copy(username = username.value)}
     }
 

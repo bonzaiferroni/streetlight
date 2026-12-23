@@ -35,7 +35,7 @@ class UserClient(private val transport: ApiTransport) {
     suspend fun checkGuest(): Outcome<Username?> = transport.getApi(UserApi.Login.CheckGuest)
     suspend fun upgradeAccount(request: AccountUpgradeRequest): Outcome<Boolean> = transport.postApi(UserApi.AccountUpgrade, request)
     suspend fun logout(): Outcome<Boolean> = transport.postApi(UserApi.Logout, Unit)
-    suspend fun generateUsername(): Outcome<Username> = transport.getApi(UserApi.GenerateUsername)
+    suspend fun rollUsername(): Outcome<Username> = transport.getApi(UserApi.RollUsername)
     /** Uploads [bytes], the file of [image], to be stored for [target], returning the stored image. */
     suspend fun uploadImage(image: Image, bytes: ByteArray, target: ImageTarget): Outcome<Image> =
         transport.postForm(Api.Users.UploadImage, listOf(

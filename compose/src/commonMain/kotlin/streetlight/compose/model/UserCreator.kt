@@ -42,9 +42,9 @@ class UserCreator(
     val messages = MessageStore()
 
     /** Fills the username with one the server makes up. */
-    fun generateUsername() {
+    fun rollUsername() {
         scope.launch {
-            val username = api.user.generateUsername().toDataOr(toaster) { return@launch }
+            val username = api.user.rollUsername().toDataOr(toaster) { return@launch }
             store.set { copy(username = username.value) }
         }
     }
