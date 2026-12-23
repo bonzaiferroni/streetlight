@@ -399,6 +399,25 @@ function voyageDeck(voyage) {
                 voyage.legs?.length ? null : el("p", { class: "gist" }, "Not charted yet. Its legs are drawn when we plan it.")))));
 }
 
+/** The bounties still open on the voyage underway, for the navigator to choose the next from at a parlay. */
+function bountiesOf(level, canChoose) {
+    const voyage = voyages.find(it => it.id === deck?.voyage);
+    const all = (voyage?.legs ?? []).flatMap(leg => leg.items.filter(it => !isSettled(it)).map(it => ({ ...it, leg: leg.name })));
+    // in the agent's order when it gives one, the first being what a greenlight sails, and the rest after
+    const order = (level.bounties ?? []).map(name => name.toLowerCase());
+    const rank = it => { const at = order.indexOf(it.name.toLowerCase()); return at < 0 ? order.length : at; };
+    const open = all.map((it, i) => ({ it, i })).sort((a, b) => rank(a.it) - rank(b.it) || a.i - b.i).map(({ it }) => it);
+    if (!open.length) return null;
+    const chosen = eventsAbout(level, "answer").map(it => it.text);
+    return part("The bounties", "bounties", open.length, el("ol", {}, ...open.map((it, i) => el("li", { class: it.status },
+        el("span", { class: "tag" }, String(i + 1)),
+        el("div", {},
+            el("strong", {}, ...inline(it.name)), el("span", { class: "leg-name" }, ` · ${it.leg}`),
+            el("p", { class: "gist" }, ...inline(it.gist)),
+            canChoose ? (chosen.includes(`Sail: ${it.name}`) ? el("span", { class: "lit" }, "Chosen.")
+                : button("Set sail", () => sendEvent({ kind: "answer", about: level.id, text: `Sail: ${it.name}` }), { class: "quiet" })) : null)))));
+}
+
 /** The exchange over [level]: what the navigator sent about it and Leadline's replies, oldest first. */
 function exchangeOf(level) {
     const sent = sentEvents.filter(it => it.about === level.id && ["answer", "voice", "greenlight"].includes(it.kind) && (it.text || it.kind === "greenlight"))
@@ -585,7 +604,12 @@ function linksOf(level) {
 
 
 const VIEWS = {
-    parlay: level => markdown(level.body ?? ""),
+    parlay: (level, isLive) => [
+        ...markdown(level.body ?? ""),
+        bountiesOf(level, isLive && isServed),
+        linksOf(level),
+        isLive ? itemActions(level, "Greenlight") : null,
+    ],
 
     bounty: (level, isLive) => {
         const sweep = level.sweep ?? [];
@@ -823,7 +847,9 @@ async function startVoice() {
     source.connect(tap);
     tap.connect(voice.context.destination);
     voice.timer = setInterval(sendVoice, VOICE_SEND_MS);
-    voice.mode = "wake";
+    // the click itself is the wake word: a turn opens at once
+    const response = await fetch("/voice/open", { method: "POST" }).catch(() => null);
+    voice.mode = response?.ok ? (await response.json()).mode : "offline";
     showMic();
 }
 

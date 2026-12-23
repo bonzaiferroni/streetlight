@@ -419,7 +419,8 @@ def focus_parlay(args):
     focus = load_focus()
     focus["voyage"] = current_id()
     save("focus", focus)
-    announce(set_level({"kind": "parlay", "name": args.name, "body": body_of(args)})["stack"][-1], args.say)
+    level = {"kind": "parlay", "name": args.name, "body": body_of(args), "bounties": args.bounty}
+    announce(set_level({key: value for key, value in level.items() if value or key in ("kind", "name")})["stack"][-1], args.say)
 
 
 def focus_bounty(args):
@@ -744,7 +745,7 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
         """Hands the page's audio, or a word of voice mode, to the ear, and keeps the turn it finishes as an event."""
         url = urllib.parse.urlparse(self.path)
         about = urllib.parse.parse_qs(url.query).get("about", [""])[0]
-        if url.path not in ("/voice/hear", "/voice/follow", "/voice/drop", "/voice/stop"):
+        if url.path not in ("/voice/hear", "/voice/open", "/voice/follow", "/voice/drop", "/voice/stop"):
             return self.send_error(404)
         length = int(self.headers.get("Content-Length", 0))
         if length > RATE_BYTES * 10:
@@ -863,6 +864,7 @@ def main():
     part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part.add_argument("name")
     part.add_argument("--body", help="markdown, or - to read it from the input")
+    part.add_argument("--bounty", action="append", default=[], help="an open bounty, in the order the agent recommends; the first is what a greenlight sails")
     part = level("bounty", focus_bounty, "a bounty; its gist and document come from the voyage's item of that name")
     part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part.add_argument("name")

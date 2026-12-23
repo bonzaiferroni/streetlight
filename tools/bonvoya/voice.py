@@ -135,6 +135,12 @@ class Ear:
             self.follow_until = time.time() + FOLLOW_UP
             return self.state()
 
+    def open(self):
+        """Opens a turn, as the wake word does, when the navigator turns the mic on."""
+        with self.lock:
+            self.turn = self.turn if self.turn is not None else []
+            return self.state()
+
     def drop(self):
         """Drops the open turn, as when the navigator sends it by hand, and opens the follow-up window."""
         with self.lock:
@@ -173,7 +179,7 @@ def keep_utterance(samples, text):
 
 
 def transcribe(samples):
-    segments, _ = model.transcribe(samples, language="en", beam_size=5, initial_prompt="Leadline, over.",
+    segments, _ = model.transcribe(samples, language="en", beam_size=5, initial_prompt="Ahoy, Leadline, matey. Aye, greenlight. Over.",
                                    condition_on_previous_text=False)
     # Whisper hears "Thank you." in a breath or a strum; a segment it doubts is speech is dropped
     heard = [it for it in segments if it.no_speech_prob < 0.5 and it.avg_logprob > -1.0]
@@ -184,7 +190,7 @@ ear = Ear()
 
 
 class Port(http.server.BaseHTTPRequestHandler):
-    """Answers bonvoya: `/hear` takes audio, `/follow` opens the window, `/drop` ends a turn, `/stop` clears,
+    """Answers bonvoya: `/hear` takes audio, `/open` opens a turn, `/follow` opens the window, `/drop` ends a turn, `/stop` clears,
     `/state` tells."""
 
     def do_GET(self):
@@ -199,6 +205,8 @@ class Port(http.server.BaseHTTPRequestHandler):
             return self.reply(ear.hear(np.frombuffer(body, dtype=np.float32)))
         if self.path == "/follow":
             return self.reply(ear.follow())
+        if self.path == "/open":
+            return self.reply(ear.open())
         if self.path == "/drop":
             return self.reply(ear.drop())
         if self.path == "/stop":

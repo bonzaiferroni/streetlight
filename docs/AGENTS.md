@@ -362,7 +362,7 @@ b. "Foo shared"
 
 ### Voyage
 
-A voyage is a session of work. One charted in [`bonvoya`](../tools/bonvoya/README.md) is worked bounty by bounty, each as an item sweep. A small bounty may be a single item. When one is finished, the agent marks it done and takes up the next.
+A voyage is a session of work. One charted in [`bonvoya`](../tools/bonvoya/README.md) is worked bounty by bounty, each as an item sweep. A small bounty may be a single item. When one is finished, the agent marks it done and sets a parlay (`bonvoya.py focus parlay`), where the navigator chooses the next from the bounties still open, by Set sail, by voice or in the terminal: a bounty sweep.
 
 Every item is presented and waits for a greenlight.
 

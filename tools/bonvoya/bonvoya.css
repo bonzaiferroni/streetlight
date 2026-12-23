@@ -298,10 +298,10 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .level .part li + li { margin-top: 0; }
 .part li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.75rem; align-items: baseline; padding: 0.7rem 1rem; background: var(--deep); }
 .part .tag { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font: 600 0.8rem ui-monospace, "JetBrains Mono", monospace; }
-.cargo .tag, .sweep .tag { background: var(--mid); color: var(--ink); }
+.cargo .tag, .sweep .tag, .bounties .tag { background: var(--mid); color: var(--ink); }
 .sweep .done, .sweep .dropped { color: var(--ink-soft); }
 .sweep .underway { background: var(--working); }
-.sweep .underway .tag { background: var(--land); }
+.sweep .underway .tag, .bounties .underway .tag { background: var(--land); }
 .questions .tag { background: var(--route); color: var(--page); }
 .cargo li > div { overflow-wrap: anywhere; }
 .impact li { grid-template-columns: 1.6rem minmax(0, 1fr); }
@@ -342,6 +342,10 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .call > p { flex: 1; }
 .calls textarea { width: 100%; margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: var(--page); resize: vertical; }
 .level .follows { background: var(--mid); }
+.level .bounties { background: var(--mid); }
+.bounties .leg-name { color: var(--ink-soft); font-size: 0.88rem; }
+.bounties .gist { margin: 0.2rem 0 0; }
+.bounties button { margin-top: var(--unit); }
 .level .quests { background: var(--moon-strong); }
 .quests li { grid-template-columns: minmax(0, 1fr); background: var(--moon); }
 .follows li { grid-template-columns: minmax(0, 1fr); }
@@ -370,7 +374,7 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 /* the helm, where the navigator steers */
 .helm { padding: var(--unit) var(--pad); background: var(--helm); }
 .helm .reply { margin-top: 0; }
-.helm textarea { background: var(--page); }
+.helm textarea { field-sizing: content; min-height: calc(2lh + 1.2rem); max-height: 40vh; background: var(--page); }
 .helm .form-row { justify-content: space-between; }
 .helm .lit { margin: 0; }
 /* the exchange over the porthole, a chat: the navigator's lines to the right, Leadline's to the left */

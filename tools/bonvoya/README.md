@@ -77,7 +77,7 @@ Humans work best with a single focus, and the porthole holds it. The focus is a 
 
 | Level | What it holds |
 |---|---|
-| Parlay | The talk at the outset of a voyage, of ideas, issues and which bounties to take up. It mostly happens in the terminal |
+| Parlay | The talk between bounties, of ideas, issues and which to take up next: the bounties still open on the voyage, in the order the agent recommends (`--bounty`), each with Set sail, above the exchange and the helm. A greenlight sails the first |
 | Bounty | Its intent and its sweep, the items it will be worked in |
 | Item | One item of the sweep, or a side quest: what it is, its impact, its cargo and the questions to settle |
 | Question | A question given the whole porthole: a choice among options, or wording, a section of documentation to flag and reroll |
@@ -138,7 +138,7 @@ The helm stands at the foot of the bench, below the porthole, which scrolls abov
 
 ## Voice Mode
 
-The mic at the helm turns voice mode on and off. While it is on, the page sends the microphone to `voice.py`, the ear, through `bonvoya.py serve`, and the ear listens for the wake word, "Leadline", said *led-line*. Once woken, it gathers what follows, pauses and second thoughts included, until a turn ends in "over", and hands the turn on as a `voice` event, which `await` returns like any other. For a while after an exchange, a turn opens without the wake word. "Greenlight" at the end of an utterance sends the turn as a greenlight of the level on deck, with or without the wake word, and said alone it greenlights the level as it stands. The mic shows what the ear listens for: off, the wake word, or a turn.
+The mic at the helm turns voice mode on and off, and turning it on opens a turn at once, as the wake word does. While it is on, the page sends the microphone to `voice.py`, the ear, through `bonvoya.py serve`, and the ear listens for the wake word, "Leadline", said *led-line*. Once woken, it gathers what follows, pauses and second thoughts included, until a turn ends in "over", and hands the turn on as a `voice` event, which `await` returns like any other. For a while after an exchange, a turn opens without the wake word. "Greenlight" at the end of an utterance sends the turn as a greenlight of the level on deck, with or without the wake word, and said alone it greenlights the level as it stands. The mic shows what the ear listens for: off, the wake word, or a turn.
 
 A turn is written into the helm's field as it is heard, and may be sent by hand as well as by "over".
 
