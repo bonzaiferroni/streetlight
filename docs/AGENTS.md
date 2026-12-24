@@ -173,17 +173,19 @@ Documentation is maintained as the work goes, following the rest of this documen
 
 ### Bounty Documents
 
-A bounty document is written only for a bounty that will be taken up later, not in the current session: a bounty followed in the session is charted by the session itself. It lives at `logs/bounty/<bounty-name>.md`. Once its bounty is complete, it moves to `logs/bounty/complete/`. A bounty charted in [`bonvoya`](../tools/bonvoya/README.md) is moved by marking its item `done`.
-
-`logs` is ignored by git, so a bounty document may describe an open security issue. A tracked document does not.
+A bounty document is written only for a bounty that will be taken up later, not in the current session: a bounty followed in the session is charted by the session itself. It lives in [`docs/bounty`](bounty/README.md), in the folder of its voyage when it has one, and is committed. Once its bounty is complete, it is deleted in the commit that completes it, and git keeps it. A bounty charted in [`bonvoya`](../tools/bonvoya/README.md) is deleted by marking its item `done`.
 
 A ledger the navigator keeps for future work, such as `web-gremlins.md` or `web-parity.md`, is a bounty document of this kind, added to as items turn up.
+
+#### Whisper
+
+Streetlight is public by design, and so are its bounties. A `whisper` folder, wherever one is useful, is ignored by git and holds what is safer unpublished: an open security issue, or a hole fixed in the source but not yet in production. The one test is whether publishing it would make someone less safe. When in doubt, whisper it and ask the navigator. A tracked file does not repeat what a whispered one says.
 
 ### Workflow
 
 1. **Stage the Bounty.** Before any code changes, draw the map to follow: analyze the code and present the lists above.
 2. **Follow the Bounty.** Tackle each item one at a time, or the whole list. "step" finishes the next item, "complete" finishes the list. Stepping suits a bounty whose items deserve their own consideration. Each reply presents the current status of the bounty.
-3. **Aftermath.** The bounty may uncover items for a future bounty. They are taken up next, or saved at `logs/bounty/<bounty-name>.md`.
+3. **Aftermath.** The bounty may uncover items for a future bounty. They are taken up next, or saved at `docs/bounty/<bounty-name>.md`.
 
 ### List Format
 
@@ -251,7 +253,7 @@ Analysis goes first to settled code. Code worked on recently is left to the navi
 | Part | Moon voyage |
 |---|---|
 | Deployed source | Changed only for a fix that is clear to the agent, and kept in a Moon Stash, where the navigator, who owns it, lays eyes on it before any commit. A fix whose way is unclear goes in a moon bounty, or is tried in a lab. No fix changes the schema or sign-in |
-| Open to change | Tests, labs, docs, `logs/bounty`, and `tools/bonvoya` with its data. The agent owns these |
+| Open to change | Tests, labs, docs with `docs/bounty`, and `tools/bonvoya` with its data. The agent owns these |
 | Builds and tests | Allowed, to write and run tests and labs |
 | Dev database | A sandbox. Work that changes it, such as a Moon Walk, puts it back as near its first state as it can; a lingering side effect is fine |
 | Git | The agent stashes its own work, as described in Moon Stash. It never commits, merges, pushes, or rewrites history |
@@ -286,9 +288,9 @@ The navigator reviews a stash cold, so the agent gathers the details of the revi
 | Proof | The tests run and their result, or a screenshot from the walk |
 | Calls | Each choice made where the way was uncertain |
 | Pairs | The stashes to be popped with it, in any repository, by name. A stash named here needs no sheet of its own |
-| Closes | The bounty or finding it settles, and the walks it makes dirty. A bounty is given by its path only when the stash settles all of it, since it is filed as complete with the stash |
+| Closes | The bounty or finding it settles, and the walks it makes dirty. A bounty is given by its path only when the stash settles all of it, since it is deleted with the stash |
 
-The Moon Log also lists the bounties, which git does not hold.
+The Moon Log also lists the bounties. A bounty written on the voyage waits uncommitted for the morning, outside the stashes.
 
 The navigator and the agent go through the stashes together the next morning, on a Sunrise Voyage. The agent pops one, in each repository that holds a part of it, and it shows in the IDE as uncommitted code. They walk through it, and the agent makes any edits wanted. The navigator commits it or has it tossed, and the agent pops the next once the tree is clean. A stash is dropped only when the navigator says so.
 
@@ -305,7 +307,7 @@ A tossed stash is taken out of the working tree by the agent, and its hash is gi
 
 ### Moon Bounty
 
-A bounty for work the agent noticed is wanted: a refactor, a gremlin, a feature, a scratch point, or anything else. It is a bounty document as described in Bounty Documents, with the prefix `moon-`, as `logs/bounty/moon-<bounty-name>.md`. Check the claim against the code, and look for an existing bounty that covers it, before writing one. An existing bounty may be developed further in its own document.
+A bounty for work the agent noticed is wanted: a refactor, a gremlin, a feature, a scratch point, or anything else. It is a bounty document as described in Bounty Documents, with the prefix `moon-`, as `docs/bounty/moon-<bounty-name>.md`. Check the claim against the code, and look for an existing bounty that covers it, before writing one. An existing bounty may be developed further in its own document.
 
 ### Moon Lab
 

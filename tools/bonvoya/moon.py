@@ -173,8 +173,8 @@ def note(args):
 
 def bounty(args):
     moon = current()
-    doc = f"logs/bounty/{args.name}.md"
-    if not os.path.isfile(os.path.join(bonvoya.ROOT, doc)):
+    doc = f"{bonvoya.BOUNTIES}/{args.name}.md"
+    if not bonvoya.bounty_file(doc):
         sys.exit(f"write {doc} first")
     moon["bounties"].append({"name": args.name, "gist": args.gist, "doc": doc})
     enter(moon, "bounty", args.name)

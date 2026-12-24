@@ -68,7 +68,7 @@ tools/bonvoya/bonvoya.py underway StarSession
 tools/bonvoya/bonvoya.py done StarSession "Usernames now match without case."
 ```
 
-An item whose document is a bounty in `logs/bounty` has it moved to `logs/bounty/complete` when it is marked `done` or `dropped`, and moved back when it is reopened. A voyage whose items share one bounty holds it as its own `doc`, moved by `finish`.
+An item whose document is a bounty names it as `docs/bounty/<name>.md`, whichever folder the bounty is in: bonvoya finds it by name, so it may move between voyages. Marked `done` or `dropped`, the bounty is deleted, to be committed with the work that settles it, and it can still be read in the page, from git. Reopened, it is brought back. A bounty git does not hold as it is, such as one in a `whisper` folder, is kept. A voyage whose items share one bounty holds it as its own `doc`, deleted by `finish`.
 
 Link an item to the pages of the site that show it, and the links appear in the porthole when its bounty is on deck:
 

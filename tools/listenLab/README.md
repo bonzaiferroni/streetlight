@@ -1,6 +1,6 @@
 # Listen Lab
 
-Python experiments behind `logs/bounty/music-analysis-lab.md`. `baseline.py` ports the shipped analysis; the other modules are variants scored against ground truth.
+Python experiments behind `docs/bounty/music-analysis-lab.md`. `baseline.py` ports the shipped analysis; the other modules are variants scored against ground truth.
 
 An experiment runs on the dev set and the reference sets; the full set runs at milestones, before a finding goes in the doc. Every step a visit adds is timed and its gain recorded under Cost in the findings doc: the studio's analysis aims for 30 s, and later rounds will choose work by accuracy per millisecond. A lab visit takes on any part of the analysis it finds relevant, not only the items it set out for: key, tempo, beats, sections, chords and tracks lean on one another.
 

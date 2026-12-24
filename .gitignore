@@ -49,3 +49,5 @@ tools/svg/**/__pycache__/
 /logs
 /data
 /.claude/
+# kept among the crew: what is safer unpublished, such as an open security issue
+whisper/

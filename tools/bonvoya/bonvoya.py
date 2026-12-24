@@ -23,6 +23,8 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 DATA = os.environ.get("BONVOYA_DATA") or os.path.join(ROOT, "logs/bonvoya")
 PORT = 8765
 SERVED = ("tools", "logs", "data")
+# the bounties, each in the folder of its voyage or loose, and found by name so that a move breaks no chart
+BOUNTIES = "docs/bounty"
 RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard", "config", "spoken", "realm")
 MOON_FILES = ("moon-", "replies-")
 VERDICTS = ("keep", "toss")
@@ -106,20 +108,46 @@ def tally(voyage):
     return sum(it["status"] in ("done", "dropped") for it in items), len(items)
 
 
+def bounty_file(doc):
+    """The path of the bounty that [doc] names, in whichever folder of docs/bounty it is kept, or `None`."""
+    name = os.path.basename(doc)
+    for folder, _, files in os.walk(os.path.join(ROOT, BOUNTIES)):
+        if name in files:
+            return os.path.relpath(os.path.join(folder, name), ROOT)
+    return None
+
+
+def past_bounty(doc):
+    """The text of a bounty deleted from docs/bounty, as git last held it, or `None`."""
+    git = functools.partial(subprocess.run, cwd=ROOT, capture_output=True, text=True)
+    spec = f":(glob){BOUNTIES}/**/{os.path.basename(doc)}"
+    lines = git(["git", "log", "-1", "--diff-filter=D", "--name-only", "--format=%H", "--", spec]).stdout.split()
+    if len(lines) < 2:
+        return None
+    shown = git(["git", "show", f"{lines[0]}^:{lines[1]}"])
+    return shown.stdout if shown.returncode == 0 else None
+
+
 def file_doc(record):
-    """Moves the bounty document of an item or voyage into `complete` once it is settled, and back out if it is reopened."""
+    """Deletes the bounty of an item or voyage once it is settled, when git holds it as it is, and brings it back if reopened."""
     doc = record.get("doc", "")
-    if not doc.startswith("logs/bounty/"):
+    if not doc.startswith(f"{BOUNTIES}/"):
         return
-    folder = "logs/bounty/complete" if record["status"] in ("done", "dropped", "complete") else "logs/bounty"
-    filed = f"{folder}/{os.path.basename(doc)}"
-    if filed == doc:
-        return
-    if os.path.exists(os.path.join(ROOT, filed)):
-        sys.exit(f"{filed} already exists; nothing was marked")
-    os.rename(os.path.join(ROOT, doc), os.path.join(ROOT, filed))
-    record["doc"] = filed
-    log_bounties("completed" if folder.endswith("complete") else "reopened", [filed])
+    name, found = os.path.basename(doc), bounty_file(doc)
+    if record["status"] in ("done", "dropped", "complete"):
+        if not found:
+            return
+        is_held = subprocess.run(["git", "ls-files", "--error-unmatch", found], cwd=ROOT, capture_output=True).returncode == 0
+        if not is_held or subprocess.run(["git", "diff", "--quiet", "HEAD", "--", found], cwd=ROOT).returncode:
+            print(f"{found} is kept: git does not hold it as it is, so deleting it would lose it")
+        else:
+            os.remove(os.path.join(ROOT, found))
+            print(f"deleted {found}, to be committed with the work")
+        log_bounties("completed", [doc])
+    elif not found and (text := past_bounty(doc)):
+        with open(os.path.join(ROOT, BOUNTIES, name), "w", encoding="utf-8") as file:
+            file.write(text)
+        log_bounties("reopened", [doc])
 
 
 def log_bounties(kind, docs):
@@ -131,8 +159,8 @@ def log_bounties(kind, docs):
 
 def log(args):
     for name in args.bounties:
-        if not any(os.path.isfile(os.path.join(ROOT, folder, f"{name}.md")) for folder in ("logs/bounty", "logs/bounty/complete")):
-            sys.exit(f"no bounty '{name}' in logs/bounty; nothing was logged")
+        if not bounty_file(f"{name}.md") and not past_bounty(f"{name}.md"):
+            sys.exit(f"no bounty '{name}' in {BOUNTIES}; nothing was logged")
     log_bounties(args.kind, args.bounties)
 
 
@@ -321,8 +349,8 @@ def sunrise(args):
     items = []
     for it in order:
         item = {"name": it, "gist": sheets[it].get("Problem", ""), "status": "open"}
-        # a bounty the stash settles is filed as complete with it
-        bounty = re.search(r"logs/bounty/[\w-]+\.md", sheets[it].get("Closes", ""))
+        # a bounty the stash settles is deleted with it
+        bounty = re.search(r"docs/bounty/[\w/-]+\.md", sheets[it].get("Closes", ""))
         if bounty:
             item["doc"] = bounty.group()
         items.append(item)
@@ -888,6 +916,8 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             return self.redirect("/" + labs[0]["path"]) if labs else self.send_error(404)
         if parts[0] == "work" and len(parts) == 2:
             return self.send_work(parts[1])
+        if parts[:2] in (["docs", "bounty"], ["logs", "bounty"]) and not any(it.startswith(".") for it in parts):
+            return self.send_bounty(parts)
         # the site's icons, for the kinds of impact
         is_icon = parts[:2] == ["www", "icon"]
         if (parts[0] not in SERVED and not is_icon) or any(it.startswith(".") for it in parts):
@@ -895,6 +925,24 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
         if parts == ["logs", "bonvoya", "realm.js"]:
             refresh_realm()
         return super().send_head()
+
+    def send_bounty(self, parts):
+        """Sends a bounty from wherever it is kept, or as git last held it, and a picture of one from its path."""
+        if not parts[-1].endswith(".md"):
+            return super().send_head()
+        found = bounty_file(parts[-1])
+        if found:
+            self.path = "/" + urllib.parse.quote(found)
+            return super().send_head()
+        text = past_bounty(parts[-1])
+        if text is None:
+            return self.send_error(404)
+        body = text.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        return io.BytesIO(body)
 
     def translate_path(self, path):
         """The file a path names, the charts coming from [DATA] when it is not their usual place."""
@@ -1037,7 +1085,7 @@ def main():
     sub.add_argument("--doc", help="path from the repository root")
     sub = command("log", log, "add a line to the voyage log; completing an item or voyage adds its own")
     sub.add_argument("kind", choices=("added", "completed"))
-    sub.add_argument("bounties", nargs="+", help="bounty names, as in logs/bounty")
+    sub.add_argument("bounties", nargs="+", help="bounty names, as in docs/bounty")
     command("sail", sail, "make a voyage the one underway").add_argument("id")
     command("finish", finish, "mark a voyage complete").add_argument("id")
     command("sunrise", sunrise, "chart and sail a voyage over the moon stashes").add_argument(
