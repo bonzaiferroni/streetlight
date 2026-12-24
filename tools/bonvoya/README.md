@@ -112,6 +112,20 @@ tools/bonvoya/bonvoya.py focus pop --done --summary "What it did." --demo "Posts
 
 The navigator may press Revisit on the wake. Only then does the agent stage a review over the item on deck with `focus review`: what they will see, the calls, each with a switch to wave it through, the follow-ups, and the diff of the working trees since the last commit. "All good" carries the switches back, and `pop` returns to the item.
 
+### Moon Stashes
+
+A sunrise voyage, described in [`AGENTS.md`](../../docs/AGENTS.md), uses the same porthole. `sunrise` charts it from the moon stashes of the main repository and `server`, pauses the voyage underway, and `finish` resumes that one:
+
+```sh
+tools/bonvoya/bonvoya.py sunrise "Foo fix" "Bar fix"
+tools/bonvoya/bonvoya.py focus stash "Foo fix"
+tools/bonvoya/bonvoya.py focus pop --done --summary "What it did." --commit "fixed foo"
+tools/bonvoya/bonvoya.py focus pop --toss
+tools/bonvoya/bonvoya.py finish sunrise-2026-12-24
+```
+
+`focus stash` pops the stash and its pairs, refusing while either tree has uncommitted changes, and shows its review sheet from `logs/moon/stashes` with the diff. The helm offers Committed, sent as a greenlight, and Toss, sent as the answer "Toss it." Both `pop` forms mark the item on the voyage; a bounty the sheet closes is filed with `--done`, and stays open with `--toss`.
+
 ### Links
 
 Markdown in the porthole links wherever a link helps, and shows a picture kept under `logs`, `data` or `tools`, such as a walk's screenshot, as `![what it shows](logs/moon/walks/…/shot.png)`. A file of a repository goes to its code on GitHub, on `main` as last pushed, with the lines of interest when they are given. A path from the site's root goes to the dev site, and a link named `demo` shows as **[demo]** after the text it demonstrates:

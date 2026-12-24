@@ -322,7 +322,7 @@ function itemRow(item) {
     const name = item.doc ? el("a", { href: `../../${item.doc}` }, item.name) : item.name;
     return el("li", { class: `item ${item.status}` }, markOf(item.status), el("div", {},
         el("strong", {}, name),
-        el("p", {}, item.gist),
+        el("p", {}, ...inline(item.gist)),
         item.note ? el("p", { class: "note" }, item.note) : null));
 }
 
@@ -470,7 +470,8 @@ function questsOf(quests) {
 /** The diff of the working trees since the last commit, read from bonvoya, folded. */
 function workingDiffOf() {
     if (!isServed) return null;
-    const url = "/diff";
+    // read afresh each time the agent acts on the focus
+    const url = `/diff?${deck?.at ?? ""}`;
     const text = papers.get(url);
     if (text === undefined && !reading.has(url)) readPaper(url);
     const body = text === undefined ? [el("p", {}, "Reading…")] : !text?.trim() ? [el("p", { class: "gist" }, "Nothing since the last commit.")] : diff(text);
@@ -506,7 +507,7 @@ function titleRow(voyage, stack, shown) {
 
 /** What sits beside the name of a level: its kind, and the bar of the sweep or the versions of a roll. */
 function metaOf(level, stack) {
-    const label = el("span", { class: "kind" }, level.side ? "Side quest" : KIND_LABELS[level.kind]);
+    const label = el("span", { class: "kind" }, level.side ? "Side quest" : level.stashes ? "Moon stash" : KIND_LABELS[level.kind]);
     const sweep = stack.find(it => it.kind === "bounty")?.sweep ?? [];
     if (level.kind === "wording") return [label, versionTabs(level)];
     if (!sweep.length || level.side || level.kind === "parlay") return [label];
@@ -638,10 +639,15 @@ const VIEWS = {
             ...markdown(level.body ?? ""),
             impactOf(level.impact),
             cargoOf(level.cargo),
+            sheetPart("See it", level.demos),
+            sheetPart("Proof", level.proof),
+            callsOf(level, level.calls, isLive && isServed),
             questionsOf(level, isLive && isServed),
+            sheetPart("Closes", level.closes),
+            level.stashes && isLive ? workingDiffOf() : null,
             linksOf(level),
             level.steps?.length ? el("ol", { class: "steps" }, ...level.steps.map(it => el("li", {}, ...inline(it)))) : null,
-            isLive ? itemActions(level, "Greenlight") : null,
+            isLive ? itemActions(level, level.stashes ? "Committed" : "Greenlight", level.stashes ? tossButton(level) : null) : null,
         ];
     },
 
@@ -687,6 +693,18 @@ function part(title, kind, count, ...children) {
     return el("section", { class: `part ${kind}` },
         el("header", {}, el("h3", {}, title), el("span", { class: "count" }, String(count))),
         ...children);
+}
+
+/** A part of a moon stash's review sheet, written in markdown. */
+function sheetPart(title, text) {
+    if (!text) return null;
+    return el("section", { class: "part seen" }, el("header", {}, el("h3", {}, title)), el("div", { class: "seen-body" }, ...markdown(text)));
+}
+
+/** Asks for the moon stash on deck to be tossed. */
+function tossButton(level) {
+    return eventsAbout(level, "answer").some(it => it.text === "Toss it.") ? el("span", { class: "lit" }, "Toss asked.")
+        : button("Toss", () => sendEvent({ kind: "answer", about: level.id, text: "Toss it." }), { class: "quiet" });
 }
 
 /** The types, functions and strings an item brings in, lettered so they can be named in the terminal. */
@@ -787,15 +805,15 @@ function stancesText(level) {
         if (hasRecommendation && stance.isAye) return `${i + 1}. Aye, as recommended.`;
         return `${i + 1}. ${stance.text.trim() || (hasRecommendation ? "Not as recommended." : "No answer.")}`;
     });
-    const calls = (level.wake?.calls ?? []).map((_, i) => {
+    const calls = (level.wake?.calls ?? level.calls ?? []).map((_, i) => {
         const stance = stances.get(`${level.id}/c${i}`) ?? { isAye: true, text: "" };
         return `Call ${i + 1}. ${stance.isAye ? "Aye." : stance.text.trim() || "Not as made."}`;
     });
     return [...questions, ...calls].join("\n");
 }
 
-/** The helm: room to answer, ask or steer, with the greenlight beside the send. */
-function itemActions(level, action) {
+/** The helm: room to answer, ask or steer, with the greenlight beside the send, and [other] before it when given. */
+function itemActions(level, action, other = null) {
     if (!isServed) return null;
     const lit = eventsAbout(level, "greenlight").length > 0;
     const go = lit ? el("p", { class: "lit" }, "Greenlit.") : button(action, async () => {
@@ -815,7 +833,7 @@ function itemActions(level, action) {
             if (isSent && voice.stream) await fetch("/voice/drop", { method: "POST" }).catch(() => null);
             return isSent;
         },
-            el("div", { class: "helm-tools" }, micButton, go)));
+            el("div", { class: "helm-tools" }, micButton, other, go)));
 }
 
 // --- voice mode: the microphone goes to the ear through bonvoya, and Leadline's replies play here, so their echo is cancelled

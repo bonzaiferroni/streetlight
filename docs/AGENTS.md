@@ -266,7 +266,7 @@ git stash push -m "moon: Foo tests" -- path/to/FooTest.kt
 
 Each stash is its own item in the Moon Log, so a survey that turns up five clear fixes begins an item for each. `moon.py done --stash` is run as soon as the stash is made, since it records only the latest stash of a repository.
 
-The navigator reviews a stash cold, so the agent gathers the details of the review while the work is fresh. They are kept in `logs/moon/stashes/<name>.md`, a heading to each part that applies, and given to `moon.py done --doc`:
+The navigator reviews a stash cold, so the agent gathers the details of the review while the work is fresh. They are kept in `logs/moon/stashes/<name>.md`, a heading to each part that applies, and given to `moon.py done --doc`. The sheet's title is the stash's name without `moon: `, each part is a `##` heading, and Impact, Cargo, Calls and Pairs are lists, since the Sunrise Voyage reads them:
 
 | Part | Content |
 |---|---|
@@ -277,12 +277,23 @@ The navigator reviews a stash cold, so the agent gathers the details of the revi
 | Demos | The path of each page whose UI it touches, with the steps to see the change and any dev content it needs |
 | Proof | The tests run and their result, or a screenshot from the walk |
 | Calls | Each choice made where the way was uncertain |
-| Pairs | The stashes to be popped with it, in any repository |
-| Closes | The bounty or finding it settles, and the walks it makes dirty |
+| Pairs | The stashes to be popped with it, in any repository, by name. A stash named here needs no sheet of its own |
+| Closes | The bounty or finding it settles, and the walks it makes dirty. A bounty is given by its path only when the stash settles all of it, since it is filed as complete with the stash |
 
 The Moon Log also lists the bounties, which git does not hold.
 
-The navigator and the agent go through the stashes together the next morning. The agent pops one, in each repository that holds a part of it, and it shows in the IDE as uncommitted code. They walk through it, and the agent makes any edits wanted. The navigator commits it or has it tossed, and the agent pops the next once the tree is clean. A stash is dropped only when the navigator says so.
+The navigator and the agent go through the stashes together the next morning, on a Sunrise Voyage. The agent pops one, in each repository that holds a part of it, and it shows in the IDE as uncommitted code. They walk through it, and the agent makes any edits wanted. The navigator commits it or has it tossed, and the agent pops the next once the tree is clean. A stash is dropped only when the navigator says so.
+
+### Sunrise Voyage
+
+A *sunrise voyage* follows up on a moon voyage, and is sailed together in the porthole of [`bonvoya`](../tools/bonvoya/README.md). `bonvoya.py sunrise` charts it from the stashes and their review sheets, in the order the agent recommends. It has two legs:
+
+| Leg | Content |
+|---|---|
+| Moon stashes | One item to a stash, shown from its review sheet. The navigator commits it, asks for a rework, or tosses it |
+| Follow-ups | The findings with no fix, each to become a bounty, a quest or a drop; the Moon Questions unanswered; and the close-out, where the walks made dirty are reopened |
+
+A tossed stash is taken out of the working tree by the agent, and its hash is given to the navigator, since git keeps it for a few weeks.
 
 ### Moon Bounty
 

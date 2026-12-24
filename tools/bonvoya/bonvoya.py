@@ -233,6 +233,136 @@ def finish(args):
     voyage["ended"] = today()
     file_doc(voyage)
     save(args.id, voyage)
+    # a sunrise voyage hands back to the one it came before
+    if voyage.get("resumes"):
+        sail(argparse.Namespace(id=voyage["resumes"]))
+        print(f"{voyage['resumes']} is underway again")
+
+
+# --- the sunrise voyage: the stashes of a moon voyage, gone through in the morning
+
+SHEETS = "logs/moon/stashes"
+SHEET_PARTS = ("Problem", "Fix", "Impact", "Cargo", "Demos", "Proof", "Calls", "Pairs", "Closes")
+
+
+def read_sheets():
+    """Each review sheet by its stash's name, with the text of its parts."""
+    sheets = {}
+    folder = os.path.join(ROOT, SHEETS)
+    for file in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not file.endswith(".md"):
+            continue
+        head, *parts = re.split(r"^## ", open(os.path.join(folder, file), encoding="utf-8").read(), flags=re.M)
+        sheet = {"name": head.strip().removeprefix("# ").strip()}
+        for part in parts:
+            title, _, text = part.partition("\n")
+            if title.strip() not in SHEET_PARTS:
+                sys.exit(f"{SHEETS}/{file} has a part '{title.strip()}', which is none of {', '.join(SHEET_PARTS)}")
+            sheet[title.strip()] = text.strip()
+        sheets[sheet["name"]] = sheet
+    return sheets
+
+
+def lines_of(sheet, part):
+    """The entries of a part written as a list."""
+    return [it[2:].strip() for it in sheet.get(part, "").splitlines() if it.startswith("- ")]
+
+
+def moon_stashes():
+    """The moon stashes of every repository in [DIFF_REPOS], as repo, hash, ref and name."""
+    found = []
+    for repo in DIFF_REPOS:
+        for line in (git_output(repo, "stash", "list", "--format=%h%x09%gd%x09%gs") or "").splitlines():
+            short, ref, message = line.split("\t", 2)
+            _, mark, name = message.partition(": moon: ")
+            if mark:
+                found.append({"repo": repo, "hash": short, "ref": ref, "name": re.sub(r" \(with moon: .*\)$", "", name)})
+    return found
+
+
+def sunrise(args):
+    """Charts and sails a sunrise voyage over the moon stashes, in the order named and the rest after."""
+    sheets, stashes = read_sheets(), moon_stashes()
+    names = [it["name"] for it in stashes]
+    paired = {pair for sheet in sheets.values() if sheet["name"] in names for pair in lines_of(sheet, "Pairs")}
+    bare = [it for it in dict.fromkeys(names) if it not in sheets and it not in paired]
+    if bare:
+        sys.exit(f"no review sheet in {SHEETS} for: {', '.join(bare)}")
+    unknown = [it for it in args.stash if it not in names or it not in sheets]
+    if unknown:
+        sys.exit(f"no moon stash with a sheet is named: {', '.join(unknown)}")
+    order = list(dict.fromkeys([*args.stash, *(it for it in names if it in sheets and it not in paired)]))
+    if not order:
+        sys.exit("no moon stash waits")
+    name = f"sunrise-{today()}"
+    if os.path.exists(path_of(name)):
+        sys.exit(f"{name} has already sailed")
+    items = []
+    for it in order:
+        item = {"name": it, "gist": sheets[it].get("Problem", ""), "status": "open"}
+        # a bounty the stash settles is filed as complete with it
+        bounty = re.search(r"logs/bounty/[\w-]+\.md", sheets[it].get("Closes", ""))
+        if bounty:
+            item["doc"] = bounty.group()
+        items.append(item)
+    before = next((it for it in load("fleet")["voyages"] if load(it)["status"] == "underway"), None)
+    voyage = {"id": name, "name": "Sunrise voyage", "status": "planned", "gist": "The stashes and loose ends of the night's moon voyage.",
+              "ports": ["accounts"], "legs": [{"name": "Moon stashes", "port": "accounts", "items": items},
+                                              {"name": "Follow-ups", "port": "accounts", "items": []}]}
+    if before:
+        voyage["resumes"] = before
+    save(name, voyage)
+    fleet = load("fleet")
+    fleet["voyages"].append(name)
+    save("fleet", fleet)
+    sail(argparse.Namespace(id=name))
+    save("focus", {**load_focus(), "stack": [], "voyage": name})
+    set_level({"kind": "bounty", "name": "Moon stashes", "gist": voyage["gist"], "sweep": [{"name": it, "status": "open"} for it in order]})
+    print(f"{name}: {len(order)} stashes")
+
+
+def settle_stash(name, status):
+    """Marks the voyage's item of a stash, underway, done or dropped. A tossed stash leaves its bounty open."""
+    voyage_id = current_id()
+    voyage = load(voyage_id)
+    for item in (it for leg in voyage.get("legs", []) for it in leg["items"]):
+        if item["name"] == name:
+            item.update(status=status, on=today())
+            if status == "done":
+                file_doc(item)
+        elif status == "underway" and item["status"] == "underway":
+            item["status"] = "open"
+    save(voyage_id, voyage)
+
+
+def focus_stash(args):
+    """Pops a moon stash and those paired with it, and puts its review sheet on deck."""
+    sheet = match(list(read_sheets().values()), args.name, "sheets")
+    wanted = [sheet["name"], *lines_of(sheet, "Pairs")]
+    popped = [it for it in moon_stashes() if it["name"] in wanted]
+    missing = [it for it in wanted if it not in [stash["name"] for stash in popped]]
+    if missing:
+        sys.exit(f"no moon stash is named: {', '.join(missing)}")
+    for repo in DIFF_REPOS:
+        if git_output(repo, "status", "--porcelain", "--untracked-files=no") != "":
+            sys.exit(f"the tree of {repo} is not clean; nothing was popped")
+    # the oldest first, so the refs of those still to pop stay as they were read
+    for it in reversed(popped):
+        if git_output(it["repo"], "stash", "pop", it["ref"]) is None:
+            sys.exit(f"{it['name']} did not pop cleanly in {it['repo']}; look at its tree")
+        print(f"popped {it['name']} ({it['repo']} {it['hash']})")
+    level = {"kind": "item", "name": sheet["name"], "gist": sheet.get("Problem", ""), "body": sheet.get("Fix", ""),
+             "impact": lines_of(sheet, "Impact"), "cargo": lines_of(sheet, "Cargo"), "calls": lines_of(sheet, "Calls"),
+             "demos": sheet.get("Demos", ""), "proof": sheet.get("Proof", ""), "closes": sheet.get("Closes", ""),
+             "stashes": [{"repo": it["repo"], "hash": it["hash"], "name": it["name"]} for it in popped]}
+    focus = set_level({key: value for key, value in level.items() if value})
+    for entry in next((it for it in focus["stack"] if it["kind"] == "bounty"), {}).get("sweep", []):
+        if entry["name"] == sheet["name"]:
+            entry["status"] = "underway"
+    save("focus", focus)
+    settle_stash(sheet["name"], "underway")
+    log_line("item", sheet["name"])
+    announce(level, args.say)
 
 
 def load_replies(moon):
@@ -521,15 +651,20 @@ def focus_pop(args):
     if not focus["stack"]:
         sys.exit("the focus is empty")
     level = focus["stack"].pop()
-    if args.done and level["kind"] == "item":
+    if args.toss and "stashes" not in level:
+        sys.exit("only a moon stash is tossed")
+    if (args.done or args.toss) and level["kind"] == "item":
         bounty = next((it for it in focus["stack"] if it["kind"] == "bounty"), None)
+        status = "dropped" if args.toss else "done"
         for entry in (bounty or {}).get("sweep", []):
             if entry["name"].lower() == level["name"].lower():
-                entry["status"] = "done"
+                entry["status"] = status
+        if "stashes" in level:
+            settle_stash(level["name"], status)
         if bounty is not None:
             bounty["wake"] = {"name": level["name"]}
             fill_wake(bounty["wake"], args)
-        log_line("swept", level["name"])
+        log_line("tossed" if args.toss else "swept", level["name"])
     focus.update(state="waiting", note="", at=now())
     save("focus", focus)
 
@@ -858,6 +993,8 @@ def main():
     sub.add_argument("bounties", nargs="+", help="bounty names, as in logs/bounty")
     command("sail", sail, "make a voyage the one underway").add_argument("id")
     command("finish", finish, "mark a voyage complete").add_argument("id")
+    command("sunrise", sunrise, "chart and sail a voyage over the moon stashes").add_argument(
+        "stash", nargs="*", help="stash names in the order to take them; the rest follow")
     sub = command("focus", focus_show, "show the focus, or set a level of it")
     levels = sub.add_subparsers(dest="level")
 
@@ -889,6 +1026,9 @@ def main():
     part.add_argument("--link", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
     part.add_argument("--step", action="append", default=[], help="a step to reproduce it")
     part.add_argument("--side", action="store_true")
+    part = level("stash", focus_stash, "pop a moon stash, with those paired with it, and put its review sheet on deck")
+    part.add_argument("name")
+    part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part = level("ask", focus_ask, "a question of its own, with options to choose from")
     part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
     part.add_argument("text")
@@ -911,6 +1051,7 @@ def main():
 
     part = level("pop", focus_pop, "take off the deepest level; --done sweeps an item and leaves its wake")
     part.add_argument("--done", action="store_true", help="the item is swept")
+    part.add_argument("--toss", action="store_true", help="the moon stash on deck is tossed; the agent restores the tree")
     wake_arguments(part)
     wake_arguments(level("wake", focus_wake, "amend the wake of the last item swept"))
     part = level("review", focus_review, "stage a review of the last item swept, when the navigator asks to revisit it")
