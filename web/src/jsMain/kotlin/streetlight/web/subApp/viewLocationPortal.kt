@@ -4,6 +4,7 @@ import koala.dom.RouteScope
 import koala.dom.ViewScope
 import koala.dom.closeOpenPopovers
 import koala.dom.component.textBlock
+import koala.dom.getElementOrNullById
 import koala.dom.layout.flowBlock
 import koala.dom.page.shellBox
 import koala.dom.page.shellBoxWithMap
@@ -18,6 +19,7 @@ import streetlight.web.shell.locationAppEventShell
 import koala.dom.routeBlock
 import koala.model.Portal
 import koala.model.RouteInflator
+import koala.modifier.KoalaBody
 import koala.modifier.Magic
 import koala.modifier.modify
 import streetlight.model.data.LocationContent
@@ -40,6 +42,8 @@ fun ViewScope.viewLocationPortal() {
         name = ::viewLocationPortal.name,
         onTransition = { document.closeOpenPopovers() },
     ) { screen ->
+        // the served shell belongs to the first route
+        if (!portal.stateNow.isInitialRoute) document.getElementOrNullById(KoalaBody.ShellMount)?.remove()
         val routeScope = RouteScope(this, inflator, portal.stateNow)
         RouteView.setActiveScope(routeScope)
         with (routeScope) {

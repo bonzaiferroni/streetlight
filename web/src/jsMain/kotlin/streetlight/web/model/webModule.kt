@@ -16,7 +16,7 @@ import kotlinx.coroutines.plus
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import streetlight.model.ui.EarthMap
-import streetlight.model.ui.HomeRoute
+import streetlight.model.ui.ErrorRoute
 import streetlight.model.ui.Screen
 import streetlight.model.io.ApiClient
 import streetlight.web.io.WebTransport
@@ -38,7 +38,7 @@ val webModule = module {
 
     single { DataCache(get()) }
     single { Toaster(get()) } bind Messenger::class
-    single { Portal(HomeRoute(), Screen.entries) }
+    single { Portal(ErrorRoute, Screen.entries) }
     single { RouteDock(get(), get())}
     single<ContentFetcher> { AppContentFetcher(get()) }
     single { RouteInflator(get(), get(), get(), get()) }

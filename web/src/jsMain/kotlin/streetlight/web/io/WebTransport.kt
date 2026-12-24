@@ -137,7 +137,7 @@ class WebTransport : ApiTransport {
      * Sends a request, retrying a failed fetch up to [maxAttempts] times, and reads the response with
      * [handleResponse].
      *
-     * A 401, 409, 429 or 500 status becomes the matching [HttpProblem].
+     * A 401, 404, 409, 429 or 500 status becomes the matching [HttpProblem].
      */
     suspend fun <T> request(
         method: RequestMethod,
@@ -186,6 +186,7 @@ class WebTransport : ApiTransport {
 
         when (response.status.toInt()) {
             401 -> return HttpProblem.NotAuthorized
+            404 -> return HttpProblem.NotFound
             429 -> return HttpProblem.TooManyRequests
             409 -> return HttpProblem.Conflict
             500 -> return HttpProblem.InternalServerError

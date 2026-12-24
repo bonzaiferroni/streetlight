@@ -18,7 +18,7 @@ The view runtime: views, the scopes view functions are built in, route blocks, a
 
 ## Route Blocks
 
-`routeBlock` builds a view from the content of its route. It reads the island the shell carried when the route is the initial one, and otherwise takes the content from `RouteInflator`.
+`routeBlock` builds a view from the content of its route. It reads the island the shell carried when the route is the initial one, and otherwise takes the content from `RouteInflator`. An initial route with no island throws, which leaves the page as the server sent it, since that page is an error for the user to see. The served shell belongs to the initial route, and the portal removes it before it builds any other.
 
 `RouteInflator` fetches the content of each new route through a `ContentFetcher`, which maps a route to its endpoint and is implemented by the application. A route on a screen with `hasShell` skips the fetch when it is the initial route. A fetch refused as `HttpProblem.NotAuthorized` is made again when `routeBlock` asks for the content, so a view that waits for a sign-in before its `routeBlock` gets its content after one. The island is read whenever the route is the initial one, whether or not `hasShell` is set, so a shell screen without the flag works and fetches content it does not use.
 
