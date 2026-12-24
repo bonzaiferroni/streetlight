@@ -11,7 +11,7 @@ import koala.component.spacer
 import kampfire.model.storeOf
 import koala.component.heading4
 import kotlinx.coroutines.launch
-import kotlinx.html.DIV
+import kotlinx.html.BUTTON
 import streetlight.model.data.Comment
 import streetlight.model.data.CommentCreated
 import streetlight.model.data.CommentUpdated
@@ -189,7 +189,7 @@ fun ViewScope.addCommentView(
     return view
 }
 
-fun AppendScope.zenButton(mod: Modifier? = null, block: DIV.() -> Unit) =
-    row(modify(mod, ZenBg, ButtonBorderRadius, ButtonPadding)) {
+fun AppendScope.zenButton(mod: Modifier? = null, block: BUTTON.() -> Unit) =
+    button(mod = modify(mod, ZenBg, ButtonBorderRadius, ButtonPadding)) {
         block()
     }

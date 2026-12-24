@@ -253,13 +253,14 @@ class CommentView(
                         }
                     }
                     spacer(Flex1)
-                    icon(SvgFile.EyeMinus.large, modify(IconSize(5), OpacityHigh)).onClickElement {
+                    button(SvgFile.EyeMinus.large, "Hide comment", mod = modify(IconSize(5), OpacityHigh)).onClickElement {
                         val isHidden = rootBlock.toggle(Hide)
                         val svg = when (isHidden) {
                             true -> SvgFile.EyePlus.large
                             else -> SvgFile.EyeMinus.large
                         }
                         it.setStyle(Css.MaskUrl.of(svg))
+                        it.ariaLabel = if (isHidden) "Show comment" else "Hide comment"
                     }
                 }
                 column(modify(Padding(1), CommentClass.InnerCard)) {
