@@ -1,10 +1,13 @@
 package streetlight.web.view
 
+import kampfire.model.AccountType
+import kampfire.model.tapOf
 import koala.LottieFile
 import koala.modifier.*
 import koala.dom.*
 import streetlight.model.data.GalaxyEdit
 import koala.dom.component.*
+import koala.dom.layout.*
 import koala.model.*
 import streetlight.web.layout.BodyStyle
 import streetlight.web.dom.layout.formCard
@@ -14,9 +17,11 @@ import streetlight.web.dom.layout.introSection
 import streetlight.web.dom.layout.mainBody
 import streetlight.web.layout.mainBody
 import streetlight.web.model.portal
+import streetlight.web.model.session
 
 fun ViewScope.viewGalaxyFoundry() {
     val model = app.getGalaxyEditor(GalaxyEdit(marks = emptyList()), contentScope)
+    val isGuestState = session.starState.tapOf { it?.accountType == AccountType.Guest }
 
     mainBody("viewGalaxyFoundry.kt") {
         introSection("Galaxy Foundry", lottie = LottieFile.AstronautReading) {
@@ -24,30 +29,37 @@ fun ViewScope.viewGalaxyFoundry() {
             textBlock(introText2)
         }
 
-        context(model) {
-            column(BodyStyle.MainColumn) {
-                formCard("Galaxy Name") {
-                    galaxyNameFormRow()
-                }
-                formCard("Description") {
-                    galaxyDescriptionFormRow()
-                }
-                formCard("Map Location") {
-                    galaxyMapFormRow()
-                }
-                formCard("Access") {
-                    galaxyAccessFormRow()
+        flowBlock(isGuestState, FlexColumn) { isGuest ->
+            if (isGuest) {
+                guestHostRegistration("Founding a galaxy takes a registered account.")
+                return@flowBlock
+            }
+
+            context(model) {
+                column(BodyStyle.MainColumn) {
+                    formCard("Galaxy Name") {
+                        galaxyNameFormRow()
+                    }
+                    formCard("Description") {
+                        galaxyDescriptionFormRow()
+                    }
+                    formCard("Map Location") {
+                        galaxyMapFormRow()
+                    }
+                    formCard("Access") {
+                        galaxyAccessFormRow()
+                    }
                 }
             }
-        }
 
-        formSubmit(
-            label = "Found Galaxy",
-            onClick = model::submit,
-            messenger = model.editMessage,
-            buttonMod = Accent,
-            back = MenuAction("back", onClick = portal::goBack),
-        )
+            formSubmit(
+                label = "Found Galaxy",
+                onClick = model::submit,
+                messenger = model.editMessage,
+                buttonMod = Accent,
+                back = MenuAction("back", onClick = portal::goBack),
+            )
+        }
     }
 }
 

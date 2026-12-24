@@ -46,7 +46,9 @@ import streetlight.model.ui.StarDashRoute
 
 context(star: Star)
 fun ViewScope.locationOnboarder() {
-    if (star.accountType != AccountType.Registered) return onboardStage(0) { guestHostRegistration() }
+    if (star.accountType != AccountType.Registered) return onboardStage(0) {
+        guestHostRegistration("Hosting a venue takes a registered account.")
+    }
 
     val editor = app.getLocationEditor(LocationEdit(), contentScope)
     val model = app.getLocationOnboarder(star.username, editor, contentScope)
@@ -88,14 +90,14 @@ fun ViewScope.locationOnboarder() {
     }
 }
 
-/** The upgrade of a guest's account, which hosting a location needs, after which the onboarder takes over. */
-private fun ViewScope.guestHostRegistration() = column(BodyStyle.MainColumn) {
+/** The upgrade of a guest's account, which hosting a location or a galaxy needs, under the [reason] for it. */
+fun ViewScope.guestHostRegistration(reason: String) = column(BodyStyle.MainColumn) {
     val accountStore = storeOf<Account?>(null)
     contentScope.launch {
         accountStore.set(api.star.readAccount().toDataOrNull(toaster))
     }
 
-    centeredText("Hosting a venue takes a registered account.")
+    centeredText(reason)
     flowBlock(accountStore) { account ->
         account ?: return@flowBlock
         context(app.getAccountEditor(account, contentScope)) {
