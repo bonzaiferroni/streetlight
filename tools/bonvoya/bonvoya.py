@@ -867,10 +867,10 @@ def refresh_realm():
         path = path_of("realm")
         if os.path.isfile(path) and time.time() - os.path.getmtime(path) < REALM_FRESH_S:
             return
-        try:
-            realm.build()
-        except (OSError, ValueError, KeyError) as error:
-            print(f"the realm was not drawn: {error!r}", file=sys.stderr)
+        # run afresh, so a change to realm.py is drawn without a restart
+        drawn = subprocess.run([sys.executable, "-B", realm.__file__, "build"], capture_output=True, text=True)
+        if drawn.returncode:
+            print(f"the realm was not drawn: {drawn.stderr}", file=sys.stderr)
 
 
 class Harbor(http.server.SimpleHTTPRequestHandler):

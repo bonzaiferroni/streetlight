@@ -19,9 +19,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "../.."))
 DATA = os.environ.get("BONVOYA_DATA") or os.path.join(ROOT, "logs/bonvoya")
 REALMS = os.path.join(HERE, "realms.json")
+KINDS = os.path.join(HERE, "placeKinds.json")
+ICONS = os.path.join(ROOT, "www/icon")
 REPOS = (".", "server", "kabinet", "klutch", "pondui")
 LATELY_DAYS = 14
-TERRAINS = ("plains", "forest", "town", "city", "mountain", "harbor", "library", "workshop", "dungeon", "tower", "ruins")
 # the realm is drawn on a plane, measured in leagues, 360 of them to the width of the world
 CELL = 0.25
 # a cell of the grid the routes are found on, in cells of the coast
@@ -191,8 +192,18 @@ def fill_lakes(land):
                 land[i, j] = land[i - 1, j]
 
 
-def outlines(cells):
-    """The loops around a set of cells, as smoothed lists of points, the land on the left."""
+def corners_of(land):
+    """The points where three or more of the regions and the sea meet, which smoothing leaves, so that no gap opens."""
+    around = collections.defaultdict(set)
+    for (i, j), owner in land.items():
+        for corner in ((i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)):
+            around[corner].add(owner)
+    return {(x, y) for (x, y), owners in around.items()
+            if len(owners) + any((x - dx, y - dy) not in land for dx in (0, 1) for dy in (0, 1)) > 2}
+
+
+def outlines(cells, corners):
+    """The loops around a set of cells, as lists of points smoothed between [corners], the land on the left."""
     ahead = collections.defaultdict(list)
     for i, j in cells:
         for beside, start, end in (((i, j - 1), (i, j), (i + 1, j)), ((i + 1, j), (i + 1, j), (i + 1, j + 1)),
@@ -214,7 +225,7 @@ def outlines(cells):
             came, at = (to[0] - at[0], to[1] - at[1]), to
             if at == start:
                 break
-        loops.append(smooth([(x * CELL, y * CELL) for x, y in loop], 3, True))
+        loops.append(smooth([(x * CELL, y * CELL) for x, y in loop], 3, True, [it in corners for it in loop]))
     return [it for it in loops if turning(it) > 0.4]
 
 
@@ -223,11 +234,14 @@ def turning(loop):
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(loop, loop[1:] + loop[:1])) / 2
 
 
-def smooth(points, times, is_loop):
+def smooth(points, times, is_loop, held=None):
+    """Eases each point toward its neighbors, but for those [held] and the ends of a line."""
     for _ in range(times):
         before = points[-1:] + points[:-1]
         after = points[1:] + points[:1]
         eased = [((a[0] + 2 * b[0] + c[0]) / 4, (a[1] + 2 * b[1] + c[1]) / 4) for a, b, c in zip(before, points, after)]
+        if held:
+            eased = [old if is_held else new for old, new, is_held in zip(points, eased, held)]
         points = eased if is_loop else [points[0], *eased[1:-1], points[-1]]
     return points
 
@@ -344,15 +358,16 @@ def geography():
     for number, (chart, found) in enumerate(zip(listed, surveys)):
         own = land_of(chart, number)
         land.update(own)
+        corners = corners_of(own)
         by_region = collections.defaultdict(set)
         for cell, (_, name) in own.items():
             by_region[name].add(cell)
         for name, cells in by_region.items():
-            shape = [[[on_globe(it) for it in [*loop, loop[0]]]] for loop in outlines(cells)]
+            shape = [[[on_globe(it) for it in [*loop, loop[0]]]] for loop in outlines(cells, corners)]
             region = chart["regions"][name]
             regions.append({"id": f"{chart['id']}/{name}", "chart": chart["id"], "name": name, "terrain": region["terrain"], "lore": region["lore"],
                             "size": region["size"], "at": on_globe(center(chart, region)), "shape": shape})
-        coasts.append({"id": chart["id"], "realm": chart["realm"], "shape": [[[on_globe(it) for it in [*loop, loop[0]]]] for loop in outlines(set(own))]})
+        coasts.append({"id": chart["id"], "realm": chart["realm"], "shape": [[[on_globe(it) for it in [*loop, loop[0]]]] for loop in outlines(set(own), corners)]})
         for name, paths in found.items():
             for path in paths if name in chart["regions"] else []:
                 places[path] = {"chart": chart["id"], "region": name, "name": os.path.basename(path).rsplit(".", 1)[0], "at": spot_of(path, chart, number, own)}
@@ -400,13 +415,21 @@ def build():
         features["regionNames"].append(feature("Point", it["at"], **{**facts, "short": it["name"].split("." if "." in it["name"] else "/")[-1]}))
     for it in land["coasts"]:
         features["coasts"].append(feature("MultiPolygon", it["shape"], id=it["id"], realm=it["realm"]))
+    kind_of = kind_finder()
+    families = {it["id"]: it["family"] for it in load_json(KINDS)["kinds"]}
     for path, it in land["places"].items():
+        if not os.path.isfile(os.path.join(ROOT, path)):
+            continue
         features["places"].append(feature("Point", on_globe(it["at"]), id=path, name=it["name"], region=f"{it['chart']}/{it['region']}",
-                                          recent=recent[path], bulk=os.path.getsize(os.path.join(ROOT, path)) if os.path.isfile(os.path.join(ROOT, path)) else 0))
+                                          kind=(kind := kind_of(path, it["name"])), family=families[kind], recent=recent[path], bulk=os.path.getsize(os.path.join(ROOT, path))))
     for it in land["tracks"]:
         features["tracks"] += it["lines"]
     realms = load_json(REALMS)["realms"]
-    value = {"realms": [{"id": it["id"], "name": it["name"], "charts": [chart["id"] for chart in it["charts"]]} for it in realms],
+    marks = load_json(KINDS)
+    value = {"kinds": {it["id"]: {**{key: it[key] for key in ("name", "lore", "family")}, **drawing_of(it["icon"])} for it in marks["kinds"]},
+             "families": marks["families"],
+             "terrains": {name: drawing_of(icon) for name, icon in marks["terrains"].items()},
+             "realms": [{"id": it["id"], "name": it["name"], "charts": [chart["id"] for chart in it["charts"]]} for it in realms],
              "routes": [{"id": it["id"], "name": it["name"], "stops": it["stops"]} for it in land["tracks"]],
              "layers": {name: {"type": "FeatureCollection", "features": it} for name, it in features.items()}}
     draft = os.path.join(DATA, f"realm.js.{os.getpid()}.tmp")
@@ -414,6 +437,54 @@ def build():
         file.write("realm(" + json.dumps(value, ensure_ascii=False, separators=(",", ":")) + ");\n")
     os.replace(draft, os.path.join(DATA, "realm.js"))
     return land
+
+
+# --- the kinds of place
+
+INTERFACE = re.compile(r"@Composable|fun (?:<.*?> )?(?:FlowContent|AppendScope|ViewScope|HTMLTag|[A-Z]+)\.")
+
+
+def declared(path, name):
+    """What a file declares, in the words `placeKinds.json` uses: that of its own name first, and else its functions."""
+    if not path.endswith(".kt"):
+        return "script"
+    text = open(os.path.join(ROOT, path), encoding="utf-8", errors="replace").read()
+    own = re.search(rf"^(?:[a-z]+ )*?((?:data |value |enum )?class|interface|object) {re.escape(name)}\b", text, re.M)
+    if own:
+        word = own.group(1)
+        return "data" if word in ("data class", "value class") else word.split()[0]
+    if INTERFACE.search(text):
+        return "ui"
+    return "function"
+
+
+def kind_finder():
+    """Tells the kind of place a file is: by the word its name opens or ends with, or else by what it declares."""
+    kinds = load_json(KINDS)["kinds"]
+    by = {part: {word: it["id"] for it in kinds for word in it.get(part, [])} for part in ("endings", "opens", "declares")}
+
+    def kind_of(path, name):
+        # a platform's half of a file is of the same kind, as MicScribe.desktop
+        name = name.split(".")[0]
+        words = [it[0].upper() + it[1:] for it in re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", name)]
+        verb = re.match(r"[a-z]*", name).group()
+        if len(words) > 1 and verb in by["opens"]:
+            return by["opens"][verb]
+        ending = by["endings"].get(words[-1]) if words else None
+        # a type of one word names a thing, as Event does, though Event may end the name of another
+        if ending and (len(words) > 1 or declared(path, name) not in ("data", "enum")):
+            return ending
+        return by["declares"][declared(path, name)]
+
+    return kind_of
+
+
+def drawing_of(icon):
+    """The shapes of an icon of the site without the frame around them, from its filled cut when it has one."""
+    filled = os.path.join(ICONS, f"{icon}-filled.svg")
+    is_filled = os.path.isfile(filled)
+    text = open(filled if is_filled else os.path.join(ICONS, f"{icon}-small.svg"), encoding="utf-8").read()
+    return {"icon": icon, "isFilled": is_filled, "drawing": re.sub(r"\s+", " ", text[text.index(">") + 1:text.rindex("</svg>")]).strip()}
 
 
 # --- where a piece of work lies
@@ -455,10 +526,11 @@ def chart_command(args):
 def check():
     """What is wrong with the charts: land that overlaps, terrain with no mark, a region with no lore, a stop that is lost."""
     listed = charts()
+    terrains = load_json(KINDS)["terrains"]
     wrong = []
     for i, a in enumerate(listed):
         for name, it in a["regions"].items():
-            if it["terrain"] not in TERRAINS:
+            if it["terrain"] not in terrains:
                 wrong.append(f"{a['id']}/{name}: no terrain '{it['terrain']}'")
             if not it["lore"]:
                 wrong.append(f"{a['id']}/{name}: no lore")

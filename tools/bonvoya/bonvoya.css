@@ -13,7 +13,14 @@
     --wood: light-dark(#c9d29a, #53683f);
     --rock: light-dark(#dccdb4, #6c6252);
     --sand: light-dark(#f7e8bd, #9b8a55);
-    --glow: light-dark(#e8651a, #ffc861);
+    --glow: light-dark(#6a35e0, #b79bff);
+    /* the families of place, by the part of the work they do */
+    --face: light-dark(#a8330b, #ffab85);
+    --mind: light-dark(#1b55b0, #a3c8ff);
+    --road: light-dark(#1c6b2f, #a5e59b);
+    --kept: light-dark(#0a5a66, #7fe0e6);
+    --craft: light-dark(#6d4312, #f3d18a);
+    --trial: light-dark(#4b5560, #d5dde3);
     --route: light-dark(#b3126c, #ff7cc0);
     --page: light-dark(#ffffff, #091a24);
     /* the navigator's move: questions, flags, greenlights */
@@ -203,6 +210,14 @@ body { margin: 0; }
 @media (prefers-color-scheme: dark) { .realm-map .maplibregl-ctrl-icon { filter: invert(1); } }
 .realm-caption { display: grid; justify-items: start; gap: var(--unit); padding: 0.75rem 1.25rem; background: var(--mid); color: var(--ink-soft); font-size: 0.88rem; }
 .lore { color: var(--ink); font: italic 1rem/1.4 var(--chart-face); }
+
+.realm-icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.crumb .realm-icon { margin-right: 0.3em; }
+.realm-icon.filled { fill: currentColor; stroke: none; }
+.realm-icon.live { width: 18px; height: 18px; pointer-events: none; }
+.families { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0; padding: 0; list-style: none; }
+.families li::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; border-radius: 50%; background: var(--family); }
+.kind-of { display: flex; align-items: center; gap: var(--unit); color: var(--ink); font-weight: 600; }
 
 /* where the work lies, each crumb sailing the map to its place */
 .where-list { display: grid; gap: 0.25rem; margin: -0.5rem 0 1.25rem; color: var(--ink-soft); }

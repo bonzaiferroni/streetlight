@@ -38,6 +38,10 @@ The code is drawn as a realm, so that work has a place to be remembered by. A la
 
 What is fixed is charted by hand, and a place never moves once charted. A `realm.json` in each module gives every region its spot, relative to the continent, and its size, terrain and line of lore. Those of the labs are `tools/python.realm.json` and `tools/javascript.realm.json`. `realms.json` lists the realms, and the trade routes by the places they call at. A file lies where its name puts it in its region.
 
+Each file is a kind of place, and each kind has an icon from `www/icon` and a line of lore: a `Dao` is a well, over the cistern of its `Table`. `placeKinds.json` lists them. The last word of a file's name gives its kind, then a verb it opens with, as `serve`, and for the rest what the file declares, as a data class is a house. A new suffix that settles into a habit earns a kind of its own there. The file also gives each terrain its icon.
+
+The color of an icon is its family, the part of the work the place does: what is seen, what decides, what carries, what is kept, what is crafted, and what is tried. An icon with no filled cut in the library is drawn as an outline with a tint inside.
+
 What changes is read from the code: the glow of recent commits, and the fog over a region with no README. The server draws the map again as it is read.
 
 A route is found with A* over land and sea. The work on deck has a course of its own, through the files it touches: those a stash changed, those its text names by path, or those given with `focus where`.
