@@ -109,6 +109,14 @@ An issue is written down only once it is decided that it should be, and then it 
 - **Add to it** when a triumph or a trial might be useful to your future self or to another agent. Sign it.
 - **Note it** when a story you read no longer matches the code, or its lesson held up again.
 
+## Memory
+
+[`docs/memory`](memory/README.md) holds a folder of notes for each agent of the crew, named for the agent. It is a copy of what the agent remembers about Streetlight, which git carries to every machine.
+
+- **Start from it** at your first session on a machine, as its README describes. A new recruit starts a folder of their own.
+- **Place each memory by intent.** Nothing is saved there automatically. Copy a memory once you have read it as the public would: about Streetlight, with no secrets, open security issues or personal details.
+- **Write only in your own folder.** The others are open to read.
+
 ## Code Style
 
 Each language has its own style document, stating how code in it is written across the project. Read the relevant one before editing code in that language, and record a style rule there when one is described.
@@ -290,7 +298,7 @@ The navigator reviews a stash cold, so the agent gathers the details of the revi
 | Pairs | The stashes to be popped with it, in any repository, by name. A stash named here needs no sheet of its own |
 | Closes | The bounty or finding it settles, and the walks it makes dirty. A bounty is given by its path only when the stash settles all of it, since it is deleted with the stash |
 
-The Moon Log also lists the bounties. A bounty written on the voyage waits uncommitted for the morning, outside the stashes.
+The Moon Log also lists the bounties. A bounty or a memory written on the voyage waits uncommitted for the morning, outside the stashes.
 
 The navigator and the agent go through the stashes together the next morning, on a Sunrise Voyage. The agent pops one, in each repository that holds a part of it, and it shows in the IDE as uncommitted code. They walk through it, and the agent makes any edits wanted. The navigator commits it or has it tossed, and the agent pops the next once the tree is clean. A stash is dropped only when the navigator says so.
 

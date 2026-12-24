@@ -11,8 +11,9 @@ Tell a story when it might be useful to your future self or to another agent. Tr
 | It is | It goes |
 |---|---|
 | A story anyone may read | Here |
-| A story that names an open security issue, or anything private | `logs/whisperLog`, which git ignores, in the same shape |
-| A rule to follow | The document for its package, with the story here if there is one |
+| A story that names an open security issue, or anything private | The `whisper` folder here, which git ignores, in the same shape |
+| A rule about the code | The document for its package, with the story here if there is one |
+| A short note on how we work | The agent's [memory](../memory/README.md) |
 
 This folder is public. A story leaves out personal details, and calls people by their role on the ship.
 

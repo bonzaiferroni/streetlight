@@ -1,0 +1,78 @@
+- [Class to inline style analysis](class-to-inline-style-analysis.md) — check DOM and stylesheets for conflicting rules before converting
+- [Custom property references on hold](custom-property-references-on-hold.md) — var(--x) Kotlin references paused; change definitions and reads together
+- [Next session plan](next-session-header-and-tests.md) — Mix done end to end; pickup drums next; bleed removal, isCaptured switch, loop trim open
+- [Kotlin/JS stale mangled names](kotlin-js-ic-stale-mangled-names.md) — "_k$ is not a function", klib "Cannot deserialize inline function", or silent wrong behavior after a value class change = stale JS IC; clean
+- [Parser roadmap](parser-roadmap.md) — crawler roadmap; stage/bump flow in docs/bounty/crawler-work.md (V30 staged)
+- [No wide tables](no-wide-tables.md) — chat rundowns as bullets; tables clip in the terminal
+- [Short KDoc](kdoc-short.md) — brief, covers each param, no mechanics
+- [No generateMigration](no-generate-migration.md) — never run it or stage it as a bounty item
+- [Compile gaps at resolution](compile-gaps-only-at-resolution.md) — no speculative gap lists mid-bounty
+- [Dev DB via direct SQL](dev-db-direct-sql.md) — fix dev data with psql, not Gradle tasks
+- [Corrections calibration](corrections-calibration.md) — correct only real misunderstandings; raise uncertain points as neutral notes
+- [Bounty report: no Q&A restate](bounty-report-no-qa-restate.md) — drop answered questions from completion report
+- [Question is not go-ahead](question-is-not-go-ahead.md) — "can we…?" gets an answer, not an edit
+- [Theory before Playwright](theory-before-playwright.md) — diagnose from code; browser only when asked, else say "code shows no reason"
+- [Leadline dev account](leadline-dev-account.md) — leadline_agent, no password; API key in logs/leadline
+- [Recheck before edit](recheck-before-edit.md) — files change under me; re-read before block edits
+- [Promo content via API](promo-content-via-api.md) — create dev content with curl as leadline; data/images free to use
+- [Headless & DB checks](headless-and-db-checks.md) — Playwright headless unless needed; verify data with psql, not the browser
+- [No bounty doc by default](no-bounty-doc-by-default.md) — bounty notes only when asked
+- [Tests sparse, no runs](tests-sparse-no-runs.md) — no compiles or test runs; tests only to clear uncertainty
+- [Certain answer, full steps](certain-answer-no-alternatives.md) — certain cause stated alone; build described flows end to end
+- [No compose app runs](no-compose-app-runs.md) — compile only; launch the desktop app only to debug or when asked
+- [Compose is the app](compose-is-the-app.md) — "app" means :compose now; web "App" names rename to web… as they come up
+- [Compose Interjections](compose-interjections.md) — flag poor Compose fits under that preface; performance outranks style
+- [Docs after experiments](docs-after-experiments.md) — hold doc writing while tuning; one pass when finished
+- [Docs: general model](docs-general-model.md) — doc sections state the model in 2-3 sentences; code says the rest
+- [Prose review scope](prose-review-scope.md) — critique only the passage given; negation can be the point
+- [View transition flicker](view-transition-flicker.md) — parked desktop dim; translucent cards × light backdrop; ruled-out list
+- [Stale koala bundle](koala-bundle-stale.md) — dead inline handler (toggleRootModifier…) with sound code → koala.js needs a rebuild
+- [Ask to stop dev instance](ask-to-stop-dev-instance.md) — when the running dev build is in the way, ask; don't copy the project around it
+- [Safe shell commands](safe-shell-commands.md) — shape bulk edits so the harness won't flag them; no dry runs
+- [No viewmodel deps](vm-no-vm-deps.md) — read mvvm-style.md first; models take services/taps, never other viewmodels
+- [Studio editor stage plan](studio-editor-stage-plan.md) — divas, initial-value context, exit saves, read-after-write; StaffNotation refactor next
+- [Extend established names](naming-reuse-plain-terms.md) — compound of a familiar name (NotationCell, linkCell) over coined terms; no unannounced left-field names, cargo list when uncertain
+- [No Pair returns](no-pair-returns.md) — return one whole idea; property on the principal or a named type, not Pair
+- [Simple factories metric](design-metric-simple-factories.md) — fix convoluted factories upstream; no adapter types; MusicSource is the foundation
+- [Remove diagnostic logging](remove-diagnostic-logging.md) — strip td: diagnostic logs once a fix is confirmed
+- [Chord scoring leads](chord-scoring-leads.md) — calibrated chroma values; leads: HIT_SHARE setting, silence capture, voicings
+- [Edit char tally](edit-char-tally.md) — after each edit: edit delta + running net vs HEAD, numbers only
+- [Watch old-decision baggage](watch-old-decision-baggage.md) — when a fix fights the code, look for the stale decision behind it
+- [Initial state at short reach](initial-state-short-reach.md) — seed models with state read before mount; async fill shifts layout as transitions settle
+- [Navigator first swing](navigator-first-swing.md) — new shapes: navigator edits first, I carry the pattern
+- [Whittle loop](whittle-loop.md) — I pick the next item + plan, edit on greenlight, report with the next; one reply per edit
+- [Listen lab](listen-lab.md) — tools/listenLab + docs/bounty/music-analysis-lab.md; captures in data/listen/captured (capture = target, official audio + docs/songs chart = truth); findings await review before Kotlin
+- [Type-suffix properties](type-suffix-properties.md) — trackType, never bare `type` (JSON discriminator); a plain noun such as `instrument` is fine
+- [Web lab](web-lab.md) — tools/webLab HTML prototypes; wizard lab + spec.md await review before Kotlin
+- [Band lab](band-lab.md) — AutoBand prototype in tools/bandLab; notes.md holds findings and UI notes
+- [No "take"/"hear" naming](no-take-naming.md) — name the wave or recording; process is "analyze"; "heard" only for hypothesized aspects
+- [Listen V1 plan](listen-v1-plan.md) — lab done 12-07; Kotlin port next from docs/bounty/listen-v1.md (plan + questions)
+- [Look up code first](look-up-code-first.md) — grep for a field before asking if it exists
+- [Question IDs per prompt](question-ids-per-prompt.md) — numbering restarts at 1 each reply
+- [Sweep: brief done summary](sweep-brief-done-summary.md) — finished item in a line; focus on the next
+- [Cancel lab](cancel-lab.md) — accompaniment cancellation in tools/cancelLab; notes.md holds findings, takes in data/cancel/takes
+- [Bonvoya](bonvoya.md) — porthole = shared focus stack (focus/await); voyage = session, bounty = section of work
+- [Cargo list before functions](cargo-list-before-functions.md) — list functions an edit brings in, new or already aboard, and wait for approval
+- [DB reset before launch](db-reset-before-launch.md) — fresh migration table coming; schema changes go in the tables, no migrations or data moves
+- [One thing at a time](one-thing-at-a-time.md) — one topic per reply; finish a side quest before pitching the next voyage item
+- [I build and run in bonvoya](dev-server-is-mine.md) — devServer.py refresh after each edit, skipped at a known compile gap; bonvoya serve is mine too (2026-12-21)
+- [Impact List](impact-list.md) — with each edit, short bullets of how app behavior changes
+- [Missing name: "Someone"](missing-name-someone.md) — label a missing username "Someone", or omit the cell
+- [Streetlighter in messages](streetlighter-in-messages.md) — users are "streetlighters" in UI text, never "star"; Gold is the wizard's, share buttons use Accent
+- [Maiden voyage underway](maiden-voyage-underway.md) — road to deployment, bounties as item sweeps; run bonvoya.py show at session start
+- [Moon voyage](moon-voyage.md) — overnight solo voyages; first merged 2026-12-20, its moon-* bounties wait; serve bonvoya before sailing
+- [Music Studio resting](music-studio-resting.md) — paused 2026-12-20 for the main site; auto-calibration agreed, waits for recording focus
+- [Flag agent auth changes](flag-agent-auth-changes.md) — bright flag before any drastic change to agent sign-in, above all new stored data
+- [Guests full-featured](guest-accounts-full-featured.md) — gate an interaction behind registration only for a compelling reason
+- [Agents skeleton](agents-skeleton.md) — BYOA, one agent per human; galaxy features for agents wait until after deploy
+- [Stage demos](stage-demos.md) — seed dev content as leadline_agent so a [demo] link has something to try
+- [Username roller lab](username-roller-lab.md) — tools/usernameRollerLab; random draw weighted by template share, 16-char cap
+- [Bonvoya chat trim](bonvoya-chat-trim.md) — no commit/heading/next-step questions in chat; porthole carries them
+- [Parlay order](parlay-order.md) — list open bounties in my order with --bounty; greenlight sails the first
+- [Short word first](short-word-first.md) — in bonvoya, a short say before the work, the full reply after
+- [Walks dirty](walks-dirty.md) — reopen a walk in the quests voyage when an edit changes its UI path
+- [Moon stash lessons](moon-stash-lessons.md) — read before making a moon stash: find who is harmed, errors can be honest, don't recover from everything
+- [Story log](story-log.md) — shared agent memory: signed stories in docs/storyLog, private ones in its whisper folder; structure still to settle
+- [Realm map](realm-map.md) — code as a realm in bonvoya; places never move; `realm.py chart` for new packages, `focus where` for a level
+- [Bounties in docs](bounties-in-docs.md) — committed in docs/bounty by voyage; whisper/ gitignored for security only; finished ones deleted
+- [Memory in docs](memory-in-docs.md) — copy Streetlight memories to docs/memory/leadline by intent, public-safe; compare on moon voyages
