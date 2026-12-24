@@ -14,7 +14,6 @@ data class TextDelta(
 
         fun allAdded(content: String) = TextDelta(content.length, 0, listOf(AddedText(content)))
         fun allRemoved(content: String) = TextDelta(0, content.length, listOf(RemovedText(content)))
-        fun allCommon(content: String) = TextDelta(content.length, content.length, listOf(CommonText(content)))
     }
 }
 
@@ -41,17 +40,21 @@ enum class TextDeltaDisplay(override val label: String): Labeled {
     // override val label get() = name
 }
 
-/** The difference from [old] to [new], by character. */
+/**
+ * The difference from [old] to [new], by word: each run of letters and each run of spaces is one token, so a rewrite
+ * reads as whole words, and the memory grows with the square of the words rather than the characters.
+ */
 fun createTextDelta(old: String?, new: String?): TextDelta {
     if (old.isNullOrEmpty() && new.isNullOrEmpty()) return TextDelta.Empty
     if (old.isNullOrEmpty() && !new.isNullOrEmpty()) return TextDelta.allAdded(new)
     if (new.isNullOrEmpty() && !old.isNullOrEmpty()) return TextDelta.allRemoved(old)
-    if (old == new) TextDelta.allCommon(old!!)
     requireNotNull(old)
     requireNotNull(new)
 
-    val n = old.length
-    val m = new.length
+    val oldTokens = old.toDeltaTokens()
+    val newTokens = new.toDeltaTokens()
+    val n = oldTokens.size
+    val m = newTokens.size
     val max = n + m
     val trace = mutableListOf<IntArray>()
 
@@ -71,8 +74,8 @@ fun createTextDelta(old: String?, new: String?): TextDelta {
             }
             var y = x - k
 
-            // Follow the diagonal — matching characters are free
-            while (x < n && y < m && old[x] == new[y]) {
+            // Follow the diagonal — matching tokens are free
+            while (x < n && y < m && oldTokens[x] == newTokens[y]) {
                 x++
                 y++
             }
@@ -81,7 +84,7 @@ fun createTextDelta(old: String?, new: String?): TextDelta {
 
             if (x >= n && y >= m) {
                 trace.add(v)
-                return backtrack(trace, old, new, max)
+                return backtrack(trace, oldTokens, newTokens, max)
             }
         }
 
@@ -91,15 +94,20 @@ fun createTextDelta(old: String?, new: String?): TextDelta {
     error("Myers diff failed — should be unreachable")
 }
 
+private val deltaTokenRegex = Regex("""\s+|\S+""")
+
+/** The text as its runs of letters and runs of spaces, which joined give the text back. */
+private fun String.toDeltaTokens() = deltaTokenRegex.findAll(this).map { it.value }.toList()
+
 private fun backtrack(
     trace: List<IntArray>,
-    old: String,
-    new: String,
+    old: List<String>,
+    new: List<String>,
     max: Int
 ): TextDelta {
-    val edits = mutableListOf<Pair<Char, Char>>() // (type, character)
-    var x = old.length
-    var y = new.length
+    val edits = mutableListOf<Pair<Char, String>>() // (type, token)
+    var x = old.size
+    var y = new.size
 
     for (d in trace.size - 1 downTo 1) {
         val v = trace[d - 1]
@@ -145,9 +153,9 @@ private fun backtrack(
     var addedCount = 0
     var removedCount = 0
 
-    for ((type, char) in edits) {
-        if (type == '+') addedCount++
-        if (type == '-') removedCount++
+    for ((type, token) in edits) {
+        if (type == '+') addedCount += token.length
+        if (type == '-') removedCount += token.length
         if (type != currentType) {
             if (buffer.isNotEmpty()) {
                 result.add(currentType!!.toDiffText(buffer.toString()))
@@ -155,7 +163,7 @@ private fun backtrack(
             }
             currentType = type
         }
-        buffer.append(char)
+        buffer.append(token)
     }
 
     if (buffer.isNotEmpty() && currentType != null) {
