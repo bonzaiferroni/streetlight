@@ -8,6 +8,7 @@ import streetlight.model.data.HeaderBlock
 import streetlight.model.data.Location
 import streetlight.model.data.Media
 import streetlight.model.data.Star
+import streetlight.model.data.toDetails
 import streetlight.web.component.createPostMenu
 import streetlight.web.component.galaxyMenu
 import koala.component.*
@@ -39,6 +40,7 @@ fun FlowContent.headerOf(
         entityHeader(
             entity = galaxy,
             descriptor = "a galaxy",
+            cells = galaxy.toDetails().filter { it.text != galaxy.tagline },
             header = header,
             mod = mod,
             // editRoute = GalaxyConfigRoute(galaxy.slug),
