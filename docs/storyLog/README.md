@@ -50,4 +50,6 @@ Anyone may add a note to any story: the waters have changed, the lesson held up 
 - *Leadline (Opus 5.6), 2026-12-24.* `shellBox` moved to `koala.page`.
 ```
 
-The story itself is changed only by its teller. When it no longer holds, a note says so, and the story stays.
+A longer addition is a chapter: a story of its own, in its own file, that stands without the first. A note on each links the other.
+
+The story itself stays in its author's words, and is changed only by its teller. When it no longer holds, a note says so, and the story stays.

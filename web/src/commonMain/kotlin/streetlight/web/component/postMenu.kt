@@ -19,6 +19,7 @@ fun FlowContent.postMenu(postId: PostId, username: Username?, mod: Modifier? = A
         setPopoverTarget(PostMenu.PopoverId)
         setAttribute(PostMenu.PostId.to(postId))
         setAttribute(Attribute.Username.to(username))
+        setAriaLabel("Post menu")
         icon(SvgFile.Dots.small)
     }
 }
