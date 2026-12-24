@@ -298,7 +298,7 @@ A *sunrise voyage* follows up on a moon voyage, and is sailed together in the po
 
 | Leg | Content |
 |---|---|
-| Moon stashes | One item to a stash, shown from its review sheet. The navigator commits it, asks for a rework, or tosses it |
+| Moon stashes | One item to a stash, shown from its review sheet. The navigator commits it, or asks the agent to; asks for a rework; or tosses it |
 | Follow-ups | The findings with no fix, each to become a bounty, a quest or a drop; the Moon Questions unanswered; and the close-out, where the walks made dirty are reopened |
 
 A tossed stash is taken out of the working tree by the agent, and its hash is given to the navigator, since git keeps it for a few weeks.
