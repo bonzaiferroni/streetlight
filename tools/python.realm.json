@@ -9,6 +9,7 @@
     "tools/listenLab/truth": {"at": [6.8, 8.2], "size": 1.3, "terrain": "library", "lore": "What was really played, sworn and sealed."},
     "tools/listenerLab": {"at": [4.5, 9.6], "size": 1.3, "terrain": "tower", "lore": "A listening post over the city."},
     "tools/moonLab/mix": {"at": [4.5, 3.8], "size": 1.7, "terrain": "dungeon", "lore": "Worked only at night."},
+    "tools/moonLab/speechTrial": {"at": [9.4, 11.3], "size": 1.3, "terrain": "tower", "lore": "Two listeners were tried at the same door. One was quicker, and the other knew our names."},
     "tools/musicScribe": {"at": [9.4, 6.1], "size": 1.3, "terrain": "library", "lore": "Old scribes. The city of ears learned from them."},
     "tools/svg/guilloche": {"at": [6.8, 10.8], "size": 1.3, "terrain": "workshop", "lore": "One engraver, and very fine lines."},
     "tools/svg/icons": {"at": [11.1, 4.1], "size": 1.3, "terrain": "workshop", "lore": "The sign painters' yard."},
