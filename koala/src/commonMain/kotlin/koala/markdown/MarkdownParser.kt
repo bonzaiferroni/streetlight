@@ -180,8 +180,7 @@ class MarkdownParser {
         val closeBracket = chunk.indexOf(']', 2)
         if (closeBracket == -1) return null
         if (closeBracket + 1 >= chunk.length || chunk[closeBracket + 1] != '(') return null
-        val closeParen = chunk.indexOf(')', closeBracket + 2)
-        if (closeParen == -1) return null
+        val closeParen = chunk.trimEnd().lastIndex // ImageBlock ends the line with it
 
         val args = parseImageArgs(chunk.substring(closeBracket + 2, closeParen))
 
@@ -264,7 +263,7 @@ object MarkdownRegex {
     val UnorderedItem = Regex("""^\s*[-*+_] .*""")
     val TableLine = Regex("""^\s*\|.*\|\s*$""")
     val OrderedItem = Regex("""^\s*\d+\. .*""")
-    val ImageBlock = Regex("""^!\[([^\]]*)\]\(([^)]+)\)\s*$""")
+    val ImageBlock = Regex("""^!\[([^\]]*)\]\(((?:[^()]|\([^()]*\))+)\)\s*$""")
     val Fence = Regex("^```.*")
     val UnorderedListMarker = Regex("""^([-*+_])\s+(.*)$""")
     val OrderedListMarker = Regex("""^(\d+)\.\s+(.*)$""")

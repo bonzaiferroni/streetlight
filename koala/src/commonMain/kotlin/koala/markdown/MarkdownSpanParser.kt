@@ -59,6 +59,18 @@ class MarkdownSpanParser {
         }
     }
 
+    /** The `)` that closes an address begun at [from], past any pairs opened inside it, or -1. */
+    private fun findCloseParen(from: Int): Int {
+        var depth = 0
+        for (index in from until to) {
+            when (text[index]) {
+                '(' -> depth++
+                ')' -> if (depth == 0) return index else depth--
+            }
+        }
+        return -1
+    }
+
     private fun parseStrong(): Boolean {
         if (cursor + 1 >= to || !text.startsWith("**", cursor)) return false
         val end = find("**", cursor + 2)
@@ -74,8 +86,10 @@ class MarkdownSpanParser {
     }
 
     private fun parseEmphasis(): Boolean {
-        if (text[cursor] != '*') return false
-        val end = find("*", cursor + 1)
+        // as CommonMark has it: a `*` opens only before a letter, and closes only after one, so 2 * 3 * 4 stays as written
+        if (text[cursor] != '*' || cursor + 1 >= to || text[cursor + 1].isWhitespace()) return false
+        var end = find("*", cursor + 1)
+        while (end != -1 && text[end - 1].isWhitespace()) end = find("*", end + 1)
         if (end == -1 || end == cursor + 1) return false
         emit(
             MarkdownEmphasis(
@@ -120,7 +134,7 @@ class MarkdownSpanParser {
         val closeBracket = find("]", cursor + 2)
         if (closeBracket == -1) return false
         if (closeBracket + 1 >= to || text[closeBracket + 1] != '(') return false
-        val closeParen = find(")", closeBracket + 2)
+        val closeParen = findCloseParen(closeBracket + 2)
         if (closeParen == -1) return false
 
         var urlStart = closeBracket + 2
@@ -146,7 +160,7 @@ class MarkdownSpanParser {
         val closeBracket = find("]", cursor + 1)
         if (closeBracket == -1) return false
         if (closeBracket + 1 >= to || text[closeBracket + 1] != '(') return false
-        val closeParen = find(")", closeBracket + 2)
+        val closeParen = findCloseParen(closeBracket + 2)
         if (closeParen == -1) return false
 
         emit(

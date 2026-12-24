@@ -70,6 +70,7 @@ fun String.appendToFilename(appended: String) = buildString {
 
 private val hostRegex = Regex("^https?://([^/?#]+)")
 private val absoluteUrlRegex = Regex(
-    "^https?://[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+(:\\d+)?(/[^\\s]*)?$",
+    // after the host, a path, a query or a fragment, as https://example.com?ref=1
+    "^https?://[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+(:\\d+)?([/?#][^\\s]*)?$",
     RegexOption.IGNORE_CASE
 )
