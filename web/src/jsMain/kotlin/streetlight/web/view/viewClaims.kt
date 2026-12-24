@@ -33,12 +33,12 @@ fun ViewScope.viewClaims() {
 private fun ViewScope.claimCard(claim: HostClaim) {
     column(Card) {
         cellGrid {
+            cell(SvgFile.SomeoneSmall, claim.host.value, StarRoute(claim.host))
+            claim.hostedAt?.let { cell(SvgFile.Clock.small, it.toAgoFormat()) }
             when (claim.claimType) {
                 ClaimType.Location -> cell(SvgFile.Building.small, claim.name, LocationRoute(claim.slug))
                 ClaimType.Event -> cell(SvgFile.Calendar.small, claim.name, EventRoute(claim.slug))
             }
-            cell(SvgFile.SomeoneSmall, claim.host.value, StarRoute(claim.host))
-            claim.hostedAt?.let { cell(SvgFile.Clock.small, it.toAgoFormat()) }
         }
     }
 }
