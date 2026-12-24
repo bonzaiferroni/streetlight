@@ -48,7 +48,6 @@ class LocationScout(
     val stateNow get() = state.now
     val stateFlow = state.flow
     val mapMessage = MessageStore()
-    val postMessage = MessageStore()
     val queryMessage = MessageStore()
     val map = MarkerMap(geoMap)
     val leadEditor = LeadEditor(LeadType.Location, galaxy, scope, api)
@@ -160,7 +159,7 @@ class LocationScout(
             val location = submitLocation() ?: return@launch
             val postId = galaxy?.let { galaxy ->
                 val edit = PostEdit(null, galaxy.galaxyId, PostType.Location, location.locationId.value, null)
-                api.post.createPost(edit).toDataOr(postMessage) { return@launch }.postId
+                api.post.createPost(edit).toDataOr(editor.messages) { return@launch }.postId
             }
             when (postModeState.now) {
                 LocationPostMode.ResetLocation -> {
@@ -181,7 +180,7 @@ class LocationScout(
         state.set { initialState }
         queryMessage.clear()
         mapMessage.clear()
-        postMessage.clear()
+        editor.messages.clear()
         leadEditor.reset()
     }
 }
