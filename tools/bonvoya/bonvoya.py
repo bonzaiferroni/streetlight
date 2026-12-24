@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Charts voyages for the bonvoya page, and serves it with the labs. Run with no arguments for usage."""
 import argparse
+import contextlib
 import datetime
+import fcntl
 import functools
 import http.server
 import io
@@ -60,6 +62,25 @@ def save(name, value):
     os.replace(draft, path_of(name))
 
 
+@contextlib.contextmanager
+def locked(name):
+    """Holds the chart [name] while it is read and rewritten, against the server and the commands alike."""
+    with open(os.path.join(DATA, f".{name}.lock"), "w") as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        yield
+
+
+def add_to_log(entry, voyage=None):
+    """Adds [entry] to the voyage log, under [voyage] or the voyage underway."""
+    voyage = voyage or next((it for it in load("fleet")["voyages"] if load(it)["status"] == "underway"), None)
+    entry = {"at": datetime.datetime.now().isoformat(timespec="minutes"), **entry}
+    if voyage:
+        entry["voyage"] = voyage
+    with locked("log"):
+        entries = load("log") if os.path.isfile(path_of("log")) else []
+        save("log", [*entries, entry])
+
+
 def current_id():
     for name in load("fleet")["voyages"]:
         if load(name)["status"] == "underway":
@@ -100,14 +121,8 @@ def file_doc(record):
 
 def log_bounties(kind, docs):
     """Adds a line to the voyage log that names the bounties of [docs], `kind` being `added` or `completed`."""
-    entries = load("log") if os.path.isfile(path_of("log")) else []
     names = [os.path.splitext(os.path.basename(doc))[0] for doc in docs]
-    entry = {"at": datetime.datetime.now().isoformat(timespec="minutes"), "kind": kind, "bounties": names}
-    voyage = next((it for it in load("fleet")["voyages"] if load(it)["status"] == "underway"), None)
-    if voyage:
-        entry["voyage"] = voyage
-    entries.append(entry)
-    save("log", entries)
+    add_to_log({"kind": kind, "bounties": names})
     print(f"logged: {kind} {', '.join(names)}")
 
 
@@ -225,6 +240,10 @@ def sail(args):
     voyage["status"] = "underway"
     voyage.setdefault("started", today())
     save(args.id, voyage)
+    # the porthole goes with the ship: what was on deck belonged to the voyage before
+    focus = load_focus()
+    if focus.get("voyage") != args.id:
+        save("focus", {**focus, "stack": [], "voyage": args.id, "state": "waiting", "note": ""})
 
 
 def finish(args):
@@ -316,7 +335,6 @@ def sunrise(args):
     fleet["voyages"].append(name)
     save("fleet", fleet)
     sail(argparse.Namespace(id=name))
-    save("focus", {**load_focus(), "stack": [], "voyage": name})
     set_level({"kind": "bounty", "name": "Moon stashes", "gist": voyage["gist"], "sweep": [{"name": it, "status": "open"} for it in order]})
     print(f"{name}: {len(order)} stashes")
 
@@ -443,13 +461,7 @@ def heard_count():
 
 def log_line(kind, text, voyage=None):
     """Adds a line of [text] to the voyage log, under [voyage] or the voyage underway."""
-    entries = load("log") if os.path.isfile(path_of("log")) else []
-    entry = {"at": datetime.datetime.now().isoformat(timespec="minutes"), "kind": kind, "text": text}
-    voyage = voyage or next((it for it in load("fleet")["voyages"] if load(it)["status"] == "underway"), None)
-    if voyage:
-        entry["voyage"] = voyage
-    entries.append(entry)
-    save("log", entries)
+    add_to_log({"kind": kind, "text": text}, voyage)
 
 
 def body_of(args):
