@@ -321,6 +321,20 @@ Tests live outside the deployed source, so the agent may write and run them on a
 
 A walk carries out a path through the site in a headless browser, as a streetlighter would, to prove the UX we have in mind works end to end. It walks the main path and the variations worth trying, such as a guest and a registered account on the same flow. The accounts it creates are named `walk_…` and deleted when it is done. Each step is recorded with `moon.py step` as it is taken, so its card fills in a row as the walk goes; a step that goes another way than planned is a turn, recorded with `--turn` and a screenshot, and every finding of the walk is one, so its card shows them all. A turn is confirmed a second way before it is recorded: a screenshot looked at, the database read, or another query of the page, since a misplaced selector can report what is not so. Every walk ends on a vista, a screenshot of where it came out, given to `moon.py done --shot`, and its report, `logs/moon/walks/<path>/report.md` beside its scripts, hangs on its card with `--doc`. A report is a record, and takes no verdict: the agent walks what it deems useful. A finding is fixed as any other is, under Deployed source: a clear fix in a Moon Stash, an unclear one in a moon bounty. A walk knows the shape the path was meant to have, so its fixes are often clear; a bounty for new work carries more doubt. Each quest is finished with its outcome, `--outcome pass`, `partial` or `fail`, which tints its card.
 
+#### Marked Pictures
+
+The navigator decides on a finding from its picture, so a picture is marked at gather time, while the page is still open to draw on. The marks are injected into the page before the screenshot, and the unmarked one is kept beside it:
+
+| Mark | Use |
+|---|---|
+| Ring | Around the region of interest, with a few words beside it, such as "no date here". Several are numbered, and the text refers to them by number |
+| Crop | The region close up, when it is small in the full page |
+| Mockup | The page's own elements edited in the browser to show the fix proposed, beside the page as it is. It is labeled a mockup, since no code has changed |
+| Choices | A mockup of each, labeled A and B, when the question is between shapes |
+| Keyboard path | Numbers in the order Tab reaches the controls, with a ring on those it skips |
+
+A mark never covers what it points to. A finding with nothing to see says so. A picture goes under its own finding on a Sunrise Voyage, ahead of the recommendation.
+
 The walks are recorded in the Walks leg of the `quests` voyage, one item to a path, with where its scripts are. A path walked is `done`, clean. When a change to the interface could make a difference to a walked path, the agent marks it dirty, reopening the item with `bonvoya.py open … -v quests` and a note of the change, and a later voyage walks it again.
 
 Integration tests still cover what they can. A walk proves what only the whole site in a browser shows.
