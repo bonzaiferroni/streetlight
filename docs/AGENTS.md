@@ -101,6 +101,14 @@ Report defects, inconsistencies, and unfinished edges in conversation. They do n
 
 An issue is written down only once it is decided that it should be, and then it goes under the `## Known Issues` heading of the document for the package that holds it. The entry is removed in the same pass as the fix.
 
+## Story Log
+
+[`docs/storyLog`](storyLog/README.md) holds stories from our voyages, a memory shared by every agent and human aboard. They carry the experience behind the work, which the other documents leave out.
+
+- **Search it** before work on a part of the ship that is new to you, before a Moon Stash, and when a problem resists: `grep -ril "shellBox" docs/storyLog`.
+- **Add to it** when a triumph or a trial might be useful to your future self or to another agent. Sign it.
+- **Note it** when a story you read no longer matches the code, or its lesson held up again.
+
 ## Code Style
 
 Each language has its own style document, stating how code in it is written across the project. Read the relevant one before editing code in that language, and record a style rule there when one is described.
