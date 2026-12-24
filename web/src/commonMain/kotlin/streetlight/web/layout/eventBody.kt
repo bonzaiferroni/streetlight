@@ -1,7 +1,10 @@
 package streetlight.web.layout
 
+import kabinet.utils.toFutureFormat
+import koala.SvgFile
 import koala.modifier.*
 import kotlinx.html.FlowContent
+import streetlight.model.data.EntityDetail
 import streetlight.model.data.EventLocation
 import koala.component.*
 import koala.layout.*
@@ -16,6 +19,7 @@ fun FlowContent.eventBody(event: EventLocation) {
         entity = event,
         descriptor = "at",
         cells = listOfNotNull(
+            event.startsAt?.let { EntityDetail(it.toFutureFormat(), SvgFile.Calendar.small) },
             event.startsAt?.let { startsAtCell(it) },
             event.cost?.let { costDetailOf(it, event.url) },
             event.host?.let { hostDetailOf(it) },
