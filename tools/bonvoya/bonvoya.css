@@ -158,7 +158,7 @@ body { margin: 0; }
     position: sticky;
     bottom: 0;
     z-index: 2;
-    margin: 2.5rem calc(-1 * var(--pad)) 0;
+    margin: auto calc(-1 * var(--pad)) 0;
 }
 
 .foot .console { height: 12rem; padding-inline: var(--pad); background: var(--mid); }
@@ -285,7 +285,7 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 
 @keyframes beat { 50% { opacity: 0.3; } }
 
-.level { max-width: 46rem; }
+.level { max-width: 46rem; margin-bottom: 2.5rem; }
 .level > * + * { margin-top: 0.9rem; }
 .lead { font-size: 1.1rem; }
 /* the parts of an item, each in a container of its own */
@@ -296,9 +296,9 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .part h3 { font: 600 0.8rem/1.2 "Fira Sans", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
 .part .count { padding: 0 0.45rem; border-radius: 999px; background: var(--page); color: var(--ink-soft); font-size: 0.78rem; }
 /* the rows sit on the part's color, which shows between them */
-.level .part ol, .level .part ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.level .part li + li { margin-top: 0; }
-.part li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.75rem; align-items: baseline; padding: 0.7rem 1rem; background: var(--deep); }
+.level .part > :is(ol, ul) { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.level .part > :is(ol, ul) > li + li { margin-top: 0; }
+.part > * > li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.75rem; align-items: baseline; padding: 0.7rem 1rem; background: var(--deep); }
 .part .tag { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font: 600 0.8rem ui-monospace, "JetBrains Mono", monospace; }
 .cargo .tag, .sweep .tag, .bounties .tag { background: var(--mid); color: var(--ink); }
 .sweep .done, .sweep .dropped { color: var(--ink-soft); }
@@ -306,7 +306,6 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .sweep .underway .tag, .bounties .underway .tag { background: var(--land); }
 .questions .tag { background: var(--route); color: var(--page); }
 .cargo li > div { overflow-wrap: anywhere; }
-.impact li { grid-template-columns: 1.6rem minmax(0, 1fr); }
 .impact li::before { content: "→"; color: var(--impact-ink); font-weight: 600; text-align: center; }
 .impact li[data-kind]::before { content: ""; align-self: center; justify-self: center; width: 1.1rem; height: 1.1rem; background: var(--impact-ink); mask: var(--icon) center / contain no-repeat; }
 .level .impact { background: var(--impact-strong); }
@@ -336,6 +335,7 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 /* a review: what ye'll see, and the calls made */
 .level .seen { background: var(--impact-strong); }
 .seen-body { padding: 0.7rem 1rem; background: var(--impact); }
+.seen-body > * { margin-block: 0; }
 .seen-body > * + * { margin-top: 0.6rem; }
 .level .calls { background: var(--working-strong); }
 .calls li { background: var(--working); }
@@ -349,8 +349,8 @@ h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
 .bounties .gist { margin: 0.2rem 0 0; }
 .bounties button { margin-top: var(--unit); }
 .level .quests { background: var(--moon-strong); }
-.quests li { grid-template-columns: minmax(0, 1fr); background: var(--moon); }
-.follows li { grid-template-columns: minmax(0, 1fr); }
+.part.quests li { display: block; background: var(--moon); }
+.part.follows li { display: block; }
 
 /* code, colored by highlight.js */
 code { padding: 0.05em 0.3em; border-radius: 3px; background: var(--deep); }
@@ -469,11 +469,11 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .card .work + .work::before { content: " · "; }
 /* the feed's filters, stuck to its foot: none pressed shows every card */
 /* a bench holding a feed runs the full height, so its filters sit at the foot however short the feed */
-.bench:has(> .feed-filters) { display: flex; flex-direction: column; }
+.bench:has(> .feed-filters, > .foot) { display: flex; flex-direction: column; }
 .feed-filters { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.1rem; margin: auto calc(-1 * var(--pad)) 0; padding: var(--unit) var(--pad); background: var(--deep); }
 .feed-filters button { min-height: 2rem; padding: 0 0.45rem; font-size: 0.85rem; }
 .feed-filters button[aria-pressed="true"] { background: var(--route); color: var(--page); text-decoration: none; }
-.waiting { margin-top: 1rem; padding: 0.55rem 1rem; background: var(--yours); }
+p.waiting:not(.status) { margin-top: 1rem; padding: 0.55rem 1rem; background: var(--yours); }
 
 .group { margin-top: 2.75rem; }
 .group ul, .leg ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }

@@ -110,7 +110,7 @@ An item swept with `pop --done` leaves its wake on the bounty, shown at the top 
 tools/bonvoya/bonvoya.py focus pop --done --summary "What it did." --demo "Posts to report" /g/clear-creek-wanderers --commit "added report dialog" --delta "+948" --call "The button sits on the flair's corner." --follow "post-menu-place.md" --quest "Walks: Guest venue onboarding"
 ```
 
-The navigator may press Revisit on the wake. Only then does the agent stage a review over the item on deck with `focus review`: what they will see, the calls, each with a switch to wave it through, the follow-ups, and the diff of the working trees since the last commit. "All good" carries the switches back, and `pop` returns to the item.
+The navigator may press Revisit on the wake. Only then does the agent stage a review over the item on deck with `focus review`: what they will see, the calls, each with a switch to wave it through, and the follow-ups. The code is read in the IDE. "All good" carries the switches back, and `pop` returns to the item.
 
 ### Moon Stashes
 
@@ -124,7 +124,7 @@ tools/bonvoya/bonvoya.py focus pop --toss
 tools/bonvoya/bonvoya.py finish sunrise-2026-12-24
 ```
 
-`focus stash` pops the stash and its pairs, refusing while either tree has uncommitted changes, and shows its review sheet from `logs/moon/stashes` with the diff. The helm offers Committed, sent as a greenlight, and Toss, sent as the answer "Toss it." Both `pop` forms mark the item on the voyage; a bounty the sheet closes is filed with `--done`, and stays open with `--toss`.
+`focus stash` pops the stash and its pairs, refusing while either tree has uncommitted changes, and shows its review sheet from `logs/moon/stashes`. The helm offers Committed, sent as a greenlight, and Toss, sent as the answer "Toss it." Both `pop` forms mark the item on the voyage; a bounty the sheet closes is filed with `--done`, and stays open with `--toss`.
 
 ### Links
 

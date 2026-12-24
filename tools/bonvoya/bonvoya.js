@@ -467,17 +467,6 @@ function questsOf(quests) {
     return part("Moon quests", "quests", quests.length, el("ul", {}, ...quests.map(it => el("li", {}, el("div", {}, ...inline(it))))));
 }
 
-/** The diff of the working trees since the last commit, read from bonvoya, folded. */
-function workingDiffOf() {
-    if (!isServed) return null;
-    // read afresh each time the agent acts on the focus
-    const url = `/diff?${deck?.at ?? ""}`;
-    const text = papers.get(url);
-    if (text === undefined && !reading.has(url)) readPaper(url);
-    const body = text === undefined ? [el("p", {}, "Reading…")] : !text?.trim() ? [el("p", { class: "gist" }, "Nothing since the last commit.")] : diff(text);
-    return el("details", { class: "doc" }, el("summary", {}, "The diff since the last commit"), el("article", { class: "paper" }, ...body));
-}
-
 /** The level of the focus the address names, or else the deepest. */
 function shownLevel(stack) {
     const [, at, id] = address();
@@ -644,7 +633,6 @@ const VIEWS = {
             callsOf(level, level.calls, isLive && isServed),
             questionsOf(level, isLive && isServed),
             sheetPart("Closes", level.closes),
-            level.stashes && isLive ? workingDiffOf() : null,
             linksOf(level),
             level.steps?.length ? el("ol", { class: "steps" }, ...level.steps.map(it => el("li", {}, ...inline(it)))) : null,
             isLive ? itemActions(level, level.stashes ? "Committed" : "Greenlight", level.stashes ? tossButton(level) : null) : null,
@@ -680,7 +668,6 @@ const VIEWS = {
             callsOf(level, wake.calls, isLive && isServed),
             wake.follows?.length ? part("Follow-ups", "follows", wake.follows.length, el("ul", {}, ...wake.follows.map(it => el("li", {}, ...inline(it))))) : null,
             questsOf(wake.quests),
-            workingDiffOf(),
             isLive ? itemActions(level, "All good") : null,
         ];
     },

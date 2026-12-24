@@ -31,8 +31,8 @@ STATUSES = ("open", "underway", "partial", "done", "dropped")
 # the levels of focus, broadest first; setting one drops those as deep or deeper
 DEPTHS = {"parlay": 0, "bounty": 1, "item": 2, "choice": 3, "wording": 3, "review": 3}
 EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "revisit", "voice")
-# the repositories whose working trees a review shows the diff of
-DIFF_REPOS = (".", "server")
+# the repositories a moon stash may be kept in
+STASH_REPOS = (".", "server")
 AWAIT_POLL_S = 0.5
 # a second of the page's audio: 16 kHz mono float32
 RATE_BYTES = 16000 * 4
@@ -288,9 +288,9 @@ def lines_of(sheet, part):
 
 
 def moon_stashes():
-    """The moon stashes of every repository in [DIFF_REPOS], as repo, hash, ref and name."""
+    """The moon stashes of every repository in [STASH_REPOS], as repo, hash, ref and name."""
     found = []
-    for repo in DIFF_REPOS:
+    for repo in STASH_REPOS:
         for line in (git_output(repo, "stash", "list", "--format=%h%x09%gd%x09%gs") or "").splitlines():
             short, ref, message = line.split("\t", 2)
             _, mark, name = message.partition(": moon: ")
@@ -361,7 +361,7 @@ def focus_stash(args):
     missing = [it for it in wanted if it not in [stash["name"] for stash in popped]]
     if missing:
         sys.exit(f"no moon stash is named: {', '.join(missing)}")
-    for repo in DIFF_REPOS:
+    for repo in STASH_REPOS:
         if git_output(repo, "status", "--porcelain", "--untracked-files=no") != "":
             sys.exit(f"the tree of {repo} is not clean; nothing was popped")
     # the oldest first, so the refs of those still to pop stay as they were read
@@ -725,23 +725,6 @@ def focus_review(args):
     announce(level, args.say)
 
 
-def working_diff():
-    """The diff of each repository in [DIFF_REPOS] since its last commit, new files included."""
-    parts = []
-    for repo in DIFF_REPOS:
-        shown = git_output(repo, "diff", "HEAD", "--no-color", "--no-ext-diff", "--stat", "--patch") or ""
-        prefix = "" if repo == "." else f"{repo}/"
-        for path in (git_output(repo, "ls-files", "--others", "--exclude-standard") or "").split():
-            if not path.endswith((".kt", ".kts", ".md", ".py", ".js", ".css", ".html", ".json", ".sql")):
-                continue
-            shown += subprocess.run(["git", "-C", os.path.join(ROOT, repo), "diff", "--no-color", "--no-index", "/dev/null", path], capture_output=True, text=True, errors="replace").stdout
-        # a file is named from the repository root, as the page shows it
-        shown = re.sub(r"^(diff --git a/\S+ b/)", lambda it: it.group(1) + prefix, shown, flags=re.M)
-        if shown.strip():
-            parts.append(shown)
-    return "\n".join(parts)
-
-
 def focus_clear(args):
     save("focus", {"stack": [], "seq": load_focus()["seq"], "state": "waiting", "note": ""})
 
@@ -853,8 +836,6 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
             return self.redirect("/" + labs[0]["path"]) if labs else self.send_error(404)
         if parts[0] == "work" and len(parts) == 2:
             return self.send_work(parts[1])
-        if parts == ["diff"]:
-            return self.send_text(working_diff())
         # the site's icons, for the kinds of impact
         is_icon = parts[:2] == ["www", "icon"]
         if (parts[0] not in SERVED and not is_icon) or any(it.startswith(".") for it in parts):
