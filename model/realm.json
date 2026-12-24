@@ -1,0 +1,18 @@
+{
+  "at": [0, 0],
+  "regions": {
+    "streetlight.model": {"at": [9.9, 5.6], "size": 1.3, "terrain": "library", "lore": "The hall of charters, where every treaty between server and shore is signed."},
+    "streetlight.model.data": {"at": [0, 0], "size": 6.0, "terrain": "city", "lore": "The capital. Every idea in the realm was born here and carries its papers."},
+    "streetlight.model.external": {"at": [-1.3, -7.2], "size": 1.3, "terrain": "harbor", "lore": "A customs house for goods of foreign make."},
+    "streetlight.model.io": {"at": [6.0, 6.3], "size": 2.7, "terrain": "harbor", "lore": "Couriers leave here for the server, and come back with an answer or a reason."},
+    "streetlight.model.music": {"at": [12.2, -2.7], "size": 2.2, "terrain": "town", "lore": "A town that hums. Songs are kept here as they were written."},
+    "streetlight.model.music.analysis": {"at": [8.7, 1.5], "size": 2.8, "terrain": "tower", "lore": "Listeners sit in the high rooms and name the chord from its overtones."},
+    "streetlight.model.music.sound": {"at": [15.2, -1.0], "size": 1.3, "terrain": "workshop", "lore": "Instrument makers, who work only in numbers."},
+    "streetlight.model.music.text": {"at": [7.8, -3.5], "size": 2.3, "terrain": "library", "lore": "Scribes who can turn a melody to letters and back without losing a rest."},
+    "streetlight.model.music.ui": {"at": [12.8, 0.9], "size": 1.5, "terrain": "workshop", "lore": "Engravers lay out the notes here, and leave the ink to others."},
+    "streetlight.model.studio": {"at": [10.9, -6.3], "size": 1.6, "terrain": "plains", "lore": "Surveyed plots with no houses. Each platform builds its own."},
+    "streetlight.model.testing": {"at": [2.1, 7.0], "size": 1.3, "terrain": "ruins", "lore": "A stage town. The servers here only pretend to answer."},
+    "streetlight.model.ui": {"at": [4.9, -6.9], "size": 2.2, "terrain": "town", "lore": "Signposts to every screen in the realm."},
+    "streetlight.model.utils": {"at": [1.3, -7.2], "size": 1.3, "terrain": "workshop", "lore": "Small tools, well oiled, and one that tells two texts apart."}
+  }
+}

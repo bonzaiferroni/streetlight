@@ -1,0 +1,23 @@
+{
+  "at": [-38, 30],
+  "regions": {
+    "koala": {"at": [9.3, 2.1], "size": 1.4, "terrain": "forest", "lore": "The edge of the wood, where the eucalyptus begins."},
+    "koala.bench": {"at": [10.7, 10.0], "size": 1.3, "terrain": "tower", "lore": "One keeper, one stopwatch."},
+    "koala.component": {"at": [0, 0], "size": 3.5, "terrain": "workshop", "lore": "Joiners who need no browser to finish a piece."},
+    "koala.core": {"at": [9.8, 7.6], "size": 1.3, "terrain": "mountain", "lore": "Bedrock. The rest of the forest is rooted in it."},
+    "koala.dom": {"at": [7.1, 9.3], "size": 1.8, "terrain": "mountain", "lore": "The spring from which every view flows, and to which it returns."},
+    "koala.dom.component": {"at": [5.2, 4.4], "size": 3.3, "terrain": "workshop", "lore": "Pieces that listen, and change shape when spoken to."},
+    "koala.dom.layout": {"at": [3.4, 9.3], "size": 1.9, "terrain": "forest", "lore": "Groves that regrow when the state of things changes."},
+    "koala.dom.markdown": {"at": [-5.3, 7.4], "size": 1.7, "terrain": "library", "lore": "Scribes who illuminate the page while it is still being written."},
+    "koala.dom.page": {"at": [8.7, 12.0], "size": 1.3, "terrain": "harbor", "lore": "Pilots who bring a served shell alongside without waking the passengers."},
+    "koala.external": {"at": [9.8, 4.9], "size": 1.4, "terrain": "harbor", "lore": "The foreign quarter. Every sign is in another language."},
+    "koala.interop": {"at": [0.1, 11.3], "size": 1.8, "terrain": "harbor", "lore": "Two shores, one rope."},
+    "koala.layout": {"at": [-3.3, 10.7], "size": 1.7, "terrain": "forest", "lore": "Trees planted in rows."},
+    "koala.markdown": {"at": [-4.5, 3.4], "size": 2.0, "terrain": "library", "lore": "Where asterisks are weighed, and parentheses are now counted."},
+    "koala.model": {"at": [6.3, -1.9], "size": 3.1, "terrain": "town", "lore": "Mapmakers, menu writers and keepers of the routes."},
+    "koala.modifier": {"at": [-0.7, 6.6], "size": 3.0, "terrain": "workshop", "lore": "Dyers and tailors. Each makes one change and passes it on."},
+    "koala.page": {"at": [3.4, 12.6], "size": 1.4, "terrain": "library", "lore": "The frames, stacked and waiting for a picture."},
+    "koala.utility": {"at": [6.1, 12.1], "size": 1.3, "terrain": "workshop", "lore": "A shed of good tools that belong to no one."},
+    "main": {"at": [1.2, 14.2], "size": 1.3, "terrain": "harbor", "lore": "The landing where koala's own bundle comes ashore."}
+  }
+}

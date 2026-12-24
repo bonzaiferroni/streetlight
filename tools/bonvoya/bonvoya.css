@@ -9,6 +9,11 @@
     --ink: light-dark(#1d2f3a, #dfe9ec);
     --ink-soft: light-dark(#4d626e, #9db2bc);
     --rule: light-dark(#b9ccd5, #2b4a59);
+    /* the land by its terrain */
+    --wood: light-dark(#c9d29a, #53683f);
+    --rock: light-dark(#dccdb4, #6c6252);
+    --sand: light-dark(#f7e8bd, #9b8a55);
+    --glow: light-dark(#e8651a, #ffc861);
     --route: light-dark(#b3126c, #ff7cc0);
     --page: light-dark(#ffffff, #091a24);
     /* the navigator's move: questions, flags, greenlights */
@@ -90,12 +95,16 @@ body { margin: 0; }
 
 .sidebar {
     background: var(--deep);
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
 }
 
 .sidebar-scroll {
-    position: sticky;
-    top: 0;
-    max-height: 100vh;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
 }
 
@@ -118,7 +127,6 @@ body { margin: 0; }
 }
 
 .harbor-chart { position: sticky; top: 1.5rem; background: var(--deep); }
-.legend { padding: 0.5rem 1.5rem; color: var(--ink-soft); font-size: 0.88rem; }
 .harbor .console { height: 14rem; background: var(--mid); }
 
 .kicker {
@@ -185,53 +193,24 @@ body { margin: 0; }
 .console :is(.kind-completed, .kind-started, .kind-swept) { color: var(--route); }
 .console .kind-navigator { color: light-dark(#8a6a12, var(--land)); }
 
-#chart {
-    display: block;
-    width: 100%;
-    height: auto;
-}
+/* the map of the realm: tall on the overview, and above the plan in the sidebar */
+.realm { background: var(--deep); }
+.realm-map { height: 34rem; font-family: "Fira Sans", sans-serif; }
+.sidebar .realm-map { height: 20rem; }
+.realm-map .maplibregl-canvas { cursor: pointer; }
+.realm-map .maplibregl-ctrl-group { background: var(--page); }
+:root.night .realm-map .maplibregl-ctrl-icon { filter: invert(1); }
+@media (prefers-color-scheme: dark) { .realm-map .maplibregl-ctrl-icon { filter: invert(1); } }
+.realm-caption { display: grid; justify-items: start; gap: var(--unit); padding: 0.75rem 1.25rem; background: var(--mid); color: var(--ink-soft); font-size: 0.88rem; }
+.lore { color: var(--ink); font: italic 1rem/1.4 var(--chart-face); }
 
-.glow { fill: var(--route); }
+/* where the work lies, each crumb sailing the map to its place */
+.where-list { display: grid; gap: 0.25rem; margin: -0.5rem 0 1.25rem; color: var(--ink-soft); }
+.crumb { min-height: 0; padding: 0; background: none; color: inherit; font-size: inherit; font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+.crumb:hover { background: none; color: var(--route); text-decoration: underline; text-underline-offset: 0.2em; }
+.where li:last-child { color: var(--ink); }
 
-/* in the sidebar the chart is small, so its names are drawn larger and its counts left out */
-.mini .port-name { font-size: 38px; }
-.mini .port-count { display: none; }
-
-.shoal-outer { fill: var(--mid); stroke: var(--mid); stroke-width: 70; stroke-linejoin: round; }
-.shoal-inner { fill: var(--shallow); stroke: var(--shallow); stroke-width: 28; stroke-linejoin: round; }
-.island { fill: var(--land); stroke: var(--ink); stroke-width: 1.5; }
-
-.port-name {
-    font: 700 21px var(--chart-face);
-    fill: var(--ink);
-    text-anchor: middle;
-}
-
-.port-count {
-    font: 15px "Fira Sans", sans-serif;
-    fill: var(--ink);
-    text-anchor: middle;
-}
-
-.route { cursor: pointer; }
-.route path { fill: none; stroke: var(--ink-soft); stroke-width: 2; }
-.route .reach { stroke: transparent; stroke-width: 18; }
-.route .ahead { stroke-dasharray: 2 7; stroke-linecap: round; }
-.route circle { fill: var(--deep); stroke: var(--ink-soft); stroke-width: 2; }
-.route circle.settled { fill: var(--ink-soft); }
-.route.underway path:not(.reach) { stroke: var(--route); stroke-width: 3.5; }
-.route.underway .ahead { stroke-dasharray: 10 8; }
-.route.underway circle { stroke: var(--route); stroke-width: 3; }
-.route.underway circle.settled { fill: var(--route); }
-
-.faded { opacity: 0.22; }
-
-.ship {
-    transition: transform 1.8s ease-in-out;
-    pointer-events: none;
-}
-
-.ship path { fill: var(--route); stroke: var(--deep); stroke-width: 3; paint-order: stroke; }
+.ship path { fill: var(--route); stroke: var(--page); stroke-width: 3; paint-order: stroke; }
 
 h1, h2 {
     font-family: var(--chart-face);
@@ -251,7 +230,7 @@ a {
     text-underline-offset: 0.2em;
 }
 
-a:focus-visible, .route:focus-visible, .console:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }
+a:focus-visible, .console:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }
 
 .gist { color: var(--ink-soft); max-width: 60ch; }
 h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
@@ -422,8 +401,7 @@ pre code, .part .tag + div code { padding: 0; background: none; }
 .roll .carried mark.new { text-decoration-color: light-dark(#a3790f, var(--land)); }
 .roll .flagged { outline: 2px dashed var(--route); outline-offset: 3px; }
 .legend mark { padding: 0 0.3rem; color: inherit; }
-.level > .legend { padding: 0; }
-.source { max-width: none; overflow-wrap: anywhere; }
+.level > .source { max-width: none; overflow-wrap: anywhere; }
 
 .flags { margin-top: 1.75rem; padding: 1.25rem; background: var(--yours); }
 .flags ol { margin-top: 0.75rem; }
@@ -599,7 +577,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--route); 
 
 @media (max-width: 60rem) {
     .deck, .harbor-grid { display: block; }
-    .sidebar-scroll, .harbor-chart { position: static; max-height: none; }
+    .sidebar, .harbor-chart { position: static; height: auto; }
     .harbor-side { margin-top: 2rem; }
     .console li { grid-template-columns: 8.5rem 1fr; }
     .console li > :last-child { grid-column: 1 / -1; padding-left: 1.5rem; }

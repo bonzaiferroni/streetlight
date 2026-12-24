@@ -1,0 +1,36 @@
+{
+  "realms": [
+    {"id": "kotlin", "name": "Kotlindia", "at": [0, 0], "suffix": ".kt", "charts": [
+      {"id": "model", "file": "model/realm.json", "root": "model"},
+      {"id": "web", "file": "web/realm.json", "root": "web"},
+      {"id": "koala", "file": "koala/realm.json", "root": "koala"},
+      {"id": "server", "file": "server/realm.json", "root": "server"},
+      {"id": "compose", "file": "compose/realm.json", "root": "compose"},
+      {"id": "daemon", "file": "daemon/realm.json", "root": "daemon"},
+      {"id": "kampfire", "file": "kampfire/realm.json", "root": "kampfire"},
+      {"id": "klutch", "file": "klutch/realm.json", "root": "klutch"},
+      {"id": "kabinet", "file": "kabinet/realm.json", "root": "kabinet"},
+      {"id": "pondui", "file": "pondui/realm.json", "root": "pondui"},
+      {"id": "app", "file": "app/realm.json", "root": "app"},
+      {"id": "konch", "file": "konch/realm.json", "root": "konch"}
+    ]},
+    {"id": "python", "name": "Pythonia", "at": [98, 16], "suffix": ".py", "charts": [
+      {"id": "python", "file": "tools/python.realm.json", "root": "tools"}
+    ]},
+    {"id": "javascript", "name": "The Script Isles", "at": [94, -28], "suffix": ".js", "charts": [
+      {"id": "javascript", "file": "tools/javascript.realm.json", "root": "tools", "also": ["www/js", "web/webpack.config.d"], "without": ["www/js/koala/", "www/js/streetlight/", "www/js/event-portal/", "www/js/hello-portal/"], "gap": 2.2}
+    ]}
+  ],
+  "routes": [
+    {"id": "koala", "name": "Koala", "stops": ["koala:MarkdownParser", "koala:View", "koala:RouteScope", "koala:RouteInflator"]},
+    {"id": "images", "name": "Images", "stops": ["web:ImageEditor", "model:ImageRecord", "server:serveFiles", "server:ImageService", "server:ImageTableDao"]},
+    {"id": "accounts", "name": "Accounts", "stops": ["web:signInForm", "web:registrationForm", "web:AccountEditor", "model:Star", "server:serveSession", "server:CreateUserService", "server:StarAuthDao", "server:StarSessionDao"]},
+    {"id": "talk", "name": "Talk", "stops": ["web:CommentView", "web:Inbox", "model:Comment", "server:serveTalk", "server:CommentTableDao", "server:MessageTableDao"]},
+    {"id": "galaxies", "name": "Galaxies", "stops": ["web:galaxyScreen", "web:galaxyShell", "web:GalaxyEditor", "model:Galaxy", "server:serveGalaxies", "server:GalaxyTableDao"]},
+    {"id": "feed", "name": "Feed", "stops": ["web:starFeedScreen", "web:galaxyFeedScreen", "model:Post", "server:serveFeeds", "server:FeedService", "server:PostTableDao"]},
+    {"id": "places", "name": "Places", "stops": ["web:locationScoutScreen", "web:LocationScout", "web:Earth", "model:Location", "server:serveLocations", "server:LocationService", "server:LocationTableDao"]},
+    {"id": "crawler", "name": "Crawler", "stops": ["daemon:PageFetcher", "daemon:SchemaMediator", "daemon:Crawler", "server:LeadTableDao", "server:EventTableDao"]},
+    {"id": "studio", "name": "Studio", "stops": ["web:musicStudioScreen", "web:MusicStudio", "web:NotationEditor", "model:Song", "model:MusicSource", "server:serveMusic", "server:MusicService", "server:MusicTableDao"]},
+    {"id": "app", "name": "App", "stops": ["compose:AppPortal", "compose:FeedPageScreen", "compose:FeedPageModel", "model:FeedClient", "server:serveFeeds"]}
+  ]
+}

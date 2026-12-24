@@ -1,0 +1,14 @@
+{
+  "at": [4, -25],
+  "regions": {
+    "streetlight.compose": {"at": [4.9, -3.3], "size": 1.3, "terrain": "harbor", "lore": "The landing of the app."},
+    "streetlight.compose.charts": {"at": [4.9, 4.1], "size": 1.7, "terrain": "tower", "lore": "Watchers who draw what they see."},
+    "streetlight.compose.io": {"at": [8.4, 4.2], "size": 1.3, "terrain": "harbor", "lore": "The app's own couriers, with their own cookies."},
+    "streetlight.compose.markdown": {"at": [-0.3, 6.1], "size": 1.3, "terrain": "library", "lore": "A reading room, stocked from koala's shelves."},
+    "streetlight.compose.model": {"at": [7.7, 0.0], "size": 3.0, "terrain": "town", "lore": "The minds behind the app's faces."},
+    "streetlight.compose.modifier": {"at": [3.0, -5.2], "size": 1.3, "terrain": "workshop", "lore": "Cousins of koala's dyers, with the same colors."},
+    "streetlight.compose.svg": {"at": [2.3, 5.6], "size": 1.3, "terrain": "workshop", "lore": "Clockmakers who keep the icons moving."},
+    "streetlight.compose.utility": {"at": [0.6, -6.1], "size": 1.3, "terrain": "workshop", "lore": "Three small tools on a nail."},
+    "streetlight.compose.view": {"at": [0, 0], "size": 4.7, "terrain": "city", "lore": "The app's city, younger than the web's and built with fewer alleys."}
+  }
+}

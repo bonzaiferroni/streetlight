@@ -1,0 +1,11 @@
+{
+  "at": [28, -27],
+  "regions": {
+    "streetlight.app": {"at": [4.9, 0.9], "size": 1.8, "terrain": "ruins", "lore": "The first settlement. Compose was built with its lessons."},
+    "streetlight.app.audio": {"at": [2.9, 3.3], "size": 1.3, "terrain": "ruins", "lore": "An old music hall, its echo still good."},
+    "streetlight.app.io": {"at": [5.4, 4.0], "size": 1.3, "terrain": "ruins", "lore": "A silted harbor."},
+    "streetlight.app.services": {"at": [3.4, 5.9], "size": 1.3, "terrain": "ruins", "lore": "Offices with the chairs still out."},
+    "streetlight.app.ui": {"at": [0, 0], "size": 3.2, "terrain": "ruins", "lore": "Streets from before the city moved."},
+    "streetlight.app.utils": {"at": [3.9, -2.2], "size": 1.3, "terrain": "ruins", "lore": "A toolbox, left behind."}
+  }
+}

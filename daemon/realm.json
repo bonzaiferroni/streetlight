@@ -1,0 +1,10 @@
+{
+  "at": [59, 7],
+  "regions": {
+    "streetlight.server.daemon": {"at": [2.4, 2.9], "size": 1.3, "terrain": "mountain", "lore": "The crawler's den."},
+    "streetlight.server.daemon.agent": {"at": [0, 0], "size": 2.5, "terrain": "tower", "lore": "An oracle lives here. It is asked short questions, and its answers are checked."},
+    "streetlight.server.daemon.crawler": {"at": [4.5, 0.0], "size": 2.0, "terrain": "dungeon", "lore": "Something walks out of here each night, and comes back with events."},
+    "streetlight.server.daemon.integration": {"at": [0.0, 3.8], "size": 1.3, "terrain": "ruins", "lore": "One old drill, still run."},
+    "streetlight.server.daemon.unit": {"at": [2.7, -3.1], "size": 1.6, "terrain": "ruins", "lore": "Small proofs, scratched on the wall."}
+  }
+}

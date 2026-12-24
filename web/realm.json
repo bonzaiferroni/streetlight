@@ -1,0 +1,22 @@
+{
+  "at": [-34, 4],
+  "regions": {
+    "main": {"at": [-3.8, 6.3], "size": 1.3, "terrain": "harbor", "lore": "The landing where the browser first comes ashore."},
+    "streetlight.web.component": {"at": [9.0, -9.7], "size": 1.9, "terrain": "workshop", "lore": "Finished goods, ready for the server to set out."},
+    "streetlight.web.dom.component": {"at": [-1.5, 7.6], "size": 1.3, "terrain": "workshop", "lore": "The same trade, practiced on living wood."},
+    "streetlight.web.dom.layout": {"at": [1.5, 7.6], "size": 1.7, "terrain": "town", "lore": "Streets laid by hand, after the page has woken."},
+    "streetlight.web.dom.page": {"at": [-3.8, -6.5], "size": 1.3, "terrain": "plains", "lore": "A quiet frontier that holds the frame of the page."},
+    "streetlight.web.idb": {"at": [12.4, 9.4], "size": 1.3, "terrain": "dungeon", "lore": "Vaults under the browser. What is stored here survives the tide."},
+    "streetlight.web.integration": {"at": [9.4, 9.4], "size": 1.7, "terrain": "ruins", "lore": "The proving grounds. Views are raised here to see if they stand."},
+    "streetlight.web.interop": {"at": [5.6, 7.6], "size": 2.4, "terrain": "harbor", "lore": "Where markup from the server is wired to life. Mind the loose ends."},
+    "streetlight.web.io": {"at": [6.9, 11.2], "size": 1.4, "terrain": "harbor", "lore": "The lines to the server, and the streams that never close."},
+    "streetlight.web.layout": {"at": [6.8, -5.7], "size": 2.7, "terrain": "town", "lore": "Plans for every street, drawn before the browser arrives."},
+    "streetlight.web.model": {"at": [12.1, 2.1], "size": 6.1, "terrain": "city", "lore": "The city behind the city. Every view answers to someone here."},
+    "streetlight.web.page": {"at": [11.6, -6.6], "size": 2.2, "terrain": "library", "lore": "Whole pages, bound and shelved."},
+    "streetlight.web.promo": {"at": [5.8, -9.7], "size": 1.3, "terrain": "town", "lore": "A theater district. The sets are real, the weather is not."},
+    "streetlight.web.shell": {"at": [2.4, -8.2], "size": 2.4, "terrain": "harbor", "lore": "Hulls built by the server and boarded in the browser."},
+    "streetlight.web.subApp": {"at": [-1.3, -7.4], "size": 1.3, "terrain": "plains", "lore": "Small settlements with their own gates and their own laws."},
+    "streetlight.web.utility": {"at": [3.1, 10.6], "size": 1.5, "terrain": "workshop", "lore": "Odd jobs, no questions asked."},
+    "streetlight.web.view": {"at": [0, 0], "size": 6.2, "terrain": "city", "lore": "The largest city in Kotlindia. Every traveler sees it, and few see all of it."}
+  }
+}

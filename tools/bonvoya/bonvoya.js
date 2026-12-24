@@ -7,13 +7,6 @@ const SVG = "http://www.w3.org/2000/svg";
 
 const page = document.getElementById("page");
 const flagButton = document.getElementById("flag-selection");
-const chart = svg("svg", { id: "chart", viewBox: "0 0 1000 900", role: "img", "aria-label": "Chart of voyages" });
-const glowLayer = svg("g");
-const islandLayer = svg("g");
-const routeLayer = svg("g");
-const labelLayer = svg("g");
-const ship = svg("g", { class: "ship" }, svg("path", { d: "M-2-34V-8H-18ZM3-28L18-8H3ZM-22-4H22L14 8H-14Z" }));
-chart.append(glowLayer, islandLayer, routeLayer, labelLayer, ship);
 // the log is one list, which scrolls itself
 const consoleLines = el("ol", { id: "console", class: "console", role: "log", tabindex: 0 });
 const consoleBox = consoleLines;
@@ -92,6 +85,7 @@ async function refresh() {
     } else if (!fleetNow) {
         page.replaceChildren(el("main", { class: "harbor" }, el("h1", {}, "No charts yet"), el("p", { class: "gist" }, "The voyages are read from logs/bonvoya/fleet.js.")));
     }
+    realmMap.renew();
     setTimeout(refresh, REFRESH_MS);
 }
 
@@ -120,15 +114,14 @@ function draw() {
     const moon = selectedMoon();
     document.title = voyage ? `${voyage.name}, bonvoya` : moon ? `${moonName(moon)}, bonvoya` : "bonvoya";
     document.documentElement.classList.toggle("night", Boolean(moon ?? (!voyage && moonUnderway())));
-    chart.classList.toggle("mini", Boolean(voyage));
-    drawIslands(voyage);
-    drawRoutes(voyage);
     drawConsole(voyage, moon);
     const isAtBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 8;
     // the sidebar of a moon voyage opens at its foot, on the last word, and stays there while it is read there
     const sidebar = document.querySelector(".sidebar-scroll");
     const isSidebarAtFoot = !sidebar || sidebar.scrollTop + sidebar.clientHeight >= sidebar.scrollHeight - 8;
     keepingFocus(() => page.replaceChildren(voyage ? voyageDeck(voyage) : moon ? moonDeck(moon) : harbor()));
+    // the map is on no page of a moon voyage
+    if (!moon) drawMap(voyage);
     voiceSwitch.setAttribute("aria-checked", String(Boolean(configNow.voice)));
     const top = deck?.stack.at(-1);
     const key = top ? `${top.id}:${top.versions?.length ?? ""}` : "";
@@ -142,123 +135,20 @@ function draw() {
     placeFlagButton();
 }
 
-// --- the chart
+// --- the map: what of the realm to show
 
-/** A coastline around a port, the same each time for the same id. */
-function coast({ id, x, y, size }) {
-    let seed = [...id].reduce((sum, it) => (sum * 31 + it.charCodeAt(0)) >>> 0, 7);
-    const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
-    const count = 11;
-    const points = Array.from({ length: count }, (_, i) => {
-        const angle = i / count * Math.PI * 2;
-        const radius = size * (0.82 + random() * 0.36);
-        return [x + Math.cos(angle) * radius * 1.2, y + Math.sin(angle) * radius * 0.85];
-    });
-    const middle = (a, b) => `${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}`;
-    return `M${middle(points.at(-1), points[0])}` + points.map((it, i) => `Q${it[0]} ${it[1]} ${middle(it, points[(i + 1) % count])}`).join("") + "Z";
+const routeIdsOf = voyage => voyage.legs?.length ? [...new Set(voyage.legs.map(it => it.route).filter(Boolean))] : voyage.routes ?? [];
+
+/** Shows on the map where the level in view lies, or the trade routes of the voyage, or on the overview, the whole realm. */
+function drawMap(voyage) {
+    const stack = voyage && deck?.voyage === voyage.id ? deck.stack : [];
+    const level = stack.length ? placedLevel(stack, shownLevel(stack)) : null;
+    const underway = voyage ?? voyages.find(it => it.status === "underway");
+    realmMap.show({ where: level?.where ?? [], track: level?.track ?? [], routes: underway ? routeIdsOf(underway) : [], isWhole: !voyage });
 }
 
-const portIdsOf = voyage => voyage.legs?.length ? voyage.legs.map(it => it.port) : voyage.ports ?? [];
-
-/** The items settled at [port] in the last [LATELY_DAYS] days, on any voyage. */
-function settledLately(port) {
-    const since = new Date(Date.now() - LATELY_DAYS * 86400000).toISOString().slice(0, 10);
-    return voyages.flatMap(it => it.legs ?? []).filter(it => it.port === port.id)
-        .flatMap(it => it.items).filter(it => isSettled(it) && (it.on ?? "") >= since).length;
-}
-
-function drawIslands(focus) {
-    const ports = fleetNow.ports;
-    const isFaded = port => focus && !portIdsOf(focus).includes(port.id);
-    const layer = name => ports.map(port => svg("path", { class: name + (isFaded(port) ? " faded" : ""), d: coast(port) }));
-    // on the overview, a port glows with the work done there of late
-    glowLayer.replaceChildren(...(focus ? [] : ports.map(port => {
-        const lately = Math.min(settledLately(port), 8);
-        return lately ? svg("ellipse", { class: "glow", cx: port.x, cy: port.y, rx: port.size * (1.55 + lately * 0.05), ry: port.size * (1.25 + lately * 0.05), "fill-opacity": 0.06 + lately * 0.025 }) : null;
-    }).filter(Boolean)));
-    islandLayer.replaceChildren(...layer("shoal-outer"), ...layer("shoal-inner"), ...layer("island"));
-    labelLayer.replaceChildren(...ports.map(port => {
-        const left = (focus ? [focus] : voyages).flatMap(it => it.legs ?? []).filter(it => it.port === port.id)
-            .flatMap(it => it.items).filter(it => !isSettled(it)).length;
-        return svg("g", { class: isFaded(port) ? "faded" : "" },
-            svg("text", { class: "port-name", x: port.x, y: port.y + (left ? -1 : 7) }, port.name),
-            ...(left ? [svg("text", { class: "port-count", x: port.x, y: port.y + 19 }, `${left} left`)] : []));
-    }));
-}
-
-/** The stops of a voyage, each in the shallows on the side that faces its neighbors, with successive legs at one port joined. */
-function stopsOf(voyage, lane) {
-    const stops = [];
-    portIdsOf(voyage).forEach((id, leg) => {
-        const port = fleetNow.ports.find(it => it.id === id);
-        if (!port) return;
-        if (stops.at(-1)?.port === port) stops.at(-1).legs.push(leg);
-        else stops.push({ port, legs: [leg] });
-    });
-    stops.forEach((stop, i) => {
-        const { x, y, size } = stop.port;
-        const near = [stops[i - 1], stops[i + 1]].filter(Boolean).map(it => it.port);
-        const toward = near.map(it => Math.atan2(it.y - y, it.x - x));
-        const dx = toward.reduce((sum, it) => sum + Math.cos(it), 0);
-        const dy = toward.reduce((sum, it) => sum + Math.sin(it), 0);
-        const angle = (near.length ? Math.atan2(dy, dx) : Math.PI / 2) + lane * 0.4;
-        stop.x = x + Math.cos(angle) * (size * 1.2 + 24);
-        stop.y = y + Math.sin(angle) * (size * 0.9 + 24);
-    });
-    return stops;
-}
-
-/** A course between two stops, bowed as little as clears the islands. */
-function course(from, to) {
-    const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
-    const normal = [-(to.y - from.y) / length, (to.x - from.x) / length];
-    const bowed = bow => [(from.x + to.x) / 2 + normal[0] * bow, (from.y + to.y) / 2 + normal[1] * bow];
-    const overland = control => {
-        let count = 0;
-        for (let t = 0.04; t < 1; t += 0.04) {
-            const at = axis => (1 - t) ** 2 * from[axis] + 2 * t * (1 - t) * control[axis === "x" ? 0 : 1] + t * t * to[axis];
-            if (fleetNow.ports.some(it => Math.hypot((at("x") - it.x) / (it.size * 1.2 + 12), (at("y") - it.y) / (it.size * 0.85 + 12)) < 1)) count++;
-        }
-        return count;
-    };
-    const controls = [30, -30, 80, -80, 140, -140, 210, -210, 290, -290].map(bowed);
-    const control = controls.reduce((best, it) => overland(it) < overland(best) ? it : best);
-    return `M${from.x} ${from.y}Q${control[0]} ${control[1]} ${to.x} ${to.y}`;
-}
-
-function drawRoutes(focus) {
-    let shipAt = null;
-    const groups = voyages.map((voyage, lane) => {
-        const stops = stopsOf(voyage, lane);
-        const at = legNow(voyage);
-        const isSailed = stop => voyage.status === "complete" || (voyage.status === "underway" && stop.legs[0] <= at);
-        if (voyage.status === "underway") shipAt = stops.find(it => it.legs.includes(at));
-        const group = svg("a", { href: `#${voyage.id}`, "aria-label": voyage.name, class: `route ${voyage.status}${focus && focus !== voyage ? " faded" : ""}` }, svg("title", {}, voyage.name));
-        stops.slice(1).forEach((stop, i) => {
-            const d = course(stops[i], stop);
-            group.append(svg("path", { class: "reach", d }), svg("path", { class: isSailed(stop) ? "sailed" : "ahead", d }));
-        });
-        stops.forEach(stop => {
-            const settled = voyage.status === "complete" || (voyage.legs?.length && stop.legs.every(it => isLegSettled(voyage.legs[it])));
-            group.append(svg("circle", { class: settled ? "settled" : "", cx: stop.x, cy: stop.y, r: 7 }));
-        });
-        return [voyage, group];
-    });
-    // the voyage underway is drawn over the rest
-    groups.sort(([a], [b]) => (a.status === "underway") - (b.status === "underway"));
-    routeLayer.replaceChildren(...groups.map(([, group]) => group));
-    ship.style.display = shipAt ? "" : "none";
-    ship.classList.toggle("faded", Boolean(focus && focus.status !== "underway"));
-    if (!shipAt) return;
-    // her first berth is taken at once, and only a later move is sailed
-    const isFirst = !ship.style.transform;
-    if (isFirst) ship.style.transition = "none";
-    ship.style.transform = `translate(${shipAt.x}px, ${shipAt.y - 16}px)`;
-    if (isFirst) {
-        ship.getBoundingClientRect();
-        ship.style.transition = "";
-    }
-}
+/** The deepest level down to [shown] that has a place: a question lies where its item does. */
+const placedLevel = (stack, shown) => stack.slice(0, stack.indexOf(shown) + 1).findLast(it => it.where?.length) ?? null;
 
 // --- the log: where we have been
 
@@ -354,8 +244,7 @@ function harbor() {
         el("header", { class: "harbor-head" }, el("h1", {}, "bonvoya"), el("p", { class: "gist" }, "Where we stand, where we have sailed, and where we are bound.")),
         el("div", { class: "harbor-grid" },
             el("div", { class: "harbor-chart" },
-                el("div", { class: "chart-frame" }, chart),
-                el("p", { class: "legend" }, `A glowing port saw work in the last ${LATELY_DAYS} days.`),
+                realmMap.element,
                 consoleBox),
             el("div", { class: "harbor-side" },
                 currentCard(current),
@@ -393,10 +282,10 @@ function voyageDeck(voyage) {
         el("main", { class: "bench" },
             crowsNest(voyage, stack, shown),
             titleRow(voyage, stack, shown),
+            shown ? realmMap.where(placedLevel(stack, shown)?.where) : null,
             el("div", { class: "level", "data-kind": shown?.kind ?? "idle" }, ...content, shown ? exchangeOf(shown) : null),
             el("div", { class: "foot" }, helm, consoleBox, lampOf())),
-        el("aside", { class: "sidebar", "aria-label": "Where we are going" }, el("div", { class: "sidebar-scroll" },
-            el("div", { class: "minimap" }, chart),
+        el("aside", { class: "sidebar", "aria-label": "Where we are going" }, realmMap.element, el("div", { class: "sidebar-scroll" },
             el("div", { class: "plan" },
                 el("p", { class: "gist" }, voyage.gist, voyage.doc ? [" ", el("a", { href: `../../${voyage.doc}` }, "Read its bounty")] : null),
                 progressOf(voyage),

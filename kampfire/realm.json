@@ -1,0 +1,8 @@
+{
+  "at": [-2, 24],
+  "regions": {
+    "kampfire.api": {"at": [3.8, 3.1], "size": 1.9, "terrain": "harbor", "lore": "The shape of a letter, agreed by both shores."},
+    "kampfire.model": {"at": [0, 0], "size": 3.0, "terrain": "mountain", "lore": "The first fire. Outcomes, problems and stores were all lit from it."},
+    "kampfire.utils": {"at": [4.4, -0.2], "size": 1.5, "terrain": "workshop", "lore": "Kindling."}
+  }
+}

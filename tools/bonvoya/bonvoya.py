@@ -17,11 +17,13 @@ import time
 import urllib.parse
 import urllib.request
 
+import realm
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 DATA = os.environ.get("BONVOYA_DATA") or os.path.join(ROOT, "logs/bonvoya")
 PORT = 8765
 SERVED = ("tools", "logs", "data")
-RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard", "config", "spoken")
+RESERVED = ("fleet", "log", "porthole", "focus", "events", "heard", "config", "spoken", "realm")
 MOON_FILES = ("moon-", "replies-")
 VERDICTS = ("keep", "toss")
 LONGEST_REPLY = 4000
@@ -34,6 +36,7 @@ EVENT_KINDS = ("greenlight", "answer", "flags", "settle", "revisit", "voice")
 # the repositories a moon stash may be kept in
 STASH_REPOS = (".", "server")
 AWAIT_POLL_S = 0.5
+REALM_FRESH_S = 60
 # a second of the page's audio: 16 kHz mono float32
 RATE_BYTES = 16000 * 4
 VOICE = "/tmp/kokoro-tts.fifo"
@@ -202,27 +205,26 @@ def porthole(args):
     focus_item(args)
 
 
-def check_port(port):
-    ports = [it["id"] for it in load("fleet")["ports"]]
-    if port not in ports:
-        sys.exit(f"no port '{port}': {', '.join(ports)}")
+def check_route(route):
+    if route not in realm.route_ids():
+        sys.exit(f"no trade route '{route}': {', '.join(realm.route_ids())}")
 
 
 def leg(args):
-    check_port(args.port)
+    check_route(args.route)
     name = args.voyage or current_id()
     voyage = load(name)
-    voyage.setdefault("legs", []).append({"name": args.name, "port": args.port, "items": []})
+    voyage.setdefault("legs", []).append({"name": args.name, "route": args.route, "items": []})
     save(name, voyage)
 
 
 def new(args):
     if not re.fullmatch(r"[a-z0-9-]+", args.id) or args.id in RESERVED or args.id.startswith(MOON_FILES) or os.path.exists(path_of(args.id)):
         sys.exit(f"'{args.id}' is taken, or is not lowercase letters, digits and dashes")
-    for port in args.ports:
-        check_port(port)
+    for route in args.routes:
+        check_route(route)
     fleet = load("fleet")
-    voyage = {"id": args.id, "name": args.name, "status": "planned", "gist": args.gist, "ports": args.ports, "legs": []}
+    voyage = {"id": args.id, "name": args.name, "status": "planned", "gist": args.gist, "routes": args.routes, "legs": []}
     if args.doc:
         voyage["doc"] = args.doc
     save(args.id, voyage)
@@ -326,8 +328,7 @@ def sunrise(args):
         items.append(item)
     before = next((it for it in load("fleet")["voyages"] if load(it)["status"] == "underway"), None)
     voyage = {"id": name, "name": "Sunrise voyage", "status": "planned", "gist": "The stashes and loose ends of the night's moon voyage.",
-              "ports": ["accounts"], "legs": [{"name": "Moon stashes", "port": "accounts", "items": items},
-                                              {"name": "Follow-ups", "port": "accounts", "items": []}]}
+              "legs": [{"name": "Moon stashes", "items": items}, {"name": "Follow-ups", "items": []}]}
     if before:
         voyage["resumes"] = before
     save(name, voyage)
@@ -353,6 +354,15 @@ def settle_stash(name, status):
     save(voyage_id, voyage)
 
 
+def touched_files():
+    """The files changed in the tree of each repository, from the root of the first."""
+    found = []
+    for repo in STASH_REPOS:
+        for path in (git_output(repo, "diff", "HEAD", "--name-only") or "").splitlines():
+            found.append(path if repo == "." else f"{repo}/{path}")
+    return found
+
+
 def focus_stash(args):
     """Pops a moon stash and those paired with it, and puts its review sheet on deck."""
     sheet = match(list(read_sheets().values()), args.name, "sheets")
@@ -373,7 +383,9 @@ def focus_stash(args):
              "impact": lines_of(sheet, "Impact"), "cargo": lines_of(sheet, "Cargo"), "calls": lines_of(sheet, "Calls"),
              "demos": sheet.get("Demos", ""), "proof": sheet.get("Proof", ""), "closes": sheet.get("Closes", ""),
              "stashes": [{"repo": it["repo"], "hash": it["hash"], "name": it["name"]} for it in popped]}
-    focus = set_level({key: value for key, value in level.items() if value})
+    level = {key: value for key, value in level.items() if value}
+    locate(level, touched_files())
+    focus = set_level(level)
     for entry in next((it for it in focus["stack"] if it["kind"] == "bounty"), {}).get("sweep", []):
         if entry["name"] == sheet["name"]:
             entry["status"] = "underway"
@@ -535,8 +547,33 @@ def announce(level, say=None):
     speak(say or f"{'Side quest' if level.get('side') else LABELS[level['kind']]} on deck: {name}.")
 
 
+def locate(level, paths=()):
+    """Marks where [level] lies in the realm: the files of [paths], or else those its text links to."""
+    where = [it for it in dict.fromkeys(paths) if it in realm.geography()["places"]]
+    where = where or realm.places_in(json.dumps([level.get(it) for it in ("gist", "body", "cargo", "impact", "questions", "calls")], ensure_ascii=False))
+    for key, value in (("where", where), ("track", realm.track_of(where))):
+        level.pop(key, None)
+        if value:
+            level[key] = value
+
+
+def focus_where(args):
+    """Marks where what is on deck lies, by the files it touches."""
+    known = realm.geography()["places"]
+    lost = [it for it in args.path if it not in known]
+    if lost:
+        sys.exit(f"not on the map: {', '.join(lost)}")
+    focus = load_focus()
+    if not focus["stack"]:
+        sys.exit("the focus is empty")
+    locate(focus["stack"][-1], args.path)
+    save("focus", focus)
+
+
 def set_level(level):
     """Puts [level] on the focus, in place of those as deep or deeper, and waits on the navigator."""
+    if "where" not in level:
+        locate(level)
     focus = load_focus()
     focus["seq"] += 1
     level["id"] = f"{level['kind']}-{focus['seq']}"
@@ -821,6 +858,21 @@ def await_events(args):
     save("focus", focus)
 
 
+realm_lock = threading.Lock()
+
+
+def refresh_realm():
+    """Draws the map again when it is older than [REALM_FRESH_S]. One that cannot be drawn leaves the last in place."""
+    with realm_lock:
+        path = path_of("realm")
+        if os.path.isfile(path) and time.time() - os.path.getmtime(path) < REALM_FRESH_S:
+            return
+        try:
+            realm.build()
+        except (OSError, ValueError, KeyError) as error:
+            print(f"the realm was not drawn: {error!r}", file=sys.stderr)
+
+
 class Harbor(http.server.SimpleHTTPRequestHandler):
     """Serves the folders of [SERVED] under the repository root, without dotfiles."""
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
@@ -840,6 +892,8 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
         is_icon = parts[:2] == ["www", "icon"]
         if (parts[0] not in SERVED and not is_icon) or any(it.startswith(".") for it in parts):
             return self.send_error(404)
+        if parts == ["logs", "bonvoya", "realm.js"]:
+            refresh_realm()
         return super().send_head()
 
     def translate_path(self, path):
@@ -972,14 +1026,14 @@ def main():
     sub.add_argument("--link", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
     sub.add_argument("--step", action="append", default=[], help="a step to reproduce it; repeat for each")
     sub.add_argument("--clear", action="store_true")
-    sub = command("leg", leg, "add a leg that calls at a port")
+    sub = command("leg", leg, "add a leg that follows a trade route")
     sub.add_argument("name")
-    sub.add_argument("port")
+    sub.add_argument("route")
     sub.add_argument("-v", "--voyage")
     sub = command("new", new, "plan a voyage")
     for name in ("id", "name", "gist"):
         sub.add_argument(name)
-    sub.add_argument("ports", nargs="+")
+    sub.add_argument("routes", nargs="+")
     sub.add_argument("--doc", help="path from the repository root")
     sub = command("log", log, "add a line to the voyage log; completing an item or voyage adds its own")
     sub.add_argument("kind", choices=("added", "completed"))
@@ -1050,6 +1104,7 @@ def main():
     part = level("review", focus_review, "stage a review of the last item swept, when the navigator asks to revisit it")
     part.add_argument("--body", help="markdown, or - to read it from the input")
     part.add_argument("--say", help="what to speak when the voice is on, in place of the usual line")
+    level("where", focus_where, "mark where what is on deck lies in the realm").add_argument("path", nargs="+", help="a file it touches")
     level("clear", focus_clear, "empty the focus")
     level("note", focus_note, "say what the agent is doing").add_argument("text")
     command("await", await_events, "wait for the navigator's next word from the page")

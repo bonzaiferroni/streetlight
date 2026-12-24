@@ -8,29 +8,47 @@ A page for sailing together: it charts the voyage underway, those planned and th
 
 | Page | Role |
 |---|---|
-| Overview | Where we stand: the voyage underway and what is on deck, a link to watch a moon voyage, the voyages past and planned, and the chart of the realm, where a port glows with the work done there of late |
-| Voyage | The bench, with the porthole over the log, beside a sidebar of the chart and the plan of the voyage |
+| Overview | Where we stand: the voyage underway and what is on deck, a link to watch a moon voyage, the voyages past and planned, and the map of the realm |
+| Voyage | The bench, with the porthole over the log, beside a sidebar of the map and the plan of the voyage. Below its name, the porthole gives the place in the realm of what is on deck |
 | Moon voyage | One feed on the bench, oldest first and the newest at the foot: a card for each quest, its kind and its steps in a row, each bounty and question as it was raised, and the summary to close it, under a line of what waits on the navigator. A bar stuck to the foot of the feed shows one kind at a click, more with a shift-click, and every card when none is pressed. The sidebar holds our exchange, opened at its foot on the last word |
 
 The crow's nest, held at the top of the bench, gives the crumbs and the status: whose move it is. The porthole is the focus, "what is on deck". Below a level that waits on the navigator is the helm, where they answer, ask, steer, or greenlight. At the foot, below the log, the lamp gives the agent's status in one line, colored by whose move it is, with a toggle that hides the log and the settings beside it. A new porthole is read from its top. The log is the history, "where we have been". The sidebar is the overview, "where we are going".
 
 ## Data
 
-The voyages live in `logs/bonvoya`, outside git, since they may name open security issues. `fleet.js` lists the voyages in order, the ports with their place on the chart, the labs, and the address of the `site` that items link to. `log.js` holds the lines of the voyage log, oldest first, each under the voyage it was written on. `focus.js` holds the focus, and `events.js` and `heard.js` what the navigator sent from it. Every other file is one voyage, named by its id.
+The voyages live in `logs/bonvoya`, outside git, since they may name open security issues. `fleet.js` lists the voyages in order, the labs, and the address of the `site` that items link to. `log.js` holds the lines of the voyage log, oldest first, each under the voyage it was written on. `focus.js` holds the focus, and `events.js` and `heard.js` what the navigator sent from it. Every other file is one voyage, named by its id.
 
 | Term | Meaning |
 |---|---|
 | Voyage | A session of work, such as a chat between the navigator and the agent, or a moon voyage that sails on without the navigator. A charted voyage is `planned`, `underway` or `complete`, one at a time underway, and some run over several sessions |
 | Bounty | A section of work. A voyage may cover several, and each is free to take its own shape, organized as it helps by questions, cargo and sweep items |
-| Leg | A part of a voyage, worked in order, that calls at one port |
-| Port | An area of the project, shared by every voyage |
+| Leg | A part of a voyage, worked in order, that may follow a trade route |
+| Trade route | An area of the project, as its way through the code. Shared by every voyage |
 | Item | One piece of work: a name, a gist of one sentence, a status, and optionally a note and the path of its full document |
 
-An item's status is `open`, `underway`, `partial`, `done`, or `dropped` for work decided against. A planned voyage with no legs yet lists its `ports`.
+An item's status is `open`, `underway`, `partial`, `done`, or `dropped` for work decided against. A planned voyage with no legs yet lists its `routes`.
 
 The page holds only the gist. Detail stays in the item's document.
 
 A data file is a single call, `voyage({...});`, `fleet({...});` or `log([...]);`, or `onDeck({...});` for the focus, whose argument is strict JSON, so `bonvoya.py` can read it back.
+
+## The Realm
+
+The code is drawn as a realm, so that work has a place to be remembered by. A language is a realm, a module a continent, a package a region, and a file a place. `realm.py` draws the map and `realmMap.js` shows it with MapLibre.
+
+What is fixed is charted by hand, and a place never moves once charted. A `realm.json` in each module gives every region its spot, relative to the continent, and its size, terrain and line of lore. Those of the labs are `tools/python.realm.json` and `tools/javascript.realm.json`. `realms.json` lists the realms, and the trade routes by the places they call at. A file lies where its name puts it in its region.
+
+What changes is read from the code: the glow of recent commits, and the fog over a region with no README. The server draws the map again as it is read.
+
+A route is found with A* over land and sea. The work on deck has a course of its own, through the files it touches: those a stash changed, those its text names by path, or those given with `focus where`.
+
+Chart new packages, which leaves the rest where they lie, then give them their terrain and lore. `build` says what is wrong with the charts:
+
+```sh
+tools/bonvoya/realm.py chart
+tools/bonvoya/realm.py build
+tools/bonvoya/bonvoya.py focus where web/src/jsMain/kotlin/streetlight/web/view/viewEditHistory.kt
+```
 
 ## Spacing
 
@@ -54,7 +72,7 @@ Link an item to the pages of the site that show it, and the links appear in the 
 tools/bonvoya/bonvoya.py link serveGalaxies "Found a galaxy" /galaxy-foundry
 ```
 
-The voyage log, below the chart, reports bounties added and completed. Completing a bounty as above adds its line. New bounties are logged once their documents are written, those written together on one line:
+The voyage log, below the map, reports bounties added and completed. Completing a bounty as above adds its line. New bounties are logged once their documents are written, those written together on one line:
 
 ```sh
 tools/bonvoya/bonvoya.py log added data-export data-deletion
