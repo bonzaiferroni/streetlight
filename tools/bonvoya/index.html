@@ -6,11 +6,34 @@
     <title>bonvoya</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M15 3v17H5zM17 7l9 13h-9zM4 22h24l-4 7H8z' fill='%23c2247f'/></svg>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css">
-    <link rel="stylesheet" href="bonvoya.css">
+    <link rel="stylesheet" href="page/base.css">
+    <link rel="stylesheet" href="page/realmMap.css">
+    <link rel="stylesheet" href="page/plan.css">
+    <link rel="stylesheet" href="page/voyage.css">
+    <link rel="stylesheet" href="page/levels.css">
+    <link rel="stylesheet" href="page/helm.css">
+    <link rel="stylesheet" href="page/roll.css">
+    <link rel="stylesheet" href="page/markdown.css">
+    <link rel="stylesheet" href="page/moon.css">
+    <link rel="stylesheet" href="page/overview.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js" defer></script>
-    <script src="bonvoya.js" defer></script>
-    <script src="realmMap.js" defer></script>
+    <!-- plain scripts in order, as a browser takes no modules from disk: each may use those above as it loads, and any once it runs -->
+    <script src="page/dom.js" defer></script>
+    <script src="page/charts.js" defer></script>
+    <script src="page/markdown.js" defer></script>
+    <script src="page/voyageLog.js" defer></script>
+    <script src="page/plan.js" defer></script>
+    <script src="page/lamp.js" defer></script>
+    <script src="page/voice.js" defer></script>
+    <script src="page/helm.js" defer></script>
+    <script src="page/roll.js" defer></script>
+    <script src="page/levels.js" defer></script>
+    <script src="page/voyage.js" defer></script>
+    <script src="page/moon.js" defer></script>
+    <script src="page/overview.js" defer></script>
+    <script src="page/realmMap.js" defer></script>
+    <script src="page/main.js" defer></script>
 </head>
 <body>
 <div id="page"></div>

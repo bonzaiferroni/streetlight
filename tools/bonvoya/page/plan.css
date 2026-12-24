@@ -1,0 +1,72 @@
+/* The plan of a voyage: its legs, hung from one course line, and their items. */
+
+.plan { padding: 1.25rem 1.25rem 2.5rem; }
+.plan .progress .scale { margin-top: 0.75rem; }
+
+/* a chart's scale bar, one block to an item */
+.scale {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    margin: 1.5rem 0 0.5rem;
+}
+
+.scale span { flex: 1; border-radius: 2px; background: var(--shallow); }
+.scale .done, .scale .dropped { background: var(--route); }
+.scale .partial { background: linear-gradient(to top, var(--route) 50%, var(--shallow) 50%); }
+.scale .underway { background: var(--land); }
+.level .sweep ul, .group ul, .leg ul { list-style: none; padding: 0; }
+.group ul, .leg ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+
+.leg {
+    position: relative;
+    padding: 0 0 2.25rem 2rem;
+}
+
+.leg::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 0.75rem;
+    bottom: -0.75rem;
+    border-left: 3px dashed var(--route);
+}
+
+.leg.settled::before { border-left-style: solid; }
+.leg:last-child::before { display: none; }
+
+.leg::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.3rem;
+    width: 17px;
+    height: 17px;
+    border: 3px solid var(--route);
+    border-radius: 50%;
+    background: var(--page);
+}
+
+.leg.settled::after { background: var(--route); }
+.leg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.leg-head span { color: var(--ink-soft); white-space: nowrap; }
+
+.item {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    padding: 0.4rem 0;
+    overflow-wrap: anywhere;
+}
+
+.status-mark { width: 14px; height: 14px; fill: none; stroke: var(--ink); stroke-width: 2; }
+.status-mark .fill { fill: var(--ink); stroke: none; }
+.item svg { margin-top: 0.3rem; }
+.item strong { font-weight: 600; }
+.item .note { color: var(--ink-soft); font-size: 0.92rem; }
+.item.done, .item.dropped { color: var(--ink-soft); }
+.item.done svg, .item.dropped svg { stroke: var(--ink-soft); }
+.item.dropped strong { text-decoration: line-through; }
+.item.underway { background: var(--working); margin-inline: -0.5rem; padding-inline: 0.5rem; }
+.item.underway svg { stroke: var(--route); }
+.item.underway svg .fill { fill: var(--route); }
+.group .item { padding: 0.4rem 0.5rem; margin-inline: -0.5rem; }

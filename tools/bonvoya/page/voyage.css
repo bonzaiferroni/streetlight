@@ -1,0 +1,116 @@
+/* A voyage: the bench, with the porthole over the log and the lamp, and the sidebar of where we are going. */
+
+.deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem);
+    min-height: 100vh;
+}
+
+.bench {
+    --pad: clamp(1.25rem, 3vw, 3rem);
+    padding: 0 var(--pad);
+    min-width: 0;
+}
+
+/* the crow's nest stays in view: the crumbs, and the status */
+.crows-nest {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0.7rem var(--pad);
+    background: var(--mid);
+}
+
+.crumbs { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font-size: 0.92rem; }
+.crumbs li + li::before { content: "›"; padding: 0 0.55rem; color: var(--ink-soft); }
+.title-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.5rem; margin: 1.75rem 0 1.25rem; }
+.title-row h1 { font-size: 2rem; }
+.sweep-bar { display: flex; gap: 3px; }
+.sweep-bar span { width: 1.4rem; height: 0.5rem; border-radius: 2px; background: var(--shallow); }
+.sweep-bar .done, .sweep-bar .dropped { background: var(--route); }
+.sweep-bar .underway { background: var(--land); }
+
+.sidebar {
+    background: var(--deep);
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.sidebar-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* the log */
+.console {
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.75rem 1.5rem;
+    list-style: none;
+    font: 0.85rem/1.6 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    background: var(--page);
+}
+
+/* the foot of the bench stays in view: the log, which scrolls on its own, and the lamp below it */
+.foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: auto calc(-1 * var(--pad)) 0;
+}
+
+.foot .console { height: 12rem; padding-inline: var(--pad); background: var(--mid); }
+
+/* the lamp: the agent's status, in the color of whose move it is */
+.lamp { display: flex; align-items: center; gap: 1rem; padding: 0.55rem var(--pad); background: var(--deep); }
+.lamp.waiting { background: var(--yours); }
+.lamp.sent, .lamp.working { background: var(--working); }
+.icon[aria-pressed="false"] { opacity: 0.5; }
+.lamp .status { flex: 1; min-width: 0; padding: 0; background: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.console[hidden] { display: none; }
+.lamp-tools { display: flex; gap: 0.25rem; }
+.icon { display: grid; place-items: center; width: 2.25rem; min-height: 2.25rem; padding: 0; border-radius: 50%; background: none; }
+.icon svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
+#settings { position: fixed; inset: auto; margin: 0; width: 20rem; padding: 1rem 1.25rem; border: 0; background: var(--page); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); }
+#settings h3 { margin-bottom: 0.75rem; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.console li { display: grid; grid-template-columns: 8.5rem 6.5rem 1fr; }
+.console li.empty { display: block; color: var(--ink-soft); }
+.console time { color: var(--ink-soft); }
+.console :is(.kind-completed, .kind-started, .kind-swept) { color: var(--route); }
+.console .kind-navigator { color: light-dark(#8a6a12, var(--land)); }
+
+/* the status: magenta when it is the navigator's move, amber while the agent has it */
+.status { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.8rem; border-radius: 999px; background: var(--deep); font-size: 0.92rem; }
+.status::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--ink-soft); }
+.status:has(a)::before { display: none; }
+.status.waiting { background: var(--yours); color: var(--route); font-weight: 600; }
+.status.waiting::before { background: var(--route); }
+.status.sent, .status.working { background: var(--working); }
+.status.sent::before { background: var(--land); }
+.status.working::before { background: var(--land); animation: beat 1.4s ease-in-out infinite; }
+@keyframes beat { 50% { opacity: 0.3; } }
+
+/* a bench holding a feed runs the full height, so its filters sit at the foot however short the feed */
+.bench:has(> .feed-filters, > .foot) { display: flex; flex-direction: column; }
+
+@media (max-width: 60rem) {
+    .deck { display: block; }
+    .sidebar { position: static; height: auto; }
+    .console li { grid-template-columns: 8.5rem 1fr; }
+    .console li > :last-child { grid-column: 1 / -1; padding-left: 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .status.working::before { animation: none; }
+}

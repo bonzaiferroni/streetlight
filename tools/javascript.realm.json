@@ -4,7 +4,7 @@
     "tools/bandLab/review": {"at": [-9.4, -1.6], "size": 1.3, "terrain": "town", "lore": "Where the band is judged."},
     "tools/benchmark": {"at": [-4.7, -0.8], "size": 1.3, "terrain": "tower", "lore": "A stopwatch on a rock."},
     "tools/benchmark/flows": {"at": [1.6, 4.5], "size": 1.3, "terrain": "tower", "lore": "Runners' tracks."},
-    "tools/bonvoya": {"at": [-1.5, 8.2], "size": 1.3, "terrain": "harbor", "lore": "The deck you are standing on."},
+    "tools/bonvoya/page": {"at": [-1.5, 8.2], "size": 1.3, "terrain": "harbor", "lore": "The deck you are standing on."},
     "tools/cancelLab": {"at": [-1.6, -4.5], "size": 1.3, "terrain": "workshop", "lore": "A quiet island, by design."},
     "tools/leadExtension": {"at": [3.1, -3.7], "size": 1.3, "terrain": "harbor", "lore": "A lookout who sends word of what they see."},
     "tools/moonLab/mix/view": {"at": [-6.2, 7.4], "size": 1.3, "terrain": "dungeon", "lore": "A window into the night's work."},

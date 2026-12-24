@@ -1,0 +1,52 @@
+/* A moon voyage: its feed of cards, and what waits on the navigator. */
+
+.bench-head { margin: 0 calc(-1 * var(--pad)) 1.75rem; padding: 1.5rem var(--pad); background: var(--mid); }
+.steps li { padding: 0.15rem 0; }
+
+/* a moon voyage's feed: one card per moment, oldest first, laid wide so it scrolls little */
+.feed { display: flex; flex-direction: column; gap: var(--unit); margin: 1.5rem 0 1rem; padding: 0; list-style: none; }
+.card { padding: 0.7rem 1rem; background: var(--mid); }
+.card > * + * { margin-top: 0.4rem; }
+.card header { display: flex; align-items: center; gap: var(--unit); }
+.card header strong { flex: 1; min-width: 0; }
+.card header time { margin-left: auto; color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; }
+.card header svg { width: 0.9rem; height: 0.9rem; flex: none; }
+.card.note { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: 0.4rem; background: none; color: var(--ink-soft); }
+.card.note p { margin: 0; }
+.card.question { background: var(--yours); }
+
+/* how a quest came out, in tints light enough to read on */
+.card.pass { background: var(--impact); }
+.card.partial { background: var(--working); }
+.card.fail { background: var(--fail); }
+.card.summary { background: var(--moon-strong); }
+.card .rows { margin: 0; padding: 0; list-style: none; }
+.card .gist { margin: 0; }
+
+/* the steps of a quest in a row, a turn marked in the route's color */
+.steps { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--deep); font-size: 0.85rem; }
+.steps li::before { content: "✓ "; color: var(--go); }
+.steps li.turn { background: var(--yours-strong); }
+.steps li.turn::before { content: "↯ "; color: var(--route); }
+
+/* a turn beside its screenshot, kept small and opened whole on a click */
+.turn-note { display: flex; align-items: flex-start; gap: 0.75rem; }
+.turn-note p { flex: 1; margin: 0; }
+.turn-note .shot { width: 16rem; margin-top: 0; }
+.card .work + .work::before { content: " · "; }
+/* the feed's filters, stuck to its foot: none pressed shows every card */
+.feed-filters { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.1rem; margin: auto calc(-1 * var(--pad)) 0; padding: var(--unit) var(--pad); background: var(--deep); }
+.feed-filters button { min-height: 2rem; padding: 0 0.45rem; font-size: 0.85rem; }
+.feed-filters button[aria-pressed="true"] { background: var(--route); color: var(--page); text-decoration: none; }
+p.waiting:not(.status) { margin-top: 1rem; padding: 0.55rem 1rem; background: var(--yours); }
+
+/* the moon as it stands on the night of the voyage */
+.moon { width: 4rem; height: 4rem; flex: none; }
+.moon circle { fill: var(--mid); }
+.moon path { fill: var(--land); }
+.moon-head { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 0.75rem; }
+.tokens { margin-top: 1rem; color: var(--ink-soft); }
+.first { margin-top: 0.75rem; }
+.catch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.catch.toss > :first-child { opacity: 0.55; }

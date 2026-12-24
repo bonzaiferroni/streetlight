@@ -1,9 +1,16 @@
-"""Tests of the ear's turns: what it hears is text here, as Whisper would write it."""
+"""Tests of the ear's turns: what it hears is text here, as Whisper would write it. They need numpy, which the venv of the
+ear has: `data/voice/venv/bin/python -m unittest discover tools/bonvoya/tests`."""
+import os
+import sys
 import time
 import unittest
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    raise unittest.SkipTest("numpy is not here; run on the venv of the ear")
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import voice
 
 

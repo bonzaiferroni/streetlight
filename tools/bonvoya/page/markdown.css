@@ -1,0 +1,41 @@
+/* Documents, code and diffs, and the pictures in them. */
+
+/* code, colored by highlight.js */
+code { padding: 0.05em 0.3em; border-radius: 3px; background: var(--deep); }
+pre code, .part .tag + div code { padding: 0; background: none; }
+.hljs-keyword, .hljs-meta { color: light-dark(#b3126c, #ff7cc0); }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-built_in { color: light-dark(#0b6e8a, #7cd3ef); }
+.hljs-title.function_ { color: light-dark(#6a3fb5, #c3a6ff); }
+.hljs-string { color: light-dark(#2d7a3a, #8fd694); }
+.hljs-number, .hljs-literal { color: light-dark(#a35a00, #f0b45a); }
+.hljs-comment { color: var(--ink-soft); font-style: italic; }
+.hljs-params, .hljs-variable { color: inherit; }
+
+/* a screenshot in a document, such as a walk's, sized to the column and opened whole on a click */
+.shot { display: block; max-width: 100%; margin-top: var(--unit); border: 1px solid var(--rule); }
+.doc { margin-top: 1.5rem; }
+.doc summary { cursor: pointer; font-weight: 600; }
+code { font: 0.9em ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+
+/* the review desk */
+.paper { margin: 1.5rem 0; overflow-wrap: anywhere; }
+.paper > * + * { margin-top: 0.9rem; }
+.paper h2, .paper > * + h3 { margin-top: 2rem; }
+.paper h3 { font-size: 1.05rem; margin-bottom: 0; }
+.paper ul, .paper ol { margin-bottom: 0; padding-left: 1.4rem; }
+.paper li + li { margin-top: 0.35rem; }
+.paper .nested { margin-left: 1.4rem; }
+.paper .message { white-space: pre-line; }
+.paper pre, .wide { overflow-x: auto; margin-bottom: 0; }
+.paper pre { padding: 0.75rem 1rem; background: var(--mid); font: 0.82rem/1.5 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: normal; }
+.paper pre code { font: inherit; }
+.paper pre:focus-visible, .wide:focus-visible { outline: 3px solid var(--route); }
+.paper table { border-collapse: collapse; }
+.paper :is(th, td) { padding: 0.45rem 1rem 0.45rem 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; overflow-wrap: normal; }
+.paper summary { padding: 0.4rem 0; cursor: pointer; }
+.paper details pre { margin-top: 0; padding: 0.5rem 0; }
+.paper details span { display: block; width: max-content; min-width: 100%; padding: 0 1rem; }
+.paper .added { background: light-dark(#d9f2dc, #17402b); }
+.paper .removed { background: light-dark(#fbdfe0, #4a2229); }
+.paper .hunk { color: var(--ink-soft); }
+.next { margin-top: 1.5rem; }

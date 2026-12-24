@@ -23,6 +23,6 @@ After any UI change, put links to the changed pages in the porthole (asked 2026-
 **Why:** the navigator wants one context with a singular focus, and ergonomic tooling so more tokens go to the work.
 **How to apply:** when sailing with bonvoya, serve it (8765), run the dev server, put items/questions/rolls in the porthole and point to them in a short terminal line. Log bounties with `bonvoya.py log added <names>`; `done <item> "note"` as work settles. Don't leave separate lab servers running. Related: [[web-lab]], [[sweep-brief-done-summary]], [[moon-voyage]].
 
-Agreed side quest after the Sunrise voyage of 2026-12-24: `docs/bounty/bonvoya-shipshape.md`, tests first, then the split of bonvoya.py and bonvoya.js.
+Refitted 2026-12-24: `bonvoya.py` and `moon.py` are command tables over `core/`, the page is `page/`, and `tests/` covers both. The README's "The Code" says how to add a command or a level. Run the tests after changing it; the server restarts itself.
 
 Since 2026-12-24 (Sunrise voyage) the terminal is for questions and general discussion, and the full report lives in bonvoya alone: one report, not two. In chat, a stash or item gets a brief, freeform word, a single line being enough, with more only when it adds something. When a report needs a format bonvoya lacks, queue it as a moon quest.

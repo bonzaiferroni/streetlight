@@ -14,6 +14,34 @@ A page for sailing together: it charts the voyage underway, those planned and th
 
 The crow's nest, held at the top of the bench, gives the crumbs and the status: whose move it is. The porthole is the focus, "what is on deck". Below a level that waits on the navigator is the helm, where they answer, ask, steer, or greenlight. At the foot, below the log, the lamp gives the agent's status in one line, colored by whose move it is, with a toggle that hides the log and the settings beside it. A new porthole is read from its top. The log is the history, "where we have been". The sidebar is the overview, "where we are going".
 
+## The Code
+
+`bonvoya.py` and `moon.py` are tables of commands, and what the commands do lives in `core`. The server calls the same modules, so a rule is written once whether the agent or the page asks. `page` draws what `core` writes, with a script and a stylesheet to each part.
+
+| Part | Role |
+|---|---|
+| `core/store.py` | The charts on disk. Every change goes through `edit`, under one lock, so writers at the same moment never lose each other's work |
+| `core/voyages.py`, `bounties.py`, `log.py` | The charts of the voyages, the documents of their bounties, and where we have been |
+| `core/focus.py`, `exchange.py`, `sunrise.py` | The porthole: its levels, what is said across it, and the moon stashes taken up in it |
+| `core/moonlog.py` | The record of a moon voyage |
+| `core/harbor.py` | The server, which restarts itself when its code changes |
+| `page/charts.js` | Reads the charts and has the page drawn when one changes |
+| `page/levels.js` | The view of each kind of level, and the parts they are made of |
+| `page/main.js` | Draws the page in view |
+
+To add a command, write a function in `core` and name it in the table of its script, its parameters named as its arguments. To add a kind of level, give it a depth and a spoken name in `KINDS` of `focus.py` and a function that `put`s it, then a label and a view in `levels.js`. What cannot be done raises `Astray`, whose words are all the agent sees.
+
+The page's scripts are plain ones, loaded in the order `index.html` lists them, since a browser takes no modules from disk.
+
+The tests sail a throwaway repository with the real commands and server, and look at the page in Chrome. They touch nothing of ours and say nothing aloud:
+
+```sh
+python3 -B -m unittest discover -s tools/bonvoya/tests
+data/voice/venv/bin/python -B -m unittest discover -s tools/bonvoya/tests -p test_voice.py
+```
+
+The second is for the ear, whose tests need its venv but no GPU, and are skipped without it.
+
 ## Data
 
 The voyages live in `logs/bonvoya`, outside git, since they may name open security issues. `fleet.js` lists the voyages in order, the labs, and the address of the `site` that items link to. `log.js` holds the lines of the voyage log, oldest first, each under the voyage it was written on. `focus.js` holds the focus, and `events.js` and `heard.js` what the navigator sent from it. Every other file is one voyage, named by its id.
@@ -34,7 +62,7 @@ A data file is a single call, `voyage({...});`, `fleet({...});` or `log([...]);`
 
 ## The Realm
 
-The code is drawn as a realm, so that work has a place to be remembered by. A language is a realm, a module a continent, a package a region, and a file a place. `realm.py` draws the map and `realmMap.js` shows it with MapLibre.
+The code is drawn as a realm, so that work has a place to be remembered by. A language is a realm, a module a continent, a package a region, and a file a place. `realm.py` draws the map and `page/realmMap.js` shows it with MapLibre.
 
 What is fixed is charted by hand, and a place never moves once charted. A `realm.json` in each module gives every region its spot, relative to the continent, and its size, terrain and line of lore. Those of the labs are `tools/python.realm.json` and `tools/javascript.realm.json`. `realms.json` lists the realms, and the trade routes by the places they call at. A file lies where its name puts it in its region.
 
@@ -68,7 +96,7 @@ tools/bonvoya/bonvoya.py underway StarSession
 tools/bonvoya/bonvoya.py done StarSession "Usernames now match without case."
 ```
 
-An item whose document is a bounty names it as `docs/bounty/<name>.md`, whichever folder the bounty is in: bonvoya finds it by name, so it may move between voyages. Marked `done` or `dropped`, the bounty is deleted, to be committed with the work that settles it, and it can still be read in the page, from git. Reopened, it is brought back. A bounty git does not hold as it is, such as one in a `whisper` folder, is kept. A voyage whose items share one bounty holds it as its own `doc`, deleted by `finish`.
+An item whose document is a bounty names it as `docs/bounty/<name>.md`, whichever folder the bounty is in: bonvoya finds it by name, so it may move between voyages. Marked `done` or `dropped`, the bounty is deleted, to be committed with the work that settles it, and it can still be read in the page, from git. Reopened, it is brought back to its voyage's folder. A bounty git does not hold as it is, such as one in a `whisper` folder, is kept. A voyage whose items share one bounty holds it as its own `doc`, deleted by `finish`.
 
 Link an item to the pages of the site that show it, and the links appear in the porthole when its bounty is on deck:
 
@@ -180,7 +208,7 @@ A turn is written into the helm's field as it is heard, and may be sent by hand 
 
 The agent replies with `bonvoya.py say "..."`. While the page is sending, `say` and the porthole's own voice write a wav to `logs/bonvoya/voice` for the page to play, so the browser cancels its echo, and the microphone is not heard while it plays. The Kokoro pipe would be heard as speech, and is not used then.
 
-The ear keeps its last 300 utterances in `data/voice/turns`, each a wav beside its transcript, so other models can be tried on the navigator's own voice. The ear's turns are tested in `test_voice.py`, run with `data/voice/venv/bin/python -m unittest test_voice` from this folder; Whisper is loaded only when the ear runs, so the tests need no GPU. The ear runs on its own venv, built with `faster-whisper` and the CUDA libraries from pip, and transcribes with Whisper large-v3-turbo. The agent starts it beside the page:
+The ear keeps its last 300 utterances in `data/voice/turns`, each a wav beside its transcript, so other models can be tried on the navigator's own voice. The ear runs on its own venv, built with `faster-whisper` and the CUDA libraries from pip, and transcribes with Whisper large-v3-turbo. The agent starts it beside the page:
 
 ```sh
 python3 -m venv data/voice/venv && data/voice/venv/bin/pip install faster-whisper nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"

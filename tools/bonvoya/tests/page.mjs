@@ -1,0 +1,28 @@
+// Looks at the page as the navigator would, for test_page.py. Takes the page's address and the looks as JSON, each a
+// `hash` to open, a text to `fill` the helm with, and the name of a button to `press`. Prints the text of the page after
+// each, and what went wrong in it.
+import { createRequire } from "module";
+
+const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM)("playwright");
+const [, , home, looks] = process.argv;
+const browser = await chromium.launch({ channel: "chrome" });
+const page = await browser.newPage();
+const errors = [];
+page.on("pageerror", error => errors.push(error.message));
+// the fonts, the map's library and the rest of the web are left out
+await page.route(url => !url.href.startsWith(home) && !url.href.startsWith("data:"), route => route.abort());
+const texts = [];
+for (const { hash = "", fill, press } of JSON.parse(looks)) {
+    await page.goto("about:blank");
+    await page.goto(`${home}/tools/bonvoya/${hash}`);
+    await page.locator("#page > *").waitFor();
+    if (fill) await page.locator(".helm textarea").fill(fill);
+    if (press) {
+        const taken = page.waitForResponse(it => it.request().method() === "POST");
+        await page.getByRole("button", { name: press, exact: true }).first().click();
+        await taken;
+    }
+    texts.push(await page.locator("#page").innerText());
+}
+await browser.close();
+console.log(JSON.stringify({ texts, errors }));

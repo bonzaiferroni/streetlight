@@ -1,0 +1,24 @@
+/* The roll: a section of documentation, its changes marked, and its flags. */
+
+/* the roll */
+.versions { display: inline-flex; gap: 0.75rem; margin-left: 1rem; text-transform: none; letter-spacing: 0; }
+.versions [aria-pressed="true"] { background: none; color: var(--route); font-weight: 600; text-decoration-thickness: 2px; }
+
+/* a part rerolled from a flag has the navigator's color, and one a ruling carried has the agent's */
+.roll { padding: 1rem 1.25rem; background: var(--deep); }
+.roll .rerolled, mark.rerolled { background: var(--yours); }
+.roll .carried, mark.carried { background: var(--working); }
+.roll mark.new { background: none; color: inherit; text-decoration: underline 2px var(--route); text-underline-offset: 0.2em; }
+.roll .carried mark.new { text-decoration-color: light-dark(#a3790f, var(--land)); }
+.roll .flagged { outline: 2px dashed var(--route); outline-offset: 3px; }
+.legend mark { padding: 0 0.3rem; color: inherit; }
+.level > .source { max-width: none; overflow-wrap: anywhere; }
+.flags { margin-top: 1.75rem; padding: 1.25rem; background: var(--yours); }
+.flags ol { margin-top: 0.75rem; }
+.flags li + li { margin-top: 0.9rem; }
+.flags blockquote { margin: 0; padding: 0.4rem 0.75rem; background: var(--yours-strong); white-space: pre-line; }
+.flag-row { display: flex; align-items: center; gap: 1rem; margin-top: 0.4rem; }
+.flag-row input { flex: 1; min-width: 0; padding: 0.45rem 0.6rem; font: inherit; color: inherit; background: var(--page); border: 0; }
+.flags .choices { margin-top: 1.25rem; }
+#flag-selection { position: fixed; z-index: 3; background: var(--route); color: var(--page); box-shadow: 0 4px 12px rgb(0 0 0 / 0.2); }
+#flag-selection[hidden] { display: none; }

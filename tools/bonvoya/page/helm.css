@@ -1,0 +1,47 @@
+/* The helm, where the navigator steers, and the exchange above it. */
+
+.recommends { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: var(--page); }
+.recommends > p { flex: 1; }
+.questions .differs .recommends { opacity: 0.7; }
+
+/* a switch: on when the navigator is on the same page as the recommendation */
+.switch { flex: none; position: relative; width: 2.75rem; min-height: 0; height: 1.5rem; padding: 0; border-radius: 999px; background: var(--shallow); }
+.switch:hover { background: var(--shallow); }
+.switch .knob { position: absolute; top: 0.2rem; left: 0.2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--page); transition: transform 0.15s; }
+.switch[aria-checked="true"] { background: var(--route); }
+.switch[aria-checked="true"] .knob { transform: translateX(1.25rem); }
+.recommends .rec-label { display: block; color: var(--route); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+
+.helm { padding: var(--unit) var(--pad); background: var(--helm); }
+.helm .reply { margin-top: 0; }
+.helm textarea { field-sizing: content; min-height: calc(2lh + 1.2rem); max-height: 40vh; background: var(--page); }
+.helm .form-row { justify-content: space-between; }
+.helm .lit { margin: 0; }
+
+/* the exchange over the porthole, a chat: the navigator's lines to the right, Leadline's to the left */
+.exchange { display: flex; flex-direction: column; gap: var(--unit); margin-top: 1.5rem; padding: 0; list-style: none; }
+.exchange li { max-width: 80%; padding: 0.55rem 0.9rem; border-radius: 0.75rem; }
+.level .exchange li + li { margin-top: 0; }
+.exchange .from-navigator { align-self: flex-end; background: var(--yours); }
+.exchange .from-leadline { align-self: flex-start; background: var(--working); }
+.helm-tools { display: flex; align-items: center; gap: var(--unit); }
+
+/* the mic shows what the ear listens for: off, the wake word, or the words of a turn */
+.mic::before { content: ""; width: 1.4rem; height: 1.4rem; background: var(--ink-soft); mask: url(/www/icon/microphone-small.svg) center / contain no-repeat; }
+.mic[data-mode="wake"]::before { background: var(--ink); }
+.mic:is([data-mode="turn"], [data-mode="follow"])::before { background: var(--go); mask-image: url(/www/icon/microphone-filled.svg); }
+.mic[data-mode="turn"] { box-shadow: 0 0 0.75rem color-mix(in srgb, var(--go) 45%, transparent); }
+.mic[data-mode="offline"]::before { background: var(--route); }
+.go { background: var(--go); color: var(--page); box-shadow: 0 0 0.75rem color-mix(in srgb, var(--go) 45%, transparent); }
+.go:hover { background: var(--go); filter: brightness(1.1); }
+.go:disabled { opacity: 0.4; cursor: default; filter: none; box-shadow: none; }
+.reply { display: grid; gap: 0.4rem; margin-top: 1rem; }
+.reply textarea { width: 100%; padding: 0.6rem 0.75rem; resize: vertical; }
+
+/* what the navigator has answered or lit already */
+.lit { margin-top: 1.25rem; color: var(--route); font-weight: 600; }
+.answer { margin-top: 0.5rem; padding: 0.4rem 0.75rem; background: var(--yours); white-space: pre-line; }
+
+@media (prefers-reduced-motion: reduce) {
+    .switch .knob { transition: none; }
+}

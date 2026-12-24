@@ -1,0 +1,120 @@
+/* An Admiralty chart by day, and its night palette when the system is dark. */
+@import url("https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Fira+Sans:wght@400;500;600&display=swap");
+
+:root {
+    --deep: light-dark(#f3f9fb, #0d2532);
+    --mid: light-dark(#d7ebf3, #123241);
+    --shallow: light-dark(#b4d9e8, #1a4658);
+    --land: light-dark(#efd793, #857040);
+    --ink: light-dark(#1d2f3a, #dfe9ec);
+    --ink-soft: light-dark(#4d626e, #9db2bc);
+    --rule: light-dark(#b9ccd5, #2b4a59);
+    /* the land by its terrain */
+    --wood: light-dark(#c9d29a, #53683f);
+    --rock: light-dark(#dccdb4, #6c6252);
+    --sand: light-dark(#f7e8bd, #9b8a55);
+    --glow: light-dark(#6a35e0, #b79bff);
+    /* the families of place, by the part of the work they do */
+    --face: light-dark(#a8330b, #ffab85);
+    --mind: light-dark(#1b55b0, #a3c8ff);
+    --road: light-dark(#1c6b2f, #a5e59b);
+    --kept: light-dark(#0a5a66, #7fe0e6);
+    --craft: light-dark(#6d4312, #f3d18a);
+    --trial: light-dark(#4b5560, #d5dde3);
+    --route: light-dark(#b3126c, #ff7cc0);
+    --page: light-dark(#ffffff, #091a24);
+    /* the navigator's move: questions, flags, greenlights */
+    --yours: light-dark(#fcecf4, #2b1323);
+    --yours-strong: light-dark(#f5d2e4, #461f39);
+    /* the helm, where the navigator steers */
+    --helm: light-dark(#ece9f6, #1c1a33);
+    /* the agent's own doing: work underway, a ruling carried */
+    --working: light-dark(#fbf1d8, #322812);
+    --working-strong: light-dark(#f1dca3, #4d3d17);
+    /* what a change does */
+    --impact: light-dark(#e8f4ea, #11281a);
+    --impact-strong: light-dark(#cde7d2, #1c4129);
+    --impact-ink: light-dark(#2d7a3a, #8fd694);
+    /* the moon voyage's own work */
+    --moon: light-dark(#eef0f6, #182030);
+    --moon-strong: light-dark(#d9deec, #232d45);
+    /* a quest that failed */
+    --fail: light-dark(#fbe3e1, #3a1a1c);
+    /* the greenlight */
+    --go: light-dark(#1f8a4c, #3ccf7a);
+    /* the spacing unit, as koala's Units */
+    --unit: 0.5rem;
+    --chart-face: "Libre Caslon Text", "Libre Caslon", Georgia, serif;
+    color-scheme: light dark;
+    font-family: "Fira Sans", system-ui, sans-serif;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--page);
+}
+
+/* under the moon the night palette holds whatever the system is set to */
+:root.night { color-scheme: dark; }
+
+* {
+    box-sizing: border-box;
+}
+
+body { margin: 0; }
+
+h1, h2 {
+    font-family: var(--chart-face);
+    line-height: 1.2;
+    margin: 0;
+    text-wrap: balance;
+}
+
+h1 { font-size: 2.4rem; }
+h3 { margin: 0; font-size: 1rem; }
+h2 { font-size: 1.25rem; }
+p { margin: 0; }
+
+a {
+    color: inherit;
+    text-decoration-color: var(--route);
+    text-underline-offset: 0.2em;
+}
+
+a:focus-visible, .console:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }
+meter { width: 8rem; margin-right: 0.6rem; vertical-align: -0.1em; }
+button, textarea { font: inherit; color: inherit; border: 0; }
+button { min-height: 2.75rem; padding: 0 1.1rem; font-weight: 600; background: var(--mid); cursor: pointer; }
+textarea { background: var(--deep); }
+button:hover { background: var(--shallow); }
+button[aria-pressed="true"] { background: var(--route); color: var(--page); }
+button:focus-visible, textarea:focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
+
+/* small pieces found on every page */
+.kicker {
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.group-head span { color: var(--ink-soft); font-size: 0.88rem; white-space: nowrap; }
+.gist { color: var(--ink-soft); max-width: 60ch; }
+h1 + .gist { margin-top: 0.75rem; font-size: 1.1rem; }
+.back { display: inline-block; margin-bottom: 1.5rem; }
+.demo { margin-left: 0.3em; font-size: 0.88em; white-space: nowrap; }
+.links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.group { margin-top: 2.75rem; }
+.group li { padding: 0.6rem 0; }
+.group li a { font-weight: 600; }
+.quiet { min-height: 0; padding: 0; background: none; font-weight: 400; text-decoration: underline; text-decoration-color: var(--route); text-underline-offset: 0.2em; }
+.quiet:hover { background: none; }
+.choices { display: flex; gap: 0.5rem; }
+.group li > button { margin-top: 0.6rem; }
+.form-row { display: flex; align-items: center; gap: 0.75rem; }
+.problem { color: var(--route); }
+.problem:empty { display: none; }
+
+@media (max-width: 60rem) {
+    h1 { font-size: 2rem; }
+}

@@ -3,6 +3,8 @@
 const realmMap = (() => {
     // the map is read anew this often, for the work done since
     const RENEW_MS = 5 * 60 * 1000;
+    // the work the map glows with, as realm.py counts it
+    const LATELY_DAYS = 14;
     const TIGHTEST = 5.4;
     // from this zoom every place shows its icon, and before it, a dot
     const ICONS_FROM = 5.2;
@@ -354,7 +356,7 @@ const realmMap = (() => {
                 frame.replaceChildren(el("p", { class: "gist" }, "The map needs WebGL and MapLibre, and one of them is missing."));
             }
         }
-        if (!had && fleetNow) draw();
+        if (!had && charts.fleet) draw();
     }
 
     return { element, show, where, renew };

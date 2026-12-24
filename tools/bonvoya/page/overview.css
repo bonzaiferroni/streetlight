@@ -1,0 +1,42 @@
+/* The overview: where we stand, and what came before. */
+
+/* the overview */
+.harbor {
+    max-width: 96rem;
+    margin: 0 auto;
+    padding: 2.5rem clamp(1.25rem, 3vw, 3rem) 4rem;
+}
+
+.harbor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+    margin-top: 2rem;
+}
+
+.harbor-chart { position: sticky; top: 1.5rem; background: var(--deep); }
+.harbor .console { height: 14rem; background: var(--mid); }
+
+.current-card {
+    padding: 1.5rem 1.75rem;
+    background: var(--yours);
+}
+
+.current-card h2 { margin-top: 0.3rem; font-size: 1.6rem; }
+.current-card .gist { margin-top: 0.4rem; }
+.on-deck { margin-top: 1rem; }
+.on-deck .kind { color: var(--route); font-weight: 600; }
+.join { display: inline-block; margin-top: 0.75rem; font-weight: 600; }
+
+/* a glimpse of the work underway, on a card */
+.glimpse { margin-top: 1rem; padding: 0.8rem 1rem; background: var(--mid); }
+.moon-card { display: flex; gap: 1.25rem; margin-top: 1.5rem; padding: 1.5rem 1.75rem; background: var(--mid); }
+.moon-card h2 { margin-top: 0.3rem; }
+.moon-card > div { flex: 1; min-width: 0; }
+
+@media (max-width: 60rem) {
+    .harbor-grid { display: block; }
+    .harbor-chart { position: static; height: auto; }
+    .harbor-side { margin-top: 2rem; }
+}

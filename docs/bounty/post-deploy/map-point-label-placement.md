@@ -26,4 +26,4 @@ The alternative is to move the labels to a symbol layer. MapLibre would place th
 - `koala/src/jsMain/kotlin/koala/model/PointMarkerElement.kt`
 - `koala/src/commonMain/kotlin/koala/model/MarkerStyle.kt`
 - `koala/src/commonMain/kotlin/koala/model/configureMarker.kt`
-- `tools/bonvoya/realmMap.js`, for the symbol layer
+- `tools/bonvoya/page/realmMap.js`, for the symbol layer

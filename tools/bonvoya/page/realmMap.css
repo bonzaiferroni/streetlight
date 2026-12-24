@@ -1,0 +1,26 @@
+/* The map of the realm, and the crumbs that lead over it. */
+
+/* the map of the realm: tall on the overview, and above the plan in the sidebar */
+.realm { background: var(--deep); }
+.realm-map { height: 34rem; font-family: "Fira Sans", sans-serif; }
+.sidebar .realm-map { height: 20rem; }
+.realm-map .maplibregl-canvas { cursor: pointer; }
+.realm-map .maplibregl-ctrl-group { background: var(--page); }
+:root.night .realm-map .maplibregl-ctrl-icon { filter: invert(1); }
+@media (prefers-color-scheme: dark) { .realm-map .maplibregl-ctrl-icon { filter: invert(1); } }
+.realm-caption { display: grid; justify-items: start; gap: var(--unit); padding: 0.75rem 1.25rem; background: var(--mid); color: var(--ink-soft); font-size: 0.88rem; }
+.lore { color: var(--ink); font: italic 1rem/1.4 var(--chart-face); }
+.realm-icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.crumb .realm-icon { margin-right: 0.3em; }
+.realm-icon.filled { fill: currentColor; stroke: none; }
+.realm-icon.live { width: 18px; height: 18px; pointer-events: none; }
+.families { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0; padding: 0; list-style: none; }
+.families li::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; border-radius: 50%; background: var(--family); }
+.kind-of { display: flex; align-items: center; gap: var(--unit); color: var(--ink); font-weight: 600; }
+
+/* where the work lies, each crumb sailing the map to its place */
+.where-list { display: grid; gap: 0.25rem; margin: -0.5rem 0 1.25rem; color: var(--ink-soft); }
+.crumb { min-height: 0; padding: 0; background: none; color: inherit; font-size: inherit; font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+.crumb:hover { background: none; color: var(--route); text-decoration: underline; text-underline-offset: 0.2em; }
+.where li:last-child { color: var(--ink); }
+.ship path { fill: var(--route); stroke: var(--page); stroke-width: 3; paint-order: stroke; }
