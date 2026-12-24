@@ -81,9 +81,11 @@ def item_underway(moon):
 
 
 def start(args):
-    name = f"moon-{bonvoya.today()}"
-    if os.path.exists(bonvoya.path_of(name)):
-        sys.exit(f"{name} has already sailed")
+    # a second voyage on the same day takes the next number, as moon-2026-12-23-2
+    name, number = f"moon-{bonvoya.today()}", 1
+    while os.path.exists(bonvoya.path_of(name)):
+        number += 1
+        name = f"moon-{bonvoya.today()}-{number}"
     moon = {"id": name, "focus": args.focus, "started": args.at or now(),
             "tokens": {"used": 0, "limit": args.tokens}, "items": [], "bounties": [], "questions": [], "entries": []}
     for item in args.item:

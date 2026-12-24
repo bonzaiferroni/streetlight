@@ -1092,7 +1092,10 @@ flagButton.addEventListener("click", () => {
 // --- the moon voyages
 
 const moonDay = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" });
-const moonName = moon => `Moon voyage, ${moonDay.format(new Date(moon.started))}`;
+const moonName = moon => {
+    const number = moon.id.match(/-\d{2}-\d{2}-(\d+)$/)?.[1];
+    return `Moon voyage, ${moonDay.format(new Date(moon.started))}${number ? `, the ${["", "", "second", "third", "fourth"][number] ?? `${number}th`}` : ""}`;
+};
 
 /** Whether the navigator has a bounty to sort or a question to answer. */
 const hasUnsorted = moon => moon.bounties.some(it => !repliesTo[moon.id].verdicts[it.name]) || moon.questions.some(it => !repliesTo[moon.id].answers[it.id]);

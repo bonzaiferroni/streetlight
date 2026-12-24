@@ -261,8 +261,26 @@ git stash push -m "moon: Foo tests" -- path/to/FooTest.kt
 - A stash holds only files the agent changed, added by name.
 - A stash leans toward a single intent, as a commit does, but this is not strict. Work that builds on other work goes in the same stash, since every stash starts from the same HEAD.
 - A nested repository, such as `server`, keeps its own stashes. An item that spans two repositories has one in each, under the same name.
+- A test that proves a fix kept in another stash names it, as `moon: Sign-out tests (with moon: Logout without a session)`, and the two are popped together.
+- A walk of a fix kept in a stash applies the stash with `git stash apply`, which keeps it, and puts the files back after.
 
-The Moon Log names the stashes of each item, and lists the bounties, which git does not hold.
+Each stash is its own item in the Moon Log, so a survey that turns up five clear fixes begins an item for each. `moon.py done --stash` is run as soon as the stash is made, since it records only the latest stash of a repository.
+
+The navigator reviews a stash cold, so the agent gathers the details of the review while the work is fresh. They are kept in `logs/moon/stashes/<name>.md`, a heading to each part that applies, and given to `moon.py done --doc`:
+
+| Part | Content |
+|---|---|
+| Problem | A sentence or two on what happens today, and where it was found: a bounty, a walk's finding or a test |
+| Fix | A short description of the edit |
+| Impact | Each change in how the app behaves, opening with its kind, as `guard: A guest's claim is refused.` |
+| Cargo | The functions, types and files it adds |
+| Demos | The path of each page whose UI it touches, with the steps to see the change and any dev content it needs |
+| Proof | The tests run and their result, or a screenshot from the walk |
+| Calls | Each choice made where the way was uncertain |
+| Pairs | The stashes to be popped with it, in any repository |
+| Closes | The bounty or finding it settles, and the walks it makes dirty |
+
+The Moon Log also lists the bounties, which git does not hold.
 
 The navigator and the agent go through the stashes together the next morning. The agent pops one, in each repository that holds a part of it, and it shows in the IDE as uncommitted code. They walk through it, and the agent makes any edits wanted. The navigator commits it or has it tossed, and the agent pops the next once the tree is clean. A stash is dropped only when the navigator says so.
 
@@ -282,7 +300,7 @@ Tests live outside the deployed source, so the agent may write and run them on a
 
 ### Moon Walk
 
-A walk carries out a path through the site in a headless browser, as a streetlighter would, to prove the UX we have in mind works end to end. It walks the main path and the variations worth trying, such as a guest and a registered account on the same flow. The accounts it creates are named `walk_…` and deleted when it is done. Each step is recorded with `moon.py step` as it is taken, so its card fills in a row as the walk goes; a step that goes another way than planned is a turn, recorded with `--turn` and a screenshot, and every finding of the walk is one, so its card shows them all. Every walk ends on a vista, a screenshot of where it came out, given to `moon.py done --shot`, and its report, `logs/moon/walks/<path>/report.md` beside its scripts, hangs on its card with `--doc`. A report is a record, and takes no verdict: the agent walks what it deems useful. A finding is fixed as any other is, under Deployed source: a clear fix in a Moon Stash, an unclear one in a moon bounty. A walk knows the shape the path was meant to have, so its fixes are often clear; a bounty for new work carries more doubt. Each quest is finished with its outcome, `--outcome pass`, `partial` or `fail`, which tints its card.
+A walk carries out a path through the site in a headless browser, as a streetlighter would, to prove the UX we have in mind works end to end. It walks the main path and the variations worth trying, such as a guest and a registered account on the same flow. The accounts it creates are named `walk_…` and deleted when it is done. Each step is recorded with `moon.py step` as it is taken, so its card fills in a row as the walk goes; a step that goes another way than planned is a turn, recorded with `--turn` and a screenshot, and every finding of the walk is one, so its card shows them all. A turn is confirmed a second way before it is recorded: a screenshot looked at, the database read, or another query of the page, since a misplaced selector can report what is not so. Every walk ends on a vista, a screenshot of where it came out, given to `moon.py done --shot`, and its report, `logs/moon/walks/<path>/report.md` beside its scripts, hangs on its card with `--doc`. A report is a record, and takes no verdict: the agent walks what it deems useful. A finding is fixed as any other is, under Deployed source: a clear fix in a Moon Stash, an unclear one in a moon bounty. A walk knows the shape the path was meant to have, so its fixes are often clear; a bounty for new work carries more doubt. Each quest is finished with its outcome, `--outcome pass`, `partial` or `fail`, which tints its card.
 
 The walks are recorded in the Walks leg of the `quests` voyage, one item to a path, with where its scripts are. A path walked is `done`, clean. When a change to the interface could make a difference to a walked path, the agent marks it dirty, reopening the item with `bonvoya.py open … -v quests` and a note of the change, and a later voyage walks it again.
 
