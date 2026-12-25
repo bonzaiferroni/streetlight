@@ -1,10 +1,10 @@
 package streetlight.web.model
 
+import kampfire.api.Slug
 import koala.model.Toaster
 import kampfire.model.GeoPoint
 import kampfire.model.Labeled
 import kampfire.model.toDataOr
-import koala.model.MessageStore
 import koala.utility.dedup
 import kampfire.model.tapOf
 import kampfire.model.mutableTapOf
@@ -38,7 +38,6 @@ class EventScout(
     val stateFlow = state.flow
     val stateNow get() = state.now
 
-    val postMessage = MessageStore()
     val leadEditor = LeadEditor(LeadType.Event, galaxy, scope, api)
     val postModeState = siteConfig.eventPostModeState
 
@@ -88,15 +87,15 @@ class EventScout(
     /** Saves the event when it is new, then posts it to the galaxy when there is one. */
     fun post() {
         scope.launch {
-            postMessage.deliverSending("Posting...")
-            val (eventId, title) = when (val event = stateNow.event) {
-                null -> editor.submitSuspend()?.let { it.eventId to it.title }
-                else -> event.eventId to event.title
+            editor.message.deliverSending("Posting...")
+            val (eventId, title, slug) = when (val event = stateNow.event) {
+                null -> editor.submitSuspend()?.let { Triple(it.eventId, it.title, it.slug) }
+                else -> Triple(event.eventId, event.title, event.eventSlug)
             } ?: return@launch
 
             val postId = galaxy?.let { galaxy ->
                 val edit = PostEdit(null, galaxy.galaxyId, PostType.Event, eventId.value, null)
-                api.post.createPost(edit).toDataOr(postMessage) { return@launch }.postId
+                api.post.createPost(edit).toDataOr(editor.message) { return@launch }.postId
             }
             when (postModeState.now) {
                 EventPostMode.ResetLocation -> {
@@ -109,7 +108,7 @@ class EventScout(
                 }
                 EventPostMode.Return -> {
                     toaster.deliverSuccess(galaxy?.let { "Posted to ${it.name}." } ?: "Posted $title.")
-                    state.set { copy(postId = postId, isPosted = true) }
+                    state.set { copy(postId = postId, postedSlug = slug) }
                 }
             }
         }
@@ -120,7 +119,6 @@ class EventScout(
         state.set { EventScoutState(stage = EventScoutStage.EventSearch) }
         editor.reset()
         editor.setLocationId(locationScout.stateNow.location?.locationId)
-        postMessage.clear()
     }
 
     /** Returns to the location search with nothing chosen. */
@@ -128,7 +126,6 @@ class EventScout(
         state.set { EventScoutState() }
         editor.reset()
         locationScout.reset()
-        postMessage.clear()
     }
 
     private fun addConstructionMarker(point: GeoPoint) {
@@ -145,7 +142,8 @@ data class EventScoutState(
     val event: EventLocation? = null,
     val queryEvents: List<EventLocation> = emptyList(),
     val postId: PostId? = null,
-    val isPosted: Boolean = false,
+    /** The slug of the event once it is posted and the scout is done. */
+    val postedSlug: Slug? = null,
 )
 
 enum class EventScoutStage(label: String? = null) : Labeled {

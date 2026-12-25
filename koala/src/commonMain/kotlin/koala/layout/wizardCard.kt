@@ -16,6 +16,7 @@ object WizardStyle {
     val StepLabel = Card.withBemElement("step-label")
     val Stage = Card.withBemElement("stage")
     val Foot = Card.withBemElement("foot")
+    val Message = Card.withBemElement("message")
     val Next = Card.withBemElement("next")
     val Spinner = Card.withBemElement("spinner")
     val Ask = Card.withBemElement("ask")
@@ -138,6 +139,7 @@ $Foot {
     position: sticky;
     inset-block-end: 0;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     margin: 0 calc(${KoalaVar.Unit} * -4) calc(${KoalaVar.Unit} * -3);
@@ -148,6 +150,10 @@ $Foot {
     backdrop-filter: blur(8px);
     view-transition-name: wizard-foot;
 }
+
+/* a line of its own over the buttons, where the route dock does not cover it */
+$Message { flex: 1 0 100%; }
+$Message ${MessageBox.Mod} { margin-block-end: calc(${KoalaVar.Unit} * 1.5); }
 
 $Next { view-transition-name: wizard-next; }
 

@@ -6,6 +6,7 @@ import streetlight.model.data.EventEdit
 import streetlight.model.data.Galaxy
 import streetlight.model.data.LocationEdit
 import streetlight.model.data.Star
+import streetlight.model.ui.EventRoute
 import streetlight.model.ui.EventScoutRoute
 import koala.model.WebRoute
 import koala.model.FetcherContent
@@ -36,7 +37,7 @@ fun ViewScope.eventScoutScreen(galaxy: Galaxy?) {
     val editor = app.getEventEditor(EventEdit(timeZoneId = getTimeZoneId()), contentScope)
     val model = app.getEventScout(galaxy, editor, locationScout, contentScope)
     val doneRoute: WebRoute = galaxy?.route ?: HomeRoute()
-    val routeFlow = model.stateFlow.dedupNotNull { state -> doneRoute.takeIf { state.isPosted } }
+    val routeFlow = model.stateFlow.dedupNotNull { state -> state.postedSlug?.let { galaxy?.route ?: EventRoute(it) } }
     goOnRoute(routeFlow)
 
     fun isHeadingStage(stage: EventScoutStage) = when (stage) {
@@ -63,8 +64,7 @@ fun ViewScope.eventScoutScreen(galaxy: Galaxy?) {
                     context(locationEditor) {
                         locationEditFormBody()
                     }
-                    messageBox(locationEditor.messages)
-                    wizardFoot(MenuAction("Next") { model.submitLocation() })
+                    wizardFoot(MenuAction("Next") { model.submitLocation() }, message = locationEditor.messages)
                 }
                 EventScoutStage.EventSearch -> formBodyProto {
                     context(model) {
@@ -75,8 +75,7 @@ fun ViewScope.eventScoutScreen(galaxy: Galaxy?) {
                     context(editor) {
                         eventEditFormBody(star.isAdmin)
                     }
-                    messageBox(editor.message)
-                    wizardFoot(MenuAction("Next") { model.review() })
+                    wizardFoot(MenuAction("Next") { model.review() }, message = editor.message)
                 }
                 EventScoutStage.Post -> formBodyProto {
                     model.stateNow.event?.let {
@@ -88,8 +87,7 @@ fun ViewScope.eventScoutScreen(galaxy: Galaxy?) {
                     column(AlignItemsEnd) {
                         dropMenu(model.postModeState)
                     }
-                    messageBox(model.postMessage)
-                    wizardFoot(MenuAction("Post") { model.post() })
+                    wizardFoot(MenuAction("Post") { model.post() }, message = editor.message)
                 }
             }
         }

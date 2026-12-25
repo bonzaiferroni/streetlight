@@ -50,10 +50,10 @@ fun ViewScope.locationScoutScreen(galaxy: Galaxy?) {
                     context(editor) {
                         locationEditFormBody()
                     }
-                    messageBox(editor.messages)
                     wizardFoot(
                         next = MenuAction("Next") { model.review() },
                         back = MenuAction("Back") { model.stageState.set(LocationScoutStage.Search) },
+                        message = editor.messages,
                     )
                 }
                 LocationScoutStage.Review -> column {
@@ -64,10 +64,10 @@ fun ViewScope.locationScoutScreen(galaxy: Galaxy?) {
                     column(AlignItemsEnd) {
                         dropMenu(model.postModeState)
                     }
-                    messageBox(editor.messages)
                     wizardFoot(
                         next = MenuAction("Post") { model.post() },
                         back = MenuAction("Edit") { model.stageState.set(LocationScoutStage.Edit) },
+                        message = editor.messages,
                     )
                 }
             }

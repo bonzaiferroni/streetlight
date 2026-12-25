@@ -2,6 +2,7 @@ package koala.dom.layout
 
 import kampfire.model.Labeled
 import kampfire.model.Tap
+import kampfire.model.UIMessage
 import koala.SvgFile
 import koala.dom.View
 import koala.dom.ViewScope
@@ -135,14 +136,16 @@ fun ViewScope.wizardAsk(question: String, hint: String? = null) = column(WizardS
 
 /**
  * Renders the foot of a wizard's stage: [back] when given, and the primary action [next], which names the next step,
- * disabled while [isEnabled] is off, and showing that it works while [isBusy].
+ * disabled while [isEnabled] is off, and showing that it works while [isBusy]. A [message] shows over them.
  */
 fun ViewScope.wizardFoot(
     next: MenuAction,
     back: MenuAction? = null,
     isEnabled: Tap<Boolean>? = null,
     isBusy: Boolean = false,
+    message: Tap<UIMessage?>? = null,
 ) = row(WizardStyle.Foot) {
+    message?.let { row(WizardStyle.Message) { messageBox(it) } }
     if (back != null) button(back.label, back.onClick, back.mod ?: Secondary, flair = SvgFile.ArrowLeft)
     else row { }
     val button = button(next.label, { if (!isBusy && isEnabled?.now != false) next.onClick() }, modify(next.mod ?: Primary, WizardStyle.Next)) {

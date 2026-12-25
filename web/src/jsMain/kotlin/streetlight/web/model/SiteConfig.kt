@@ -71,5 +71,5 @@ enum class LocationPostMode(override val label: String): Labeled {
 enum class EventPostMode(override val label: String): Labeled {
     ResetLocation("post and find another location"),
     ResetEvent("post another event here"),
-    Return("post and return"),
+    Return("post and finish"),
 }
