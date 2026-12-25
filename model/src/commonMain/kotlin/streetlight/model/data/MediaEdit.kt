@@ -21,8 +21,9 @@ data class MediaEdit(
     /** The skills to link the media to; `null` leaves its links as they are. */
     val skillIds: List<SkillId>? = null,
 ) {
-    val isValid get() = true
-    val invalidMessage: String? get() = null
+    /** Whether the post has a title, words, an image or a link. */
+    val isValid get() = !title.isNullOrBlank() || !subtitle.isNullOrBlank() || text?.isNotBlank() == true || url != null || image != null
+    val invalidMessage get() = if (isValid) null else "missing: a title, content or an image"
 }
 
 fun Media.toEdit() = MediaEdit(
