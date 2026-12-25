@@ -5,6 +5,7 @@ import streetlight.model.data.ImageTarget
 import kampfire.api.Slug
 import kampfire.api.Markdown
 import kampfire.api.toMarkdown
+import kampfire.model.Problem
 import kampfire.model.toDataOr
 import koala.model.MessageStore
 import koala.utility.dedup
@@ -67,7 +68,10 @@ class MediaEditor(
     // fun setSubtitle(subtitle: String) = setContent { it.copy(subtitle = subtitle) }
     // fun setText(text: Markdown) = setContent { it.copy(text = text) }
 
-    /** Saves the media with its image, audio and design, and posts it to [galaxy] when given. */
+    /**
+     * Saves the media with its image, audio and design, and posts it to [galaxy] when given. The slug is set last, as
+     * the page leaves the editor on it.
+     */
     fun submitPost(galaxy: Galaxy? = null) {
         if (!editField.now.isValid) return
         scope.launch {
@@ -81,19 +85,22 @@ class MediaEditor(
             val media = when (edit.mediaId) {
                 null -> api.media.createMedia(edit)
                 else -> api.media.updateMedia(edit)
-            }.toDataOr(toaster) { return@launch }
-
-            state.set { copy(slug = media.slug) }
+            }.toDataOr(message) { return@launch }
 
             if (galaxy != null) {
                 message.deliver("Posting to ${galaxy.name}...")
-                api.post.createPost(PostEdit(
+                val outcome = api.post.createPost(PostEdit(
                     postId = null,
                     galaxyId = galaxy.galaxyId,
                     postType = PostType.Media,
                     recordId = media.mediaId.value,
                 ))
+                if (outcome is Problem) {
+                    toaster.deliver(Problem("Your post is saved, but it couldn't be added to ${galaxy.name}."))
+                }
             }
+
+            state.set { copy(slug = media.slug) }
         }
     }
 }
