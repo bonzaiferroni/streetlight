@@ -134,10 +134,7 @@ $Stage {
     view-transition-name: wizard-stage;
 }
 
-/* the way on stays in reach while a long stage scrolls under it */
 $Foot {
-    position: sticky;
-    inset-block-end: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -147,11 +144,10 @@ $Foot {
     border-block-start: ${KoalaVar.OutlineLow};
     border-radius: 0 0 ${Curves(2)} ${Curves(2)};
     background: ${KoalaVar.DialogBg};
-    backdrop-filter: blur(8px);
     view-transition-name: wizard-foot;
 }
 
-/* a line of its own over the buttons, where the route dock does not cover it */
+/* a line of its own over the buttons */
 $Message { flex: 1 0 100%; }
 $Message ${MessageBox.Mod} { margin-block-end: calc(${KoalaVar.Unit} * 1.5); }
 
