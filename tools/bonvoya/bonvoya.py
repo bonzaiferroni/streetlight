@@ -51,7 +51,7 @@ def focus_commands(levels):
     levels.add("ask", focus.ask, "a question of its own, with options to choose from", arg("text"), BODY, SAY,
                many("--option", "Label: what it means"), arg("--recommend", type=int, help="the number of the option recommended"))
     levels.add("roll", focus.roll, "a section of documentation to flag, or its next version", arg("title"), SAY,
-               arg("text", metavar="file", type=cli.text_of_file, help="the markdown, or - to read it from the input"),
+               arg("draft", metavar="file", help="the markdown, or - to read it from the input"),
                arg("--source", help="the file it will be carried back to"))
     levels.add("pop", focus.pop, "take off the deepest level; --done sweeps an item and leaves its wake", *WAKE,
                arg("--done", action="store_true", help="the item is swept"),

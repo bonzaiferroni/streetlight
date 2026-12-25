@@ -60,7 +60,8 @@ function lampOf() {
 
 /** Whether the agent has heard what was sent, and what it is doing. */
 function statusLine() {
-    if (charts.events.length > charts.heard) return el("p", { class: "status sent" }, "Sent. Leadline has not heard it yet.");
+    // a cut asks nothing of the agent, and is heard with what comes next
+    if (charts.events.slice(charts.heard).some(it => it.kind !== "cut")) return el("p", { class: "status sent" }, "Sent. Leadline has not heard it yet.");
     if (charts.focus.state === "working") return el("p", { class: "status working" }, "Leadline is on it", charts.focus.note ? `: ${charts.focus.note}` : ".");
     return el("p", { class: "status waiting" }, "Awaiting yer word");
 }

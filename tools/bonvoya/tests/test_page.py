@@ -47,6 +47,15 @@ class PageTest(Ship):
             self.bonvoya("focus", "review")
             self.assertIn("A guess.", self.look(harbor, {"hash": "#first"})[0])
 
+    def test_a_selected_passage_is_removed_at_once(self):
+        write(self.path("draft.md"), "Keep **this** line. Drop this line.\n\n* Drop this line.")
+        self.bonvoya("focus", "roll", "Terms", self.path("draft.md"))
+        with self.harbor() as harbor:
+            shown = self.look(harbor, {"hash": "#first", "select": "Drop this line.", "press": "Remove from the text"}, {"hash": "#first"})[1]
+        self.assertEqual("Keep **this** line. Drop this line.", self.stack()[-1]["versions"][-1])
+        self.assertIn("Removed: Drop this line.", shown)
+        self.assertIn("Awaiting yer word", shown)
+
     def test_a_moon_voyage_is_drawn_and_steered(self):
         write(self.path("docs/bounty/moon-foo.md"), "# Foo of the moon\n")
         self.moon("start", "Foo tests", "--tokens", "1000")

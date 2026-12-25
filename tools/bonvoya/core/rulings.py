@@ -13,9 +13,8 @@ def keep(kind, title, **parts):
 
 def keep_round(roll, flags):
     """Keeps the [flags] that made the newest version of [roll], with the text before and after."""
-    if flags:
-        before, after = roll["versions"][-2:]
-        keep("flags", roll["name"], source=roll.get("source"), version=len(roll["versions"]) - 1, flags=flags, before=before, after=after)
+    before, after = roll["versions"][-2:]
+    keep("flags", roll["name"], source=roll.get("source"), version=len(roll["versions"]) - 1, flags=flags, before=before, after=after)
 
 
 def ruling(title, guidance, passage=None, after=None):

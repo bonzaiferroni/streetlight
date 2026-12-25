@@ -6,6 +6,8 @@ const unsent = new Map(Object.entries(JSON.parse(localStorage.getItem(ROLL_STORE
 // the version shown of each roll, when not the latest
 const versionShown = new Map();
 const flagsOf = id => unsent.get(id) ?? [];
+// the rolls whose next flags are for training, off again once they are sent
+const training = new Set();
 
 function keepFlags(id, flags) {
     if (flags.length) unsent.set(id, flags);
@@ -38,18 +40,28 @@ function rollView(level, isLive) {
     const flags = canFlag ? flagsOf(level.id) : [];
     const blocks = markdown(versions[at]);
     const units = unitsOf(blocks);
-    if (at > 0) markChanges(units, unitsOf(markdown(versions[at - 1])), level.rounds?.[at - 1] ?? []);
+    const cut = level.cuts?.[at + 1];
+    if (at > 0 && !cut) markChanges(units, unitsOf(markdown(versions[at - 1])), level.rounds?.[at - 1] ?? []);
     for (const unit of units) {
         if (flags.some(flag => piecesOf(flag.text).some(piece => unit.textContent.includes(piece)))) unit.classList.add("flagged");
     }
     const sentOn = eventsAbout(level, "flags").filter(it => it.version === versions.length).length > 0;
     return [
         level.source ? el("p", { class: "gist source" }, "For ", el("code", {}, level.source)) : null,
-        at > 0 ? el("p", { class: "legend" }, el("mark", { class: "rerolled" }, "rerolled from a flag"), " ", el("mark", { class: "carried" }, "carried by a ruling")) : null,
-        el("article", { class: "paper roll", "data-roll": canFlag && !settled ? level.id : null }, ...blocks),
+        cut ? el("p", { class: "legend" }, "Removed: ", el("del", {}, cut)) : at > 0 ? el("p", { class: "legend" }, el("mark", { class: "rerolled" }, "rerolled from a flag"), " ", el("mark", { class: "carried" }, "carried by a ruling")) : null,
+        el("article", { class: "paper roll", "data-roll": canFlag && !settled ? level.id : null, "data-version": versions.length, "data-is-rerolling": sentOn ? "" : null }, ...blocks),
         settled ? el("p", { class: "lit" }, "Settled. Leadline carries it to its source.")
             : canFlag ? flagDesk(level, flags, sentOn) : null,
     ];
+}
+
+/** A switch to keep the round's flags as guidance for documents to come, off by default. */
+function trainingSwitch(id) {
+    const it = button(el("span", { class: "knob" }), () => {
+        if (!training.delete(id)) training.add(id);
+        it.setAttribute("aria-checked", String(training.has(id)));
+    }, { class: "switch", role: "switch", "aria-checked": String(training.has(id)), "aria-labelledby": `training-${id}` });
+    return el("div", { class: "training", title: "Keep these flags to guide documents to come" }, it, el("span", { id: `training-${id}` }, "Training"));
 }
 
 function flagDesk(level, flags, sentOn) {
@@ -68,13 +80,17 @@ function flagDesk(level, flags, sentOn) {
     });
     return el("section", { class: "flags" },
         el("h3", {}, flags.length ? `Flags · ${flags.length}` : "Flags"),
-        flags.length ? el("ol", {}, ...rows) : el("p", { class: "gist" }, "Select a passage to flag it for a reroll."),
+        flags.length ? el("ol", {}, ...rows) : el("p", { class: "gist" }, "Select a passage to flag it for a reroll, or to remove it."),
         el("div", { class: "choices" },
             button("Send for a reroll", async () => {
                 const sent = flagsOf(level.id);
-                if (await sendEvent({ kind: "flags", about: level.id, flags: sent, version: level.versions.length })) keepFlags(level.id, []);
+                if (await sendEvent({ kind: "flags", about: level.id, flags: sent, version: level.versions.length, training: training.has(level.id) })) {
+                    keepFlags(level.id, []);
+                    training.delete(level.id);
+                }
                 draw();
             }, { class: "go", disabled: flags.length ? null : "" }),
+            flags.length ? trainingSwitch(level.id) : null,
             flags.length ? null : button("Proud of it", () => sendEvent({ kind: "settle", about: level.id }))));
 }
 
@@ -132,38 +148,58 @@ function markNewWords(unit, wasWords) {
     }
 }
 
-// --- the button that flags a selection
+// --- the tools over a selection: one flags it, and one removes it
 
+const selectionTools = document.getElementById("selection-tools");
 const flagButton = document.getElementById("flag-selection");
+const cutButton = document.getElementById("cut-selection");
 
-/** Shows the flag button under a selection inside a roll that takes flags. */
-function placeFlagButton() {
+/** The roll that takes flags with a selection inside it, and the selection's range, or `null`. */
+function selectionInRoll() {
     const selection = getSelection();
     const range = selection.rangeCount ? selection.getRangeAt(0) : null;
     const container = range && (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement);
     const roll = container?.closest(".roll[data-roll]");
-    if (!roll || selection.isCollapsed || !selection.toString().trim()) {
-        flagButton.hidden = true;
-        return;
-    }
-    const rect = range.getBoundingClientRect();
-    flagButton.dataset.roll = roll.dataset.roll;
-    flagButton.style.top = `${Math.min(rect.bottom + 8, innerHeight - 52)}px`;
-    flagButton.style.left = `${Math.max(rect.left, 8)}px`;
-    flagButton.hidden = false;
+    return roll && !selection.isCollapsed && selection.toString().trim() ? { roll, range, text: selection.toString().trim() } : null;
 }
 
-document.addEventListener("selectionchange", placeFlagButton);
-addEventListener("scroll", placeFlagButton, { passive: true });
-// pressing the button keeps the selection it flags
-flagButton.addEventListener("pointerdown", event => event.preventDefault());
+/** Shows the tools under a selection inside a roll that takes flags. */
+function placeSelectionTools() {
+    const selected = selectionInRoll();
+    selectionTools.hidden = !selected;
+    if (!selected) return;
+    const rect = selected.range.getBoundingClientRect();
+    selectionTools.style.top = `${Math.min(rect.bottom + 8, innerHeight - 52)}px`;
+    selectionTools.style.left = `${Math.max(rect.left, 8)}px`;
+    // a reroll on its way was written without the cut
+    cutButton.hidden = "isRerolling" in selected.roll.dataset;
+    cutButton.classList.remove("refused");
+}
+
+document.addEventListener("selectionchange", placeSelectionTools);
+addEventListener("scroll", placeSelectionTools, { passive: true });
+// pressing a tool keeps the selection it is for
+selectionTools.addEventListener("pointerdown", event => event.preventDefault());
 
 flagButton.addEventListener("click", () => {
-    const text = getSelection().toString().trim();
-    const id = flagButton.dataset.roll;
-    if (!text || !id) return;
+    const { roll, text } = selectionInRoll() ?? {};
+    if (!roll) return;
+    const id = roll.dataset.roll;
     keepFlags(id, [...flagsOf(id), { text, reason: "" }]);
     getSelection().removeAllRanges();
     draw();
     document.getElementById(`reason-${id}-${flagsOf(id).length - 1}`)?.focus({ preventScroll: true });
+});
+
+cutButton.addEventListener("click", async () => {
+    const { roll, range, text } = selectionInRoll() ?? {};
+    if (!roll) return;
+    // where the passage begins, counted without spaces, which markdown and the page do not share
+    const before = document.createRange();
+    before.setStart(roll, 0);
+    before.setEnd(range.startContainer, range.startOffset);
+    const start = before.toString().replace(/\s/g, "").length;
+    const isCut = await sendEvent({ kind: "cut", about: roll.dataset.roll, text, start, version: Number(roll.dataset.version) });
+    if (isCut) getSelection().removeAllRanges();
+    else cutButton.classList.add("refused");
 });

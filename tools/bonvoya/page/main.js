@@ -27,7 +27,7 @@ function draw() {
     deckKey = key;
     const newSidebar = moon && document.querySelector(".sidebar-scroll");
     if (newSidebar && isSidebarAtFoot) newSidebar.scrollTop = newSidebar.scrollHeight;
-    placeFlagButton();
+    placeSelectionTools();
 }
 
 /** The page before there is anything to draw. */

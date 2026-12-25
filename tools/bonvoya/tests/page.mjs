@@ -1,5 +1,5 @@
 // Looks at the page as the navigator would, for test_page.py. Takes the page's address and the looks as JSON, each a
-// `hash` to open, a text to `fill` the helm with, and the name of a button to `press`. Prints the text of the page after
+// `hash` to open, a text to `fill` the helm with, a passage to `select` in a roll, and the name of a button to `press`. Prints the text of the page after
 // each, and what went wrong in it.
 import { createRequire } from "module";
 
@@ -12,11 +12,19 @@ page.on("pageerror", error => errors.push(error.message));
 // the fonts, the map's library and the rest of the web are left out
 await page.route(url => !url.href.startsWith(home) && !url.href.startsWith("data:"), route => route.abort());
 const texts = [];
-for (const { hash = "", fill, press } of JSON.parse(looks)) {
+for (const { hash = "", fill, select, press } of JSON.parse(looks)) {
     await page.goto("about:blank");
     await page.goto(`${home}/tools/bonvoya/${hash}`);
     await page.locator("#page > *").waitFor();
     if (fill) await page.locator(".helm textarea").fill(fill);
+    // the last place the passage is found, so that a passage said twice is told apart
+    if (select) await page.locator(".roll").evaluate((roll, passage) => {
+        const walker = document.createTreeWalker(roll, NodeFilter.SHOW_TEXT);
+        let found = null;
+        while (walker.nextNode()) if (walker.currentNode.data.includes(passage)) found = walker.currentNode;
+        const start = found.data.lastIndexOf(passage);
+        getSelection().setBaseAndExtent(found, start, found, start + passage.length);
+    }, select);
     if (press) {
         const taken = page.waitForResponse(it => it.request().method() === "POST");
         await page.getByRole("button", { name: press, exact: true }).first().click();
