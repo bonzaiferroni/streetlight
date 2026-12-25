@@ -59,22 +59,17 @@ class MarkdownSpanParser {
         }
     }
 
-    /** The `)` that closes an address begun at [from], past any pairs opened inside it, or -1. */
-    private fun findCloseParen(from: Int): Int {
-        var depth = 0
-        for (index in from until to) {
-            when (text[index]) {
-                '(' -> depth++
-                ')' -> if (depth == 0) return index else depth--
-            }
-        }
-        return -1
+    /** Passes the run of [marker] at the cursor, which marks nothing and stays as written. */
+    private fun skipRun(marker: Char): Boolean {
+        while (cursor < to && text[cursor] == marker) cursor++
+        return true
     }
 
     private fun parseStrong(): Boolean {
         if (cursor + 1 >= to || !text.startsWith("**", cursor)) return false
         val end = find("**", cursor + 2)
         if (end == -1) return false
+        if (end == cursor + 2) return skipRun('*')
         emit(
             MarkdownStrong(
                 text = text.substring(cursor + 2, end),
@@ -105,6 +100,7 @@ class MarkdownSpanParser {
         if (cursor + 1 >= to || !text.startsWith("~~", cursor)) return false
         val end = find("~~", cursor + 2)
         if (end == -1) return false
+        if (end == cursor + 2) return skipRun('~')
         emit(
             MarkdownStrikethrough(
                 text = text.substring(cursor + 2, end),
@@ -134,7 +130,7 @@ class MarkdownSpanParser {
         val closeBracket = find("]", cursor + 2)
         if (closeBracket == -1) return false
         if (closeBracket + 1 >= to || text[closeBracket + 1] != '(') return false
-        val closeParen = findCloseParen(closeBracket + 2)
+        val closeParen = text.closeParenIndex(closeBracket + 2, to)
         if (closeParen == -1) return false
 
         var urlStart = closeBracket + 2
@@ -160,7 +156,7 @@ class MarkdownSpanParser {
         val closeBracket = find("]", cursor + 1)
         if (closeBracket == -1) return false
         if (closeBracket + 1 >= to || text[closeBracket + 1] != '(') return false
-        val closeParen = findCloseParen(closeBracket + 2)
+        val closeParen = text.closeParenIndex(closeBracket + 2, to)
         if (closeParen == -1) return false
 
         emit(

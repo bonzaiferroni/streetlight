@@ -180,7 +180,7 @@ class MarkdownParser {
         val closeBracket = chunk.indexOf(']', 2)
         if (closeBracket == -1) return null
         if (closeBracket + 1 >= chunk.length || chunk[closeBracket + 1] != '(') return null
-        val closeParen = chunk.trimEnd().lastIndex // ImageBlock ends the line with it
+        val closeParen = chunk.trimEnd().lastIndex // isImageLine ends the line with it
 
         val args = parseImageArgs(chunk.substring(closeBracket + 2, closeParen))
 
@@ -226,7 +226,7 @@ data class ParsedBlock(
 
 /** True when [line] starts a block of this kind. */
 fun ContentBlock.opens(line: String): Boolean = when (this) {
-    Image -> MarkdownRegex.ImageBlock.matches(line)
+    Image -> isImageLine(line)
     Heading -> line.startsWith("#")
     HorizontalRule -> MarkdownRegex.HorizontalRule.matches(line)
     Code -> MarkdownRegex.Fence.matches(line)
@@ -257,13 +257,21 @@ fun ContentBlock.closes(line: String): Boolean =
 fun markdownBlockTypeOf(line: String): ContentBlock? =
     blockPrecedence.firstOrNull { it.opens(line) }
 
+/** True when [line] holds an image and nothing after it. Read by hand, as a pattern with nested pairs overflows the JVM's stack on a long line. */
+private fun isImageLine(line: String): Boolean {
+    if (!line.startsWith("![")) return false
+    val addressStart = line.indexOf("](") + 2
+    if (addressStart == 1 || addressStart - 2 != line.indexOf(']')) return false
+    val closeParen = line.closeParenIndex(addressStart, line.length)
+    return closeParen > addressStart && line.contentStart(closeParen + 1, line.length) == line.length
+}
+
 /** Patterns of the markdown syntax. */
 object MarkdownRegex {
     val HorizontalRule = Regex("""^(-{3,}|\*{3,})\s*$""")
     val UnorderedItem = Regex("""^\s*[-*+_] .*""")
     val TableLine = Regex("""^\s*\|.*\|\s*$""")
     val OrderedItem = Regex("""^\s*\d+\. .*""")
-    val ImageBlock = Regex("""^!\[([^\]]*)\]\(((?:[^()]|\([^()]*\))+)\)\s*$""")
     val Fence = Regex("^```.*")
     val UnorderedListMarker = Regex("""^([-*+_])\s+(.*)$""")
     val OrderedListMarker = Regex("""^(\d+)\.\s+(.*)$""")

@@ -33,3 +33,15 @@ internal fun String.contentEnd(from: Int, to: Int): Int {
     while (end > from && this[end - 1].isWhitespace()) end--
     return end
 }
+
+/** The `)` that closes an address begun at [from], past any pairs opened inside it, or -1. */
+internal fun String.closeParenIndex(from: Int, to: Int): Int {
+    var depth = 0
+    for (index in from until to) {
+        when (this[index]) {
+            '(' -> depth++
+            ')' -> if (depth == 0) return index else depth--
+        }
+    }
+    return -1
+}
