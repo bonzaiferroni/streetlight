@@ -1,11 +1,11 @@
 package streetlight.web.view
 
 import kampfire.model.AccountType
-import kampfire.model.tapOf
 import koala.LottieFile
 import koala.modifier.*
 import koala.dom.*
 import streetlight.model.data.GalaxyEdit
+import streetlight.model.data.Star
 import koala.dom.component.*
 import koala.dom.layout.*
 import koala.model.*
@@ -17,11 +17,9 @@ import streetlight.web.dom.layout.introSection
 import streetlight.web.dom.layout.mainBody
 import streetlight.web.layout.mainBody
 import streetlight.web.model.portal
-import streetlight.web.model.session
 
 fun ViewScope.viewGalaxyFoundry() {
     val model = app.getGalaxyEditor(GalaxyEdit(marks = emptyList()), contentScope)
-    val isGuestState = session.starState.tapOf { it?.accountType == AccountType.Guest }
 
     mainBody("viewGalaxyFoundry.kt") {
         introSection("Galaxy Foundry", lottie = LottieFile.AstronautReading) {
@@ -29,10 +27,10 @@ fun ViewScope.viewGalaxyFoundry() {
             textBlock(introText2)
         }
 
-        flowBlock(isGuestState, FlexColumn) { isGuest ->
-            if (isGuest) {
+        starGate(FlexColumn) {
+            if (contextOf<Star>().accountType == AccountType.Guest) {
                 guestHostRegistration("Founding a galaxy takes a registered account.")
-                return@flowBlock
+                return@starGate
             }
 
             context(model) {

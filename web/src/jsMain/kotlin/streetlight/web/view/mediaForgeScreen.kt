@@ -47,7 +47,7 @@ fun ViewScope.mediaForgeScreen(galaxy: Galaxy?) {
 }
 
 fun RouteScope.viewMediaForgeRoute() {
-    routeBlock<MediaForgeRoute, FetcherContent> { content ->
+    starRouteBlock<MediaForgeRoute, FetcherContent> { content ->
         mediaForgeScreen(content.toContentOrNull<Galaxy>())
     }
 }
