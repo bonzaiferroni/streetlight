@@ -1,20 +1,31 @@
 // The lamp at the foot of a voyage: whose move it is, and beside it the log's toggle and the settings.
 
-// the settings, a popover kept outside the page so a redraw does not close it
-const voiceSwitch = el("button", { type: "button", class: "switch", role: "switch", "aria-checked": "false", "aria-labelledby": "voice-label" }, el("span", { class: "knob" }));
+const SETTINGS = {
+    voice: "Speak each new porthole aloud, through Kokoro",
+    bell: "Ring a bell when something wants me",
+};
 
+const switches = Object.entries(SETTINGS).map(([name, label]) => {
+    const it = el("button", { type: "button", class: "switch", role: "switch", "aria-labelledby": `${name}-label` }, el("span", { class: "knob" }));
+    it.addEventListener("click", async () => {
+        const setting = { [name]: !charts.config[name] };
+        if (!await post("/config", setting)) return;
+        charts.config = { ...charts.config, ...setting };
+        showSettings();
+    });
+    return { name, label, it };
+});
+
+// the settings, a popover kept outside the page so a redraw does not close it
 const settings = el("div", { id: "settings", popover: "" },
     el("h3", {}, "Settings"),
-    el("div", { class: "setting" }, el("span", { id: "voice-label" }, "Speak each new porthole aloud, through Kokoro"), voiceSwitch));
+    ...switches.map(({ name, label, it }) => el("div", { class: "setting" }, el("span", { id: `${name}-label` }, label), it)));
 
 document.body.append(settings);
 
-voiceSwitch.addEventListener("click", async () => {
-    const voice = !charts.config.voice;
-    if (!await post("/config", { voice })) return;
-    charts.config = { ...charts.config, voice };
-    voiceSwitch.setAttribute("aria-checked", String(voice));
-});
+function showSettings() {
+    for (const { name, it } of switches) it.setAttribute("aria-checked", String(Boolean(charts.config[name])));
+}
 
 // the popover opens above the gear that opened it
 settings.addEventListener("beforetoggle", event => {

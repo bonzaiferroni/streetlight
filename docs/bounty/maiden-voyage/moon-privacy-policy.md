@@ -1,6 +1,6 @@
 # Privacy Policy
 
-The policy describes the site of some months ago. Each statement was checked against the code on 2026-12-20. The wording below is a draft for the navigator to make their own.
+The policy describes the site of some months ago. Each statement was checked against the code on 2026-12-20, and again on 2026-12-24. The wording below is a draft for the navigator to make their own.
 
 The text is in `web/src/commonMain/kotlin/streetlight/web/shell/privacyPolicyShell.kt`.
 
@@ -12,14 +12,13 @@ The text is in `web/src/commonMain/kotlin/streetlight/web/shell/privacyPolicyShe
 | A signed-out user's post cannot be removed, and a removal request is coming | There are no such posts |
 | A password is required | A guest has none |
 | "At this early stage of development we do not gather email addresses" | Sign-up takes an optional email, and it is used for verification and password resets |
-| "Easily remove it" | Posts and comments can be removed. Events, locations, galaxies, media, offerings and accounts cannot (`data-deletion.md`, `delete-event.md`) |
-| Guest accounts are deleted after 30 days without activity (said in the app, not the policy) | Nothing deletes them (`auto-delete-guest.md`) |
+| "Easily remove it" | Posts, comments, events and accounts can be removed. No endpoint deletes a location, galaxy, media, offering or skill |
 
 The section "Upcoming sections" ends in a leftover test: "this is a code test! val = 20".
 
 ## Not Said
 
-- **Cookies and browser storage**: a cookie for the session, one for a guest's account, and preferences in `localStorage`, the last username typed among them. None of them track.
+- **Cookies and browser storage**: a cookie for the session, one for a guest's account, and preferences in `localStorage`, the last username typed and the last place viewed on the map among them. None of them track.
 - **Addresses**: the web server's log records IP addresses, and rate limits count by them.
 - **Reports**: feedback and bug reports carry the browser's user agent, the platform, and the screen or path they were sent from.
 - **Spirit Vision**: while it is on, the center of the map you are looking at is sent to others looking within 50 km. It is never stored, and it is where the map is, not where you are. The server still serves it, but I found nothing in the web app that turns it on today, so this can be left out until something does. The same goes for the Spirit Vision check in `deploy-points.md`.
@@ -78,13 +77,28 @@ To be added:
 
 ## Done
 
-"Deleting your account" is in the policy since 2026-12-21, written with account deletion. It settles questions 2 and 3: deletion is built, for everyone.
+"Deleting your account" is in the policy since 2026-12-21, written with account deletion. Guests are swept after 30 idle days by `TableDaemon`, so that promise is kept as well. The 30 days for backups are on the page too, and wait for `backup-retention.md`.
+
+## What a Deletion Leaves
+
+The section was checked against every table that points at an account, on 2026-12-24. Its lists hold: a kept row loses the account's id, and a trigger clears the copied username with it. Four things stay that it does not mention:
+
+| Kept | Why |
+|---|---|
+| Feedback and bug reports, without a name. What was typed in them stays | `star_id` is set to null |
+| An edit made to a location, without a name | The same, in `edit_log` |
+| An email address that our mail bounced from | `bounced_email` holds it by address, so we do not write to it again |
+| A buyer's email address, in the seller's record of the payment | `payment.buyer_email`. The section says "we delete your email address" |
+
+A draft to add to "What we keep":
+
+> * **Feedback, bug reports and edits to locations** are kept. Your name is removed.
+> * **Payments you made** stay in the seller's records, with the email address you paid with.
+> * If our mail to your **email address** was returned, we keep the address so we do not write to it again.
 
 ## Questions
 
 1. How long are the server's logs kept? The policy should name a period, and nginx's rotation should match it. Recommendation: 14 days, the usual default, once checked on the server.
-2. Deletion of an account is promised to no one today. Launch with "write to us and we will delete it", or build it first? Recommendation: launch with the sentence, and keep it by hand until `data-deletion.md` is done.
-3. Until guests are deleted as promised, should the app's wording change? Recommendation: build the deletion. It is a small daily job, and the promise is the reason to choose a guest account.
-4. Fonts and scripts could be served from our own server, which would strike most of the list of services. Recommendation: after launch, but it suits us.
+2. Fonts and scripts could be served from our own server, which would strike most of the list of services. Recommendation: after launch, but it suits us.
 
 None of this is legal advice. If a lawyer ever looks the policy over, these two tables are the place to start.

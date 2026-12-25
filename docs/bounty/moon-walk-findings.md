@@ -23,9 +23,16 @@ Real, but rare on day one, or only seen by admins.
 10. **A guest's galaxy is left hostless** when the guest goes; a question of who may then claim it. ([galaxy](logs/moon/walks/galaxy/report.md)) *Settled 2026-12-24: a guest can no longer found a galaxy, in the foundry or the API.*
 11. **The onboarder's Register copy invites the guest to carry on as one.** ([guest venue onboarding](logs/moon/walks/guest-venue-onboarding/report.md)) *Dropped 2026-12-24: the words are true of the account, and the page does not let a guest go on.*
 12. **The venue name is the most cut cell of the Claims tab.** ([guest venue onboarding](logs/moon/walks/guest-venue-onboarding/report.md)) *Fixed 2026-12-24: the venue is the last cell, which has the room.*
-13. **An author cannot remove their own medium.** With Removal. ([first post](logs/moon/walks/first-post/report.md))
+13. **An author cannot remove their own medium.** With Removal. ([first post](logs/moon/walks/first-post/report.md)) Nor can they edit it: the link in `wirePostMenu.kt` is commented out, and `Screen.MediaUpdate` parses an id where `MediaUpdateRoute` looks the post up by slug, so every address of the edit page ends in Oops. Seen 2026-12-24.
 
 17. **A claim's date outlives its host.** When a host's account is deleted, `host_id` goes to null but `hosted_at` stays; the Claims list hides the row, and the next claim writes a new date, so it is only stale data. Recommendation: clear `hosted_at` with the host in the account's deletion. ([re-walk](logs/moon/walks/smoke/rewalk.txt)) *Dropped 2026-12-24: only the claims list reads the date, and only for a place with a host.*
+
+18. **The event form's time fields spill past its card on a phone.** Start time, end time and date sit in one row that does not wrap, 390 px wide. Seen 2026-12-24.
+19. **A Link post has nowhere to put its link.** The post forge offers Text, Image, Link and Audio, but `mediaForm` shows a field of its own only for Audio, so `MediaEdit.url` cannot be set for a link. Seen 2026-12-24 in the code and the page.
+20. **The event scout never offers the events already on Streetlight.** Its search says "The event may already be on Streetlight", but nothing sets `EventScoutState.queryEvents`, so the list is always empty. Seen 2026-12-24 in the code.
+21. **A malformed address answers 500 where 400 would fit**: a wrong id, `limit=x`, a broken escape. Nobody meets it by using the site, but each one logs a long trace, which could hide a real failure. `getIdOrThrow` and `readParam` in `klutch` could throw `BadRequestException`. Seen 2026-12-24.
+22. **`EditSkill` accepts a skill with no name.** Seen 2026-12-24.
+23. **Create Post shows in a galaxy that will refuse the visitor.** Where only hosts may post, anyone can write a whole post before the galaxy turns it down. `createPostMenu` could read `postPermission`, or say who may post. Seen 2026-12-24.
 
 ## Access
 

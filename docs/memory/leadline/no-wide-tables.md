@@ -12,4 +12,4 @@ Present issue and status rundowns (unresolved leads, lead statuses) as a summari
 
 **Why:** Tables don't render fully in the terminal when there isn't enough width.
 
-**How to apply:** Chat replies only; package documents keep their tables per docs/package-documentation.md.
+**How to apply:** Chat replies only; package documents keep their tables per docs/readme-documents.md.

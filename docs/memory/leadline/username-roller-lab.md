@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-`tools/usernameRollerLab` (2026-12-23) holds the dictionaries and templates for `UsernameRoller`, the Kotlin port charted as an item sweep for the Username suggestions bounty.
+`tools/usernameRollerLab` (2026-12-23) holds the dictionaries and templates for `UsernameRoller`, which is ported to Kotlin on the server, with tests (2026-12-24).
 
 Decisions: pure random draw with a database check and redraw (no counter); a template is drawn by its share of all names; names capped at 16 characters; themed dictionaries per part of speech, combined per slot; silly or exotic is fine, baffling is not. Target was 1M+, now ~2.4M.
 

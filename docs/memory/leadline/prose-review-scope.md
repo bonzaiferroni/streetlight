@@ -8,7 +8,7 @@ metadata:
   modified: 2026-10-31T19:48:09.992Z
 ---
 
-When the navigator walks a doc passage by passage for [[english-style]] work, critique only the passage in hand. Don't raise conflicts with sections not yet edited, and don't apply Strunk's positive-form rule where the negation is the point (e.g. "does not require an account").
+When the navigator walks a doc passage by passage for `docs/english-style.md`, critique only the passage in hand. Don't raise conflicts with sections not yet edited, and don't apply Strunk's positive-form rule where the negation is the point (e.g. "does not require an account").
 
 **Why:** The navigator called flagging unedited sections a nuisance; they handle the doc in order and edit lightly between turns.
 

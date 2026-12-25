@@ -17,7 +17,7 @@ function draw() {
     keepingFocus(() => page.replaceChildren(voyage ? voyageDeck(voyage) : moon ? moonDeck(moon) : overview()));
     // the map is on no page of a moon voyage
     if (!moon) drawMap(voyage);
-    voiceSwitch.setAttribute("aria-checked", String(Boolean(charts.config.voice)));
+    showSettings();
     const top = charts.focus?.stack.at(-1);
     const key = top ? `${top.id}:${top.versions?.length ?? ""}` : "";
     // a new porthole, or a new version of a roll, is read from its top

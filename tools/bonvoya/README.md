@@ -24,6 +24,7 @@ The crow's nest, held at the top of the bench, gives the crumbs and the status: 
 | `core/voyages.py`, `bounties.py`, `log.py` | The charts of the voyages, the documents of their bounties, and where we have been |
 | `core/focus.py`, `exchange.py`, `sunrise.py` | The porthole: its levels, what is said across it, and the moon stashes taken up in it |
 | `core/moonlog.py` | The record of a moon voyage |
+| `core/speech.py`, `chimes.py` | What is said and rung aloud |
 | `core/harbor.py` | The server, which restarts itself when its code changes |
 | `page/charts.js` | Reads the charts and has the page drawn when one changes |
 | `page/levels.js` | The view of each kind of level, and the parts they are made of |
@@ -151,6 +152,8 @@ A question of an item with a `**Recommendation:**` has a switch beside it, on by
 `roll` puts up a section of documentation, and the same title again puts up its next version. The navigator selects passages to flag, gives a reason if they like, and sends the flags for a reroll, or settles it when we are both proud of it. The parts that changed from the version before are marked: those a flag fell in as rerolled, and the rest as carried by a ruling. Earlier versions stay to be read. The source is changed once, when the roll is settled, following Documentation Editing in [`readme-documents.md`](../../docs/readme-documents.md).
 
 With the voice on in the settings, kept in `config.js`, setting a level speaks it aloud through Kokoro, as "Sweep item on deck: Report dialog." `--say` gives a line of its own.
+
+With the bell on, a pair of strokes rings for whatever wants the navigator: a new level, a new version of a roll, and a question or a bounty of a moon voyage. Eight bells end the voyage. `bonvoya.py ring wanted` plays one to try. The strokes are made in `core/chimes.py`.
 
 ### The Wake
 

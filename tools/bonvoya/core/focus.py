@@ -4,7 +4,7 @@ import json
 import re
 
 import realm
-from core import bounties, exchange, log, speech, store, voyages
+from core import bounties, chimes, exchange, log, speech, store, voyages
 from core.store import Astray
 
 EMPTY = {"stack": [], "seq": 0, "state": "waiting", "note": ""}
@@ -63,6 +63,7 @@ def put(level, logged, say=None, is_over=False, paths=()):
             mark_sweep(focus, level["name"], "underway")
     if logged:
         log.add(logged, level["name"])
+    chimes.ring("wanted")
     speech.announce(say or spoken_name(level))
     return level
 
@@ -143,6 +144,7 @@ def roll(title, text, source=None, say=None):
             focus.update(state="waiting", note="", at=store.now())
     if is_up:
         version = len(top["versions"])
+        chimes.ring("wanted")
         speech.announce(say or f"Version {version} of {title} is up.")
     else:
         version, top = 1, put({"kind": "wording", "name": title, "versions": [text], "rounds": [], "source": source}, None, say)

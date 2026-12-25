@@ -88,8 +88,9 @@ def say(text):
 
 
 def set_config(body):
-    """Keeps the navigator's settings from the page: `voice`, whether a new level is spoken aloud."""
-    if set(body) != {"voice"} or not isinstance(body["voice"], bool):
+    """Keeps the navigator's settings from the page: `voice`, whether a new level is spoken aloud, and `bell`, whether a
+    bell rings for what wants them."""
+    if not body or not set(body) <= {"voice", "bell"} or not all(isinstance(it, bool) for it in body.values()):
         raise Astray("no such setting")
     with store.edit("config", {}) as config:
         config.update(body)

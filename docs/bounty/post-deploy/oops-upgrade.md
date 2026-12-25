@@ -9,6 +9,7 @@ The page for an address we cannot find says "We didn't find it :(" and nothing e
 - The page is sent with a 200 status, so a search engine may list it, and a link checker takes it for a good page.
 - `renderActionReport` has an "Oops" of its own, for a failed action.
 - On a location's subdomain, `Portal` takes an unknown address for the location's home.
+- Reached from inside the site, a record since deleted shows a message for a moment and then a blank page: `RouteInflator` tells the user, then waits forever in `awaitCancellation`. Back to a missing event does the same. It should draw `oopsShell`. Seen on the walk of 2026-12-24.
 - A stale link logs `no shell found` in the browser. It is harmless, and told in `docs/storyLog/the-honest-error.md`.
 
 ## Shape

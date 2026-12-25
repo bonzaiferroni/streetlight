@@ -6,7 +6,7 @@ import glob
 import json
 import os
 
-from core import bounties, store
+from core import bounties, chimes, store
 from core.repos import git, moon_stashes
 from core.store import Astray
 
@@ -14,7 +14,7 @@ SESSIONS = os.path.expanduser("~/.claude/projects")
 # what a token of each kind costs the week's use, next to a token of input
 WEIGHTS = {"input_tokens": 1, "output_tokens": 5, "cache_read_input_tokens": 0.1, "cache_creation_input_tokens": 2}
 # the kinds of quest a voyage takes up, as the cards of its feed name them
-KINDS = ("walk", "tests", "lab", "survey", "bounty", "bonvoya", "review")
+KINDS = ("walk", "fix", "tests", "lab", "survey", "bounty", "bonvoya", "review")
 OUTCOMES = ("pass", "partial", "fail")
 # the folders of a screenshot, which the page is served from
 SHOWN = ("logs/", "data/", "tools/")
@@ -131,7 +131,7 @@ def step(text, turn=None, shot=None):
 
 
 def done(note, stash=(), shot=None, outcome=None, doc=None):
-    """Finishes the item underway, recording the latest stash of each repository of [stash]."""
+    """Finishes the item underway, recording the latest stash of each repository of [stash] that no other item holds."""
     with edit() as moon:
         item = working_item(moon)
         has_turned = any(it.get("turn") for it in item.get("steps", []))
@@ -139,16 +139,17 @@ def done(note, stash=(), shot=None, outcome=None, doc=None):
         if doc:
             item["doc"] = doc
         if stash:
-            item["stashes"] = [{"repo": repo, "hash": latest_stash(repo, item["name"])} for repo in stash]
+            item["stashes"] = [{"repo": repo, "hash": unheld_stash(moon, repo)} for repo in stash]
         enter(moon, "finished", item["name"])
 
 
-def latest_stash(repo, item):
-    """The hash of the latest stash in [repo], which must be the one named for [item]."""
-    latest = next((it for it in moon_stashes() if it["repo"] == repo), None)
-    if not latest or latest["ref"] != "stash@{0}" or latest["name"] != item:
-        raise Astray(f"the latest stash of {repo} is not named 'moon: {item}'")
-    return latest["hash"]
+def unheld_stash(moon, repo):
+    """The hash of the latest moon stash in [repo] that no item of [moon] holds, whatever its name, as a walk may end in a fix."""
+    held = {stash["hash"] for item in moon["items"] for stash in item.get("stashes", [])}
+    stash = next((it for it in moon_stashes() if it["repo"] == repo and it["hash"] not in held), None)
+    if not stash:
+        raise Astray(f"every moon stash of {repo} is held by an item already")
+    return stash["hash"]
 
 
 def note(text):
@@ -163,12 +164,14 @@ def bounty(name, gist):
     with edit() as moon:
         moon["bounties"].append({"name": name, "gist": gist, "doc": doc})
         enter(moon, "bounty", name)
+    chimes.ring("wanted")
 
 
 def ask(text, recommendation):
     with edit() as moon:
         moon["questions"].append({"id": str(len(moon["questions"]) + 1), "text": text, "recommendation": recommendation})
         enter(moon, "question", text)
+    chimes.ring("wanted")
 
 
 def say(text):
@@ -183,6 +186,7 @@ def end(summary, first=None):
             raise Astray("finish the item underway first")
         moon.update(ended=now(), summary=summary, first=first)
         enter(moon, "note", "The voyage is over.")
+    chimes.ring("watch")
 
 
 def tokens():

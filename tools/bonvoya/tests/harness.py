@@ -37,7 +37,7 @@ class Ship(unittest.TestCase):
                     **{f"GIT_{role}_{part}": value for role in ("AUTHOR", "COMMITTER") for part, value in (("NAME", "Tester"), ("EMAIL", "tester@example.com"))}}
         self.env.pop("BONVOYA_DATA", None)
         # nothing is said aloud, and the real ear is left alone
-        self.env.update(KOKORO_PIPE=self.path("kokoro"), BONVOYA_EAR="http://127.0.0.1:9")
+        self.env.update(KOKORO_PIPE=self.path("kokoro"), BONVOYA_EAR="http://127.0.0.1:9", BONVOYA_PLAYER=self.path("player"))
         shutil.copytree(BONVOYA, self.path("tools/bonvoya"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
         write(self.path("tools/bonvoya/realms.json"), json.dumps(REALMS))
         write(self.path("tools/python.realm.json"), json.dumps(REGION))

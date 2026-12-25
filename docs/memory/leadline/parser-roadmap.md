@@ -23,4 +23,4 @@ The navigator decided on 2026-09-27 against a general "lead" classifier: Streetl
 
 **Why:** the crawler's paced, robots-respecting pipeline becomes the single path for all parsing.
 
-**How to apply:** hold to the General Model rule in `docs/packages/streetlight.server.daemon.crawler.md`; JSON-LD supplements the LM, never replaces it. Related: [[next-session-header-and-tests]].
+**How to apply:** hold to the General Model rule in `daemon/src/main/kotlin/streetlight/server/daemon/crawler/README.md`; JSON-LD supplements the LM, never replaces it. Related: [[next-session-header-and-tests]].

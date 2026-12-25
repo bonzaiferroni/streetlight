@@ -84,6 +84,7 @@
 #settings { position: fixed; inset: auto; margin: 0; width: 20rem; padding: 1rem 1.25rem; border: 0; background: var(--page); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); }
 #settings h3 { margin-bottom: 0.75rem; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.setting + .setting { margin-block-start: .75rem; }
 .console li { display: grid; grid-template-columns: 8.5rem 6.5rem 1fr; }
 .console li.empty { display: block; color: var(--ink-soft); }
 .console time { color: var(--ink-soft); }

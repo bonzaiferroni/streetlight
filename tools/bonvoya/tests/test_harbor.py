@@ -52,8 +52,10 @@ class HarborTest(Ship):
     def test_the_settings_are_kept(self):
         with self.harbor() as harbor:
             self.assertEqual(400, harbor.post("/config", {"voice": "loud"}))
+            self.assertEqual(400, harbor.post("/config", {"horn": True}))
             self.assertEqual(204, harbor.post("/config", {"voice": False}))
-        self.assertEqual({"voice": False}, self.data("config"))
+            self.assertEqual(204, harbor.post("/config", {"bell": True}))
+        self.assertEqual({"voice": False, "bell": True}, self.data("config"))
 
 
 if __name__ == "__main__":

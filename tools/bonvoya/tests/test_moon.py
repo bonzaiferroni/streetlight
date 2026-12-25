@@ -15,8 +15,8 @@ class MoonTest(Ship):
         self.moon("begin", "Foo walk", "The path of foo.", "--kind", "walk")
         self.moon("step", "Opens")
         self.moon("step", "Closes", "--turn", "it stuck")
-        self.assertIn("not named", self.refused("done", "All held.", "--stash", ".", script="moon"))
-        self.stash("Foo walk")
+        self.assertIn("held by an item", self.refused("done", "All held.", "--stash", ".", script="moon"))
+        self.stash("Foo fix")
         self.moon("done", "All held.", "--stash", ".")
         item = self.data(self.id)["items"][0]
         self.assertEqual(("done", "partial", "walk"), (item["status"], item["outcome"], item["kind"]))
@@ -25,6 +25,14 @@ class MoonTest(Ship):
             self.assertEqual(200, status)
             self.assertIn("+two", text)
             self.assertEqual(404, harbor.get("/work/" + self.git("rev-parse", "--short", "HEAD").strip())[0], "only work a voyage names is shown")
+
+    def test_a_stash_belongs_to_one_quest(self):
+        self.stash("Foo fix")
+        for name in ("Foo walk", "Bar walk"):
+            self.moon("begin", name, "The path of foo.")
+            if name == "Foo walk":
+                self.moon("done", "All held.", "--stash", ".")
+        self.assertIn("held by an item", self.refused("done", "All held.", "--stash", ".", script="moon"))
 
     def test_a_shot_outside_the_served_folders_is_refused(self):
         self.moon("begin", "Foo walk", "The path of foo.")

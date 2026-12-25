@@ -2,7 +2,7 @@
 """Charts voyages for the bonvoya page, and serves it with the labs. Run with no arguments for usage."""
 import functools
 
-from core import bounties, cli, exchange, focus, harbor, sunrise, voyages
+from core import bounties, chimes, cli, exchange, focus, harbor, sunrise, voyages
 from core.cli import arg, many
 
 VOYAGE = arg("-v", "--voyage", help="the voyage's id; the one underway when not given")
@@ -72,6 +72,7 @@ def main():
                  arg("--clear", action="store_true"))
     commands.add("await", exchange.await_events, "wait for the navigator's next word from the page")
     commands.add("say", exchange.say, "reply in the porthole's exchange, played aloud while voice mode is on", arg("text"))
+    commands.add("ring", chimes.play, "ring the bell once, to hear it", arg("name", choices=chimes.RINGS))
     commands.add("serve", harbor.serve, "serve the page and the labs", arg("--port", type=int, default=harbor.PORT))
     cli.main(parser)
 

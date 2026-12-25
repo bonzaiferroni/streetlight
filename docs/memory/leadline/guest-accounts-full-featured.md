@@ -8,4 +8,4 @@ metadata:
 Guest accounts exist so people can interact easily. An interaction sits behind registration only for a compelling reason, and a guest should be able to keep their account indefinitely. Guests may start chats; claiming a location as host needs a registered account.
 
 **Why:** the navigator's answers to the second moon voyage, 2026-12-21.
-**How to apply:** don't recommend a guest restriction without a compelling reason. The guest sweeper (deletion after 30 idle days) will still be built, together with the navigator; its bounty is `docs/bounty/auto-delete-guest.md`. Related: [[moon-voyage]].
+**How to apply:** don't recommend a guest restriction without a compelling reason. A guest is deleted after 30 idle days, by the guest sweeper on the server. Related: [[moon-voyage]].

@@ -105,7 +105,7 @@ function steeringOf(moon, item) {
 
 // --- the feed
 
-const FEED_LABELS = { walk: "Walks", tests: "Tests", lab: "Labs", survey: "Surveys", bonvoya: "Bonvoya", review: "Reviews", quest: "Other quests",
+const FEED_LABELS = { walk: "Walks", fix: "Fixes", tests: "Tests", lab: "Labs", survey: "Surveys", bonvoya: "Bonvoya", review: "Reviews", quest: "Other quests",
     bounty: "Bounties", question: "Questions", note: "Notes", summary: "Summary" };
 
 // the kinds of card shown in a moon voyage's feed, none meaning every kind, kept across visits

@@ -18,7 +18,7 @@ const charts = {
     events: [],
     heard: 0,
     spoken: [],
-    config: { voice: false },
+    config: {},
 };
 
 // what the files have handed over in the reading underway
@@ -70,7 +70,7 @@ function keepCharts({ fleet, log, focus, events, heard, config, spoken, ...read 
         events: events?.events ?? [],
         heard: heard?.count ?? 0,
         spoken: spoken?.lines ?? [],
-        config: config ?? { voice: false },
+        config: config ?? {},
     });
 }
 

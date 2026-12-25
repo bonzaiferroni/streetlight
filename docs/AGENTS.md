@@ -365,7 +365,7 @@ A question ties up a loose end that needs no bounty. The navigator reads it cold
 
 ### Moon Log
 
-The agent keeps a log in [`bonvoya`](../tools/bonvoya/README.md) as it works, which the voyage's page shows as one feed, so the navigator can watch. Each quest is begun with its kind (`--kind walk`, `tests`, `lab`, `survey` and so on), and finished with a report in a line or two: what was done, what was found, and its stash. The log holds the item underway, each item started or finished, and anything else worth telling. It closes with a summary for the morning: what was found, what was built, the questions, and what to look at first.
+The agent keeps a log in [`bonvoya`](../tools/bonvoya/README.md) as it works, which the voyage's page shows as one feed, so the navigator can watch. Each quest is begun with its kind (`--kind walk`, `fix`, `tests`, `lab`, `survey` and so on), and finished with a report in a line or two: what was done, what was found, and its stash. The log holds the item underway, each item started or finished, and anything else worth telling. It closes with a summary for the morning: what was found, what was built, the questions, and what to look at first.
 
 The agent also speaks (see Voice): a line or two when it starts an item, and a farewell when the voyage ends.
 
