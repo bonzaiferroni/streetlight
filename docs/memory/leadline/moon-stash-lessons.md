@@ -30,5 +30,17 @@ I cleared a claim's date when its host's account was deleted, with two dao funct
 
 - **Trace who reads a stale value before fixing it.** Untidy data that nobody reads is a note, not a stash.
 
+## An emptied comment goes with its last reply (tossed 2026-12-25)
+
+A deleted comment is kept as "[deleted]" to hold its replies. I made the last reply take it along, up the thread and on account deletion, with some 60 changed lines in the dao and three tests. It worked, and the navigator called it overboard: a lone "[deleted]" in a thread is no issue.
+
+- **Weigh the size of the fix against the harm.** Harmless leftovers, with no name or text in them, are a note and not a stash, even when a walk lists them as a finding.
+
+## Each page has its own title (tossed 2026-12-25)
+
+Pages reached from inside the site keep the last page's title. I had `viewPortal` title every route, in 19 files. The navigator called it a valiant effort at a real issue, but it waits on upstream decisions. The hash is `42a2e7b5f`, for a few weeks.
+
+- **A `td:` note at the spot may mean the shape is undecided.** `viewPortal` said "set title, maybe not here". Raise a Moon Question before settling a design the navigator has left open, above all one that touches many files.
+
 **Why:** the navigator found the exercise useful and wants it to inform decisions on later moon voyages.
 **How to apply:** read this before stashing a fix; at a Sunrise review, add a short story for a stash that is reworked or tossed, with the rule it teaches. Related: [[moon-voyage]], [[tests-sparse-no-runs]].

@@ -183,7 +183,7 @@ Documentation is maintained as the work goes, following the rest of this documen
 
 A bounty document is written only for a bounty that will be taken up later, not in the current session: a bounty followed in the session is charted by the session itself. It lives in [`docs/bounty`](bounty/README.md), in the folder of its voyage when it has one, and is committed. Once its bounty is complete, it is deleted in the commit that completes it, and git keeps it. A bounty charted in [`bonvoya`](../tools/bonvoya/README.md) is deleted by marking its item `done`.
 
-A ledger the navigator keeps for future work, such as `web-gremlins.md` or `web-parity.md`, is a bounty document of this kind, added to as items turn up.
+A ledger the navigator keeps for future work, such as `known-issues.md`, `web-gremlins.md` or `web-parity.md`, is a bounty document of this kind, added to as items turn up.
 
 #### Whisper
 

@@ -222,3 +222,9 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 | [`StarLocator`](StarLocator.kt) | The viewer's location |
 | [`SpiritMap`](SpiritMap.kt) | The map's position shared with other viewers |
 | [`TransitMap`](TransitMap.kt) | Transit routes and vehicle positions |
+
+## Known Issues
+
+`EventScout.post` saves a new event before it posts it to the galaxy. When the galaxy refuses, `EventEditor` does not keep the new `eventId`, so pressing Post again creates a second event. The fix is for `submitSuspend` to keep the id in its edit, as `LocationScout` keeps its saved location.
+
+Nothing sets `EventScoutState.queryEvents`, so the event scout's search never offers an event already on Streetlight, though its text says it may.

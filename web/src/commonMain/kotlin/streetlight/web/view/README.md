@@ -315,3 +315,5 @@ A notation's notes are edited on a canvas by a variant of `NoteEditor`, each in 
 ## Known Issues
 
 The melody editor's canvas shows the octave up from the tonic and its notes, with one key to spare on each side, so a note placed with the AddNote tool reaches one key past them, and each placement widens the range by one. A placement further out takes several in a row.
+
+The post forge offers `MediaType.Link`, but `mediaForm` shows a field of its own only for `Audio`, so a link post has nowhere to put its `url`.

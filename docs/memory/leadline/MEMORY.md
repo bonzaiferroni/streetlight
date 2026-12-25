@@ -76,3 +76,4 @@
 - [Realm map](realm-map.md) — code as a realm in bonvoya; places never move; `realm.py chart` for new packages, `focus where` for a level
 - [Bounties in docs](bounties-in-docs.md) — committed in docs/bounty by voyage; whisper/ gitignored for security only; finished ones deleted
 - [Memory in docs](memory-in-docs.md) — copy Streetlight memories to docs/memory/leadline by intent, public-safe; compare on moon voyages
+- [Sunrise stays short](sunrise-stays-short.md) — file findings without a sweep; fewer, weightier stashes; save steam for the planned focus

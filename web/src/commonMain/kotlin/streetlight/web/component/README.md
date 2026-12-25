@@ -46,3 +46,7 @@ A button that opens a popover menu targets the menu's `PopoverId` and sets the m
 | Component | Role |
 |---|---|
 | [`workSignal`](workSignal.kt) | A spinning icon that shows work in progress |
+
+## Known Issues
+
+`createPostMenu` does not read the galaxy's `postPermission`, so it shows in a galaxy that takes posts from its hosts alone. A visitor can write a whole post before the galaxy refuses it.

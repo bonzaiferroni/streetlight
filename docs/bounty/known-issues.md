@@ -1,23 +1,23 @@
-# Walk Findings, Ranked
+# Known Issues
 
-Every finding of the Moon Walks of 2026-12-23, in one list, ranked by what a streetlighter would meet on launch day. Each links the report of the walk that found it, where the detail and the recommendation are. This is the bounty of fixes; the reports are records.
+Our collection of smaller issues, added to as they turn up. Several that meet in one place may point to a deeper fix. It began with the Moon Walks of 2026-12-23, ranked by what a streetlighter would meet on launch day, and those link the report of the walk that found them. An issue that belongs to one package may also stand under Known Issues in its README.
 
 ## Before the Launch
 
 Things a newcomer meets in their first minutes, or that put stray content on the site.
 
-1. **An empty post is accepted.** The post forge says "Looks good." on an empty form, and Post makes a blank medium: `MediaEdit.isValid` is always true. ([first post](logs/moon/walks/first-post/report.md)) *In the Moon Queue as a stash, 2026-12-24.*
+1. **An empty post is accepted.** The post forge says "Looks good." on an empty form, and Post makes a blank medium: `MediaEdit.isValid` is always true. ([first post](logs/moon/walks/first-post/report.md)) *Fixed 2026-12-25, 7a979bb58.*
 2. **A visitor on an "Oops" page is stuck there.** The next screen adopts the leftover error shell. The "no shell found" error seen on the walk is harmless. ([smoke](logs/moon/walks/smoke/report.md)) *Fixed 2026-12-24, 46a032889.*
 3. **Stand-in words on reachable pages.** "yer help" on the front desk's first tab, "hello Onboarder!" behind three home-page links, "yer roadmap", and headings "hello: Business", "Config:…", "CreatePost", "EventScout". ([placeholders](maiden-voyage/moon-placeholders.md))
 4. **The settings, foundry, forge and a dozen more are titled "Streetlight | Streetlight".** Seen in every tab and shared link. With Link previews. ([smoke](logs/moon/walks/smoke/report.md))
-5. **Posting an event lands on Home, the missing-fields message is out of sight, and the event page never says the date.** ([event](logs/moon/walks/event/report.md)) *The date is on the page, 2026-12-24. The landing on Home and the message's place are in the Moon Queue as a stash.*
+5. **Posting an event lands on Home, the missing-fields message is out of sight, and the event page never says the date.** ([event](logs/moon/walks/event/report.md)) *The date is on the page, 2026-12-24. The rest is fixed 2026-12-25, 9883ed093.*
 6. **The dev server sends real email.** Agreed: a development build logs it. *Fixed 2026-12-24, 69fe36636.*
 
 ## Soon After
 
 Real, but rare on day one, or only seen by admins.
 
-7. **An emptied comment outlives its last reply**, a lone "[deleted]" in the thread. ([talk](logs/moon/walks/talk/report.md)) *In the Moon Queue as a stash, 2026-12-24.*
+7. **An emptied comment outlives its last reply**, a lone "[deleted]" in the thread. ([talk](logs/moon/walks/talk/report.md)) *Dropped 2026-12-25: a leftover "[deleted]" is no issue.*
 8. **A reported post shows the admin nothing of itself**, and links only to its galaxy. ([reports](logs/moon/walks/reports/report.md))
 9. **Every account deletion ends in a 500 on logout** in the server log. ([account deletion](logs/moon/walks/account-deletion/report.md)) *Fixed 2026-12-24.*
 10. **A guest's galaxy is left hostless** when the guest goes; a question of who may then claim it. ([galaxy](logs/moon/walks/galaxy/report.md)) *Settled 2026-12-24: a guest can no longer found a galaxy, in the foundry or the API.*
@@ -27,12 +27,13 @@ Real, but rare on day one, or only seen by admins.
 
 17. **A claim's date outlives its host.** When a host's account is deleted, `host_id` goes to null but `hosted_at` stays; the Claims list hides the row, and the next claim writes a new date, so it is only stale data. Recommendation: clear `hosted_at` with the host in the account's deletion. ([re-walk](logs/moon/walks/smoke/rewalk.txt)) *Dropped 2026-12-24: only the claims list reads the date, and only for a place with a host.*
 
-18. **The event form's time fields spill past its card on a phone.** Start time, end time and date sit in one row that does not wrap, 390 px wide. Seen 2026-12-24.
-19. **A Link post has nowhere to put its link.** The post forge offers Text, Image, Link and Audio, but `mediaForm` shows a field of its own only for Audio, so `MediaEdit.url` cannot be set for a link. Seen 2026-12-24 in the code and the page.
-20. **The event scout never offers the events already on Streetlight.** Its search says "The event may already be on Streetlight", but nothing sets `EventScoutState.queryEvents`, so the list is always empty. Seen 2026-12-24 in the code.
+18. **The event form's time fields spill past its card on a phone.** Start time, end time and date sit in one row that does not wrap, 390 px wide. *Fixed 2026-12-25, 83cbe0d09.*
+19. **A Link post has nowhere to put its link.** The post forge offers Text, Image, Link and Audio, but `mediaForm` shows a field of its own only for Audio, so `MediaEdit.url` cannot be set for a link. *A known issue of `streetlight.web.view`, 2026-12-25.*
+20. **The event scout never offers the events already on Streetlight.** Its search says "The event may already be on Streetlight", but nothing sets `EventScoutState.queryEvents`, so the list is always empty. *A known issue of `streetlight.web.model`, 2026-12-25.*
 21. **A malformed address answers 500 where 400 would fit**: a wrong id, `limit=x`, a broken escape. Nobody meets it by using the site, but each one logs a long trace, which could hide a real failure. `getIdOrThrow` and `readParam` in `klutch` could throw `BadRequestException`. Seen 2026-12-24.
 22. **`EditSkill` accepts a skill with no name.** Seen 2026-12-24.
-23. **Create Post shows in a galaxy that will refuse the visitor.** Where only hosts may post, anyone can write a whole post before the galaxy turns it down. `createPostMenu` could read `postPermission`, or say who may post. Seen 2026-12-24.
+23. **Create Post shows in a galaxy that will refuse the visitor.** Where only hosts may post, anyone can write a whole post before the galaxy turns it down. `createPostMenu` could read `postPermission`, or say who may post. *A known issue of `streetlight.web.component`, 2026-12-25.*
+24. **A refused event is posted twice.** `EventScout.post` saves a new event before it posts it to the galaxy. When the galaxy refuses, pressing Post again creates a second one, as `EventEditor` does not keep the new `eventId`. Seen in the code. *A known issue of `streetlight.web.model`, 2026-12-25.*
 
 ## Access
 
