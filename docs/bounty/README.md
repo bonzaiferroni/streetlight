@@ -5,7 +5,7 @@ Work we mean to take up later, one document to a bounty. Each says what is wante
 | Place | Holds |
 |---|---|
 | `docs/bounty` | Bounties that belong to no voyage |
-| `docs/bounty/<voyage>` | The bounties of one voyage, such as `maiden-voyage`, our road to launch |
+| `docs/bounty/<voyage>` | The bounties of one voyage, such as `pre-deploy`, our road to launch |
 | `docs/bounty/assets/<bounty>` | The pictures and parked tests a bounty refers to |
 | `docs/bounty/whisper` | Bounties that are safer unpublished, such as an open security issue. Git ignores it |
 

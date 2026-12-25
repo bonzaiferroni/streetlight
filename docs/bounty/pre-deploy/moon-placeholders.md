@@ -1,6 +1,6 @@
 # Placeholders
 
-Every stand-in word still reachable in the UI, surveyed on 2026-12-23 for the Placeholders bounty of the maiden voyage. Each wants written content, a "coming soon" the navigator accepts, or to be hidden until it has some.
+Every stand-in word still reachable in the UI, surveyed on 2026-12-23 for the Placeholders bounty of the pre-deploy voyage. Each wants written content, a "coming soon" the navigator accepts, or to be hidden until it has some.
 
 ## Reachable on Launch Day
 

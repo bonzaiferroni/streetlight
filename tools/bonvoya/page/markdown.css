@@ -22,6 +22,7 @@ code { font: 0.9em ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace
 .paper > * + * { margin-top: 0.9rem; }
 .paper h2, .paper > * + h3 { margin-top: 2rem; }
 .paper h3 { font-size: 1.05rem; margin-bottom: 0; }
+.paper h5 { font-size: 0.9rem; color: var(--ink-soft); }
 .paper ul, .paper ol { margin-bottom: 0; padding-left: 1.4rem; }
 .paper li + li { margin-top: 0.35rem; }
 .paper .nested { margin-left: 1.4rem; }

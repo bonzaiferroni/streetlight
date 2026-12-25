@@ -47,7 +47,7 @@ fun ViewScope.sweepPostsCheckBox() {
 
 /** A link to the policy on deleted accounts, opened in a new tab to keep what is typed in a form. */
 fun ViewScope.deletionPolicyLink(label: String) =
-    navigation(label, "${SiteDoc.Privacy.route.toRelativePath()}#${SiteDoc.DeletionTitle.toElementId().identifier}") {
+    navigation(label, "${SiteDoc.Privacy.route.toRelativePath()}#${SiteDoc.AccountTitle.toElementId().identifier}") {
         target = "_blank"
     }
 

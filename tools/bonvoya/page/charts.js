@@ -86,7 +86,7 @@ const stackOf = voyage => voyage && charts.focus?.voyage === voyage.id ? charts.
 
 // --- the page in view
 
-// the address of a page is its voyage, then what in it is shown: #moon-2026-12-19/doc/moon-foo, #maiden-voyage/at/item-4
+// the address of a page is its voyage, then what in it is shown: #moon-2026-12-19/doc/moon-foo, #pre-deploy/at/item-4
 const address = () => location.hash.slice(1).split("/");
 const selected = () => charts.voyages.find(it => it.id === address()[0]);
 const selectedMoon = () => charts.moons.find(it => it.id === address()[0]);

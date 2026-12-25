@@ -56,7 +56,7 @@ function markdown(text) {
             while (lines.length && !lines[0].startsWith("```")) code.push(lines.shift());
             lines.shift();
             blocks.push(el("pre", { tabindex: 0 }, codeOf(code.join("\n"), line.slice(3).trim() || "kotlin")));
-        } else if (heading) blocks.push(el(`h${Math.min(heading[1].length + 1, 4)}`, {}, ...inline(heading[2])));
+        } else if (heading) blocks.push(el(`h${Math.max(Math.min(heading[1].length + 1, 4), heading[1].length)}`, {}, ...inline(heading[2])));
         else if (line.startsWith("|")) {
             const rows = [line];
             while (lines[0]?.startsWith("|")) rows.push(lines.shift());

@@ -7,16 +7,17 @@ import koala.model.DocSection
 import koala.model.docTreeOf
 import koala.model.toTable
 import streetlight.web.shell.AboutLuke
-import streetlight.web.shell.AccountDeletionContent
+import streetlight.web.shell.CollectedAutomaticallyContent
 import streetlight.web.shell.IdeasContent
-import streetlight.web.shell.InformationSharedContent
+import streetlight.web.shell.InformationYouShareContent
 import streetlight.web.shell.PrivacyIntro
-import streetlight.web.shell.UpcomingSectionsContent
+import streetlight.web.shell.ThirdPartiesContent
+import streetlight.web.shell.YourAccountContent
 
 /** The site's own docs, such as About and Privacy. */
 object SiteDoc {
-    /** The title of the privacy policy's section on deletion, which its id is made from. */
-    const val DeletionTitle = "Deleting your account"
+    /** The title of the privacy policy's section on accounts and their deletion, which its id is made from. */
+    const val AccountTitle = "Your account"
 
     val About = Doc("about-streetlight", "About Streetlight", "[Intro Content]".toMarkdown())
 
@@ -32,9 +33,10 @@ object SiteDoc {
         docId = "privacy-policy", title = "Privacy on Streetlight",
         sections = listOf(
             DocSection(null, PrivacyIntro),
-            DocSection("Information shared on Streetlight", InformationSharedContent),
-            DocSection(DeletionTitle, AccountDeletionContent),
-            DocSection("Upcoming Sections", UpcomingSectionsContent),
+            DocSection("Information you share", InformationYouShareContent),
+            DocSection(AccountTitle, YourAccountContent),
+            DocSection("Information collected automatically", CollectedAutomaticallyContent),
+            DocSection("Information shared with third parties", ThirdPartiesContent),
         ),
         image = SiteImage.crossing
     )

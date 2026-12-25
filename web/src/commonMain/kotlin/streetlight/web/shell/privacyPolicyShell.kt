@@ -28,19 +28,10 @@ fun FlowContent.privacyPolicyShell() {
 
             section {
                 filigree {
-                    heading2("Information shared on Streetlight")
+                    heading2("Information you share")
                 }
                 card(modify(ZenBg, Padding(4))) {
-                    markdown(InformationSharedContent)
-                }
-            }
-
-            section {
-                filigree {
-                    heading2("Upcoming sections")
-                }
-                card(modify(ZenBg, Padding(4))) {
-                    markdown(UpcomingSectionsContent)
+                    markdown(InformationYouShareContent)
                 }
             }
         }
@@ -71,92 +62,119 @@ Streetlight is at an early stage of development, and you may run into bugs or mi
 """.toMarkdown()
 
 // language="MD"
-val InformationSharedContent get() = """
+val InformationYouShareContent get() = """
 
-Streetlight does not require you to create an account to see information shared publicly. To share information or interact, you may create an account as a guest or registered user.
+Streetlight is a public forum. Information you share can be seen by anyone, with a few exceptions:
 
-#### Using Streetlight without an account---
+* Direct messages to other users
+* Private account information, such as your email address
+* Private feedback and reports
+* E-commerce transactions
 
-We keep the core functionality of Streetlight available to users without an account. It is possible to browse the majority of the content without ever signing in.
+#### Events and locations---
 
-We are experimenting with the ability for signed-out users to share posts. These posts are reviewed by a moderator before they become visible to the community at large to ensure the content fits the theme of the galaxy and the site's content policies. A galaxy is a streetlight community with a particular content focus. The moderator is a community member too, the galaxy creator or one of its members. 
+Events and locations are a shared record that the community builds together. When you add one or change it, we keep a history of the change with your username.
 
-Creating an **event post** involves sharing the following information:
+Please do not share a home address without direct permission.
 
-|   |   |
-|---:|:---|
-| *required* | The name of the event, location, cost, and the start time |
-| *optional* | The event website and additional links |
-| *optional* | A description of the event |
-| *optional* | A feature image |
+#### Images---
 
-Creating a **location post** involves sharing the following information:
+When you upload a photo, we store resized copies. Meta-information associated with the photo, such as where it was taken, is not kept.
 
-|   |   |
-|---:|:---|
-| *required* | The name, city, address, and geolocation |
-| *optional* | The location website and additional links |
-| *optional* | A description of the location |
-| *optional* | A feature image |
+When you share a link for an event or a location, we look on that page for a preview image and show it with the event or location.
 
-There are a few important considerations when sharing this information. 
-* A post shared by a signed-out user cannot be directly removed by that user, since there is no way to verify they are the same user. We make sure the user is aware of this limitation. We are working on a feature that lets signed-out users send a special request for the removal of a post.
-* **Geolocation** is among the most sensitive information that it is possible to share with Streetlight. For this reason, all users are advised not to share a personal residence as a location. Ultimately, this decision is left to the discretion of the user.
-* It is possible to set a **feature image** by providing a web address for the event or location, the image itself does not need to be provided by the user. The server checks the metainformation of the web content for an image specifically intended to be shared on social media. When an image is gathered this way, it is not associated with the user account that submitted the post.  
+#### Direct messages---
 
-#### Creating a Streetlight account---
-
-Creating an account enables additional site functionality. Users with an account can create their own galaxies and can submit posts directly. Their information is also synchronized across devices.
-
-Creating an account involves sharing the following information:
-
-|   |   |
-|---:|:---|
-| *required* | A **username** |
-| *required* | A **password** |
-| *optional* | Eventually users will be able to share an **email address** |
-
-These credentials allow a user to sign in to the site. Users are strongly encouraged to pick a unique and strong password with a variety of character types, and a minimum level of complexity is required. All traffic on Streetlight is encrypted and transferred securely using the https protocol. When the server receives this information, it does not store the password as submitted, it transforms the password into a string of characters known as a hash. When the user signs in with their password, this same transformation is applied to verify their credentials. 
-
-Streetlight uses your **email address** to reset your password and as an additional layer of authentication. They may also be used to receive news and messages from Streetlight, strictly on an opt-in basis. This functionality is not yet available on the site, and at this early stage of development we do not gather email addresses. Keep that password safe!
+Direct messages are private to the people in the conversation. They are stored on our server without end-to-end encryption, so please do not use them to send passwords or other secrets.
 
 """.toMarkdown()
 
 // language="MD"
-val AccountDeletionContent get() = """
+val YourAccountContent get() = """
+
+You can browse nearly all of Streetlight without an account. An account is needed to post or join a conversation.
+
+#### Guest accounts---
+
+The only information needed to create a guest account is a username. Authentication and access to the account are supported by a browser cookie, so you lose access if you clear your cookies.
+
+#### Registered accounts---
+
+A registered account has a password, so you can sign in from any device. We store a hash that can check your password, and not the password itself.
+
+An email address is optional. We use it to verify that it is yours, to reset your password, and to tell you when your password or email address changes. If you claim a location or an event as its host, we may use it to contact you.
+
+#### Deleting your account---
 
 You can delete your account at any time from your [account page](${StarConfigRoute().toRelativePath()}). We automatically delete a guest account after 30 days without activity. Account deletion is permanent and irreversible.
 
-#### What we delete---
+##### What we delete
 
 * **Private information**: your profile, email address, settings, sessions and likes.
 * **Personal content**: your music, skills and offerings. If you use Streetlight for e-commerce, we also delete our record of your payments and customers. Your Stripe account is not affected.
 * **Posts**: your posts, comments and media, including their images and audio. If another user replied to your comment, we delete your name and your words, and an empty comment marked "[deleted]" is kept above the reply.
 
-#### What we keep---
+##### What we keep
 
 * **Events, locations and galaxies** you added are kept as part of Streetlight's public data. Your name is removed, and the associated images are kept.
-* **Messages** you sent are kept in the recipient's inbox. Your name is removed.
+* **Direct messages** you sent are kept in the recipient's inbox. Your name is removed.
+* **Feedback, bug reports, and edits to events and locations** are kept. Your name is removed.
+* **Payments** you made are kept in the seller's records, with the email address you paid with.
+* **Returned email**: if email we sent to your address was returned, we keep the address so that we do not write to it again.
 * Any **song title** or **artist name** you shared may be kept.
 * **Backups** of our database are deleted after 30 days. Until then, they contain the information you deleted.
 
-#### Preserving your posts after you leave---
+##### Preserving your posts after you leave
 
 By default, we delete your posts with your account. If you wish, your posts can be preserved with your name removed. This setting can be configured on the [account page](${StarConfigRoute().toRelativePath()}). The author of a preserved post is shown as "Someone".
 
 """.toMarkdown()
 
 // language="MD"
-val UpcomingSectionsContent get() = """
-This document will always be a work in progress, but at the moment there are important considerations not yet described here. At a minimum, they include the following:
+val CollectedAutomaticallyContent get() = """
 
-* A description of features that allow you to track the information you've shared and remove it.
-* The circumstances under which Streetlight will provide or remove information in response to a lawful subpoena by a recognized authority.
-* Information observable by third parties as a part of site functionality.
+Some information is collected as you use the site. We use it to run Streetlight, and never for advertising or tracking.
 
-```
-this is a code test!
-val = 20
-```
+#### Cookies and browser storage---
+
+We use cookies to keep you signed in. Your preferences, your username for the sign-in form, and the last place you viewed on the map are stored in your browser and not on our server.
+
+#### Your location---
+
+The map can show your location if you give your browser permission. Currently, your location is used only in your browser and is not sent to our server. We are working on a feature that will allow you to share information based on your device location.
+
+#### Server logs---
+
+Our server keeps a log of the requests it receives, with the IP address and browser of each. We use the log to find problems and prevent abuse, and delete it after 14 days.
+
+#### Feedback and bug reports---
+
+Feedback and bug reports include your browser and the size of its window. A bug report also includes the page it was sent from.
+
 """.toMarkdown()
 
+// language="MD"
+val ThirdPartiesContent get() = """
+
+We do not sell your information. We share it only to provide the features of the site, or when the law requires it.
+
+#### Services we use---
+
+* **OVH** hosts our server, and the images and audio you upload.
+* **Postmark** delivers our email.
+* **Stripe** processes payments and the accounts of sellers.
+* **OpenStreetMap** receives the places and addresses you search for.
+
+#### Services your browser connects to---
+
+Your browser loads fonts, scripts and maps from Google, jsDelivr, Cloudflare, OpenFreeMap and Amazon. Each of these services can see your IP address, and so can OpenStreetMap when you search for a place.
+
+#### AI services---
+
+We use AI services for some of the work of running Streetlight, such as investigating a problem. We share only the information needed for the task at hand. Our system prevents your email address, name, direct messages, payments and IP address from being shared as part of this process.
+
+#### Legal requests---
+
+We provide information in response to a lawful subpoena by a recognized authority.
+
+""".toMarkdown()

@@ -435,7 +435,7 @@ When the navigator says we sail with bonvoya, the agent serves it, runs the dev 
 
 The heading gives the progress of the bounty and of the voyage, as the number of bounties left:
 
-**Foo Bridge · 3/5** ▰▰▱▱▱ · **Maiden voyage: 13 to go**
+**Foo Bridge · 3/5** ▰▰▱▱▱ · **Pre-deploy: 13 to go**
 
 After an edit that changes the UI, the agent links each page it changed, with `--link` on the item in focus or `bonvoya.py link` on the voyage's item, so the navigator can review it from the porthole.
 

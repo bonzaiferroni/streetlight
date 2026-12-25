@@ -4,6 +4,24 @@ The policy describes the site of some months ago. Each statement was checked aga
 
 The text is in `web/src/commonMain/kotlin/streetlight/web/shell/privacyPolicyShell.kt`.
 
+## Outline
+
+Settled with the navigator on 2026-12-25. Each section is rolled in the porthole and carried to the source once settled. The introduction is kept, and comes last for its line on removing information.
+
+1. Information you share: **done**
+2. Your account, with "Deleting your account" as its last part: **done**
+3. Information collected automatically: **done**
+4. Information shared with third parties: **done**
+5. Your choices
+6. Data retention
+7. Security
+8. Age requirement
+9. Changes and contact
+
+"People, agents and daemons" is left to two documents of their own, `streetlight-roles-doc.md` and `streetlight-crawler-doc.md`. What AI services receive when an agent helps us run the site is covered under third parties. That part is true once `admin-agent-access.md` and `disclosure-page.md` are done.
+
+"Information shared on Streetlight" and "Upcoming sections" are gone from the page.
+
 ## No Longer True
 
 | The policy says | The code does |
@@ -13,8 +31,6 @@ The text is in `web/src/commonMain/kotlin/streetlight/web/shell/privacyPolicyShe
 | A password is required | A guest has none |
 | "At this early stage of development we do not gather email addresses" | Sign-up takes an optional email, and it is used for verification and password resets |
 | "Easily remove it" | Posts, comments, events and accounts can be removed. No endpoint deletes a location, galaxy, media, offering or skill |
-
-The section "Upcoming sections" ends in a leftover test: "this is a code test! val = 20".
 
 ## Not Said
 
@@ -44,14 +60,6 @@ To replace "Using Streetlight without an account" and "Creating a Streetlight ac
 > A registered account has a password, so you can sign in from any device. We never store the password itself, only a hash that can check it.
 >
 > An email address is optional. We use it to reset your password and to tell you when your account changes. We send nothing else unless you ask us to.
->
-> #### What you share
->
-> What you post is public, along with your username and when you posted it. You can remove your own posts and comments at any time.
->
-> Please think twice before sharing a home as a location. A place on the map is among the most sensitive things you can share here.
->
-> When you give us a link for an event or a place, we look there for an image meant for sharing, and show it with your post.
 
 To be added:
 
@@ -98,7 +106,8 @@ A draft to add to "What we keep":
 
 ## Questions
 
-1. How long are the server's logs kept? The policy should name a period, and nginx's rotation should match it. Recommendation: 14 days, the usual default, once checked on the server.
+1. The server's logs are deleted after 14 days, settled 2026-12-25. Setting it on the server is a step in `deploy-points.md`.
 2. Fonts and scripts could be served from our own server, which would strike most of the list of services. Recommendation: after launch, but it suits us.
+3. Other policies say what happens to information if the organization is sold or merged. Streetlight does not stand to be, so ours says nothing for now. The navigator is keeping the idea in mind, and how it may relate to us.
 
 None of this is legal advice. If a lawyer ever looks the policy over, these two tables are the place to start.
