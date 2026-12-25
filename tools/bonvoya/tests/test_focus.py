@@ -122,25 +122,17 @@ class ExchangeTest(Ship):
         self.bonvoya("focus", "roll", "Terms", self.path("draft.md"))
         self.assertEqual([[{"text": "First", "reason": "Dull"}]], self.stack()[-1]["rounds"])
 
-    def test_a_cut_makes_the_next_version_and_reaches_the_draft(self):
-        with open(self.path("draft.md"), "w") as file:
-            file.write("One **two** two.\n\n* Three\n* Four")
+    def test_flags_sent_apart_on_one_version_make_one_round(self):
+        write(self.path("draft.md"), "One. Two.")
         self.bonvoya("focus", "roll", "Terms", self.path("draft.md"))
         about = self.stack()[-1]["id"]
-        cut = {"kind": "cut", "about": about, "text": "two", "start": 6, "version": 1}
+        one, two = {"text": "One.", "reason": "Remove this."}, {"text": "Two.", "reason": "Dull"}
         with self.harbor() as harbor:
-            self.assertEqual(400, harbor.post("/events", {**cut, "start": 5}))
-            self.assertEqual(204, harbor.post("/events", cut))
-            self.assertEqual(400, harbor.post("/events", cut))
-            self.assertEqual(204, harbor.post("/events", {**cut, "text": "Three", "start": 7, "version": 2}))
-            self.assertEqual("One **two**.\n\n* Four\n", self.read("draft.md"))
-            self.assertEqual({"2": "two", "3": "Three"}, self.stack()[-1]["cuts"])
-            harbor.post("/events", {"kind": "flags", "about": about, "flags": [{"text": "Four"}]})
-            self.assertEqual(400, harbor.post("/events", {**cut, "text": "Four", "start": 7, "version": 3}))
-        self.assertIn("cut", self.bonvoya("await"))
-        write(self.path("draft.md"), "Rerolled.")
+            harbor.post("/events", {"kind": "flags", "about": about, "flags": [one]})
+            harbor.post("/events", {"kind": "flags", "about": about, "flags": [two], "training": True})
         self.bonvoya("focus", "roll", "Terms", self.path("draft.md"))
-        self.assertEqual([[], [], [{"text": "Four", "reason": ""}]], self.stack()[-1]["rounds"])
+        self.assertEqual([[one, two]], self.stack()[-1]["rounds"])
+        self.assertEqual([two], json.loads(self.read("logs/bonvoya/rulings.jsonl"))["flags"])
 
     def test_rulings_for_training_are_kept_with_the_text_they_were_about(self):
         for text in ("First.", "Second.", "Third."):

@@ -22,10 +22,9 @@
 .flags .choices { margin-top: 1.25rem; }
 .training { display: flex; align-items: center; gap: 0.6rem; }
 #selection-tools { position: fixed; z-index: 3; display: flex; background: var(--route); box-shadow: 0 4px 12px rgb(0 0 0 / 0.2); }
-#selection-tools[hidden], #selection-tools [hidden] { display: none; }
+#selection-tools[hidden] { display: none; }
 #selection-tools button { padding: 0.6rem; background: none; }
 #selection-tools button:hover { background: rgb(0 0 0 / 0.2); }
 #selection-tools button::before { content: ""; display: block; width: 1.4rem; height: 1.4rem; background: var(--page); mask: var(--icon) center / contain no-repeat; }
 #flag-selection { --icon: url(/www/icon/flag-small.svg); }
-#cut-selection { --icon: url(/www/icon/trash-small.svg); }
-#cut-selection.refused { opacity: 0.4; }
+#remove-selection { --icon: url(/www/icon/trash-small.svg); }

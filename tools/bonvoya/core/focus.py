@@ -1,11 +1,10 @@
 """The focus: what the porthole shows, as a stack of levels from the parlay down to a question."""
 import contextlib
 import json
-import os
 import re
 
 import realm
-from core import bounties, chimes, cli, exchange, log, rulings, speech, store, voyages
+from core import bounties, chimes, exchange, log, rulings, speech, store, voyages
 from core.store import Astray
 
 EMPTY = {"stack": [], "seq": 0, "state": "waiting", "note": ""}
@@ -133,27 +132,25 @@ def ask(text, body="", option=(), recommend=None, say=None):
     put({"kind": "choice", "name": text, "body": body, "options": options, "recommended": None if recommend is None else recommend - 1}, "asked", say)
 
 
-def roll(title, draft, source=None, say=None):
-    """Puts the section of documentation in the file [draft] up for flags, or its next version when it is up already."""
-    text, draft = cli.text_of_file(draft), None if draft == "-" else os.path.abspath(draft)
+def roll(title, text, source=None, say=None):
+    """Puts a section of documentation up for flags, or its next version when it is up already."""
     with store.edit("focus", EMPTY) as focus:
         top = focus["stack"][-1] if focus["stack"] else {}
         is_up = top.get("kind") == "wording" and top["name"] == title
         if is_up:
             # the flags of each round, the first having made the second version
-            flags, is_training = exchange.last_round(top["id"], len(top["versions"]))
+            flags, trained = exchange.round_on(top["id"], len(top["versions"]))
             top["rounds"].append(flags)
             top["versions"].append(text)
-            top["draft"] = draft
             focus.update(state="waiting", note="", at=store.now())
     if is_up:
-        if is_training:
-            rulings.keep_round(top, flags)
+        if trained:
+            rulings.keep_round(top, trained)
         version = len(top["versions"])
         chimes.ring("wanted")
         speech.announce(say or f"Version {version} of {title} is up.")
     else:
-        version, top = 1, put({"kind": "wording", "name": title, "versions": [text], "rounds": [], "source": source, "draft": draft}, None, say)
+        version, top = 1, put({"kind": "wording", "name": title, "versions": [text], "rounds": [], "source": source}, None, say)
     log.add("roll", f"{title} v{version}")
     print(f"{top['id']} v{version}")
 

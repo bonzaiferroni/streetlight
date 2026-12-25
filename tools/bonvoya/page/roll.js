@@ -40,16 +40,15 @@ function rollView(level, isLive) {
     const flags = canFlag ? flagsOf(level.id) : [];
     const blocks = markdown(versions[at]);
     const units = unitsOf(blocks);
-    const cut = level.cuts?.[at + 1];
-    if (at > 0 && !cut) markChanges(units, unitsOf(markdown(versions[at - 1])), level.rounds?.[at - 1] ?? []);
+    if (at > 0) markChanges(units, unitsOf(markdown(versions[at - 1])), level.rounds?.[at - 1] ?? []);
     for (const unit of units) {
         if (flags.some(flag => piecesOf(flag.text).some(piece => unit.textContent.includes(piece)))) unit.classList.add("flagged");
     }
     const sentOn = eventsAbout(level, "flags").filter(it => it.version === versions.length).length > 0;
     return [
         level.source ? el("p", { class: "gist source" }, "For ", el("code", {}, level.source)) : null,
-        cut ? el("p", { class: "legend" }, "Removed: ", el("del", {}, cut)) : at > 0 ? el("p", { class: "legend" }, el("mark", { class: "rerolled" }, "rerolled from a flag"), " ", el("mark", { class: "carried" }, "carried by a ruling")) : null,
-        el("article", { class: "paper roll", "data-roll": canFlag && !settled ? level.id : null, "data-version": versions.length, "data-is-rerolling": sentOn ? "" : null }, ...blocks),
+        at > 0 ? el("p", { class: "legend" }, el("mark", { class: "rerolled" }, "rerolled from a flag"), " ", el("mark", { class: "carried" }, "carried by a ruling")) : null,
+        el("article", { class: "paper roll", "data-roll": canFlag && !settled ? level.id : null }, ...blocks),
         settled ? el("p", { class: "lit" }, "Settled. Leadline carries it to its source.")
             : canFlag ? flagDesk(level, flags, sentOn) : null,
     ];
@@ -80,7 +79,7 @@ function flagDesk(level, flags, sentOn) {
     });
     return el("section", { class: "flags" },
         el("h3", {}, flags.length ? `Flags · ${flags.length}` : "Flags"),
-        flags.length ? el("ol", {}, ...rows) : el("p", { class: "gist" }, "Select a passage to flag it for a reroll, or to remove it."),
+        flags.length ? el("ol", {}, ...rows) : el("p", { class: "gist" }, "Select a passage to flag it for a reroll, or have it removed."),
         el("div", { class: "choices" },
             button("Send for a reroll", async () => {
                 const sent = flagsOf(level.id);
@@ -148,11 +147,11 @@ function markNewWords(unit, wasWords) {
     }
 }
 
-// --- the tools over a selection: one flags it, and one removes it
+// --- the tools over a selection: one flags it, and one sends it to be removed
 
 const selectionTools = document.getElementById("selection-tools");
 const flagButton = document.getElementById("flag-selection");
-const cutButton = document.getElementById("cut-selection");
+const removeButton = document.getElementById("remove-selection");
 
 /** The roll that takes flags with a selection inside it, and the selection's range, or `null`. */
 function selectionInRoll() {
@@ -160,7 +159,7 @@ function selectionInRoll() {
     const range = selection.rangeCount ? selection.getRangeAt(0) : null;
     const container = range && (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement);
     const roll = container?.closest(".roll[data-roll]");
-    return roll && !selection.isCollapsed && selection.toString().trim() ? { roll, range, text: selection.toString().trim() } : null;
+    return roll && !selection.isCollapsed && selection.toString().trim() ? { id: roll.dataset.roll, range, text: selection.toString().trim() } : null;
 }
 
 /** Shows the tools under a selection inside a roll that takes flags. */
@@ -171,9 +170,6 @@ function placeSelectionTools() {
     const rect = selected.range.getBoundingClientRect();
     selectionTools.style.top = `${Math.min(rect.bottom + 8, innerHeight - 52)}px`;
     selectionTools.style.left = `${Math.max(rect.left, 8)}px`;
-    // a reroll on its way was written without the cut
-    cutButton.hidden = "isRerolling" in selected.roll.dataset;
-    cutButton.classList.remove("refused");
 }
 
 document.addEventListener("selectionchange", placeSelectionTools);
@@ -182,24 +178,17 @@ addEventListener("scroll", placeSelectionTools, { passive: true });
 selectionTools.addEventListener("pointerdown", event => event.preventDefault());
 
 flagButton.addEventListener("click", () => {
-    const { roll, text } = selectionInRoll() ?? {};
-    if (!roll) return;
-    const id = roll.dataset.roll;
+    const { id, text } = selectionInRoll() ?? {};
+    if (!id) return;
     keepFlags(id, [...flagsOf(id), { text, reason: "" }]);
     getSelection().removeAllRanges();
     draw();
     document.getElementById(`reason-${id}-${flagsOf(id).length - 1}`)?.focus({ preventScroll: true });
 });
 
-cutButton.addEventListener("click", async () => {
-    const { roll, range, text } = selectionInRoll() ?? {};
-    if (!roll) return;
-    // where the passage begins, counted without spaces, which markdown and the page do not share
-    const before = document.createRange();
-    before.setStart(roll, 0);
-    before.setEnd(range.startContainer, range.startOffset);
-    const start = before.toString().replace(/\s/g, "").length;
-    const isCut = await sendEvent({ kind: "cut", about: roll.dataset.roll, text, start, version: Number(roll.dataset.version) });
-    if (isCut) getSelection().removeAllRanges();
-    else cutButton.classList.add("refused");
+// a removal is a flag sent at once, leaving those not yet sent as they are
+removeButton.addEventListener("click", async () => {
+    const { id, text } = selectionInRoll() ?? {};
+    const version = charts.focus.stack.find(it => it.id === id)?.versions.length;
+    if (version && await sendEvent({ kind: "flags", about: id, flags: [{ text, reason: "Remove this." }], version })) getSelection().removeAllRanges();
 });
