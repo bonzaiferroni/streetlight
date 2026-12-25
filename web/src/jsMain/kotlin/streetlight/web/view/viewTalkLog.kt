@@ -157,7 +157,7 @@ fun ViewScope.commentEditor(
         row {
             spacer(Flex1)
             button("send", onClick = {
-                if (text.now.value.isEmpty()) return@button
+                if (text.now.value.isBlank()) return@button
                 starCheck { return@button }
                 contentScope.launch {
                     val resultText = send(text.now)

@@ -279,6 +279,7 @@ class CommentView(
                                 _editButtonText = textBlock("edit", ButtonText)
                             }.onClick {
                                 toggleEdit()
+                                if (isEditing) editBlock.focusTextArea()
                             }
                             val deleteId = Id(Uuid.random().toString())
                             confirmPopover(deleteId, "Delete this comment?", "Delete") {
@@ -306,6 +307,7 @@ class CommentView(
                             _replyButtonText = textBlock("reply", ButtonText)
                         }.onClick {
                             replyAction()
+                            if (isReplying) replyBlock.focusTextArea()
                         }
                     }
                 }
@@ -334,5 +336,7 @@ class CommentView(
         }
     }
 }
+
+private fun HTMLElement.focusTextArea() = (querySelector("textarea") as? HTMLElement)?.focus()
 
 private const val DELETED_TEXT = "[deleted]"
