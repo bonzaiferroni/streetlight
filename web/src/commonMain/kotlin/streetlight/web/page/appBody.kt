@@ -141,9 +141,10 @@ ${AppBody.FullScreen}$Reveal {
     opacity: 1;
 }
 
+/* ends above the route dock */
 ${AppBody.ToasterId} {
     position: fixed;
-    inset: 0;
+    inset: 0 0 calc(${KoalaVar.Unit} * 8);
     pointer-events: none;
     display: flex;
     flex-direction: column;

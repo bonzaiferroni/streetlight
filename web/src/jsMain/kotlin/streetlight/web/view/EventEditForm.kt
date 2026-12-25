@@ -69,7 +69,7 @@ fun ViewScope.eventDetailsForm() = formCard("Event Details") {
             }
         }
         formSection("Time") {
-            row(modify(AlignItemsCenter, JustifyContentCenter)) {
+            row(modify(AlignItemsCenter, JustifyContentCenter, FlexWrap)) {
                 blockLabel("start time") {
                     timeInput(model.startTimeState)
                 }.flowValid(EventProperty.StartTime, model.validityState, contentScope)
