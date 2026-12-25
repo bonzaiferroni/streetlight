@@ -29,11 +29,11 @@ fun FlowContent.entityImage(
 ) {
     when (ref) {
         null -> navigationIfNotNull(entity.toRoute(), mod) {
-            containImage(entity.image, featureMod)
+            containImage(entity.image, featureMod, alt = entity.label)
         }
         else -> div(mod) {
             setEntityRef(ref)
-            containImage(entity.image, featureMod)
+            containImage(entity.image, featureMod, alt = "")
         }
     }
 }

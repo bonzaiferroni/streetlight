@@ -31,7 +31,7 @@ fun FlowContent.containImage(
         block()
 
         img {
-            configureImage(null, image, ContainImage.BackdropClass, null, lazy) { }
+            configureImage(null, image, ContainImage.BackdropClass, "", lazy) { }
         }
 
         img {

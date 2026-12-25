@@ -17,7 +17,7 @@ fun FlowContent.smallGalaxyCard(galaxy: Galaxy) {
 
         row(modify(Gap0, Height(16))) {
             navigation(route, Flex1) {
-                containImage(galaxy.image, Size100P)
+                containImage(galaxy.image, Size100P, alt = galaxy.name)
             }
             column(modify(Flex2, Height(16), Gap0)) {
                 column(modify(Flex1, Padding(1))) {

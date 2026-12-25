@@ -40,7 +40,10 @@ fun FlowContent.feedSection(
                     navigationIfNotNull(typeRoute?.invoke(type), modify(FeedSection.TypeOption, current)) { +type.label }
                 }
             }
-            rootSwitch(FeedRowStyle.Mode, OpacityHigh, isTransition = true) { icon(it.toSvg()) }
+            rootSwitch(FeedRowStyle.Mode, OpacityHigh, isTransition = true) {
+                setAriaLabel("${it.name} view")
+                icon(it.toSvg())
+            }
         }
 
         feedSectionBody(feed)
