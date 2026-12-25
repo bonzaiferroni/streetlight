@@ -1,4 +1,5 @@
 """Tests of the focus: the levels the agent sets, the wake an item leaves, and what the navigator sends back."""
+import json
 import unittest
 
 from harness import Ship
@@ -120,6 +121,21 @@ class ExchangeTest(Ship):
         self.assertEqual(f"flags {about} (Terms) on v1\n  1. \"First\" — Dull\n", self.bonvoya("await"))
         self.bonvoya("focus", "roll", "Terms", self.path("draft.md"))
         self.assertEqual([[{"text": "First", "reason": "Dull"}]], self.stack()[-1]["rounds"])
+
+    def test_rulings_are_kept_with_the_text_they_were_about(self):
+        for text in ("First.", "Second."):
+            with open(self.path("draft.md"), "w") as file:
+                file.write(text)
+            self.bonvoya("focus", "roll", "Terms", self.path("draft.md"))
+            about = self.stack()[-1]["id"]
+            sent = {"kind": "flags", "flags": [{"text": "First", "reason": "Dull"}]} if text == "First." else {"kind": "settle"}
+            with self.harbor() as harbor:
+                self.assertEqual(204, harbor.post("/events", {"about": about, **sent}))
+        self.bonvoya("ruling", "Terms", "Name the thing", "--passage", "What we do")
+        flagged, settled, said = [json.loads(line) for line in self.read("logs/bonvoya/rulings.jsonl").splitlines()]
+        self.assertEqual(("First.", "Second.", "Dull"), (flagged["before"], flagged["after"], flagged["flags"][0]["reason"]))
+        self.assertEqual("Second.", settled["text"])
+        self.assertEqual(("What we do", "Name the thing"), (said["passage"], said["guidance"]))
 
 
 if __name__ == "__main__":

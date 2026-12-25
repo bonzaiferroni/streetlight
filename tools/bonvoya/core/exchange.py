@@ -1,7 +1,7 @@
 """What the navigator sends from the porthole, kept in order until the agent hears it, and the agent's replies."""
 import time
 
-from core import log, speech, store
+from core import log, rulings, speech, store
 from core.store import Astray
 
 LONGEST = 4000
@@ -41,6 +41,8 @@ def take(body):
     with store.edit("events", {"events": []}) as kept:
         event["seq"] = len(kept["events"]) + 1
         kept["events"].append(event)
+    if kind == "settle" and level["kind"] == "wording":
+        rulings.keep("settled", level["name"], source=level.get("source"), version=len(level["versions"]), text=level["versions"][-1])
     log.add("navigator", TOLD[kind](event, level), voyage=focus.get("voyage"))
 
 

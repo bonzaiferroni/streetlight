@@ -4,7 +4,7 @@ import json
 import re
 
 import realm
-from core import bounties, chimes, exchange, log, speech, store, voyages
+from core import bounties, chimes, exchange, log, rulings, speech, store, voyages
 from core.store import Astray
 
 EMPTY = {"stack": [], "seq": 0, "state": "waiting", "note": ""}
@@ -143,6 +143,7 @@ def roll(title, text, source=None, say=None):
             top["versions"].append(text)
             focus.update(state="waiting", note="", at=store.now())
     if is_up:
+        rulings.keep_round(top, top["rounds"][-1])
         version = len(top["versions"])
         chimes.ring("wanted")
         speech.announce(say or f"Version {version} of {title} is up.")

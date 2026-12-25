@@ -23,6 +23,7 @@ The crow's nest, held at the top of the bench, gives the crumbs and the status: 
 | `core/store.py` | The charts on disk. Every change goes through `edit`, under one lock, so writers at the same moment never lose each other's work |
 | `core/voyages.py`, `bounties.py`, `log.py` | The charts of the voyages, the documents of their bounties, and where we have been |
 | `core/focus.py`, `exchange.py`, `sunrise.py` | The porthole: its levels, what is said across it, and the moon stashes taken up in it |
+| `core/rulings.py` | The navigator's rulings on our wording, to learn from |
 | `core/moonlog.py` | The record of a moon voyage |
 | `core/speech.py`, `chimes.py` | What is said and rung aloud |
 | `core/harbor.py` | The server, which restarts itself when its code changes |
@@ -150,6 +151,12 @@ A bounty takes its gist, document and links from the voyage's item of that name.
 A question of an item with a `**Recommendation:**` has a switch beside it, on by default: we are on the same page. Turned off, it opens a field for where the navigator stands instead. Nothing is sent until the greenlight, which carries a line for each question and anything typed at the helm.
 
 `roll` puts up a section of documentation, and the same title again puts up its next version. The navigator selects passages to flag, gives a reason if they like, and sends the flags for a reroll, or settles it when we are both proud of it. The parts that changed from the version before are marked: those a flag fell in as rerolled, and the rest as carried by a ruling. Earlier versions stay to be read. The source is changed once, when the roll is settled, following Documentation Editing in [`readme-documents.md`](../../docs/readme-documents.md).
+
+Each round of flags is kept in `logs/bonvoya/rulings.jsonl`, with the text before and after, and so is each settled text, so that the navigator's rulings can guide documents to come. A ruling given in the terminal is kept by hand:
+
+```sh
+tools/bonvoya/bonvoya.py ruling "Privacy policy headings" "Name the thing directly." --passage "What you share" --after "Information you share"
+```
 
 With the voice on in the settings, kept in `config.js`, setting a level speaks it aloud through Kokoro, as "Sweep item on deck: Report dialog." `--say` gives a line of its own.
 
