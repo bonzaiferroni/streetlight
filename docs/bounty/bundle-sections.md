@@ -29,11 +29,11 @@ A chunk splits by file. One reference from Main to anything in a file can bring 
 - **A client for each section**, from the navigator: `StudioApiClient`, given to the Studio's models as `studioApi` and registered in `studioModule`. It would hold `MusicClient`, and whatever the Studio calls next. Dash could have one as well.
 - **A client as an extension of `ApiClient`**: `val ApiClient.music`, in `MusicClient.kt`. Calls still read `api.music`, but nothing marks the client as the Studio's, and the server's `DaoFacade` mirror is less plain.
 - **`getAccountEditor` in a file of its own**, `accountFactories.kt`. `AccountEditor` itself stays in Main while the guest's welcome uses it.
+- **A warning from `measure.py`** when a Dash or Studio file is in Main. The navigator is for it, 2026-12-26. The first leak went unseen until a measurement was taken.
 - `lazy` inside `ApiClient` does not help: it puts off creating the client, but the code still ships in Main.
 
 ## Questions
 
 1. Which clients does Main itself call? The others are candidates for a section's client.
-2. Should a check catch a leak, such as `measure.py` warning when a named Dash or Studio file is in Main? The first leak went unseen until a measurement was taken.
-3. The guest's welcome uses `AccountEditor` only for its "Delete my posts" checkbox (`sweepPostsCheckBox`). Is a smaller model worth it?
-4. What is in the part of Main that is credited to no file?
+2. The guest's welcome uses `AccountEditor` only for its "Delete my posts" checkbox (`sweepPostsCheckBox`). Is a smaller model worth it?
+3. What is in the part of Main that is credited to no file?
