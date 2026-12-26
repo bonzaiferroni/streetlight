@@ -1,11 +1,11 @@
 # Data Export
 
-A way for an account to download everything it has given us. To be in place before we publish.
+A way for an account to download everything it has given us. To come after the launch. The navigator confirmed on 2026-12-26 that we intend to support it.
 
 ## The promise
 
-- `doc-promises.md` records it from the privacy policy: "a way for you to download all of your data or remove it entirely". Those words left the policy in `47e3bd3c5`, so it no longer promises a download. The promise is restored when this is kept.
-- The policy still says "We provide functionality to help you keep track of what information you share", and its last section owes "a description of features that allow you to track the information you've shared".
+- `doc-promises.md` records it from the privacy policy: "a way for you to download all of your data or remove it entirely". Those words left the policy in `47e3bd3c5`, so it no longer promises a download. The policy says nothing of it until it is in place. The section "Your choices" was left out of the policy on 2026-12-26, and could return with this.
+- The policy still says "We provide functionality to help you keep track of what information you share", in its introduction.
 
 ## At hand
 

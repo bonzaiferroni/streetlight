@@ -12,15 +12,16 @@ Settled with the navigator on 2026-12-25. Each section is rolled in the porthole
 2. Your account, with "Deleting your account" as its last part: **done**
 3. Information collected automatically: **done**
 4. Information shared with third parties: **done**
-5. Your choices
-6. Data retention
-7. Security
-8. Age requirement
-9. Changes and contact
+5. Data retention
+6. Security
+7. Age requirement
+8. Changes and contact
 
 "People, agents and daemons" is left to two documents of their own, `streetlight-roles-doc.md` and `streetlight-crawler-doc.md`. What AI services receive when an agent helps us run the site is covered under third parties. That part is true once `admin-agent-access.md` and `disclosure-page.md` are done.
 
 "Information shared on Streetlight" and "Upcoming sections" are gone from the page.
+
+"Your choices" was drafted and left out on 2026-12-26: what a user can do on the site today says little about privacy that "Your account" does not. It could return with `data-export.md`.
 
 ## No Longer True
 
