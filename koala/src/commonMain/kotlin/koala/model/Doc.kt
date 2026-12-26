@@ -8,23 +8,14 @@ import kotlinx.serialization.Serializable
 import kotlin.String
 import kotlin.collections.List
 
-/** A document of the site, in [sections], with an optional image and links. */
+/** A document of the site, with an optional image and links. Its text is held apart, in [DocSection]s. */
 @Serializable
 data class Doc(
     val docId: DocId,
     val title: String,
-    val sections: List<DocSection>,
     val image: Image? = null,
     val links: List<DocLink>? = null,
-) {
-    constructor(
-        docId: DocId,
-        title: String,
-        content: Markdown,
-        image: Image? = null,
-        links: List<DocLink>? = null
-    ): this(docId, title, listOf(DocSection(null, content)), image, links)
-}
+)
 
 typealias DocId = String
 /** The table of contents of a doc tree. */

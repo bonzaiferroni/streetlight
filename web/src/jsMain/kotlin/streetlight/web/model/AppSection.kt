@@ -26,7 +26,6 @@ fun Screen.toAppSection() = when (this) {
     Screen.Galaxy,
     Screen.GalaxyFeed,
     Screen.Event,
-    Screen.AboutApp,
     Screen.Earth,
     Screen.City,
     Screen.CityFeed,

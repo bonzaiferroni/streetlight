@@ -92,7 +92,6 @@ enum class Screen(
     EventScout(SlugOrNullParse { EventScoutRoute(it) }),
     MediaForge(SlugOrNullParse { MediaForgeRoute(it) }),
     SiteConfig(StaticParse { SiteConfigRoute }),
-    AboutApp(StaticParse { AboutRoute }),
     Docs(IdParse { SiteDocRoute(it) }, null, true),
     Talk(UuidParse { TalkRoute(GalaxyId(it)) }),
 
@@ -254,11 +253,6 @@ data class SkillRoute(
 object SiteConfigRoute: StreetlightRoute {
     override val screen get() = Screen.SiteConfig
     override val title get() = "Config"
-}
-
-object AboutRoute: StreetlightRoute {
-    override val screen get() = Screen.AboutApp
-    override val title get() = "About"
 }
 
 data class SiteDocRoute(val docId: DocId): StreetlightRoute {

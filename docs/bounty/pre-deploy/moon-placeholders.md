@@ -7,7 +7,6 @@ Every stand-in word still reachable in the UI, surveyed on 2026-12-23 for the Pl
 | Where | Today | Source | Recommendation |
 |---|---|---|---|
 | Front desk, Help tab: the tab that opens first | "yer help" | `frontDeskScreen.kt:21` | Write it, or open the desk on Feedback and hide Help |
-| About, Roadmap tab | "yer roadmap" | `aboutShell.kt:40` | Write it, or hide the tab |
 | An event page, Comments tab | "coming soon" | `eventBody.kt:58` | Hide the tab until event comments exist |
 | Onboarding as Bard, Tech or Host (the Get Involved links on the home page) | "hello Onboarder!" | `onboardScreen.kt:31` | Hide the three links, or send them to the Connect pitch, which says "coming soon" for Tech and Host |
 | Connect, Tech and Host | "Tech: content coming soon." | `connectShell.kt:53` | Acceptable as "coming soon" |

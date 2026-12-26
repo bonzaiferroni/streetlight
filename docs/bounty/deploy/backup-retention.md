@@ -1,6 +1,6 @@
 # Backup Retention
 
-Delete every backup of the database after 30 days. The privacy policy promises it, under "Deleting your account" in `privacyPolicyShell.kt`, so this comes before the deployment.
+Delete every backup of the database after 30 days. The privacy policy promises it, under "Deleting your account" in `PrivacyDoc.kt`, so this comes before the deployment.
 
 Decided 2026-12-21: 30 days, the same period as an idle guest. We adapt to the standard.
 

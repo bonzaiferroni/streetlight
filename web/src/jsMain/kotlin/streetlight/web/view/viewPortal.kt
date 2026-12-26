@@ -89,7 +89,6 @@ private fun RouteScope.viewCorePortal() {
         Screen.SkillProfile -> viewSkillRoute()
 
         // other
-        Screen.AboutApp -> viewAboutApp()
         Screen.Connect -> viewConnectRoute()
         Screen.Contribute -> viewContributeRoute()
         Screen.Error -> shellBox { +"We didn't find it :(" }

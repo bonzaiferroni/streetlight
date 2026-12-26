@@ -116,7 +116,7 @@ A scout reports a successful post to the `Toaster`, since the view it posted fro
 |---|---|
 | [`toButtons`, `toFlair`…](EntityUtility.kt) | The entity properties, as specified under Entity Properties, and the custom property and rgb of each `EntityType`'s color |
 | [`FlairIcon`](FlairIcon.kt) | The icon badge of an entity type |
-| [`SiteDoc`](SiteDoc.kt) | The site's own docs, such as About and Privacy |
+| [`SiteDoc`](SiteDoc.kt) | The site's own docs, such as About and Privacy. Their text is on the server, in `SiteDocSource` |
 
 ### Services
 

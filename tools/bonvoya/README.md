@@ -140,7 +140,7 @@ The agent sets each level as the work reaches it. Setting a level replaces those
 tools/bonvoya/bonvoya.py focus bounty "Doc roller" --sweep "Focus stack" --sweep "Wording"
 tools/bonvoya/bonvoya.py focus item "Focus stack" --gist "One sentence." --cargo "fun focus_item(args)" --impact "What changes." --ask "A question?"
 tools/bonvoya/bonvoya.py focus ask "Which name?" --option "Focus: the plain word" --option "Deck: the ship's word" --recommend 1
-tools/bonvoya/bonvoya.py focus roll "Deleting your account" draft.md --source web/.../privacyPolicyShell.kt
+tools/bonvoya/bonvoya.py focus roll "Deleting your account" draft.md --source server/.../PrivacyDoc.kt
 tools/bonvoya/bonvoya.py focus note "Rerolling the second paragraph"
 tools/bonvoya/bonvoya.py focus pop --done
 tools/bonvoya/bonvoya.py focus

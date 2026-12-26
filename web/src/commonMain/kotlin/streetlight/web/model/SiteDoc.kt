@@ -1,45 +1,26 @@
 package streetlight.web.model
 
-import kampfire.api.toMarkdown
 import koala.SiteImage
 import koala.model.Doc
-import koala.model.DocSection
 import koala.model.docTreeOf
 import koala.model.toTable
-import streetlight.web.shell.AboutLuke
-import streetlight.web.shell.CollectedAutomaticallyContent
-import streetlight.web.shell.IdeasContent
-import streetlight.web.shell.InformationYouShareContent
-import streetlight.web.shell.PrivacyIntro
-import streetlight.web.shell.ThirdPartiesContent
-import streetlight.web.shell.YourAccountContent
 
-/** The site's own docs, such as About and Privacy. */
+/** The site's own docs, such as About and Privacy. Their text is on the server, in `SiteDocSource`. */
 object SiteDoc {
     /** The title of the privacy policy's section on accounts and their deletion, which its id is made from. */
     const val AccountTitle = "Your account"
 
-    val About = Doc("about-streetlight", "About Streetlight", "[Intro Content]".toMarkdown())
+    val About = Doc("about-streetlight", "About Streetlight")
 
-    val Team = Doc("about-team", "The Team", listOf(
-        DocSection("Luke", AboutLuke)
-    ))
+    val Team = Doc("about-team", "The Team")
 
-    val Ideas = Doc("about-ideas", "Theory", IdeasContent)
+    val Ideas = Doc("about-ideas", "Theory")
 
-    val Roadmap = Doc("about-roadmap", "Roadmap Page", "[information]".toMarkdown())
+    val Roadmap = Doc("about-roadmap", "Roadmap Page")
 
-    val Privacy = Doc(
-        docId = "privacy-policy", title = "Privacy on Streetlight",
-        sections = listOf(
-            DocSection(null, PrivacyIntro),
-            DocSection("Information you share", InformationYouShareContent),
-            DocSection(AccountTitle, YourAccountContent),
-            DocSection("Information collected automatically", CollectedAutomaticallyContent),
-            DocSection("Information shared with third parties", ThirdPartiesContent),
-        ),
-        image = SiteImage.crossing
-    )
+    val Privacy = Doc("privacy-policy", "Privacy on Streetlight", SiteImage.crossing)
+
+    val Guidelines = Doc("interface-guidelines", "Interface Guidelines")
 }
 
 /** The site docs as a tree, for their navigation. */
@@ -51,6 +32,7 @@ val SiteDocTree by lazy {
             add(SiteDoc.Roadmap)
         }
         add(SiteDoc.Privacy)
+        add(SiteDoc.Guidelines)
     }
 }
 

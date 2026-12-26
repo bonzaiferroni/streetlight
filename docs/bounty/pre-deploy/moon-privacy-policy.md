@@ -2,7 +2,7 @@
 
 The policy describes the site of some months ago. Each statement was checked against the code on 2026-12-20, and again on 2026-12-24. The wording below is a draft for the navigator to make their own.
 
-The text is in `web/src/commonMain/kotlin/streetlight/web/shell/privacyPolicyShell.kt`.
+The text is in `server/src/main/kotlin/streetlight/server/docs/PrivacyDoc.kt`.
 
 ## Outline
 

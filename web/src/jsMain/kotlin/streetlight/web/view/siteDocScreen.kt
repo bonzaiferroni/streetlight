@@ -37,7 +37,7 @@ fun ViewScope.siteDocScreen(content: DocContent) {
 private fun ViewScope.highlightCurrentSection(shell: Element, content: DocContent) {
     val links = shell.queryAll(SiteDocStyle.SectionLink)
     if (links.isEmpty()) return
-    val targets = content.node.sectionJumps().map { document.getElementOrNullById(it.second) }
+    val targets = content.sectionJumps().map { document.getElementOrNullById(it.second) }
     var current: Element? = null
 
     fun update() {

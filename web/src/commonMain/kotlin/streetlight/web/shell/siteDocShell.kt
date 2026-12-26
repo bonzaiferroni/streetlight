@@ -2,7 +2,6 @@ package streetlight.web.shell
 
 import koala.SvgFile
 import koala.modifier.*
-import koala.model.DocNode
 import koala.model.DocId
 import koala.model.DocTable
 import kotlinx.html.FlowContent
@@ -32,11 +31,11 @@ fun FlowContent.siteDocShell(content: DocContent) {
                 card(modify(SiteDocStyle.Menu, ZenBg)) {
                     column(AlignSelfCenter) {
                         docTableMenu(table, node.doc.docId)
-                        docSectionsMenu(node)
+                        docSectionsMenu(content)
                     }
                     icon(SvgFile.CaretUp.small, SiteDocStyle.Switch)
                 }
-                siteDocContent(node)
+                siteDocContent(content)
             }
         }
     }
@@ -70,18 +69,17 @@ fun FlowContent.docTableMenuItems(table: DocTable, currentId: DocId) {
     }
 }
 
-/** The jump points of the doc of [node] as titles and target ids, led by its untitled introduction. */
-fun DocNode.sectionJumps(): List<Pair<String, Id>> {
-    val sections = doc.sections
+/** The jump points of the doc as titles and target ids, led by its untitled introduction. */
+fun DocContent.sectionJumps(): List<Pair<String, Id>> {
     val intro = ("Introduction" to SiteDocStyle.ContentId).takeIf { sections.size > 1 && sections.first().title == null }
     return listOfNotNull(intro) + sections.mapNotNull { section ->
         section.title?.let { title -> section.id?.let { title to it } }
     }
 }
 
-/** Jump links to the [sectionJumps] of the doc of [node], when there are two or more. */
-fun FlowContent.docSectionsMenu(node: DocNode) {
-    val jumps = node.sectionJumps()
+/** Jump links to the [sectionJumps] of [content], when there are two or more. */
+fun FlowContent.docSectionsMenu(content: DocContent) {
+    val jumps = content.sectionJumps()
     if (jumps.size < 2) return
     column(Gap0) {
         menuSectionLabel("sections", SiteDocStyle.LabelMod)
@@ -97,12 +95,12 @@ fun FlowContent.docSectionsMenu(node: DocNode) {
     }
 }
 
-/** The sections of the doc of [node], with links to its neighbors. */
-fun FlowContent.siteDocContent(node: DocNode) {
-    val doc = node.doc
+/** The sections of the doc of [content], with links to its neighbors. */
+fun FlowContent.siteDocContent(content: DocContent) {
+    val node = content.node
     column(SiteDocStyle.ContentId) {
         column(Gap(8)) {
-            doc.sections.forEach { section ->
+            content.sections.forEach { section ->
 
                 section {
                     section.title?.let { title ->

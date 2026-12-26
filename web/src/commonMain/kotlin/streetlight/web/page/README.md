@@ -53,7 +53,6 @@ A theme is a set of custom properties from `PageTheme.toStyleSet()`. The viewer'
 | [`locationAppPage`](locationAppPage.kt) | A page of a LocationApp, with none of the app's menus, overlay or footer |
 | [`staticPage`](staticPage.kt) | A page without the client app |
 | [`messagePage`](messagePage.kt) | A static page showing a message |
-| [`aboutPage`](aboutPage.kt) | The about page |
 | [`eventPortal`](eventPortal.kt) | A standalone page for requesting songs at an event |
 | [`eventSignUp`](eventSignUp.kt) | A standalone sign-up page for an event |
 | [`supportGeoMap`, `supportProtobuf`](supports.kt) | Head supports added by the page that needs them |

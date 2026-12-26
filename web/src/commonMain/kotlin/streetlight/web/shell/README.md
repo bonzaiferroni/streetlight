@@ -104,8 +104,6 @@ The route dock is not shell content. It is not something a user needs to underst
 | [`galaxyFeedShell`](galaxyFeedShell.kt) | The galaxy feed |
 | [`cityFeedShell`](cityFeedShell.kt) | The city feed |
 | [`siteDocShell`](siteDocShell.kt) | A site doc beside the table of all site docs |
-| [`aboutShell`](aboutShell.kt) | The about page |
 | [`connectShell`](connectShell.kt) | The connect page: the pitch to each `OnboardType` |
 | [`aboutAppShell`](aboutAppShell.kt) | The app's about page and its repositories |
-| [`privacyPolicyShell`](privacyPolicyShell.kt) | The privacy policy |
 | [`passwordResetForm`](passwordResetForm.kt) | The form that sets a new password, sent by its own script |

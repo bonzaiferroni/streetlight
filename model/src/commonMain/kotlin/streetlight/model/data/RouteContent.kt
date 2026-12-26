@@ -2,6 +2,7 @@ package streetlight.model.data
 
 import kampfire.model.GeoPoint
 import koala.model.DocNode
+import koala.model.DocSection
 import koala.model.DocTable
 import koala.model.RouteContent
 import kotlinx.serialization.Serializable
@@ -92,9 +93,10 @@ data class GalaxyFeedContent(
     val feed: EntityFeed,
 ): RouteContent
 
-/** The content of a doc page: the doc and the table of contents. */
+/** The content of a doc page: the doc, its sections and the table of contents. */
 @Serializable
 data class DocContent(
     val node: DocNode,
+    val sections: List<DocSection>,
     val table: DocTable,
 ): RouteContent
