@@ -12,14 +12,18 @@ Settled with the navigator on 2026-12-25. Each section is rolled in the porthole
 2. Your account, with "Deleting your account" as its last part: **done**
 3. Information collected automatically: **done**
 4. Information shared with third parties: **done**
-5. Data retention
-6. Security
-7. Age requirement
-8. Changes and contact
+5. Data retention: on the page, but short for a section of its own. It may grow, or join another, once each section has had its first pass
+6. Security: **done**
+7. Changes and contact: **done**. The Disclosures page is named without a link until `disclosure-page.md` is done
+8. Introduction: **done**
+
+The first pass was finished on 2026-12-27. Next is a look at the whole, and whether any content should move between sections.
 
 "People, agents and daemons" is left to two documents of their own, `streetlight-roles-doc.md` and `streetlight-crawler-doc.md`. What AI services receive when an agent helps us run the site is covered under third parties. That part is true once `admin-agent-access.md` and `disclosure-page.md` are done.
 
 "Information shared on Streetlight" and "Upcoming sections" are gone from the page.
+
+The age requirement went to `terms-of-use.md` on 2026-12-27. One line on it is under "Your account".
 
 "Your choices" was drafted and left out on 2026-12-26: what a user can do on the site today says little about privacy that "Your account" does not. It could return with `data-export.md`.
 
