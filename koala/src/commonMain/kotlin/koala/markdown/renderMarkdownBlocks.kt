@@ -1,6 +1,11 @@
 package koala.markdown
 
+import koala.SvgFile
+import koala.component.button
+import koala.interop.KoalaFun
+import koala.interop.ThisElement
 import koala.modifier.*
+import kotlinx.html.ButtonType
 import kotlinx.html.FlowContent
 import kotlinx.html.blockQuote
 import kotlinx.html.cite
@@ -9,6 +14,7 @@ import kotlinx.html.figcaption
 import kotlinx.html.figure
 import kotlinx.html.hr
 import kotlinx.html.ol
+import kotlinx.html.onClick
 import kotlinx.html.pre
 import kotlinx.html.style
 import kotlinx.html.table
@@ -100,12 +106,18 @@ fun FlowContent.renderBlockquote(block: MarkdownBlockquote) {
     }
 }
 
-/** Renders [block] as preformatted code, marked with its language for highlight.js to color in the browser. */
+/** Renders [block] as preformatted code, marked with its language for highlight.js to color in the browser. A button copies it. */
 fun FlowContent.renderCodeBlock(block: MarkdownCodeBlock) {
-    pre {
-        code {
-            addModifiers(CodeLanguage.classOf(block.language))
-            +block.code
+    div(MarkdownStyle.CodeBlock) {
+        pre {
+            code {
+                addModifiers(CodeLanguage.classOf(block.language))
+                +block.code
+            }
+        }
+        button(SvgFile.Copy.small, "Copy code", MarkdownStyle.CodeCopy) {
+            type = ButtonType.button
+            onClick = KoalaFun.copyCode.invokeJs(ThisElement)
         }
     }
 }

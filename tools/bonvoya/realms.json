@@ -18,7 +18,7 @@
       {"id": "python", "file": "tools/python.realm.json", "root": "tools"}
     ]},
     {"id": "javascript", "name": "The Script Isles", "at": [94, -28], "suffix": ".js", "charts": [
-      {"id": "javascript", "file": "tools/javascript.realm.json", "root": "tools", "also": ["www/js", "web/webpack.config.d"], "without": ["www/js/vendor/", "www/js/streetlight/", "www/js/event-portal/", "www/js/hello-portal/"], "gap": 2.2}
+      {"id": "javascript", "file": "tools/javascript.realm.json", "root": "tools", "also": ["www/js", "web/webpack.config.d"], "without": ["www/js/vendor/"], "gap": 2.2}
     ]}
   ],
   "routes": [

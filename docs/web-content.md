@@ -10,8 +10,8 @@ The directory is organized into several functional subdirectories:
 * **favicon/**: The site's favicon.
 * **icon/**: The variants of each icon pack declared with `svgPackOf`.
 * **img/**: Static image assets, including JPEGs and PNGs used throughout the application.
-* **js/**: JavaScript source and compiled outputs. This includes:
-    * **streetlight/**, **event-portal/**, **hello-portal/**: Compiled `webscripts` modules. The `web` and `koala` bundles are not served from `www`; the server serves both from `/js/streetlight/<build-id>/`.
+* **js/**: JavaScript files. This includes:
+    * **vendor/**: Libraries written by others, such as highlight.js. The `web` and `koala` bundles are not served from `www`; the server serves both from `/js/streetlight/<build-id>/`.
     * **Handwritten scripts**: Files like `utils.js`, and `geoMap.js` provide targeted functionality.
 * **lottie/**: JSON animation files for use with the Lottie web library.
 * **svg/**: Other vector graphics used for icons, markers, and UI elements.

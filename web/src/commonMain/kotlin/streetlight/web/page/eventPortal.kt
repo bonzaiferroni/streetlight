@@ -19,7 +19,6 @@ import streetlight.web.component.textLogo
 fun HTML.eventPortal(event: Event, performer: Performer?, requestItems: List<RequestItem>, resource: PageResource) {
     appHead(event.title, resource) {
         applyFiles(EventPortalFiles)
-//        applyScripts("event-portal/webscripts.js")
     }
     body {
         column(Id("event-profile"), modify(AlignItemsCenter, Padding(1), PaddingBottom(8.rem))) {

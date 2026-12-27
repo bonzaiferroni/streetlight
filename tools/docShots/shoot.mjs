@@ -9,7 +9,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchBrowser } from "../webLab/shoot.mjs";
-import { decodeCbor } from "./cbor.mjs";
+import { decodeCbor, withHeader } from "./cbor.mjs";
 import { guestPosts, shots } from "./shots.mjs";
 
 const sharp = createRequire(import.meta.url)("../promo/node_modules/sharp");
@@ -18,10 +18,11 @@ const API = `${SITE}/api/v1`;
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "../../logs/docShots");
 const docImages = join(here, "../../www/img/docs");
-const viewport = { width: 1000, height: 900 };
+// wider than the content, to show how it sits in the page
+const viewport = { width: 1400, height: 900 };
 
-// the menus that float over every page, and what is of no concern to a still
-const HIDDEN = "#app-overlay, #toaster { display: none !important; } html { scrollbar-width: none; }";
+// the menu that floats at the foot of every page, and what is of no concern to a still
+const HIDDEN = "#route-dock, #toaster { display: none !important; } html { scrollbar-width: none; }";
 
 /** Posts [data] to the API's [path], for the data of the outcome. */
 async function post(context, path, data) {
@@ -34,25 +35,42 @@ async function post(context, path, data) {
 }
 
 /**
- * Writes logs/docShots/[name].png: [height] of the page from the top of [from], or all of the element when it has none,
- * once [act] has brought the page to what it should show.
+ * Opens [path] with a header of [headerType], whatever the page is set to. Only this browser sees it: the answer of the
+ * API is changed on its way in, so the page is reached by a link, which draws it from that answer.
  */
-async function take(context, { name, path, from = ".main-column", height, act }) {
+async function openWithHeader(page, path, headerType) {
+    await page.route("**/read-content/**", async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: withHeader(await response.body(), headerType) });
+    });
+    await page.goto(`${SITE}/galaxies`, { waitUntil: "load" });
+    await page.waitForTimeout(1500);
+    await page.evaluate(href => {
+        const link = Object.assign(document.createElement("a"), { href });
+        document.querySelector(".main-column").append(link);
+        link.click();
+    }, path);
+    await page.waitForURL(`**${path}`);
+    await page.waitForTimeout(1500);
+}
+
+/** Writes logs/docShots/[name].png: [height] of the page from its top, once [act] has brought it to what it should show. */
+async function take(context, { name, path, headerType, height, act }) {
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     try {
-        await page.goto(SITE + (typeof path === "function" ? path(context.made) : path), { waitUntil: "load" });
+        const address = typeof path === "function" ? path(context.made) : path;
+        if (headerType) await openWithHeader(page, address, headerType);
+        else await page.goto(SITE + address, { waitUntil: "load" });
         await page.addStyleTag({ content: HIDDEN });
-        const target = page.locator(from).first();
-        await target.waitFor();
+        await page.locator(".main-column").first().waitFor();
         await act?.(page);
         await page.evaluate(() => document.fonts.ready);
         // the images fade in
         await page.waitForTimeout(2500);
-        const box = await target.boundingBox();
         await page.screenshot({
             path: join(out, `${name}.png`),
-            clip: { x: 0, y: Math.max(0, box.y), width: viewport.width, height: height ?? Math.ceil(box.height) },
+            clip: { x: 0, y: 0, width: viewport.width, height },
         });
         console.log("took", name);
     } catch (error) {

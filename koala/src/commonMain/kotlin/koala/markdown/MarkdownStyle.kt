@@ -1,5 +1,6 @@
 package koala.markdown
 
+import koala.SvgFile
 import koala.modifier.Class
 import koala.component.LottieClass
 import koala.modifier.DisplayStyle
@@ -18,6 +19,11 @@ object MarkdownStyle {
     val InlineImageCaption = Container.withBemElement("inline-image-caption")
     val BlockImage = Container.withBemElement("block-image")
     val Blockquote = Container.withBemElement("blockquote")
+    val CodeBlock = Container.withBemElement("code-block")
+    val CodeCopy = Container.withBemElement("code-copy")
+
+    /** On [CodeCopy] for a moment after it copies. */
+    val IsCopied = Class("is-copied")
 }
 
 /** The class that names the language of a code block, as highlight.js reads it. */
@@ -61,6 +67,20 @@ $Container {
             color: ${KoalaVar.InkFg};
         }
     }
+}
+
+$CodeBlock { position: relative; }
+
+$CodeCopy {
+    position: absolute;
+    top: .75em;
+    right: .75em;
+
+    &$IsCopied { mask-image: url("${SvgFile.Check.small}"); }
+}
+
+@media (hover: hover) {
+    $CodeBlock:not(:hover) $CodeCopy:not(:focus-visible, $IsCopied) { opacity: .4; }
 }
 
 $FloatRight {

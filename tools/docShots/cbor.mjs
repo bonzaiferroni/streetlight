@@ -37,3 +37,28 @@ export function decodeCbor(bytes) {
     }
     return item();
 }
+
+/** [text] of at most 255 bytes as CBOR. */
+const cborText = text => {
+    const bytes = Buffer.from(text);
+    return Buffer.concat([Buffer.from(bytes.length < 24 ? [0x60 + bytes.length] : [0x78, bytes.length]), bytes]);
+};
+
+/**
+ * [bytes], a page's content from the API, with a layout of its own: a header of [headerType] over its events. Throws when
+ * the page already has a layout, which it would hide.
+ */
+export function withHeader(bytes, headerType) {
+    const [open, openList, close] = [[0xbf], [0x9f], [0xff]].map(it => Buffer.from(it));
+    const block = (name, ...fields) => [openList, cborText(`streetlight.model.data.${name}`), open, ...fields, close, close];
+    const empty = Buffer.concat([cborText("layout"), Buffer.from([0xa0])]);
+    const at = bytes.indexOf(empty);
+    if (at < 0) throw new Error("the page has a layout already");
+    return Buffer.concat([
+        bytes.subarray(0, at), cborText("layout"),
+        open, cborText("blocks"), openList,
+        ...block("HeaderBlock", cborText("headerType"), cborText(headerType)), ...block("EventsBlock"),
+        close, close,
+        bytes.subarray(at + empty.length),
+    ]);
+}

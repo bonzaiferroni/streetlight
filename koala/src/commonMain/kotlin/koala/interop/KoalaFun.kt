@@ -8,6 +8,7 @@ object KoalaFun {
     val toggleRootModifierWithTransition = JsSignature("toggleRootModifierWithTransition")
     val applyRootSwitch = JsSignature("applyRootSwitch")
     val applyRootSwitchWithTransition = JsSignature("applyRootSwitchWithTransition")
+    val copyCode = JsSignature("copyCode")
     val findAndInitTabs = JsSignature("findAndInitTabs")
 
     /** Adds a root class when `localStorage` holds it as on. Defined and invoked by [buildHeadScript]. */

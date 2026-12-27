@@ -39,8 +39,9 @@ private fun withHighlightJs(block: () -> Unit) {
 private var knowsKotlinCalls = false
 
 /**
- * Teaches highlight.js the function calls and named arguments of Kotlin, which its own grammar leaves plain. A name is
- * a named argument only within parentheses, where an assignment cannot be.
+ * Teaches highlight.js the function calls, named arguments and properties of Kotlin, which its own grammar leaves
+ * plain. A name is a named argument only within parentheses, where an assignment cannot be, and a property only after
+ * a dot.
  */
 private fun teachKotlinCalls() {
     if (knowsKotlinCalls) return
@@ -52,7 +53,11 @@ private fun teachKotlinCalls() {
             match: /\b(?!(?:if|for|while|when|catch|else|try|do|finally|init|object|return|throw|in|is|as|get|set|constructor|fun|super|this)\b)(?:[A-Za-z_]\w*(?=\()|[a-z_]\w*(?=\s?\{))/
         };
         var argument = { scope: 'attr', match: /\b[a-z_]\w*(?=\s*=(?!=))/ };
-        var known = kotlin.contains.concat([call]);
+        var path = { match: /^[ \t]*(?:import|package)[ \t].*/, keywords: 'import package as' };
+        var range = { match: /\.\.<?/ };
+        var rangeStart = { scope: 'number', match: /\b\d+(?=\.\.)/ };
+        var property = { match: [/\./, /[A-Za-z_]\w*(?!\w|[(<]|\s?\{)/], scope: { 2: 'property' } };
+        var known = [path, range, rangeStart].concat(kotlin.contains, [call, property]);
         var parentheses = { begin: /\(/, end: /\)/, keywords: kotlin.keywords };
         var braces = { begin: /\{/, end: /\}/, keywords: kotlin.keywords };
         parentheses.contains = [argument].concat(known, [parentheses, braces]);
