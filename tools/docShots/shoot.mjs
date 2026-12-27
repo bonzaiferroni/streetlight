@@ -9,8 +9,8 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchBrowser } from "../webLab/shoot.mjs";
-import { decodeCbor, withHeader } from "./cbor.mjs";
-import { guestPosts, shots } from "./shots.mjs";
+import { decodeCbor, feedOf } from "./cbor.mjs";
+import { events, guestPosts, shots, toComing } from "./shots.mjs";
 
 const sharp = createRequire(import.meta.url)("../promo/node_modules/sharp");
 const SITE = "http://localhost:8080";
@@ -18,6 +18,8 @@ const API = `${SITE}/api/v1`;
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "../../logs/docShots");
 const docImages = join(here, "../../www/img/docs");
+// around an element shown alone
+const MARGIN = 16;
 // wider than the content, to show how it sits in the page
 const viewport = { width: 1400, height: 900 };
 
@@ -35,13 +37,13 @@ async function post(context, path, data) {
 }
 
 /**
- * Opens [path] with a header of [headerType], whatever the page is set to. Only this browser sees it: the answer of the
- * API is changed on its way in, so the page is reached by a link, which draws it from that answer.
+ * Opens [path] with its content changed by [change]. Only this browser sees it: the answer of the API is changed on its
+ * way in, so the page is reached by a link, which draws it from that answer.
  */
-async function openWithHeader(page, path, headerType) {
-    await page.route("**/read-content/**", async route => {
+async function openChanged(page, path, change) {
+    await page.route(/\/api\/v1\/\w+\/read-/, async route => {
         const response = await route.fetch();
-        await route.fulfill({ response, body: withHeader(await response.body(), headerType) });
+        await route.fulfill({ response, body: change(await response.body()) });
     });
     await page.goto(`${SITE}/galaxies`, { waitUntil: "load" });
     await page.waitForTimeout(1500);
@@ -54,23 +56,56 @@ async function openWithHeader(page, path, headerType) {
     await page.waitForTimeout(1500);
 }
 
-/** Writes logs/docShots/[name].png: [height] of the page from its top, once [act] has brought it to what it should show. */
-async function take(context, { name, path, headerType, height, act }) {
+/** Shows our own events in the feed of [page], as if [search] had found them, or as the feed's own without one. */
+async function showEvents(page, search = "") {
+    const body = feedOf(await Promise.all(events.map(readEvent)));
+    await page.route("**/api/v1/feeds/read", route => route.fulfill({ contentType: "application/cbor", body }));
+    const field = page.locator(".feed-search").first();
+    for (const text of ["fizz", search]) {
+        await field.fill(text);
+        await page.waitForTimeout(1200);
+    }
+    await field.blur();
+}
+
+/** The answer of the API to a read of our event at [slug], its times moved to the coming weeks. */
+async function readEvent(slug) {
+    const response = await fetch(`${API}/events/read-slug/${slug}`);
+    return toComing(Buffer.from(await response.arrayBuffer()));
+}
+
+/** What a shot [of] an element takes: the element, or [part] of its height, with a [margin]. */
+async function clipOf(page, of, part, margin = MARGIN) {
+    const found = of(page);
+    const element = typeof found === "string" ? page.locator(found).first() : found;
+    await element.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await element.boundingBox();
+    return { x: x - margin, y: Math.max(0, y - margin), width: width + 2 * margin, height: (part ?? height) + 2 * margin };
+}
+
+/**
+ * Writes logs/docShots/[name].png: [height] of the page from its top, or the element the shot is [of], once [act] has
+ * brought it to what it should show.
+ */
+async function take(context, { name, path, change, feedMode, height, of, margin, search, act }) {
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     try {
         const address = typeof path === "function" ? path(context.made) : path;
-        if (headerType) await openWithHeader(page, address, headerType);
+        if (change) await openChanged(page, address, change);
         else await page.goto(SITE + address, { waitUntil: "load" });
         await page.addStyleTag({ content: HIDDEN });
         await page.locator(".main-column").first().waitFor();
+        if (search !== undefined) await showEvents(page, search);
         await act?.(page);
+        await page.mouse.move(0, 0);
+        if (feedMode) await page.evaluate(mode => document.documentElement.setAttribute("data-feed-mode", mode), feedMode);
         await page.evaluate(() => document.fonts.ready);
         // the images fade in
         await page.waitForTimeout(2500);
         await page.screenshot({
             path: join(out, `${name}.png`),
-            clip: { x: 0, y: 0, width: viewport.width, height },
+            clip: of ? await clipOf(page, of, height, margin) : { x: 0, y: 0, width: viewport.width, height },
         });
         console.log("took", name);
     } catch (error) {
@@ -90,11 +125,12 @@ async function keepStill({ name, still, height }) {
 
 /** Runs [block] with a guest signed in to [context], then deletes the guest. */
 async function asGuest(context, block) {
+    const username = `quiet-lantern-${Date.now() % 1000}`;
     await post(context, "/user/create", {
-        username: `quiet-lantern-${Date.now() % 1000}`, password: null, email: null, accountType: "Guest", stayLoggedIn: false,
+        username, password: null, email: null, accountType: "Guest", stayLoggedIn: false,
     });
     try {
-        context.made = {};
+        context.made = { username };
         for (const [key, { path, data }] of Object.entries(guestPosts)) {
             context.made[key] = await post(context, path, data).catch(error => console.log("not made:", key, "-", error.message));
         }

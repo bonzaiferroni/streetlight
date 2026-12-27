@@ -38,6 +38,34 @@ export function decodeCbor(bytes) {
     return item();
 }
 
+/**
+ * [bytes], an event from the API, with each of its times moved on by [weeks], so that a past event can be shown as one to
+ * come on the same day of the week.
+ */
+export function movedBy(bytes, weeks) {
+    const moved = Buffer.from(bytes);
+    for (const key of ["startsAt", "endsAt"]) {
+        const at = moved.indexOf(cborText(key));
+        const time = at < 0 ? null : /^\d{4}-\d\d-\d\dT[\d:]+Z/.exec(moved.subarray(at + key.length + 2, at + key.length + 34).toString("latin1"))?.[0];
+        if (!time) continue;
+        const next = new Date(Date.parse(time) + weeks * 7 * 24 * 3600 * 1000).toISOString().replace(".000Z", "Z");
+        moved.write(next.slice(0, time.length - 1) + "Z", at + key.length + 2, "latin1");
+    }
+    return moved;
+}
+
+/** The answer of the API to a read of a feed holding [events], each an answer holding one event with its location. */
+export function feedOf(events) {
+    const [open, openList, close] = [[0xbf], [0x9f], [0xff]].map(it => Buffer.from(it));
+    // the event is what the answer holds under its one key
+    const dataOf = answer => answer.subarray(answer.indexOf(cborText("data")) + 5, answer.length - 1);
+    return Buffer.concat([
+        open, cborText("data"), open, cborText("entities"), openList,
+        ...events.flatMap(it => [openList, cborText("streetlight.model.data.EventLocation"), dataOf(it), close]),
+        close, close, close,
+    ]);
+}
+
 /** [text] of at most 255 bytes as CBOR. */
 const cborText = text => {
     const bytes = Buffer.from(text);

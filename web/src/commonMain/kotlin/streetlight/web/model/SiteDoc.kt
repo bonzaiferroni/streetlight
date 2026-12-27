@@ -23,6 +23,8 @@ object SiteDoc {
     val Guidelines = Doc("interface-guidelines", "Interface Guidelines")
 
     val PageIntro = Doc("page-intro", "Page Intro")
+
+    val Listing = Doc("listings", "Listings")
 }
 
 /** The site docs as a tree, for their navigation. */
@@ -36,6 +38,7 @@ val SiteDocTree by lazy {
         add(SiteDoc.Privacy)
         add(SiteDoc.Guidelines) {
             add(SiteDoc.PageIntro)
+            add(SiteDoc.Listing)
         }
     }
 }
