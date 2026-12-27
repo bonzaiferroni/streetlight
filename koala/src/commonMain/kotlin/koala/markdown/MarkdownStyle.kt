@@ -20,6 +20,16 @@ object MarkdownStyle {
     val Blockquote = Container.withBemElement("blockquote")
 }
 
+/** The class that names the language of a code block, as highlight.js reads it. */
+object CodeLanguage {
+    const val Prefix = "language-"
+
+    private val nameRegex = Regex("[a-z0-9+#-]+")
+
+    /** The class of [language], or `null` without one. The name may be a visitor's, so only a plain word becomes a class. */
+    fun classOf(language: String?) = language?.lowercase()?.takeIf { nameRegex.matches(it) }?.let { Class("$Prefix$it") }
+}
+
 val FloatLeft = Class("float-left")
 val FloatRight = Class("float-right")
 
@@ -48,6 +58,7 @@ $Container {
             padding: 0;
             background: none;
             border: none;
+            color: ${KoalaVar.InkFg};
         }
     }
 }

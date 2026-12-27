@@ -100,11 +100,11 @@ fun FlowContent.renderBlockquote(block: MarkdownBlockquote) {
     }
 }
 
-/** Renders [block] as preformatted code. */
+/** Renders [block] as preformatted code, marked with its language for highlight.js to color in the browser. */
 fun FlowContent.renderCodeBlock(block: MarkdownCodeBlock) {
     pre {
         code {
-            // td: render language label and syntax highlighting
+            addModifiers(CodeLanguage.classOf(block.language))
             +block.code
         }
     }

@@ -22,6 +22,7 @@ import streetlight.web.view.MixCss
 import streetlight.web.view.StudioCss
 import streetlight.web.view.RouteDockCss
 import streetlight.web.component.TagFilterMenuCss
+import koala.markdown.HighlightCss
 import koala.markdown.MarkdownCss
 import koala.component.GlowControlCss
 import koala.layout.LazyColumnCss
@@ -48,6 +49,7 @@ private val KtStyles = listOf(
     IconCss,
     LogoCss,
     MarkdownCss,
+    HighlightCss,
     ListingCss,
     SearchFieldCss,
     TableCss,

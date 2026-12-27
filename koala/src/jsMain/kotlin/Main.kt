@@ -1,3 +1,4 @@
+import koala.core.findAndHighlightCode
 import koala.core.findAndInitGeoMap
 import koala.core.queryAndInitLotties
 import koala.interop.interopUtilities
@@ -20,4 +21,5 @@ fun initElement(element: HTMLElement) {
     queryAndInitLotties(element)
     findAndInitTabs(element)
     findAndInitTransTabs(element)
+    findAndHighlightCode(element)
 }
