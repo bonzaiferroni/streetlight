@@ -29,6 +29,11 @@ def exists(name):
     return os.path.isfile(path_of(name))
 
 
+def stamps():
+    """The time of the last change to each chart, by its name. The realm is left out, as the page asks for it itself."""
+    return {it.name[:-3]: it.stat().st_mtime_ns for it in os.scandir(DATA) if it.name.endswith(".js") and it.name != "realm.js"}
+
+
 def is_free(name):
     """Whether a new voyage may be called [name]."""
     return bool(re.fullmatch(r"[a-z0-9-]+", name)) and name not in CALLS and not name.startswith(tuple(MOON_CALLS)) and not exists(name)

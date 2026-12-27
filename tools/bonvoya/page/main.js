@@ -53,4 +53,4 @@ window.addEventListener("hashchange", () => {
     scrollTo(0, 0);
 });
 
-refresh();
+follow();

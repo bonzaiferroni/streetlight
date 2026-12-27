@@ -1,4 +1,5 @@
 """The server: the page and the labs, and what the page sends back."""
+import contextlib
 import functools
 import http.server
 import io
@@ -18,6 +19,9 @@ PORT = 8765
 SERVED = ("tools", "logs", "data")
 HOSTS = ("bonvoya.localhost", "127.0.0.1", "localhost")
 REALM_FRESH_S = 60
+# how often the charts are looked over for a change, and how long a page goes without a word
+CHANGES_S = 0.2
+STILL_HERE_S = 15
 LONGEST_POST = 32000
 # ten seconds of the page's audio: 16 kHz mono float32
 LONGEST_AUDIO = 16000 * 4 * 10
@@ -35,6 +39,28 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
                       ".md": "text/plain; charset=utf-8", ".py": "text/plain; charset=utf-8"}
 
     # --- what is shown
+
+    def do_GET(self):
+        if self.path == "/changes":
+            return self.send_changes()
+        super().do_GET()
+
+    def send_changes(self):
+        """Names the charts to the page as events: all of them at first, then those that change, until it goes away."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        seen, quiet = {}, 0
+        with contextlib.suppress(ConnectionError):
+            while True:
+                now = store.stamps()
+                names = [name for name, stamp in now.items() if seen.get(name) != stamp]
+                seen, quiet = now, 0 if names else quiet + CHANGES_S
+                # a word now and then finds out whether the page is still there
+                if names or quiet >= STILL_HERE_S:
+                    self.wfile.write(f"data: {json.dumps(names)}\n\n".encode() if names else b": still here\n\n")
+                    quiet = 0
+                time.sleep(CHANGES_S)
 
     def send_head(self):
         path = urllib.parse.unquote(urllib.parse.urlparse(self.path).path)
@@ -140,7 +166,9 @@ class Harbor(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-cache")
+        # a chart may change twice in a second, closer than a browser can tell by its date
+        is_chart = getattr(self, "path", "").startswith("/logs/bonvoya/")
+        self.send_header("Cache-Control", "no-store" if is_chart else "no-cache")
         super().end_headers()
 
     def log_message(self, *args):

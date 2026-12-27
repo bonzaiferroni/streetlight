@@ -16,6 +16,8 @@ for (const { hash = "", fill, select, press } of JSON.parse(looks)) {
     await page.goto("about:blank");
     await page.goto(`${home}/tools/bonvoya/${hash}`);
     await page.locator("#page > *").waitFor();
+    // the page is drawn once more when the map comes, here without its library, which would undo a selection
+    await page.waitForFunction(() => realmMap.element.textContent.includes("The map needs"));
     if (fill) await page.locator(".helm textarea").fill(fill);
     // the last place the passage is found, so that a passage said twice is told apart
     if (select) await page.locator(".roll").evaluate((roll, passage) => {

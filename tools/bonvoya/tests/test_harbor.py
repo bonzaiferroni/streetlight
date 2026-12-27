@@ -1,6 +1,8 @@
 """Tests of the server: what it shows, whom it takes a word from, and that it keeps up with its own code."""
+import json
 import time
 import unittest
+import urllib.request
 
 from harness import Ship, write
 
@@ -48,6 +50,16 @@ class HarborTest(Ship):
                 if harbor.get("/notes.txt")[0] == 200:
                     return
             self.fail("the new code was not taken up")
+
+    def test_it_names_each_chart_that_changes(self):
+        with self.harbor() as harbor, urllib.request.urlopen(harbor.home + "/changes", timeout=10) as changes:
+            def named():
+                line = changes.readline().decode()
+                changes.readline()
+                return json.loads(line.removeprefix("data: "))
+            self.assertIn("fleet", named())
+            self.bonvoya("say", "ahoy")
+            self.assertNotIn("fleet", named())
 
     def test_the_settings_are_kept(self):
         with self.harbor() as harbor:
