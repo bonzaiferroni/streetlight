@@ -35,6 +35,21 @@ $Container {
         border-radius: calc(4px * ${KoalaVar.Curve});
         color: ${KoalaVar.SeaGreenFg};
     }
+
+    /* a code block is one box, where code in a sentence is boxed by itself */
+    pre {
+        overflow-x: auto;
+        padding: 1em;
+        background-color: ${KoalaVar.VoidBg};
+        border: 1px solid ${KoalaVar.OutlineMidFg};
+        border-radius: calc(8px * ${KoalaVar.Curve});
+
+        > code {
+            padding: 0;
+            background: none;
+            border: none;
+        }
+    }
 }
 
 $FloatRight {
