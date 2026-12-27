@@ -17,6 +17,7 @@ fun findAndHighlightCode(ancestor: HTMLElement) {
         .map { it as HTMLElement }
     if (blocks.isEmpty()) return
     withHighlightJs {
+        teachKotlinCalls()
         blocks.forEach { block ->
             val language = block.getAttribute("class").orEmpty().substringAfter(CodeLanguage.Prefix).substringBefore(' ')
             if (hljs.getLanguage(language) != null) hljs.highlightElement(block)
@@ -29,8 +30,34 @@ private fun withHighlightJs(block: () -> Unit) {
     if (js("typeof hljs !== 'undefined'") as Boolean) return block()
     val script = document.getElementById(ElementId(ScriptId)) ?: (document.createElement("script") as HTMLScriptElement).also {
         it.id = ElementId(ScriptId)
-        it.src = "${jsPath}highlight.min.js"
+        it.src = "${jsPath}vendor/highlight.min.js"
         document.head.appendChild(it)
     }
     script.asDynamic().addEventListener("load", { block() })
+}
+
+private var knowsKotlinCalls = false
+
+/**
+ * Teaches highlight.js the function calls and named arguments of Kotlin, which its own grammar leaves plain. A name is
+ * a named argument only within parentheses, where an assignment cannot be.
+ */
+private fun teachKotlinCalls() {
+    if (knowsKotlinCalls) return
+    knowsKotlinCalls = true
+    js("""
+        var kotlin = hljs.getLanguage('kotlin').rawDefinition();
+        var call = {
+            scope: 'title.function',
+            match: /\b(?!(?:if|for|while|when|catch|else|try|do|finally|init|object|return|throw|in|is|as|get|set|constructor|fun|super|this)\b)(?:[A-Za-z_]\w*(?=\()|[a-z_]\w*(?=\s?\{))/
+        };
+        var argument = { scope: 'attr', match: /\b[a-z_]\w*(?=\s*=(?!=))/ };
+        var known = kotlin.contains.concat([call]);
+        var parentheses = { begin: /\(/, end: /\)/, keywords: kotlin.keywords };
+        var braces = { begin: /\{/, end: /\}/, keywords: kotlin.keywords };
+        parentheses.contains = [argument].concat(known, [parentheses, braces]);
+        braces.contains = known.concat([parentheses, braces]);
+        kotlin.contains = known.concat([parentheses, braces]);
+        hljs.registerLanguage('kotlin', function() { return kotlin; });
+    """)
 }

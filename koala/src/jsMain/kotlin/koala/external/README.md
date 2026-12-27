@@ -20,6 +20,6 @@
 | [`MaplibreApi`](MaplibreApi.kt) | MapLibre GL |
 | [`EChartsApi`](EChartsApi.kt) | ECharts |
 | [`LottieApi`](LottieApi.kt) | Lottie |
-| [`HighlightApi`](HighlightApi.kt) | highlight.js, served from `www/js` and loaded only for a page with a code block |
+| [`HighlightApi`](HighlightApi.kt) | highlight.js, served from `www/js/vendor` and loaded only for a page with a code block |
 | [`SimpleMDEApi`](SimpleMDEApi.kt) | SimpleMDE |
 | [`RealtimeGtfsApi`](RealtimeGtfsApi.kt) | The GTFS Realtime feed |
