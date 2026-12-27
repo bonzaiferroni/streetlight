@@ -1,0 +1,111 @@
+// Takes the screenshots of the Interface Guidelines from the dev site, each in the list of shots.mjs, so that a change of
+// design is one run away from new pictures. The pages that need an account are shown to a guest, who joins the dev site
+// for the run and is deleted at its end, with what they posted. Each shot goes to logs/docShots, and a published one to
+// www/img/docs as well, where the docs show it.
+//
+//   node tools/docShots/shoot.mjs [name…]
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launchBrowser } from "../webLab/shoot.mjs";
+import { decodeCbor } from "./cbor.mjs";
+import { guestPosts, shots } from "./shots.mjs";
+
+const sharp = createRequire(import.meta.url)("../promo/node_modules/sharp");
+const SITE = "http://localhost:8080";
+const API = `${SITE}/api/v1`;
+const here = dirname(fileURLToPath(import.meta.url));
+const out = join(here, "../../logs/docShots");
+const docImages = join(here, "../../www/img/docs");
+const viewport = { width: 1000, height: 900 };
+
+// the menus that float over every page, and what is of no concern to a still
+const HIDDEN = "#app-overlay, #toaster { display: none !important; } html { scrollbar-width: none; }";
+
+/** Posts [data] to the API's [path], for the data of the outcome. */
+async function post(context, path, data) {
+    const response = await context.request.post(API + path, { data });
+    const body = await response.body();
+    if (!response.ok()) throw new Error(`${path} answered ${response.status()} ${body.toString().slice(0, 200)}`);
+    const outcome = decodeCbor(body);
+    if (!("data" in outcome)) throw new Error(`${path} was refused: ${JSON.stringify(outcome)}`);
+    return outcome.data;
+}
+
+/**
+ * Writes logs/docShots/[name].png: [height] of the page from the top of [from], or all of the element when it has none,
+ * once [act] has brought the page to what it should show.
+ */
+async function take(context, { name, path, from = ".main-column", height, act }) {
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    try {
+        await page.goto(SITE + (typeof path === "function" ? path(context.made) : path), { waitUntil: "load" });
+        await page.addStyleTag({ content: HIDDEN });
+        const target = page.locator(from).first();
+        await target.waitFor();
+        await act?.(page);
+        await page.evaluate(() => document.fonts.ready);
+        // the images fade in
+        await page.waitForTimeout(2500);
+        const box = await target.boundingBox();
+        await page.screenshot({
+            path: join(out, `${name}.png`),
+            clip: { x: 0, y: Math.max(0, box.y), width: viewport.width, height: height ?? Math.ceil(box.height) },
+        });
+        console.log("took", name);
+    } catch (error) {
+        console.log("missed", name, "-", error.message.split("\n")[0]);
+    } finally {
+        await page.close();
+    }
+}
+
+/** Writes logs/docShots/[name].png from the top of the promo rig's [still], [height] of it. */
+async function keepStill({ name, still, height }) {
+    const image = sharp(join(here, "../promo/frames", `${still}.png`));
+    const size = await image.metadata();
+    await image.extract({ left: 0, top: 0, width: size.width, height: Math.round(size.height * height) }).toFile(join(out, `${name}.png`));
+    console.log("kept", name);
+}
+
+/** Runs [block] with a guest signed in to [context], then deletes the guest. */
+async function asGuest(context, block) {
+    await post(context, "/user/create", {
+        username: `quiet-lantern-${Date.now() % 1000}`, password: null, email: null, accountType: "Guest", stayLoggedIn: false,
+    });
+    try {
+        context.made = {};
+        for (const [key, { path, data }] of Object.entries(guestPosts)) {
+            context.made[key] = await post(context, path, data).catch(error => console.log("not made:", key, "-", error.message));
+        }
+        await block();
+    } finally {
+        await post(context, "/account-action/delete-account", { passwordNow: null });
+        console.log("guest deleted");
+    }
+}
+
+/** Writes the taken shot of [name] to www/img/docs, at the size a doc shows it on a dense screen. */
+const publish = ({ name }) => sharp(join(out, `${name}.png`)).resize({ width: 1600 }).webp({ quality: 82 }).toFile(join(docImages, `${name}.webp`));
+
+mkdirSync(out, { recursive: true });
+mkdirSync(docImages, { recursive: true });
+const names = process.argv.slice(2);
+const wanted = shots.filter(it => !names.length || names.includes(it.name));
+await Promise.all(wanted.filter(it => it.still).map(keepStill));
+const browser = await launchBrowser();
+try {
+    const contextOf = () => browser.newContext({ viewport, deviceScaleFactor: 2 });
+    const visitor = await contextOf();
+    await Promise.all(wanted.filter(it => !it.isGuest && !it.still).map(it => take(visitor, it)));
+    const guestShots = wanted.filter(it => it.isGuest);
+    if (guestShots.length) {
+        const guest = await contextOf();
+        await asGuest(guest, () => Promise.all(guestShots.map(it => take(guest, it))));
+    }
+} finally {
+    await browser.close();
+}
+await Promise.all(wanted.filter(it => it.isPublished).map(publish));

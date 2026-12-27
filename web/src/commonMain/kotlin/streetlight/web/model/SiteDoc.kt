@@ -21,6 +21,8 @@ object SiteDoc {
     val Privacy = Doc("privacy-policy", "Privacy on Streetlight", SiteImage.crossing)
 
     val Guidelines = Doc("interface-guidelines", "Interface Guidelines")
+
+    val PageIntro = Doc("page-intro", "Page Intro")
 }
 
 /** The site docs as a tree, for their navigation. */
@@ -32,7 +34,9 @@ val SiteDocTree by lazy {
             add(SiteDoc.Roadmap)
         }
         add(SiteDoc.Privacy)
-        add(SiteDoc.Guidelines)
+        add(SiteDoc.Guidelines) {
+            add(SiteDoc.PageIntro)
+        }
     }
 }
 

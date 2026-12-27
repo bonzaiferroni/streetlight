@@ -44,6 +44,14 @@ Real, but rare on day one, or only seen by admins.
 15. **The galaxy's tagline shows twice.** ([galaxy](logs/moon/walks/galaxy/report.md)) *Fixed 2026-12-24: the cell is gone from the galaxy's page.*
 16. **The sandbox is public.** ([smoke](logs/moon/walks/smoke/report.md))
 
+## Privacy
+
+Kept from the work on the privacy policy, finished 2026-12-27.
+
+25. **Fonts and scripts come from outside services.** Google Fonts, jsDelivr and Cloudflare each see a visitor's IP address. We could serve these files ourselves, and strike most of the policy's list of services. After the launch.
+26. **The policy does not say what happens to information if Streetlight is sold or merged.** Other policies do. Streetlight does not stand to be, but the navigator is keeping the idea in mind.
+27. **Spirit Vision is not in the policy.** While it is on, the center of the map a person is looking at is sent to others looking within 50 km, and never stored. The server still serves it, but nothing in the web app was found to turn it on. The policy needs a line on it before anything does.
+
 ## Held Up
 
 These held end to end, as designed: the guest's upgrade in the onboarder and the claim after it, a guest's claim refused through the API, the Claims and Reports tabs for admins only, a rolled kebab-case name from sign-up to profile, account deletion from the settings page, a first post, a first comment and reply, founding a galaxy, and posting an event.

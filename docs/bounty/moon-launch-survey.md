@@ -8,7 +8,7 @@ The measure used: would a stranger arriving on the first day be let down, misled
 
 | Work | Why | Bounty |
 |---|---|---|
-| Privacy policy | It describes an older site, and says we gather no email addresses, which we do | `moon-privacy-policy.md` |
+| Privacy policy | It described an older site, and said we gather no email addresses, which we do | *Rewritten 2026-12-27* |
 | Delete lapsed guests | The sign-up form says it happens after 30 days. Nothing does it | `auto-delete-guest.md` |
 | A way to ask for deletion | The policy says information is easy to remove. Writing to us is enough for now | `data-deletion.md`, later |
 | Business subdomain | Offered in the pitch, not served. Serve it, or say "coming soon" | `moon-live-hosts.md` |

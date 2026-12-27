@@ -14,10 +14,15 @@ function headlessShell() {
     return dir && join(cache, dir, "chrome-headless-shell-linux64/chrome-headless-shell");
 }
 
+/** A headless browser, by whichever shell is installed. */
+export function launchBrowser() {
+    const executablePath = headlessShell();
+    return chromium.launch(existsSync(executablePath ?? "") ? { executablePath } : {});
+}
+
 /** A page on [url] at [width] by [height], with page errors printed, and a function that closes it. */
 export async function openLab(url, { width = 1280, height = 860 } = {}) {
-    const executablePath = headlessShell();
-    const browser = await chromium.launch(existsSync(executablePath ?? "") ? { executablePath } : {});
+    const browser = await launchBrowser();
     const page = await browser.newPage({ viewport: { width, height } });
     page.on("pageerror", error => console.log("page error:", error.message));
     page.on("console", message => {
